@@ -10,13 +10,13 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -25,7 +25,7 @@ namespace PrismRag.Ingestion.Indexing;
 /// <summary>The settings of the Indexer stage (design document 05, section 11).</summary>
 internal sealed record IndexingOptions
 {
-    public const string Section = "PrismRag:Ingestion:Indexing";
+    public const string Section = "Prism:Rag:Ingestion:Indexing";
 
     /// <summary>How long a document stays in the transition set before its first record is written and after its last old one is removed: longer than the transition set is cached.</summary>
     public TimeSpan GuardDelay { get; init; } = TimeSpan.FromSeconds(3);
@@ -40,7 +40,7 @@ internal sealed record IndexingOptions
 /// <summary>The settings of the embedding cache.</summary>
 internal sealed record EmbeddingCacheOptions
 {
-    public const string Section = "PrismRag:Ingestion:EmbeddingCache";
+    public const string Section = "Prism:Rag:Ingestion:EmbeddingCache";
 
     /// <summary>How long a cached vector is kept after it was made.</summary>
     public TimeSpan MaxAge { get; init; } = TimeSpan.FromDays(90);
@@ -50,9 +50,9 @@ internal sealed record EmbeddingCacheOptions
 }
 
 /// <summary>A vector the embedding model made for a text (table <c>embedding_cache</c>), keyed by the model and the text's hash.</summary>
-internal sealed class EmbeddingCacheEntry : IWorkspaceOwned
+internal sealed class EmbeddingCacheEntry : ITenantOwned
 {
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     /// <summary>The model and the width of its vectors.</summary>
     public string ModelKey { get; set; } = string.Empty;
@@ -83,12 +83,12 @@ internal sealed class EmbeddingCacheEntryConfiguration : IEntityTypeConfiguratio
     public void Configure(EntityTypeBuilder<EmbeddingCacheEntry> builder)
     {
         builder.ToTable("embedding_cache");
-        builder.HasKey(entry => new { entry.WorkspaceId, entry.ModelKey, entry.TextHash });
+        builder.HasKey(entry => new { entry.TenantId, entry.ModelKey, entry.TextHash });
         builder.Property(entry => entry.ModelKey).HasMaxLength(520);
         builder.Property(entry => entry.TextHash).HasMaxLength(64);
         builder.HasIndex(entry => entry.CreatedAt);
-        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DocumentId });
-        builder.HasIndex(entry => new { entry.WorkspaceId, entry.DatasetId });
+        builder.HasIndex(entry => new { entry.TenantId, entry.DocumentId });
+        builder.HasIndex(entry => new { entry.TenantId, entry.DatasetId });
     }
 }
 
@@ -109,7 +109,7 @@ internal interface IEmbeddingCache
 internal sealed class EmbeddingCache(IngestionDbContext context, TimeProvider clock) : IEmbeddingCache
 {
     /// <summary>The key of a model's vectors: the model and their width.</summary>
-    public static string ModelKey(ModelRef model, int dimensions) => string.Create(CultureInfo.InvariantCulture, $"{model}#{dimensions}");
+    public static string ModelKey(string model, int dimensions) => string.Create(CultureInfo.InvariantCulture, $"{model}#{dimensions}");
 
     /// <summary>The hash a text is cached under.</summary>
     public static string HashOf(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
@@ -138,7 +138,7 @@ internal sealed class EmbeddingCache(IngestionDbContext context, TimeProvider cl
         {
             var bytes = MemoryMarshal.AsBytes(vector.AsSpan()).ToArray();
             await context.Database.ExecuteSqlAsync(
-                $"INSERT INTO embedding_cache (workspace_id, model_key, text_hash, vector, created_at, dataset_id, document_id) VALUES ({workspace}, {modelKey}, {hash}, {bytes}, {now}, {dataset}, {document}) ON CONFLICT DO NOTHING",
+                $"INSERT INTO embedding_cache (tenant_id, model_key, text_hash, vector, created_at, dataset_id, document_id) VALUES ({workspace}, {modelKey}, {hash}, {bytes}, {now}, {dataset}, {document}) ON CONFLICT DO NOTHING",
                 cancellationToken).ConfigureAwait(false);
         }
     }
@@ -158,7 +158,7 @@ internal sealed partial class EmbeddingCacheEvictionJob(IServiceScopeFactory sco
             var vectors = await context.Set<EmbeddingCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             // What the enrichers answered ages out the same way (FR-ENR-006).
-            var answers = await context.Set<Pipeline.EnrichmentCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            var answers = await context.Set<Stages.EnrichmentCacheEntry>().AcrossWorkspaces().Where(entry => entry.CreatedAt < before).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             return vectors + answers;
         }
     }
@@ -207,7 +207,7 @@ internal sealed record EmbeddedBatch(IReadOnlyList<float[]> Vectors, int Truncat
 internal sealed class ChunkEmbedder(IModelResolver models, IEmbeddingCache cache, ITokenCounterProvider? counters = null)
 {
     /// <summary>The feature the gateway meters ingestion's embeddings under.</summary>
-    public const string Feature = "ingestion.embed";
+    public const string Feature = ModelFeatures.IngestionEmbed;
 
     /// <summary>The code of the warning for text cut to the model's limit.</summary>
     public const string TruncatedWarning = "embed.truncated";
@@ -221,21 +221,23 @@ internal sealed class ChunkEmbedder(IModelResolver models, IEmbeddingCache cache
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(settings);
-        if (!ModelRef.TryParse(document.EmbeddingModel, out var model))
+        if (document.EmbeddingModel is not { } model || !ModelTarget.IsValid(model))
         {
             throw new PermanentPortException($"The dataset's embedding model '{document.EmbeddingModel}' is not a model reference.");
         }
 
         try
         {
-            var descriptor = await models.DescribeAsync(model, cancellationToken).ConfigureAwait(false);
-            var generator = await models.GetEmbeddingGeneratorAsync(model, new ModelUse(Feature, document.Dataset.ToString()) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+            // The cache is keyed by the model as resolved, so that a route that changes its model never serves the old model's vectors.
+            var facts = await models.DescribeAsync(model, ModelKind.Embedding, cancellationToken).ConfigureAwait(false);
+            var descriptor = facts.Descriptor;
+            var generator = await models.EmbeddingAsync(new ModelUse(Feature, document.Dataset.ToString()) { Lane = ModelLane.Background }, model, cancellationToken).ConfigureAwait(false);
             var counter = counters?.For(descriptor);
-            var session = new EmbeddingSession(generator, cache, EmbeddingCache.ModelKey(model, document.EmbeddingDimensions), document.EmbeddingDimensions, settings, Math.Max(1, batchSize), counter, descriptor.ContextWindow, new CacheOwner(document.Dataset, document.Document));
+            var session = new EmbeddingSession(generator, cache, EmbeddingCache.ModelKey(facts.Reference, document.EmbeddingDimensions), document.EmbeddingDimensions, settings, Math.Max(1, batchSize), counter, descriptor.ContextWindow, new CacheOwner(document.Dataset, document.Document));
             await session.EmbedTitleAsync(TitleOf(document.Name), cancellationToken).ConfigureAwait(false);
             return session;
         }
-        catch (ModelResolutionException exception)
+        catch (ModelUnavailableException exception)
         {
             throw new PermanentPortException($"The dataset's embedding model cannot be used: {exception.Message}", exception);
         }

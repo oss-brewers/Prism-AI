@@ -96,7 +96,7 @@ public sealed class ResumableUploadTests(KnowledgeHost fixture) : IClassFixture<
     public async Task A_session_for_a_dataset_that_is_gone__is_refused()
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team));
 
         var result = await scope.ServiceProvider.GetRequiredService<ResumableUploadService>().CreateAsync(DatasetId.New(), new CreateUploadRequest("a.txt", 1), Cancellation);
 
@@ -190,10 +190,10 @@ public sealed class StreamingUploadMemoryTests(PostgresFixture server)
             Plugins = [typeof(Plugins.Storage.FileSystem.StorageFileSystemPlugin).Assembly],
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Plugins:Load:Enabled:1"] = Plugins.Storage.FileSystem.StorageFileSystemPlugin.PluginId,
-                ["PrismRag:Plugins:BlobStore:Provider"] = Plugins.Storage.FileSystem.StorageFileSystemPlugin.ProviderKey,
-                ["PrismRag:Plugins:BlobStore:Options:Root"] = root.FullName,
-                ["PrismRag:Plugins:BlobStore:Options:FsyncOnWrite"] = "false",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = Plugins.Storage.FileSystem.StorageFileSystemPlugin.PluginId,
+                ["Prism:Rag:Plugins:BlobStore:Provider"] = Plugins.Storage.FileSystem.StorageFileSystemPlugin.ProviderKey,
+                ["Prism:Rag:Plugins:BlobStore:Options:Root"] = root.FullName,
+                ["Prism:Rag:Plugins:BlobStore:Options:FsyncOnWrite"] = "false",
             },
         }, Cancellation);
         try
@@ -209,12 +209,9 @@ public sealed class StreamingUploadMemoryTests(PostgresFixture server)
 
     private static async Task UploadLargeFileAsync(ApiTestHost host)
     {
-        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler(), MaxRetries = 0, Timeout = TimeSpan.FromMinutes(10) });
-        await client.V1.Auth.Bootstrap.PostAsync(new Client.Generated.Models.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = "memory@example.com", Password = ApiTestHost.Password, DisplayName = "Memory" }, cancellationToken: Cancellation);
-        await client.V1.Auth.SignIn.PostAsync(new Client.Generated.Models.SignInRequest { Email = "memory@example.com", Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        var team = await client.V1.Workspaces.PostAsync(new Client.Generated.Models.CreateWorkspaceRequest { Name = "Memory" }, cancellationToken: Cancellation);
-        client.Workspace = team!.Id;
-        await SendAsync<JsonElement>(client, HttpMethod.Post, "api/v1/provider-instances", new { providerId = Testing.Models.ScriptedModelProvider.ProviderId, name = Instance, apiKey = Testing.Models.ScriptedModelProvider.ValidKey }, HttpStatusCode.Created);
+        var user = host.Identities.Register("memory@example.com");
+        using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()), MaxRetries = 0, Timeout = TimeSpan.FromMinutes(10) });
+        client.Workspace = host.Identities.CreateTenant(user);
         var (dataset, _) = await CreateAsync(client, new { name = "Large files", embeddingModel = EmbeddingModel });
 
         GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
@@ -252,7 +249,7 @@ public sealed class PartsStreamTests
     private static async Task<(Testing.Plugins.InMemoryBlobStore Store, BlobKey[] Keys)> PartsAsync(params string[] parts)
     {
         var store = new Testing.Plugins.InMemoryBlobStore();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var keys = parts.Select((_, index) => BlobKey.Temporary(workspace, $"part-{index}")).ToArray();
         for (var index = 0; index < parts.Length; index++)
         {

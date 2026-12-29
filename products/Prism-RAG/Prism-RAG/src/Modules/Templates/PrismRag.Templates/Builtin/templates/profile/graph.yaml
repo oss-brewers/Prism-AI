@@ -1,0 +1,41 @@
+template: prism.rag/1.0
+kind: profile
+name: builtin/graph
+architecture: graph
+description: GraphRAG - entities and relations under a domain ontology, communities with reports, and graph retrieval in local, global or mixed mode.
+summary: Knowledge graph under an ontology; local and global graph retrieval.
+requires: [Graph, Communities]
+parameters:
+  type: object
+  properties:
+    chatModel:
+      {
+        type: string,
+        description: "The model that writes answers; the deployment's default when empty",
+        x-prism-ref: model,
+      }
+    topK: { type: integer, minimum: 1, maximum: 100, default: 8, description: 'Passages an answer is written from' }
+    ontology:
+      {
+        type: string,
+        default: builtin/general@1,
+        description: 'The domain ontology the graph is built in',
+        x-prism-ref: ontology,
+      }
+    graphMode:
+      {
+        enum: [local, global, mixed],
+        default: mixed,
+        description: 'Local follows entities; global reads community reports',
+      }
+    extractionModel: { type: string, description: 'The model that extracts entities and relations', x-prism-ref: model }
+ingestion: [builtin/general@1]
+ontology: '{{ontology}}'
+extraction: [builtin/entities-and-relations@1]
+compilation: builtin/graph@1
+retrieval: builtin/graph@1
+bindings:
+  chatModel: ['retrieval:/answer/model']
+  topK: ['retrieval:/settings/topN']
+  graphMode: ['retrieval:/graph/mode']
+  extractionModel: ['extraction:/model']

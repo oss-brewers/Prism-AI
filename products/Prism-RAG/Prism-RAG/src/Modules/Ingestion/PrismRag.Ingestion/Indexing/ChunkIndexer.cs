@@ -2,11 +2,11 @@ using System.Text;
 using System.Text.Json;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Ingestion.Indexing;
@@ -93,17 +93,17 @@ internal sealed class ChunkIndexer(IDocumentLifecycle documents, ChunkEmbedder e
             return context;
         }
 
-        if (!ModelRef.TryParse(model, out var reference))
+        if (model is not { } reference || !ModelTarget.IsValid(reference))
         {
             throw new PermanentPortException($"'{model}' is not a model reference.");
         }
 
         try
         {
-            var descriptor = await models.DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
-            return context with { EmbeddingModel = reference.ToString(), EmbeddingDimensions = descriptor.EmbeddingDimensions.GetValueOrDefault() };
+            var facts = await models.DescribeAsync(reference, ModelKind.Embedding, cancellationToken).ConfigureAwait(false);
+            return context with { EmbeddingModel = reference, EmbeddingDimensions = facts.Dimensions.GetValueOrDefault() };
         }
-        catch (ModelResolutionException exception)
+        catch (ModelUnavailableException exception)
         {
             throw new PermanentPortException($"The embedding model {model} cannot be used: {exception.Message}", exception);
         }

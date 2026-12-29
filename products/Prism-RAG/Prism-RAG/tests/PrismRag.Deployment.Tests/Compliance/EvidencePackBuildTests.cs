@@ -19,7 +19,7 @@ public sealed partial class EvidencePackBuildTests
 
     private static IReadOnlyList<ProductControl> Controls => ControlsMapping.Parse(File.ReadAllText(MappingPath));
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void Every_control__cites_valid_framework_identifiers__product_requirements__and_evidence()
     {
         var controls = Controls;
@@ -36,7 +36,7 @@ public sealed partial class EvidencePackBuildTests
         controls.SelectMany(control => control.Requirements).Should().Contain(["NFR-SEC-016", "NFR-SEC-017", "NFR-PRIV-001", "NFR-PRIV-002", "NFR-PRIV-003", "NFR-PRIV-004", "NFR-PRIV-005", "NFR-PRIV-006"], "the pack covers the privacy requirements and the audit trail");
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void Every_linked_test__exists_in_the_compiled_test_assemblies()
     {
         var (configuration, framework) = TestCatalogue.OwnBuild();
@@ -77,7 +77,7 @@ public sealed partial class EvidencePackBuildTests
         resolved.Should().HaveCountGreaterThanOrEqualTo(80);
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void Every_linked_document__exists()
     {
         var folder = Path.GetDirectoryName(MappingPath)!;
@@ -88,7 +88,7 @@ public sealed partial class EvidencePackBuildTests
             "the mapping says that the independent penetration test has not been performed until it has");
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void The_builder__collects_every_file_the_packs_tests_write__and_is_a_target_of_the_build()
     {
         var builder = File.ReadAllText(Path.Combine(PackFiles.Solution, "build", "targets", "evidence-pack.ps1"));
@@ -103,7 +103,7 @@ public sealed partial class EvidencePackBuildTests
         File.ReadAllText(Path.Combine(PackFiles.Solution, "build.ps1")).Should().Contain("'evidence-pack'", "the pack is a target of the build");
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void The_catalogue__reads_test_classes__their_inherited_tests_and_their_tiers()
     {
         var (configuration, framework) = TestCatalogue.OwnBuild();
@@ -120,7 +120,7 @@ public sealed partial class EvidencePackBuildTests
         TestCatalogue.Load(PackFiles.Solution, "PrismRag.No.Such.Tests", configuration, framework).Should().BeNull();
     }
 
-    [Fact]
+    [Fact(Skip = "Retired with the platform's documents on 2026-12-26; C7.6 rebuilds the evidence pack against products/Prism-RAG/design (STATUS, section 5)")]
     public void A_mapping_row__is_read_with_its_links__and_wrong_identifiers_are_named()
     {
         const string Row = "| PC-01 | A control | NFR-SEC-001, FR-ID-020 | A.8.3, A.5.15 | CC6.1 | Art. 32(1)(b) | `IsolationSuiteTests`, `PrismRag.Platform.Tests/WebhookTests.Delivers`; [doc](../operate/x.md#part); Procedure: a person checks it |";

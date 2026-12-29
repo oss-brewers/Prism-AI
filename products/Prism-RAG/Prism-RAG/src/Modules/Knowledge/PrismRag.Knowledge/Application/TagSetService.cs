@@ -36,7 +36,7 @@ internal sealed class TagSetService(KnowledgeDbContext context, ISearchIndexProv
 
         dataset.DesignateTagSource(enabled, clock.GetUtcNow());
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Datasets.ToDto(dataset);
+        return (await Datasets.VersionedAsync(context, dataset, cancellationToken).ConfigureAwait(false)).Dataset;
     }
 
     /// <summary>The tags of the tag set, with how many chunks carry each, the most used first.</summary>
@@ -134,7 +134,7 @@ internal sealed class TagSetService(KnowledgeDbContext context, ISearchIndexProv
             ? new ValidationError([new("tag", $"A tag has 1 to {MaximumTagLength} characters.")], KnowledgeErrors.DatasetInvalid)
             : null;
 
-    private static IndexScope Scope(Dataset dataset) => new(dataset.WorkspaceId, [dataset.Id]);
+    private static IndexScope Scope(Dataset dataset) => new(dataset.TenantId, [dataset.Id]);
 
     // The tag source and the datasets of its workspace whose auto-tags name it; null when there is no such dataset.
     private async Task<IReadOnlyList<Dataset>?> DatasetsOfAsync(DatasetId id, CancellationToken cancellationToken)
@@ -144,8 +144,8 @@ internal sealed class TagSetService(KnowledgeDbContext context, ISearchIndexProv
             return null;
         }
 
-        var others = await context.Datasets.Live().AsNoTracking().Where(dataset => dataset.WorkspaceId == source.WorkspaceId && dataset.Id != id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [source, .. others.Where(dataset => dataset.ParsingMode.Enrichment?.AutoTags?.TagSource == id)];
+        var others = await context.Datasets.Live().AsNoTracking().Where(dataset => dataset.TenantId == source.TenantId && dataset.Id != id).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [source, .. others.Where(dataset => dataset.Settings.AutoTags?.TagSource == id)];
     }
 
     // Applies a change to the tags of every chunk that carries one of the tags named: their records and their manual changes.

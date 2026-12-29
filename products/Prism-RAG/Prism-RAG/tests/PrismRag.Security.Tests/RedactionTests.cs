@@ -110,8 +110,8 @@ public sealed partial class RedactionTests
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Redaction:Enabled"] = "true",
-            ["PrismRag:Redaction:PatternSets:0"] = "email",
+            ["Prism:Rag:Redaction:Enabled"] = "true",
+            ["Prism:Rag:Redaction:PatternSets:0"] = "email",
         }).Build();
         var captured = new CapturingProvider();
         var services = new ServiceCollection().AddLogging(logging => logging.AddProvider(captured));

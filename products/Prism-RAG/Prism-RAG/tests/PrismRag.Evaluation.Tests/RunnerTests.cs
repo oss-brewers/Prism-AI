@@ -96,7 +96,7 @@ public sealed class ReportTests
 
         var (json, html) = report.Write(folder.Path, BaselineComparer.Compare(SuiteBaseline.Of(Report(0.95)), report));
 
-        JsonDocument.Parse(File.ReadAllText(json)).RootElement.GetProperty("metrics").GetProperty("recall@10").GetDouble().Should().Be(0.9);
+        JsonElement.Parse(File.ReadAllText(json)).GetProperty("metrics").GetProperty("recall@10").GetDouble().Should().Be(0.9);
         var page = File.ReadAllText(html);
         page.Should().Contain("Where &lt;b&gt;?").And.NotContain("<b>?");
         page.Should().Contain("<tr class=\"fail\"><td>recall@10</td><td>0.9000</td><td>0.8500</td><td>0.9500</td>");
@@ -180,6 +180,43 @@ public sealed class ReportTests
     }
 }
 
+/// <summary>Two runs of one suite under two strategies, compared case by case with cost (C5.9, <c>EvaluationComparisonTests</c>).</summary>
+[Trait("Category", "Unit")]
+public sealed class EvaluationComparisonTests
+{
+    private static EvaluationReport Report(string strategy, double recall, double tokens) => EvaluationReport.Of("mvp", "offline", "lexical", new string('a', 64), 10,
+    [
+        new CaseResult("r1", "retrieval", "q", new Dictionary<string, double> { ["recall@10"] = recall }, "1. a.md"),
+        new CaseResult("r2", "retrieval", "q", new Dictionary<string, double> { ["recall@10"] = 1 }, "1. b.md"),
+    ]) with
+    { Strategy = strategy, Cost = new Dictionary<string, double> { ["cost.answer_tokens"] = tokens } };
+
+    [Fact]
+    public void Two_strategies__are_compared_by_metric__by_case__and_by_cost()
+    {
+        var comparison = EvaluationComparison.Of(Report("hybrid", 0.5, 100), Report("corrective", 1, 340));
+
+        (comparison.First, comparison.Second).Should().Be(("hybrid", "corrective"));
+        comparison.Metrics.Single(metric => metric.Metric == "recall@10").Delta.Should().Be(0.25);
+        comparison.Cases["r1"].Single().Delta.Should().Be(0.5);
+        comparison.Cases["r2"].Single().Delta.Should().Be(0);
+        comparison.Cost.Single().Delta.Should().Be(240);
+        comparison.Lines().Should().Contain(line => line.Contains("case r1", StringComparison.Ordinal)).And.NotContain(line => line.Contains("case r2", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Each_strategy__has_its_own_section_of_the_baseline__and_runs_of_different_corpora_are_not_compared()
+    {
+        Report("hybrid", 1, 0).BaselineKey.Should().Be("mvp");
+        Report("graph", 1, 0).BaselineKey.Should().Be("mvp@graph");
+        var other = Report("graph", 1, 0) with { CorpusHash = new string('b', 64) };
+
+        var act = () => EvaluationComparison.Of(Report("hybrid", 1, 0), other);
+
+        act.Should().Throw<ArgumentException>();
+    }
+}
+
 /// <summary>Whole runs on the API host with PostgreSQL in a container, on a corpus of three documents.</summary>
 [Trait("Category", "Component")]
 public sealed class EvaluationRunnerTests : IDisposable
@@ -248,8 +285,8 @@ public sealed class EvaluationRunnerTests : IDisposable
         recording.Exists.Should().BeTrue();
         (await EvaluationCommand.RunAsync(options with { Mode = EvaluationMode.Replay, UpdateBaseline = false }, replayed, Cancellation)).Should().BeTrue();
 
-        recorded.ToString().Should().Contain("Suite three, mode record, judge lexical: 3 cases.");
-        replayed.ToString().Should().Contain("Suite three, mode replay, judge lexical: 3 cases.").And.Contain("The quality gate passed.");
+        recorded.ToString().Should().Contain("Suite three, strategy hybrid, mode record, judge lexical: 3 cases.");
+        replayed.ToString().Should().Contain("Suite three, strategy hybrid, mode replay, judge lexical: 3 cases.").And.Contain("The quality gate passed.");
         ExpectScores(JsonSerializer.Deserialize<EvaluationReport>(await File.ReadAllTextAsync(_folder.File("reports/three.json"), Cancellation), EvaluationSuite.Json)!);
     }
 }

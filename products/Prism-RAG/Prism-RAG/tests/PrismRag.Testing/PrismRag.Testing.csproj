@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="PrismAI.Gateway.Abstractions" />
     <PackageReference Include="xunit.v3.extensibility.core" />
   </ItemGroup>
 
@@ -26,7 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions/PrismRag.Abstractions.csproj" />
-    <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Abstractions.Agents/PrismRag.Abstractions.Agents.csproj" />
+    <!-- The platform resolver's shape, which the test fakes of the knowledge side still implement; C3.7 moves them to IModelResolver. -->
   </ItemGroup>
 
 </Project>

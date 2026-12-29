@@ -1,0 +1,29 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "presentation",
+  "document": "corpus/documents/bexley-air-purifier-user-guide.pdf",
+  "documentSha256": "ddfd614189e0698207f9f0b592e916d5eb7e676337f77714b143db72194eca8e",
+  "documentId": "doc_0193f1a0000170008000000000000009",
+  "parser": "pdf.text",
+  "chunker": "presentation",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "ntv4q6xcwtxxq643g5gwpuwyab",
+      "kind": "Slide",
+      "ordinal": 0,
+      "textSha256": "5e77dcf1f925036c3cc40d55511c4e090f5c094edf3e29173b70923c93df01f2",
+      "headingPath": [
+        "Bexley Air Purifier user guide"
+      ],
+      "pages": [
+        1
+      ]
+    }
+  ]
+}

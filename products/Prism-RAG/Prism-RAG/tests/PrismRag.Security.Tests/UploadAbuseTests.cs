@@ -20,7 +20,7 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
 {
     private SecurityHost _host = null!;
     private Caller _owner = null!;
-    private WorkspaceId _workspace;
+    private TenantId _workspace;
     private string _dataset = string.Empty;
 
     public async ValueTask InitializeAsync()
@@ -30,9 +30,9 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
             // Limits small enough for fixtures of a few megabytes; the defaults are tested in the inspector's own sizes.
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Knowledge:Uploads:MaxArchiveEntries"] = "500",
-                ["PrismRag:Knowledge:Uploads:MaxArchiveExpandedBytes"] = (16L * 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["PrismRag:Knowledge:Uploads:MaxFileBytes"] = (4L * 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Prism:Rag:Knowledge:Uploads:MaxArchiveEntries"] = "500",
+                ["Prism:Rag:Knowledge:Uploads:MaxArchiveExpandedBytes"] = (16L * 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Prism:Rag:Knowledge:Uploads:MaxFileBytes"] = (4L * 1024 * 1024).ToString(System.Globalization.CultureInfo.InvariantCulture),
             },
         });
         _owner = await _host.SignUpAsync("uploader");
@@ -139,7 +139,7 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
             form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes($"File {file}")), "files", $"file-{file}.txt");
         }
 
-        using var response = await _owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{_dataset}/documents?autoParse=false", form, _workspace);
+        using var response = await _owner.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{_dataset}/documents?autoParse=false", form, _workspace);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await SecurityHost.CodeOfAsync(response)).Should().Be(DocumentErrorCodes.TooManyFiles);
@@ -167,7 +167,7 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
         {
             var name = (await SecurityHost.ReadAsync<JsonElement>(response)).EnumerateArray().Single().GetProperty("name").GetString()!;
             name.Should().NotContain("/").And.NotContain("\\").And.NotStartWith("..");
-            (await _host.ScalarAsync<long>("SELECT count(*) FROM blobs WHERE workspace_id = @workspace AND storage_key LIKE '%..%'", ("workspace", _workspace.Value))).Should().Be(0);
+            (await _host.ScalarAsync<long>("SELECT count(*) FROM blobs WHERE tenant_id = @workspace AND storage_key LIKE '%..%'", ("workspace", _workspace.Value))).Should().Be(0);
         }
         else
         {
@@ -179,12 +179,12 @@ public sealed class UploadAbuseTests(PostgresFixture server) : IAsyncLifetime
     {
         using var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent(content), "files", fileName);
-        return await _owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{_dataset}/documents?autoParse=false", form, _workspace);
+        return await _owner.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{_dataset}/documents?autoParse=false", form, _workspace);
     }
 
     // No document of the name, or of the names a pattern matches, was kept.
     private async Task ExpectNothingKeptAsync(string namePattern) =>
-        (await _host.ScalarAsync<long>("SELECT count(*) FROM documents WHERE workspace_id = @workspace AND name LIKE @name", ("workspace", _workspace.Value), ("name", namePattern)))
+        (await _host.ScalarAsync<long>("SELECT count(*) FROM documents WHERE tenant_id = @workspace AND name LIKE @name", ("workspace", _workspace.Value), ("name", namePattern)))
             .Should().Be(0, "a refused upload leaves no document");
 
     // A Word document: its content types and body, and what the bomb adds.

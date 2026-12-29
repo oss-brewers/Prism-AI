@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "context",
+  "settings": {
+    "binding": "main"
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "ds",
+      "type": "dataset",
+      "config": {
+        "dataset": "handbook"
+      }
+    },
+    {
+      "id": "r1",
+      "type": "route"
+    },
+    {
+      "id": "p",
+      "type": "parse",
+      "config": {
+        "parser": "default"
+      }
+    },
+    {
+      "id": "c",
+      "type": "chunk",
+      "config": {
+        "chunker": "token",
+        "size": 512
+      }
+    },
+    {
+      "id": "e",
+      "type": "embed"
+    },
+    {
+      "id": "i",
+      "type": "index"
+    },
+    {
+      "id": "s",
+      "type": "strategy",
+      "config": {
+        "strategy": "hybrid",
+        "topK": 8
+      }
+    },
+    {
+      "id": "a",
+      "type": "answer-settings",
+      "config": {
+        "citations": "inline"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "ds",
+      "to": "r1"
+    },
+    {
+      "from": "r1",
+      "to": "p"
+    },
+    {
+      "from": "p",
+      "to": "c"
+    },
+    {
+      "from": "c",
+      "to": "e"
+    },
+    {
+      "from": "e",
+      "to": "i"
+    },
+    {
+      "from": "s",
+      "to": "a"
+    }
+  ],
+  "layout": {}
+}

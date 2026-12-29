@@ -2,14 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -25,10 +25,10 @@ internal enum ScanFailureMode
     Open = 1,
 }
 
-/// <summary>The content scanning of uploads (FR-FILE-008), under <c>PrismRag:Security:ContentScanning</c>; it applies once a scanner plugin is enabled.</summary>
+/// <summary>The content scanning of uploads (FR-FILE-008), under <c>Prism:Rag:Security:ContentScanning</c>; it applies once a scanner plugin is enabled.</summary>
 internal sealed class ContentScanningOptions
 {
-    public const string Section = "PrismRag:Security:ContentScanning";
+    public const string Section = "Prism:Rag:Security:ContentScanning";
 
     /// <summary>What an upload meets when a scanner cannot be reached, times out or fails: <c>Closed</c> refuses it, <c>Open</c> keeps it unscanned.</summary>
     public ScanFailureMode FailureMode { get; set; } = ScanFailureMode.Closed;
@@ -47,7 +47,7 @@ internal sealed class ContentScanningOptions
 /// <param name="Sha256">Its content's SHA-256.</param>
 /// <param name="SizeBytes">Its size.</param>
 /// <param name="Source">How it arrived: <c>upload</c>, <c>file</c>, <c>import</c> or <c>connector</c>.</param>
-internal sealed record ScannedUpload(WorkspaceId Workspace, string FileName, string MediaType, string Sha256, long SizeBytes, string Source);
+internal sealed record ScannedUpload(TenantId Workspace, string FileName, string MediaType, string Sha256, long SizeBytes, string Source);
 
 /// <summary>
 /// Runs every content scanner the deployment enables over an upload before it becomes available (FR-FILE-008, WP-9.10):
@@ -60,11 +60,11 @@ internal sealed partial class ContentScanning(
     IEnumerable<IContentScanner> scanners,
     KnowledgeDbContext context,
     IBlobStore blobs,
-    IWorkspaceContext workspace,
+    IKnowledgeContext workspace,
     IOptions<ContentScanningOptions> options,
     TimeProvider timeProvider,
     ILogger<ContentScanning> logger,
-    IAuditLog? audit = null)
+    IAuditRecorder? audit = null)
 {
     private readonly IReadOnlyList<IContentScanner> _scanners = [.. scanners];
 
@@ -99,7 +99,7 @@ internal sealed partial class ContentScanning(
                 }
 
                 LogKeptUnscanned(logger, upload.FileName, name, exception);
-                await AuditAsync("upload.scan_skipped", AuditRecord.Failure, upload, null, new Dictionary<string, string> { ["scanner"] = name, ["reason"] = exception.GetType().Name }, cancellationToken).ConfigureAwait(false);
+                await AuditAsync("upload.scan_skipped", KnowledgeAuditRecord.Failure, upload, null, new Dictionary<string, string> { ["scanner"] = name, ["reason"] = exception.GetType().Name }, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -120,15 +120,15 @@ internal sealed partial class ContentScanning(
         var quarantine = BlobKey.Quarantine(upload.Workspace, id.ToString("N"));
         await blobs.CopyAsync(key, quarantine, cancellationToken).ConfigureAwait(false);
         var now = timeProvider.GetUtcNow();
-        Guid? uploadedBy = workspace.User is { } user ? user.Value : null;
+        var uploadedBy = workspace.User;
         var fileName = Truncate(upload.FileName, Document.MaximumNameLength);
         var threatName = Truncate(threat, QuarantinedUpload.MaximumThreatLength);
         var scannerName = Truncate(scanner, 100);
-        await context.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO quarantined_uploads (id, workspace_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) VALUES ({id}, {upload.Workspace.Value}, {fileName}, {upload.MediaType}, {upload.Sha256}, {upload.SizeBytes}, {threatName}, {scannerName}, {upload.Source}, {uploadedBy}, {quarantine.ToString()}, {now})",
+        await context.Database.ExecuteSqlAsync(
+            $"INSERT INTO quarantined_uploads (id, tenant_id, file_name, media_type, sha256, size_bytes, threat, scanner, source, uploaded_by, storage_key, quarantined_at) VALUES ({id}, {upload.Workspace.Value}, {fileName}, {upload.MediaType}, {upload.Sha256}, {upload.SizeBytes}, {threatName}, {scannerName}, {upload.Source}, {uploadedBy}, {quarantine.ToString()}, {now})",
             cancellationToken).ConfigureAwait(false);
         LogQuarantined(logger, upload.FileName, threatName, scannerName, id);
-        await AuditAsync("upload.quarantined", AuditRecord.Success, upload, id, new Dictionary<string, string> { ["threat"] = threatName, ["scanner"] = scannerName, ["sha256"] = upload.Sha256 }, cancellationToken).ConfigureAwait(false);
+        await AuditAsync("upload.quarantined", KnowledgeAuditRecord.Success, upload, id, new Dictionary<string, string> { ["threat"] = threatName, ["scanner"] = scannerName, ["sha256"] = upload.Sha256 }, cancellationToken).ConfigureAwait(false);
         return Error.Unprocessable(UploadErrorCodes.Quarantined, $"{upload.FileName} was flagged by the malware scanner ({threatName}) and quarantined as {id}; it was not kept.");
     }
 
@@ -141,7 +141,7 @@ internal sealed partial class ContentScanning(
 
         details["fileName"] = upload.FileName;
         details["source"] = upload.Source;
-        await audit.AppendAsync(new AuditRecord(action, outcome, upload.Workspace, workspace.User, "upload", target?.ToString(), null, details), cancellationToken).ConfigureAwait(false);
+        await audit.RecordAsync(new KnowledgeAuditRecord(upload.Workspace, workspace.User is null ? "system" : "user", workspace.User?.ToString(), action, "upload", target?.ToString(), outcome, timeProvider.GetUtcNow()) { Details = details }, cancellationToken).ConfigureAwait(false);
     }
 
     private static string Truncate(string value, int length) => value.Length <= length ? value : value[..length];

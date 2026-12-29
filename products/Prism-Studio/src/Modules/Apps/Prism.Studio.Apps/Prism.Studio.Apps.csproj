@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Apps module (T3.1; L07; L02, section 6): apps, their sessions and transcripts, and the links of runs; from T3.2 the app runner. Switched
+       on as new code in T3.1; the moved code waits in Received/ until T9 adapts it (RECEIVING.md). -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Apps</RootNamespace>
+    <Description>The Apps module of Prism AI Studio.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The launcher script a host site loads (T9.2), served with the hash of these bytes. -->
+    <EmbeddedResource Include="Public\launcher.js" LogicalName="Prism.Studio.Apps.Public.launcher.js" />
+    <PackageReference Include="Cronos" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Studio.Apps.Contracts\Prism.Studio.Apps.Contracts.csproj" />
+    <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\Design\Prism.Studio.Design.Contracts\Prism.Studio.Design.Contracts.csproj" />
+    <ProjectReference Include="..\..\Publishing\Prism.Studio.Publishing.Contracts\Prism.Studio.Publishing.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\Prism.Studio.Identity.Contracts\Prism.Studio.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

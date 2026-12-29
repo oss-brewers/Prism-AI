@@ -1,12 +1,12 @@
-# Upload a document, wait for its ingestion, and ask an assistant about it. Run with PRISMRAG_URL and
-# PRISMRAG_API_KEY set, after pip install prismrag-client: python quickstart.py <dataset-id> <assistant-id> <file>
+# Upload a document, wait for its ingestion, retrieve passages and ask for a cited answer. Run with PRISM_RAG_URL and
+# PRISM_RAG_API_KEY set, after pip install prismrag-client: python quickstart.py <dataset-id> <file>
 import hashlib, os, sys, time
 
 import prismrag_client as prism
 from prismrag_client.events import stream_events
 
-dataset, assistant, path = sys.argv[1:4]
-configuration = prism.Configuration(host=os.environ["PRISMRAG_URL"], access_token=os.environ["PRISMRAG_API_KEY"])
+dataset, path = sys.argv[1:3]
+configuration = prism.Configuration(host=os.environ["PRISM_RAG_URL"], access_token=os.environ["PRISM_RAG_API_KEY"])
 with prism.ApiClient(configuration) as client:
     knowledge = prism.KnowledgeApi(client)
     data = open(path, "rb").read()
@@ -18,9 +18,13 @@ with prism.ApiClient(configuration) as client:
         document = knowledge.get_document(dataset, document.id)
     print(f"{document.name}: {document.status}, {document.stats.chunks} chunks")
 
-    question = prism.CompletionRequest(question=f"What does {document.name} say?", stream=True)
-    answer = prism.ConversationsApi(client).create_completion_without_preload_content(assistant, question)
-    for event in stream_events(answer):
+    question = f"What does {document.name} say?"
+    found = prism.RetrievalApi(client).retrieve(prism.RetrievalRequest(question=question, datasets=[dataset]))
+    for chunk in found.chunks:
+        print(f"{chunk.relevance} {chunk.document_name} p.{','.join(str(page) for page in chunk.pages)}")
+
+    request = prism.AnswerHttpRequest(question=question, datasets=[dataset], stream=True)
+    for event in stream_events(prism.AnswersApi(client).answer_without_preload_content(request)):
         if event.event == "content.delta":
             print(event.data.get("text") or "", end="", flush=True)
     print()

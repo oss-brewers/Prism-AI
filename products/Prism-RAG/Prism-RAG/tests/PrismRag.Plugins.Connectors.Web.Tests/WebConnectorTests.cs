@@ -317,7 +317,7 @@ public sealed class RestApiConnectorTests
     [Fact]
     public void A_dotted_path__reads_objects_and_arrays()
     {
-        var value = JsonDocument.Parse("""{"a":{"b":[{"c":1},{"c":"two"}]},"n":null}""").RootElement;
+        var value = JsonElement.Parse("""{"a":{"b":[{"c":1},{"c":"two"}]},"n":null}""");
 
         RestApiConnector.At(value, "a.b.1.c")!.Value.GetString().Should().Be("two");
         RestApiConnector.At(value, "a.b.5").Should().BeNull();

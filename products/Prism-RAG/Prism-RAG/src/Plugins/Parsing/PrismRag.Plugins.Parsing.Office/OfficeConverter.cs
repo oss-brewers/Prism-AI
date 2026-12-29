@@ -22,7 +22,7 @@ public interface IOfficeConverter
     Task<byte[]> ConvertAsync(ReadOnlyMemory<byte> content, string sourceFormat, string targetFormat, CancellationToken cancellationToken);
 }
 
-/// <summary>The settings of <c>parsing.office</c>, read from <c>PrismRag:Plugins:Catalogue:parsing.office</c>.</summary>
+/// <summary>The settings of <c>parsing.office</c>, read from <c>Prism:Rag:Plugins:Catalogue:parsing.office</c>.</summary>
 public sealed class OfficeParsingOptions
 {
     /// <summary>

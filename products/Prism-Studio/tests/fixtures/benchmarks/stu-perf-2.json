@@ -1,0 +1,6 @@
+{
+  "requirement": "STU-PERF-2",
+  "nodes200P95Ms": 34.2,
+  "nodes1000P95Ms": 253.6,
+  "recorded": "T5.5"
+}

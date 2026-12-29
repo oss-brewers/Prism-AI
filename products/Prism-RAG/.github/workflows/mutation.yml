@@ -38,28 +38,6 @@ jobs:
       matrix:
         include:
           - { project: PrismRag.SharedKernel, part: 1-of-1 }
-          - { project: PrismRag.AI, part: 1-of-4 }
-          - { project: PrismRag.AI, part: 2-of-4 }
-          - { project: PrismRag.AI, part: 3-of-4 }
-          - { project: PrismRag.AI, part: 4-of-4 }
-          - { project: PrismRag.Identity, part: 1-of-14 }
-          - { project: PrismRag.Identity, part: 2-of-14 }
-          - { project: PrismRag.Identity, part: 3-of-14 }
-          - { project: PrismRag.Identity, part: 4-of-14 }
-          - { project: PrismRag.Identity, part: 5-of-14 }
-          - { project: PrismRag.Identity, part: 6-of-14 }
-          - { project: PrismRag.Identity, part: 7-of-14 }
-          - { project: PrismRag.Identity, part: 8-of-14 }
-          - { project: PrismRag.Identity, part: 9-of-14 }
-          - { project: PrismRag.Identity, part: 10-of-14 }
-          - { project: PrismRag.Identity, part: 11-of-14 }
-          - { project: PrismRag.Identity, part: 12-of-14 }
-          - { project: PrismRag.Identity, part: 13-of-14 }
-          - { project: PrismRag.Identity, part: 14-of-14 }
-          - { project: PrismRag.Models, part: 1-of-4 }
-          - { project: PrismRag.Models, part: 2-of-4 }
-          - { project: PrismRag.Models, part: 3-of-4 }
-          - { project: PrismRag.Models, part: 4-of-4 }
           - { project: PrismRag.Knowledge, part: 1-of-24 }
           - { project: PrismRag.Knowledge, part: 2-of-24 }
           - { project: PrismRag.Knowledge, part: 3-of-24 }
@@ -94,22 +72,6 @@ jobs:
           - { project: PrismRag.Compilation, part: 2-of-2 }
           - { project: PrismRag.Retrieval, part: 1-of-2 }
           - { project: PrismRag.Retrieval, part: 2-of-2 }
-          - { project: PrismRag.Conversations, part: 1-of-6 }
-          - { project: PrismRag.Conversations, part: 2-of-6 }
-          - { project: PrismRag.Conversations, part: 3-of-6 }
-          - { project: PrismRag.Conversations, part: 4-of-6 }
-          - { project: PrismRag.Conversations, part: 5-of-6 }
-          - { project: PrismRag.Conversations, part: 6-of-6 }
-          - { project: PrismRag.Agents, part: 1-of-10 }
-          - { project: PrismRag.Agents, part: 2-of-10 }
-          - { project: PrismRag.Agents, part: 3-of-10 }
-          - { project: PrismRag.Agents, part: 4-of-10 }
-          - { project: PrismRag.Agents, part: 5-of-10 }
-          - { project: PrismRag.Agents, part: 6-of-10 }
-          - { project: PrismRag.Agents, part: 7-of-10 }
-          - { project: PrismRag.Agents, part: 8-of-10 }
-          - { project: PrismRag.Agents, part: 9-of-10 }
-          - { project: PrismRag.Agents, part: 10-of-10 }
           - { project: PrismRag.Memory, part: 1-of-1 }
           - { project: PrismRag.Connectors, part: 1-of-10 }
           - { project: PrismRag.Connectors, part: 2-of-10 }
@@ -121,13 +83,11 @@ jobs:
           - { project: PrismRag.Connectors, part: 8-of-10 }
           - { project: PrismRag.Connectors, part: 9-of-10 }
           - { project: PrismRag.Connectors, part: 10-of-10 }
-          - { project: PrismRag.Channels, part: 1-of-1 }
           - { project: PrismRag.Platform, part: 1-of-3 }
           - { project: PrismRag.Platform, part: 2-of-3 }
           - { project: PrismRag.Platform, part: 3-of-3 }
           - { project: PrismRag.Plugins.Chunking, part: 1-of-1 }
           - { project: PrismRag.Plugins.Analysis.Standard, part: 1-of-1 }
-          - { project: PrismRag.Plugins.Nodes, part: 1-of-1 }
     defaults:
       run:
         shell: pwsh
@@ -136,7 +96,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: ./.github/actions/checkout-prism-workflow
 
       # A job of the nightly run on f8296d6 ended with no space left; what fills the disk is not known yet (D-R1-94).
       - name: Free disk space
@@ -203,7 +162,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: ./.github/actions/checkout-prism-workflow
 
       - name: Download the reports
         uses: actions/download-artifact@v4

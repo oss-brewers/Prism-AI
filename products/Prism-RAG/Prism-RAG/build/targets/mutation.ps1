@@ -31,9 +31,9 @@ $baselineRoot = Join-Path $Context.ArtifactsRoot 'mutation-baseline'
 $unchangedMark = 'unchanged-since.txt'
 $part = if ($Context.Part) { ConvertTo-MutationPart $Context.Part } else { $null }
 
-# The tests of a project are those of the test project beside it. The canvas's building blocks of PrismRag.AI (the body of
-# a container, an agent's run, citations) are tested where the nodes built on them are, so those tests count as well.
-$alsoTestedBy = @{ 'PrismRag.AI' = @('PrismRag.Plugins.Nodes.Tests') }
+# The tests of a project are those of the test project beside it, and of any project named here for it. None is named
+# since the canvas's building blocks left with the carve-out.
+$alsoTestedBy = @{}
 
 $selected = @(@($Context.Projects) + @($Context.Project) | Where-Object { $_ })
 $names = if ($selected.Count -gt 0) { $selected } else { $core }

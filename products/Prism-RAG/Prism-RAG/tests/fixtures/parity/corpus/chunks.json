@@ -1,0 +1,2856 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "general",
+  "documents": [
+    {
+      "name": "arden-field-recorder-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000001",
+      "chunks": [
+        {
+          "id": "kjznzlt3h665hz6ux5wdxlqm2t",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Arden Field Recorder release notes\nFirmware 2.0.0 for the Arden Field Recorder was released in January 2026.\nThe update fixes a fault that stopped charging below five per cent and adds scheduling by the hour.\nInstall updates from the Arden Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Arden Field Recorder release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 83,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arden-field-recorder-specifications.xlsx",
+      "id": "doc_0193f1a0000370008000000000000002",
+      "chunks": [
+        {
+          "id": "p6ibzih62icx56vc6ktm4gfs4h",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Arden Field Recorder specificat",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Arden Field Recorder specificat"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "orvdkgm4unu2jbrd4gqzu3nbot",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tArden Field Recorder\nModel code\tAFR-1000\nWeight\t400 grams\nBattery life\t4 hours\nPower draw\t15 watts\nColours\tslate grey and harbour blue",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Arden Field Recorder specificat"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 53,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Arden Field Recorder</td></tr><tr><td>Model code</td><td>AFR-1000</td></tr><tr><td>Weight</td><td>400 grams</td></tr><tr><td>Battery life</td><td>4 hours</td></tr><tr><td>Power draw</td><td>15 watts</td></tr><tr><td>Colours</td><td>slate grey and harbour blue</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "arden-field-recorder-user-guide.docx",
+      "id": "doc_0193f1a0000370008000000000000003",
+      "chunks": [
+        {
+          "id": "wa3fl32mamjcp22uofdqf5p3zp",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Arden Field Recorder user guide\nThank you for choosing the Arden Field Recorder. Read the safety notes before first use.\nTo pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Arden Field Recorder, hold the reset button for 10 seconds.\nUp to 2 people can share the Arden Field Recorder in the Arden Home app.\nClean the Arden Field Recorder with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 165,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "arden-field-recorder-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000004",
+      "chunks": [
+        {
+          "id": "repx4njbuy64gulwk5ojrlz4tn",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Arden Field Recorder warranty\nThe Arden Field Recorder is covered by a 1-year warranty from the date of purchase. Register the Arden Field Recorder within 30 days of purchase to activate the warranty.\nReturns\nYou may return the Arden Field Recorder within 14 days for a full refund.\nClaims\nWarranty claims for the Arden Field Recorder go to support.arden-field-recorder@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Arden Field Recorder warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 141,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "bexley-air-purifier-release-notes.txt",
+      "id": "doc_0193f1a0000370008000000000000005",
+      "chunks": [
+        {
+          "id": "qwu7crcfbfglfog5dmkfwe5cbw",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Bexley Air Purifier release notes\nFirmware 3.1.7 for the Bexley Air Purifier was released in February 2026.\nThe update fixes a clock that drifted after a power cut and adds an energy report each week.\nInstall updates from the Bexley Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 81,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "bexley-air-purifier-specifications.csv",
+      "id": "doc_0193f1a0000370008000000000000006",
+      "chunks": [
+        {
+          "id": "bcco7ctys333kqqztyzhv3cigc",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tBexley Air Purifier\nModel code\tBAP-1037\nWeight\t485 grams\nBattery life\t7 hours\nPower draw\t25 watts\nColours\tforest green and chalk white",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 53,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Bexley Air Purifier</td></tr><tr><td>Model code</td><td>BAP-1037</td></tr><tr><td>Weight</td><td>485 grams</td></tr><tr><td>Battery life</td><td>7 hours</td></tr><tr><td>Power draw</td><td>25 watts</td></tr><tr><td>Colours</td><td>forest green and chalk white</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "bexley-air-purifier-user-guide.pdf",
+      "id": "doc_0193f1a0000370008000000000000007",
+      "chunks": [
+        {
+          "id": "xfbmzbfbovf7ou2g7et7ireszr",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Bexley Air Purifier user guide\nThank you for choosing the Bexley Air Purifier. Read the safety notes before first use.\nTo pair the Bexley Air Purifier with the Bexley Home app, hold the pairing button for 4 seconds until the light flashes blue.\nTo restore the factory settings of the Bexley Air Purifier, hold the reset button for 11 seconds.\nUp to 3 people can share the Bexley Air Purifier in the Bexley Home app.\nClean the Bexley Air Purifier with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Bexley Air Purifier user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.91,
+                "right": 308.09,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.99,
+                "right": 471.14,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.49,
+                "right": 469.91,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.49,
+                "right": 460.14,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.49,
+                "right": 410.61,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 413.63,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 164,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "bexley-air-purifier-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000008",
+      "chunks": [
+        {
+          "id": "qj7ie23vurbba2t6zj2kqu4nfy",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Bexley Air Purifier warranty\nThe Bexley Air Purifier is covered by a 2-year warranty from the date of purchase. Register the Bexley Air Purifier within 45 days of purchase to activate the warranty.\nReturns\nYou may return the Bexley Air Purifier within 21 days for a full refund.\nClaims\nWarranty claims for the Bexley Air Purifier go to support.bexley-air-purifier@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Bexley Air Purifier warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 139,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "calder-smart-thermostat-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000009",
+      "chunks": [
+        {
+          "id": "gbocq4bidouc7lgs6lvnhaom6p",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Calder Smart Thermostat release notes\nFirmware 4.2.1 for the Calder Smart Thermostat was released in March 2026.\nThe update fixes pairing with older phones and adds voice prompts in Welsh.\nInstall updates from the Calder Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Calder Smart Thermostat release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 77,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "calder-smart-thermostat-specifications.xlsx",
+      "id": "doc_0193f1a000037000800000000000000a",
+      "chunks": [
+        {
+          "id": "esua5lnt7rboav37k5uo6mfxc7",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Calder Smart Thermostat specifi",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Calder Smart Thermostat specifi"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "rjyg3jl6c4255kjgwfciiahfli",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tCalder Smart Thermostat\nModel code\tCST-1074\nWeight\t570 grams\nBattery life\t10 hours\nPower draw\t35 watts\nColours\tharbour blue and copper red",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Calder Smart Thermostat specifi"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Calder Smart Thermostat</td></tr><tr><td>Model code</td><td>CST-1074</td></tr><tr><td>Weight</td><td>570 grams</td></tr><tr><td>Battery life</td><td>10 hours</td></tr><tr><td>Power draw</td><td>35 watts</td></tr><tr><td>Colours</td><td>harbour blue and copper red</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "calder-smart-thermostat-user-guide.docx",
+      "id": "doc_0193f1a000037000800000000000000b",
+      "chunks": [
+        {
+          "id": "a6gsojqrhev32dprgcclpwqpgv",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Calder Smart Thermostat user guide\nThank you for choosing the Calder Smart Thermostat. Read the safety notes before first use.\nTo pair the Calder Smart Thermostat with the Calder Home app, hold the pairing button for 5 seconds until the light flashes blue.\nTo restore the factory settings of the Calder Smart Thermostat, hold the reset button for 12 seconds.\nUp to 4 people can share the Calder Smart Thermostat in the Calder Home app.\nClean the Calder Smart Thermostat with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 172,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "calder-smart-thermostat-warranty.md",
+      "id": "doc_0193f1a000037000800000000000000c",
+      "chunks": [
+        {
+          "id": "zoeujblb4w552ncyimojovrdtq",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Calder Smart Thermostat warranty\nThe Calder Smart Thermostat is covered by a 3-year warranty from the date of purchase. Register the Calder Smart Thermostat within 60 days of purchase to activate the warranty.\nReturns\nYou may return the Calder Smart Thermostat within 28 days for a full refund.\nClaims\nWarranty claims for the Calder Smart Thermostat go to support.calder-smart-thermostat@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Calder Smart Thermostat warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 147,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "dunmore-cargo-bike-release-notes.txt",
+      "id": "doc_0193f1a000037000800000000000000d",
+      "chunks": [
+        {
+          "id": "byfhcxpcgkp6rntdn4wy7w3ygg",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Dunmore Cargo Bike release notes\nFirmware 2.3.8 for the Dunmore Cargo Bike was released in April 2026.\nThe update fixes a display that dimmed at random and adds a child lock.\nInstall updates from the Dunmore Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 73,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "dunmore-cargo-bike-specifications.csv",
+      "id": "doc_0193f1a000037000800000000000000e",
+      "chunks": [
+        {
+          "id": "n23ymxxnuklybssfpxwnyktdkq",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tDunmore Cargo Bike\nModel code\tDCB-1111\nWeight\t655 grams\nBattery life\t13 hours\nPower draw\t45 watts\nColours\tchalk white and slate grey",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 52,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Dunmore Cargo Bike</td></tr><tr><td>Model code</td><td>DCB-1111</td></tr><tr><td>Weight</td><td>655 grams</td></tr><tr><td>Battery life</td><td>13 hours</td></tr><tr><td>Power draw</td><td>45 watts</td></tr><tr><td>Colours</td><td>chalk white and slate grey</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dunmore-cargo-bike-user-guide.pdf",
+      "id": "doc_0193f1a000037000800000000000000f",
+      "chunks": [
+        {
+          "id": "6pldmqoscota2zbeddd7xm5jqd",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Dunmore Cargo Bike user guide\nThank you for choosing the Dunmore Cargo Bike. Read the safety notes before first use.\nTo pair the Dunmore Cargo Bike with the Dunmore Home app, hold the pairing button for 6 seconds until the light flashes blue.\nTo restore the factory settings of the Dunmore Cargo Bike, hold the reset button for 13 seconds.\nUp to 5 people can share the Dunmore Cargo Bike in the Dunmore Home app.\nClean the Dunmore Cargo Bike with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Dunmore Cargo Bike user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.73,
+                "right": 331.06,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.89,
+                "right": 486.43,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.39,
+                "right": 497.42,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.39,
+                "right": 475.43,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.39,
+                "right": 438.12,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 428.92,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 163,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "dunmore-cargo-bike-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000010",
+      "chunks": [
+        {
+          "id": "fgkmf2ohlsflmcfylqg7ehafv7",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Dunmore Cargo Bike warranty\nThe Dunmore Cargo Bike is covered by a 4-year warranty from the date of purchase. Register the Dunmore Cargo Bike within 30 days of purchase to activate the warranty.\nReturns\nYou may return the Dunmore Cargo Bike within 14 days for a full refund.\nClaims\nWarranty claims for the Dunmore Cargo Bike go to support.dunmore-cargo-bike@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Dunmore Cargo Bike warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 137,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "elstow-coffee-grinder-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000011",
+      "chunks": [
+        {
+          "id": "whk3hppicgcjo5tdkibyvh4scl",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Elstow Coffee Grinder release notes\nFirmware 3.4.2 for the Elstow Coffee Grinder was released in May 2026.\nThe update fixes a timer that ignored daylight saving and adds a quiet night mode.\nInstall updates from the Elstow Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Elstow Coffee Grinder release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 77,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "elstow-coffee-grinder-specifications.xlsx",
+      "id": "doc_0193f1a0000370008000000000000012",
+      "chunks": [
+        {
+          "id": "g6y2jx7msn4t4rdccp4fkqhni7",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Elstow Coffee Grinder specifica",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Elstow Coffee Grinder specifica"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "ddg7bg4sgers2ftmzfbjylstqn",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tElstow Coffee Grinder\nModel code\tECG-1148\nWeight\t740 grams\nBattery life\t16 hours\nPower draw\t55 watts\nColours\tcopper red and forest green",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Elstow Coffee Grinder specifica"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Elstow Coffee Grinder</td></tr><tr><td>Model code</td><td>ECG-1148</td></tr><tr><td>Weight</td><td>740 grams</td></tr><tr><td>Battery life</td><td>16 hours</td></tr><tr><td>Power draw</td><td>55 watts</td></tr><tr><td>Colours</td><td>copper red and forest green</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "elstow-coffee-grinder-user-guide.docx",
+      "id": "doc_0193f1a0000370008000000000000013",
+      "chunks": [
+        {
+          "id": "2zvtplvargrmarbkeaoorld3s2",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Elstow Coffee Grinder user guide\nThank you for choosing the Elstow Coffee Grinder. Read the safety notes before first use.\nTo pair the Elstow Coffee Grinder with the Elstow Home app, hold the pairing button for 7 seconds until the light flashes blue.\nTo restore the factory settings of the Elstow Coffee Grinder, hold the reset button for 14 seconds.\nUp to 6 people can share the Elstow Coffee Grinder in the Elstow Home app.\nClean the Elstow Coffee Grinder with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 168,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "elstow-coffee-grinder-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000014",
+      "chunks": [
+        {
+          "id": "orh7ffvzcie73iylawioidfvrz",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Elstow Coffee Grinder warranty\nThe Elstow Coffee Grinder is covered by a 1-year warranty from the date of purchase. Register the Elstow Coffee Grinder within 45 days of purchase to activate the warranty.\nReturns\nYou may return the Elstow Coffee Grinder within 21 days for a full refund.\nClaims\nWarranty claims for the Elstow Coffee Grinder go to support.elstow-coffee-grinder@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Elstow Coffee Grinder warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 143,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fenwick-label-printer-release-notes.txt",
+      "id": "doc_0193f1a0000370008000000000000015",
+      "chunks": [
+        {
+          "id": "um6kyc2h5cheneeq34qpjd2k6u",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Fenwick Label Printer release notes\nFirmware 4.5.9 for the Fenwick Label Printer was released in June 2026.\nThe update fixes a fault that stopped charging below five per cent and adds scheduling by the hour.\nInstall updates from the Fenwick Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 84,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fenwick-label-printer-specifications.csv",
+      "id": "doc_0193f1a0000370008000000000000016",
+      "chunks": [
+        {
+          "id": "w6gx6a26pk5g3w6zjfwvfzfjg2",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tFenwick Label Printer\nModel code\tFLP-1185\nWeight\t825 grams\nBattery life\t19 hours\nPower draw\t65 watts\nColours\tslate grey and harbour blue",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Fenwick Label Printer</td></tr><tr><td>Model code</td><td>FLP-1185</td></tr><tr><td>Weight</td><td>825 grams</td></tr><tr><td>Battery life</td><td>19 hours</td></tr><tr><td>Power draw</td><td>65 watts</td></tr><tr><td>Colours</td><td>slate grey and harbour blue</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "fenwick-label-printer-user-guide.pdf",
+      "id": "doc_0193f1a0000370008000000000000017",
+      "chunks": [
+        {
+          "id": "ltvdrfwfhzblqcqmm67u4mdovm",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Fenwick Label Printer user guide\nThank you for choosing the Fenwick Label Printer. Read the safety notes before first use.\nTo pair the Fenwick Label Printer with the Fenwick Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Fenwick Label Printer, hold the reset button for 15 seconds.\nUp to 7 people can share the Fenwick Label Printer in the Fenwick Home app.\nClean the Fenwick Label Printer with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Fenwick Label Printer user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.95,
+                "right": 338.1,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.99,
+                "right": 489.49,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.49,
+                "right": 495.58,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.49,
+                "right": 478.49,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.6,
+                "right": 436.28,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 431.98,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 169,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "fenwick-label-printer-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000018",
+      "chunks": [
+        {
+          "id": "ohiqv2eehmkvoxthpj6tq4vk7l",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Fenwick Label Printer warranty\nThe Fenwick Label Printer is covered by a 2-year warranty from the date of purchase. Register the Fenwick Label Printer within 60 days of purchase to activate the warranty.\nReturns\nYou may return the Fenwick Label Printer within 28 days for a full refund.\nClaims\nWarranty claims for the Fenwick Label Printer go to support.fenwick-label-printer@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Fenwick Label Printer warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 143,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "garston-pressure-washer-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000019",
+      "chunks": [
+        {
+          "id": "wqk24pwawgxvdcctby6mijr27s",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Garston Pressure Washer release notes\nFirmware 2.6.3 for the Garston Pressure Washer was released in July 2026.\nThe update fixes a clock that drifted after a power cut and adds an energy report each week.\nInstall updates from the Garston Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Garston Pressure Washer release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 83,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "garston-pressure-washer-specifications.xlsx",
+      "id": "doc_0193f1a000037000800000000000001a",
+      "chunks": [
+        {
+          "id": "2h4ssravxdqxpncdquapo2jrly",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Garston Pressure Washer specifi",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Garston Pressure Washer specifi"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "wixfs2wkiwfaig6tiho5b2a2oq",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tGarston Pressure Washer\nModel code\tGPW-1222\nWeight\t910 grams\nBattery life\t5 hours\nPower draw\t75 watts\nColours\tforest green and chalk white",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Garston Pressure Washer specifi"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Garston Pressure Washer</td></tr><tr><td>Model code</td><td>GPW-1222</td></tr><tr><td>Weight</td><td>910 grams</td></tr><tr><td>Battery life</td><td>5 hours</td></tr><tr><td>Power draw</td><td>75 watts</td></tr><tr><td>Colours</td><td>forest green and chalk white</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "garston-pressure-washer-user-guide.docx",
+      "id": "doc_0193f1a000037000800000000000001b",
+      "chunks": [
+        {
+          "id": "i2bbsfyilg3tvfh3oejp4dvggy",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Garston Pressure Washer user guide\nThank you for choosing the Garston Pressure Washer. Read the safety notes before first use.\nTo pair the Garston Pressure Washer with the Garston Home app, hold the pairing button for 4 seconds until the light flashes blue.\nTo restore the factory settings of the Garston Pressure Washer, hold the reset button for 10 seconds.\nUp to 8 people can share the Garston Pressure Washer in the Garston Home app.\nClean the Garston Pressure Washer with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 173,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "garston-pressure-washer-warranty.md",
+      "id": "doc_0193f1a000037000800000000000001c",
+      "chunks": [
+        {
+          "id": "tgbuufisrvjjk3kurrsn54ywp4",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Garston Pressure Washer warranty\nThe Garston Pressure Washer is covered by a 3-year warranty from the date of purchase. Register the Garston Pressure Washer within 30 days of purchase to activate the warranty.\nReturns\nYou may return the Garston Pressure Washer within 14 days for a full refund.\nClaims\nWarranty claims for the Garston Pressure Washer go to support.garston-pressure-washer@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Garston Pressure Washer warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 147,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "hatherley-baby-monitor-release-notes.txt",
+      "id": "doc_0193f1a000037000800000000000001d",
+      "chunks": [
+        {
+          "id": "kor7u2tvcyuekjwwc2ic75rtqi",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Hatherley Baby Monitor release notes\nFirmware 3.7.10 for the Hatherley Baby Monitor was released in August 2026.\nThe update fixes pairing with older phones and adds voice prompts in Welsh.\nInstall updates from the Hatherley Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 78,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "hatherley-baby-monitor-specifications.csv",
+      "id": "doc_0193f1a000037000800000000000001e",
+      "chunks": [
+        {
+          "id": "lzpxyias5h5xcktuu4meth5kvr",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tHatherley Baby Monitor\nModel code\tHBM-1259\nWeight\t995 grams\nBattery life\t8 hours\nPower draw\t85 watts\nColours\tharbour blue and copper red",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Hatherley Baby Monitor</td></tr><tr><td>Model code</td><td>HBM-1259</td></tr><tr><td>Weight</td><td>995 grams</td></tr><tr><td>Battery life</td><td>8 hours</td></tr><tr><td>Power draw</td><td>85 watts</td></tr><tr><td>Colours</td><td>harbour blue and copper red</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "hatherley-baby-monitor-user-guide.pdf",
+      "id": "doc_0193f1a000037000800000000000001f",
+      "chunks": [
+        {
+          "id": "f3ph6j7hltbdegnbpxej53lfbv",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Hatherley Baby Monitor user guide\nThank you for choosing the Hatherley Baby Monitor. Read the safety notes before first use.\nTo pair the Hatherley Baby Monitor with the Hatherley Home app, hold the pairing button for 5 seconds until the light flashes blue.\nTo restore the factory settings of the Hatherley Baby Monitor, hold the reset button for 11 seconds.\nUp to 2 people can share the Hatherley Baby Monitor in the Hatherley Home app.\nClean the Hatherley Baby Monitor with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Hatherley Baby Monitor user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.95,
+                "right": 354.06,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.99,
+                "right": 498.66,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.6,
+                "right": 486.42,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.49,
+                "right": 472.37,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.6,
+                "right": 452.19,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 441.15,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 172,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "hatherley-baby-monitor-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000020",
+      "chunks": [
+        {
+          "id": "5eacrjm5277c4cubfzuxoi3ale",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Hatherley Baby Monitor warranty\nThe Hatherley Baby Monitor is covered by a 4-year warranty from the date of purchase. Register the Hatherley Baby Monitor within 45 days of purchase to activate the warranty.\nReturns\nYou may return the Hatherley Baby Monitor within 21 days for a full refund.\nClaims\nWarranty claims for the Hatherley Baby Monitor go to support.hatherley-baby-monitor@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Hatherley Baby Monitor warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 145,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ivinghoe-desk-lamp-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000021",
+      "chunks": [
+        {
+          "id": "3sst6tjqgpsvimq7lfmv7gl2tc",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Ivinghoe Desk Lamp release notes\nFirmware 4.8.4 for the Ivinghoe Desk Lamp was released in September 2026.\nThe update fixes a display that dimmed at random and adds a child lock.\nInstall updates from the Ivinghoe Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Ivinghoe Desk Lamp release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 74,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ivinghoe-desk-lamp-specifications.xlsx",
+      "id": "doc_0193f1a0000370008000000000000022",
+      "chunks": [
+        {
+          "id": "v4vqiayezfbzm4cvmzxka3wl4c",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Ivinghoe Desk Lamp specificatio",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Ivinghoe Desk Lamp specificatio"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "slk6toz4zaclddpy5kjshsm2en",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tIvinghoe Desk Lamp\nModel code\tIDL-1296\nWeight\t1080 grams\nBattery life\t11 hours\nPower draw\t95 watts\nColours\tchalk white and slate grey",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Ivinghoe Desk Lamp specificatio"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 53,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Ivinghoe Desk Lamp</td></tr><tr><td>Model code</td><td>IDL-1296</td></tr><tr><td>Weight</td><td>1080 grams</td></tr><tr><td>Battery life</td><td>11 hours</td></tr><tr><td>Power draw</td><td>95 watts</td></tr><tr><td>Colours</td><td>chalk white and slate grey</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ivinghoe-desk-lamp-user-guide.docx",
+      "id": "doc_0193f1a0000370008000000000000023",
+      "chunks": [
+        {
+          "id": "rgztkbvxrllu7tguz7hw5d4eir",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Ivinghoe Desk Lamp user guide\nThank you for choosing the Ivinghoe Desk Lamp. Read the safety notes before first use.\nTo pair the Ivinghoe Desk Lamp with the Ivinghoe Home app, hold the pairing button for 6 seconds until the light flashes blue.\nTo restore the factory settings of the Ivinghoe Desk Lamp, hold the reset button for 12 seconds.\nUp to 3 people can share the Ivinghoe Desk Lamp in the Ivinghoe Home app.\nClean the Ivinghoe Desk Lamp with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 163,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ivinghoe-desk-lamp-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000024",
+      "chunks": [
+        {
+          "id": "haenaxvfygpfzygzyr2k7q7efn",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Ivinghoe Desk Lamp warranty\nThe Ivinghoe Desk Lamp is covered by a 1-year warranty from the date of purchase. Register the Ivinghoe Desk Lamp within 60 days of purchase to activate the warranty.\nReturns\nYou may return the Ivinghoe Desk Lamp within 28 days for a full refund.\nClaims\nWarranty claims for the Ivinghoe Desk Lamp go to support.ivinghoe-desk-lamp@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Ivinghoe Desk Lamp warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 137,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "jesmond-robot-vacuum-release-notes.txt",
+      "id": "doc_0193f1a0000370008000000000000025",
+      "chunks": [
+        {
+          "id": "5ptbbmhcvnhkief4bl3rb73haq",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Jesmond Robot Vacuum release notes\nFirmware 2.9.11 for the Jesmond Robot Vacuum was released in October 2026.\nThe update fixes a timer that ignored daylight saving and adds a quiet night mode.\nInstall updates from the Jesmond Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 79,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "jesmond-robot-vacuum-specifications.csv",
+      "id": "doc_0193f1a0000370008000000000000026",
+      "chunks": [
+        {
+          "id": "6zjoeqynogstix3app4bbmk7zh",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tJesmond Robot Vacuum\nModel code\tJRV-1333\nWeight\t1165 grams\nBattery life\t14 hours\nPower draw\t15 watts\nColours\tcopper red and forest green",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Jesmond Robot Vacuum</td></tr><tr><td>Model code</td><td>JRV-1333</td></tr><tr><td>Weight</td><td>1165 grams</td></tr><tr><td>Battery life</td><td>14 hours</td></tr><tr><td>Power draw</td><td>15 watts</td></tr><tr><td>Colours</td><td>copper red and forest green</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "jesmond-robot-vacuum-user-guide.pdf",
+      "id": "doc_0193f1a0000370008000000000000027",
+      "chunks": [
+        {
+          "id": "gosmanr7tvci2m3swy3uclwwdd",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Jesmond Robot Vacuum user guide\nThank you for choosing the Jesmond Robot Vacuum. Read the safety notes before first use.\nTo pair the Jesmond Robot Vacuum with the Jesmond Home app, hold the pairing button for 7 seconds until the light flashes blue.\nTo restore the factory settings of the Jesmond Robot Vacuum, hold the reset button for 13 seconds.\nUp to 4 people can share the Jesmond Robot Vacuum in the Jesmond Home app.\nClean the Jesmond Robot Vacuum with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Jesmond Robot Vacuum user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.95,
+                "right": 363.06,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.99,
+                "right": 504.17,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.49,
+                "right": 514.56,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.49,
+                "right": 493.17,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.6,
+                "right": 455.26,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 446.66,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 167,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "jesmond-robot-vacuum-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000028",
+      "chunks": [
+        {
+          "id": "z4vp3uwrase3rp2kqlhptzzmsn",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Jesmond Robot Vacuum warranty\nThe Jesmond Robot Vacuum is covered by a 2-year warranty from the date of purchase. Register the Jesmond Robot Vacuum within 30 days of purchase to activate the warranty.\nReturns\nYou may return the Jesmond Robot Vacuum within 14 days for a full refund.\nClaims\nWarranty claims for the Jesmond Robot Vacuum go to support.jesmond-robot-vacuum@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Jesmond Robot Vacuum warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 141,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "kelsall-water-filter-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000029",
+      "chunks": [
+        {
+          "id": "hdmd2s2oumn4qodcxcuuxofrgd",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Kelsall Water Filter release notes\nFirmware 3.0.5 for the Kelsall Water Filter was released in November 2026.\nThe update fixes a fault that stopped charging below five per cent and adds scheduling by the hour.\nInstall updates from the Kelsall Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Kelsall Water Filter release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 84,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "kelsall-water-filter-specifications.xlsx",
+      "id": "doc_0193f1a000037000800000000000002a",
+      "chunks": [
+        {
+          "id": "kgvmw4ofqk2zzv2pzvzoipipmd",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Kelsall Water Filter specificat",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Kelsall Water Filter specificat"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "s7wr6ys4yduxgxn7ex3jgm6aa2",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tKelsall Water Filter\nModel code\tKWF-1370\nWeight\t1250 grams\nBattery life\t17 hours\nPower draw\t25 watts\nColours\tslate grey and harbour blue",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Kelsall Water Filter specificat"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Kelsall Water Filter</td></tr><tr><td>Model code</td><td>KWF-1370</td></tr><tr><td>Weight</td><td>1250 grams</td></tr><tr><td>Battery life</td><td>17 hours</td></tr><tr><td>Power draw</td><td>25 watts</td></tr><tr><td>Colours</td><td>slate grey and harbour blue</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "kelsall-water-filter-user-guide.docx",
+      "id": "doc_0193f1a000037000800000000000002b",
+      "chunks": [
+        {
+          "id": "lm2b3tftzb43ghqjseorqs7ob2",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Kelsall Water Filter user guide\nThank you for choosing the Kelsall Water Filter. Read the safety notes before first use.\nTo pair the Kelsall Water Filter with the Kelsall Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Kelsall Water Filter, hold the reset button for 14 seconds.\nUp to 5 people can share the Kelsall Water Filter in the Kelsall Home app.\nClean the Kelsall Water Filter with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 167,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "kelsall-water-filter-warranty.md",
+      "id": "doc_0193f1a000037000800000000000002c",
+      "chunks": [
+        {
+          "id": "4a7qre5zg7tugx44yst7bhs5rg",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Kelsall Water Filter warranty\nThe Kelsall Water Filter is covered by a 3-year warranty from the date of purchase. Register the Kelsall Water Filter within 45 days of purchase to activate the warranty.\nReturns\nYou may return the Kelsall Water Filter within 21 days for a full refund.\nClaims\nWarranty claims for the Kelsall Water Filter go to support.kelsall-water-filter@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Kelsall Water Filter warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 141,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lydney-solar-charger-release-notes.txt",
+      "id": "doc_0193f1a000037000800000000000002d",
+      "chunks": [
+        {
+          "id": "xpawx7b5q7mpfpmth7eid2nloq",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Lydney Solar Charger release notes\nFirmware 4.1.12 for the Lydney Solar Charger was released in December 2026.\nThe update fixes a clock that drifted after a power cut and adds an energy report each week.\nInstall updates from the Lydney Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 82,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lydney-solar-charger-specifications.csv",
+      "id": "doc_0193f1a000037000800000000000002e",
+      "chunks": [
+        {
+          "id": "67epibbfujyw6mtelo7z5comtn",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tLydney Solar Charger\nModel code\tLSC-1407\nWeight\t1335 grams\nBattery life\t20 hours\nPower draw\t35 watts\nColours\tforest green and chalk white",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Lydney Solar Charger</td></tr><tr><td>Model code</td><td>LSC-1407</td></tr><tr><td>Weight</td><td>1335 grams</td></tr><tr><td>Battery life</td><td>20 hours</td></tr><tr><td>Power draw</td><td>35 watts</td></tr><tr><td>Colours</td><td>forest green and chalk white</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "lydney-solar-charger-user-guide.pdf",
+      "id": "doc_0193f1a000037000800000000000002f",
+      "chunks": [
+        {
+          "id": "yg5lipigbxenbtki7plnfeftub",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Lydney Solar Charger user guide\nThank you for choosing the Lydney Solar Charger. Read the safety notes before first use.\nTo pair the Lydney Solar Charger with the Lydney Home app, hold the pairing button for 4 seconds until the light flashes blue.\nTo restore the factory settings of the Lydney Solar Charger, hold the reset button for 15 seconds.\nUp to 6 people can share the Lydney Solar Charger in the Lydney Home app.\nClean the Lydney Solar Charger with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Lydney Solar Charger user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.73,
+                "right": 339.09,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.89,
+                "right": 490.72,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.39,
+                "right": 491.94,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.39,
+                "right": 479.72,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.39,
+                "right": 432.64,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 433.21,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 166,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "lydney-solar-charger-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000030",
+      "chunks": [
+        {
+          "id": "zjp5yjxgsajtt5vb2dv2yircwn",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Lydney Solar Charger warranty\nThe Lydney Solar Charger is covered by a 4-year warranty from the date of purchase. Register the Lydney Solar Charger within 60 days of purchase to activate the warranty.\nReturns\nYou may return the Lydney Solar Charger within 28 days for a full refund.\nClaims\nWarranty claims for the Lydney Solar Charger go to support.lydney-solar-charger@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Lydney Solar Charger warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 141,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "marlow-dehumidifier-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000031",
+      "chunks": [
+        {
+          "id": "va2u44rwoo2sq2ps7dyltnwfrd",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Marlow Dehumidifier release notes\nFirmware 2.2.6 for the Marlow Dehumidifier was released in January 2026.\nThe update fixes pairing with older phones and adds voice prompts in Welsh.\nInstall updates from the Marlow Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Marlow Dehumidifier release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 75,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "marlow-dehumidifier-specifications.xlsx",
+      "id": "doc_0193f1a0000370008000000000000032",
+      "chunks": [
+        {
+          "id": "3p2v7wgqpgrgcce4pzjmiqrizw",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Marlow Dehumidifier specificati",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Marlow Dehumidifier specificati"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "ogevbptt6nt3wz353jwyri47uk",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tMarlow Dehumidifier\nModel code\tMD-1444\nWeight\t1420 grams\nBattery life\t6 hours\nPower draw\t45 watts\nColours\tharbour blue and copper red",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Marlow Dehumidifier specificati"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 53,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Marlow Dehumidifier</td></tr><tr><td>Model code</td><td>MD-1444</td></tr><tr><td>Weight</td><td>1420 grams</td></tr><tr><td>Battery life</td><td>6 hours</td></tr><tr><td>Power draw</td><td>45 watts</td></tr><tr><td>Colours</td><td>harbour blue and copper red</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "marlow-dehumidifier-user-guide.docx",
+      "id": "doc_0193f1a0000370008000000000000033",
+      "chunks": [
+        {
+          "id": "zive2wydxf4smuvwsrowfplkfo",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Marlow Dehumidifier user guide\nThank you for choosing the Marlow Dehumidifier. Read the safety notes before first use.\nTo pair the Marlow Dehumidifier with the Marlow Home app, hold the pairing button for 5 seconds until the light flashes blue.\nTo restore the factory settings of the Marlow Dehumidifier, hold the reset button for 10 seconds.\nUp to 7 people can share the Marlow Dehumidifier in the Marlow Home app.\nClean the Marlow Dehumidifier with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 164,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "marlow-dehumidifier-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000034",
+      "chunks": [
+        {
+          "id": "aybkvelx55us5hftgmy4rk7237",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Marlow Dehumidifier warranty\nThe Marlow Dehumidifier is covered by a 1-year warranty from the date of purchase. Register the Marlow Dehumidifier within 30 days of purchase to activate the warranty.\nReturns\nYou may return the Marlow Dehumidifier within 14 days for a full refund.\nClaims\nWarranty claims for the Marlow Dehumidifier go to support.marlow-dehumidifier@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Marlow Dehumidifier warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 139,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "nantwich-survey-drone-release-notes.txt",
+      "id": "doc_0193f1a0000370008000000000000035",
+      "chunks": [
+        {
+          "id": "fhagv2ey6xzlv2soapjnui6ebr",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Nantwich Survey Drone release notes\nFirmware 3.3.0 for the Nantwich Survey Drone was released in February 2026.\nThe update fixes a display that dimmed at random and adds a child lock.\nInstall updates from the Nantwich Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 76,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "nantwich-survey-drone-specifications.csv",
+      "id": "doc_0193f1a0000370008000000000000036",
+      "chunks": [
+        {
+          "id": "4loqjslxjfzheja4fmozj6tk2q",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tNantwich Survey Drone\nModel code\tNSD-1481\nWeight\t1505 grams\nBattery life\t9 hours\nPower draw\t55 watts\nColours\tchalk white and slate grey",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 53,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Nantwich Survey Drone</td></tr><tr><td>Model code</td><td>NSD-1481</td></tr><tr><td>Weight</td><td>1505 grams</td></tr><tr><td>Battery life</td><td>9 hours</td></tr><tr><td>Power draw</td><td>55 watts</td></tr><tr><td>Colours</td><td>chalk white and slate grey</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "nantwich-survey-drone-user-guide.pdf",
+      "id": "doc_0193f1a0000370008000000000000037",
+      "chunks": [
+        {
+          "id": "pds2rz4hpny7b5sgmwc5wx4xqs",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Nantwich Survey Drone user guide\nThank you for choosing the Nantwich Survey Drone. Read the safety notes before first use.\nTo pair the Nantwich Survey Drone with the Nantwich Home app, hold the pairing button for 6 seconds until the light flashes blue.\nTo restore the factory settings of the Nantwich Survey Drone, hold the reset button for 11 seconds.\nUp to 8 people can share the Nantwich Survey Drone in the Nantwich Home app.\nClean the Nantwich Survey Drone with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Nantwich Survey Drone user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.73,
+                "right": 354.08,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.89,
+                "right": 499.27,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.39,
+                "right": 501.08,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.39,
+                "right": 488.27,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.39,
+                "right": 450.95,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 441.76,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 169,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "nantwich-survey-drone-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000038",
+      "chunks": [
+        {
+          "id": "okqzn5fryxcim5wl5sw7kgs2fl",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Nantwich Survey Drone warranty\nThe Nantwich Survey Drone is covered by a 2-year warranty from the date of purchase. Register the Nantwich Survey Drone within 45 days of purchase to activate the warranty.\nReturns\nYou may return the Nantwich Survey Drone within 21 days for a full refund.\nClaims\nWarranty claims for the Nantwich Survey Drone go to support.nantwich-survey-drone@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Nantwich Survey Drone warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 143,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "oakham-smart-lock-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000039",
+      "chunks": [
+        {
+          "id": "wdz5ixvxnu6esro4yxjylskxo7",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Oakham Smart Lock release notes\nFirmware 4.4.7 for the Oakham Smart Lock was released in March 2026.\nThe update fixes a timer that ignored daylight saving and adds a quiet night mode.\nInstall updates from the Oakham Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Oakham Smart Lock release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 75,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "oakham-smart-lock-specifications.xlsx",
+      "id": "doc_0193f1a000037000800000000000003a",
+      "chunks": [
+        {
+          "id": "ruujqbqw3vsvlgmqimjm74m6gq",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Oakham Smart Lock specification",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Oakham Smart Lock specification"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "fpfi6ltejuibbimqtghtc5b6rz",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tOakham Smart Lock\nModel code\tOSL-1518\nWeight\t1590 grams\nBattery life\t12 hours\nPower draw\t65 watts\nColours\tcopper red and forest green",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Oakham Smart Lock specification"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 53,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Oakham Smart Lock</td></tr><tr><td>Model code</td><td>OSL-1518</td></tr><tr><td>Weight</td><td>1590 grams</td></tr><tr><td>Battery life</td><td>12 hours</td></tr><tr><td>Power draw</td><td>65 watts</td></tr><tr><td>Colours</td><td>copper red and forest green</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "oakham-smart-lock-user-guide.docx",
+      "id": "doc_0193f1a000037000800000000000003b",
+      "chunks": [
+        {
+          "id": "ozzn2ugyqndgtcz467ebjqcrrm",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Oakham Smart Lock user guide\nThank you for choosing the Oakham Smart Lock. Read the safety notes before first use.\nTo pair the Oakham Smart Lock with the Oakham Home app, hold the pairing button for 7 seconds until the light flashes blue.\nTo restore the factory settings of the Oakham Smart Lock, hold the reset button for 12 seconds.\nUp to 2 people can share the Oakham Smart Lock in the Oakham Home app.\nClean the Oakham Smart Lock with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 160,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "oakham-smart-lock-warranty.md",
+      "id": "doc_0193f1a000037000800000000000003c",
+      "chunks": [
+        {
+          "id": "zwd3ginz66kpcjnf4df7lieim6",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Oakham Smart Lock warranty\nThe Oakham Smart Lock is covered by a 3-year warranty from the date of purchase. Register the Oakham Smart Lock within 60 days of purchase to activate the warranty.\nReturns\nYou may return the Oakham Smart Lock within 28 days for a full refund.\nClaims\nWarranty claims for the Oakham Smart Lock go to support.oakham-smart-lock@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Oakham Smart Lock warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 135,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "penrith-weather-station-release-notes.txt",
+      "id": "doc_0193f1a000037000800000000000003d",
+      "chunks": [
+        {
+          "id": "dpzf6llapceydfrzztxkcujl5e",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Penrith Weather Station release notes\nFirmware 2.5.1 for the Penrith Weather Station was released in April 2026.\nThe update fixes a fault that stopped charging below five per cent and adds scheduling by the hour.\nInstall updates from the Penrith Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 85,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "penrith-weather-station-specifications.csv",
+      "id": "doc_0193f1a000037000800000000000003e",
+      "chunks": [
+        {
+          "id": "j2e6f3ufg23yz5gmkdnsf7e5kh",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tPenrith Weather Station\nModel code\tPWS-1555\nWeight\t1675 grams\nBattery life\t15 hours\nPower draw\t75 watts\nColours\tslate grey and harbour blue",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 55,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Penrith Weather Station</td></tr><tr><td>Model code</td><td>PWS-1555</td></tr><tr><td>Weight</td><td>1675 grams</td></tr><tr><td>Battery life</td><td>15 hours</td></tr><tr><td>Power draw</td><td>75 watts</td></tr><tr><td>Colours</td><td>slate grey and harbour blue</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "penrith-weather-station-user-guide.pdf",
+      "id": "doc_0193f1a000037000800000000000003f",
+      "chunks": [
+        {
+          "id": "6xgm5roanujyfc2spyw6rh7jl6",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Penrith Weather Station user guide\nThank you for choosing the Penrith Weather Station. Read the safety notes before first use.\nTo pair the Penrith Weather Station with the Penrith Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Penrith Weather Station, hold the reset button for 13 seconds.\nUp to 3 people can share the Penrith Weather Station in the Penrith Home app.\nClean the Penrith Weather Station with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Penrith Weather Station user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.73,
+                "right": 356.06,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.89,
+                "right": 476.66,
+                "bottom": 115.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 133.89,
+                "right": 491.94,
+                "bottom": 158.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 176.89,
+                "right": 474.22,
+                "bottom": 201.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 219.89,
+                "right": 441.81,
+                "bottom": 228
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 246.39,
+                "right": 443,
+                "bottom": 254.5
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 173,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "penrith-weather-station-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000040",
+      "chunks": [
+        {
+          "id": "zaiv27waurzuirr7blfzsf6ihk",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Penrith Weather Station warranty\nThe Penrith Weather Station is covered by a 4-year warranty from the date of purchase. Register the Penrith Weather Station within 30 days of purchase to activate the warranty.\nReturns\nYou may return the Penrith Weather Station within 14 days for a full refund.\nClaims\nWarranty claims for the Penrith Weather Station go to support.penrith-weather-station@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Penrith Weather Station warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 147,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "quorn-sous-vide-cooker-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000041",
+      "chunks": [
+        {
+          "id": "b7ns6uuqnyeml52z3maibtnkz2",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Quorn Sous Vide Cooker release notes\nFirmware 3.6.8 for the Quorn Sous Vide Cooker was released in May 2026.\nThe update fixes a clock that drifted after a power cut and adds an energy report each week.\nInstall updates from the Quorn Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Quorn Sous Vide Cooker release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 81,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "quorn-sous-vide-cooker-specifications.xlsx",
+      "id": "doc_0193f1a0000370008000000000000042",
+      "chunks": [
+        {
+          "id": "2f4dmmfnu2jkhuwo6usuh3tzmj",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Quorn Sous Vide Cooker specific",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Quorn Sous Vide Cooker specific"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "5yotsv5wh3wch2mj2lgwezyo4r",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tQuorn Sous Vide Cooker\nModel code\tQSVC-1592\nWeight\t1760 grams\nBattery life\t18 hours\nPower draw\t85 watts\nColours\tforest green and chalk white",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Quorn Sous Vide Cooker specific"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 55,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Quorn Sous Vide Cooker</td></tr><tr><td>Model code</td><td>QSVC-1592</td></tr><tr><td>Weight</td><td>1760 grams</td></tr><tr><td>Battery life</td><td>18 hours</td></tr><tr><td>Power draw</td><td>85 watts</td></tr><tr><td>Colours</td><td>forest green and chalk white</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "quorn-sous-vide-cooker-user-guide.docx",
+      "id": "doc_0193f1a0000370008000000000000043",
+      "chunks": [
+        {
+          "id": "yqzpr65flyhnr7bxfudj6s33cm",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Quorn Sous Vide Cooker user guide\nThank you for choosing the Quorn Sous Vide Cooker. Read the safety notes before first use.\nTo pair the Quorn Sous Vide Cooker with the Quorn Home app, hold the pairing button for 4 seconds until the light flashes blue.\nTo restore the factory settings of the Quorn Sous Vide Cooker, hold the reset button for 14 seconds.\nUp to 4 people can share the Quorn Sous Vide Cooker in the Quorn Home app.\nClean the Quorn Sous Vide Cooker with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 169,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "quorn-sous-vide-cooker-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000044",
+      "chunks": [
+        {
+          "id": "245rae5xsxuwizvlzkje2eopxk",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Quorn Sous Vide Cooker warranty\nThe Quorn Sous Vide Cooker is covered by a 1-year warranty from the date of purchase. Register the Quorn Sous Vide Cooker within 45 days of purchase to activate the warranty.\nReturns\nYou may return the Quorn Sous Vide Cooker within 21 days for a full refund.\nClaims\nWarranty claims for the Quorn Sous Vide Cooker go to support.quorn-sous-vide-cooker@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Quorn Sous Vide Cooker warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 145,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rydal-pocket-projector-release-notes.txt",
+      "id": "doc_0193f1a0000370008000000000000045",
+      "chunks": [
+        {
+          "id": "q46fdr6yh43awth2zv4p55uqqt",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Rydal Pocket Projector release notes\nFirmware 4.7.2 for the Rydal Pocket Projector was released in June 2026.\nThe update fixes pairing with older phones and adds voice prompts in Welsh.\nInstall updates from the Rydal Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 76,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rydal-pocket-projector-specifications.csv",
+      "id": "doc_0193f1a0000370008000000000000046",
+      "chunks": [
+        {
+          "id": "k4zexehcrzfpuotaj3ztedyfoz",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tRydal Pocket Projector\nModel code\tRPP-1629\nWeight\t1845 grams\nBattery life\t4 hours\nPower draw\t95 watts\nColours\tharbour blue and copper red",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 54,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Rydal Pocket Projector</td></tr><tr><td>Model code</td><td>RPP-1629</td></tr><tr><td>Weight</td><td>1845 grams</td></tr><tr><td>Battery life</td><td>4 hours</td></tr><tr><td>Power draw</td><td>95 watts</td></tr><tr><td>Colours</td><td>harbour blue and copper red</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "rydal-pocket-projector-user-guide.pdf",
+      "id": "doc_0193f1a0000370008000000000000047",
+      "chunks": [
+        {
+          "id": "j7muq3sq66kp6illsewwygdih2",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Rydal Pocket Projector user guide\nThank you for choosing the Rydal Pocket Projector. Read the safety notes before first use.\nTo pair the Rydal Pocket Projector with the Rydal Home app, hold the pairing button for 5 seconds until the light flashes blue.\nTo restore the factory settings of the Rydal Pocket Projector, hold the reset button for 15 seconds.\nUp to 5 people can share the Rydal Pocket Projector in the Rydal Home app.\nClean the Rydal Pocket Projector with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Rydal Pocket Projector user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.95,
+                "right": 349.09,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.99,
+                "right": 495.6,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.49,
+                "right": 489.48,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.49,
+                "right": 469.31,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.6,
+                "right": 430.18,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 438.1,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 169,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rydal-pocket-projector-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000048",
+      "chunks": [
+        {
+          "id": "mgez4row2vlvyvc6jk42qtshtt",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Rydal Pocket Projector warranty\nThe Rydal Pocket Projector is covered by a 2-year warranty from the date of purchase. Register the Rydal Pocket Projector within 60 days of purchase to activate the warranty.\nReturns\nYou may return the Rydal Pocket Projector within 28 days for a full refund.\nClaims\nWarranty claims for the Rydal Pocket Projector go to support.rydal-pocket-projector@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Rydal Pocket Projector warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 145,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "selsey-heated-jacket-release-notes.html",
+      "id": "doc_0193f1a0000370008000000000000049",
+      "chunks": [
+        {
+          "id": "ib4sj5znorixqokmf63zllmx6d",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Selsey Heated Jacket release notes\nFirmware 2.8.9 for the Selsey Heated Jacket was released in July 2026.\nThe update fixes a display that dimmed at random and adds a child lock.\nInstall updates from the Selsey Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Selsey Heated Jacket release notes"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 73,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "selsey-heated-jacket-specifications.xlsx",
+      "id": "doc_0193f1a000037000800000000000004a",
+      "chunks": [
+        {
+          "id": "acldhfkhvdrycmu7ck745meja4",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Selsey Heated Jacket specificat",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Selsey Heated Jacket specificat"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 11,
+          "fields": {
+            "blockTypes": [
+              "heading"
+            ]
+          }
+        },
+        {
+          "id": "kt5vygxp5u5habczx22k3sswoq",
+          "kind": 1,
+          "ordinal": 1,
+          "text": "Attribute\tValue\nProduct\tSelsey Heated Jacket\nModel code\tSHJ-1666\nWeight\t1930 grams\nBattery life\t7 hours\nPower draw\t15 watts\nColours\tchalk white and slate grey",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Selsey Heated Jacket specificat"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 53,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Selsey Heated Jacket</td></tr><tr><td>Model code</td><td>SHJ-1666</td></tr><tr><td>Weight</td><td>1930 grams</td></tr><tr><td>Battery life</td><td>7 hours</td></tr><tr><td>Power draw</td><td>15 watts</td></tr><tr><td>Colours</td><td>chalk white and slate grey</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "selsey-heated-jacket-user-guide.docx",
+      "id": "doc_0193f1a000037000800000000000004b",
+      "chunks": [
+        {
+          "id": "jebwru7eu47imsaoo7qvwnqmzr",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Selsey Heated Jacket user guide\nThank you for choosing the Selsey Heated Jacket. Read the safety notes before first use.\nTo pair the Selsey Heated Jacket with the Selsey Home app, hold the pairing button for 6 seconds until the light flashes blue.\nTo restore the factory settings of the Selsey Heated Jacket, hold the reset button for 10 seconds.\nUp to 6 people can share the Selsey Heated Jacket in the Selsey Home app.\nClean the Selsey Heated Jacket with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 166,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "selsey-heated-jacket-warranty.md",
+      "id": "doc_0193f1a000037000800000000000004c",
+      "chunks": [
+        {
+          "id": "c6ie3bc6mio6zh26lb2mzqhgcq",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Selsey Heated Jacket warranty\nThe Selsey Heated Jacket is covered by a 3-year warranty from the date of purchase. Register the Selsey Heated Jacket within 30 days of purchase to activate the warranty.\nReturns\nYou may return the Selsey Heated Jacket within 14 days for a full refund.\nClaims\nWarranty claims for the Selsey Heated Jacket go to support.selsey-heated-jacket@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Selsey Heated Jacket warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 141,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tenbury-bread-maker-release-notes.txt",
+      "id": "doc_0193f1a000037000800000000000004d",
+      "chunks": [
+        {
+          "id": "t5w37raccrkp4b2qxtglhv4gyj",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Tenbury Bread Maker release notes\nFirmware 3.9.3 for the Tenbury Bread Maker was released in August 2026.\nThe update fixes a timer that ignored daylight saving and adds a quiet night mode.\nInstall updates from the Tenbury Home app.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 77,
+          "fields": {
+            "blockTypes": [
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tenbury-bread-maker-specifications.csv",
+      "id": "doc_0193f1a000037000800000000000004e",
+      "chunks": [
+        {
+          "id": "cmo6teqivdpm5elrbimninzqy6",
+          "kind": 1,
+          "ordinal": 0,
+          "text": "Attribute\tValue\nProduct\tTenbury Bread Maker\nModel code\tTBM-1703\nWeight\t2015 grams\nBattery life\t10 hours\nPower draw\t25 watts\nColours\tcopper red and forest green",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 53,
+          "fields": {
+            "blockTypes": [
+              "table"
+            ],
+            "html": "<table><tr><th>Attribute</th><th>Value</th></tr><tr><td>Product</td><td>Tenbury Bread Maker</td></tr><tr><td>Model code</td><td>TBM-1703</td></tr><tr><td>Weight</td><td>2015 grams</td></tr><tr><td>Battery life</td><td>10 hours</td></tr><tr><td>Power draw</td><td>25 watts</td></tr><tr><td>Colours</td><td>copper red and forest green</td></tr></table>"
+          }
+        }
+      ]
+    },
+    {
+      "name": "tenbury-bread-maker-user-guide.pdf",
+      "id": "doc_0193f1a000037000800000000000004f",
+      "chunks": [
+        {
+          "id": "sc6ne77iup7rxwtfv37mhf4blg",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Tenbury Bread Maker user guide\nThank you for choosing the Tenbury Bread Maker. Read the safety notes before first use.\nTo pair the Tenbury Bread Maker with the Tenbury Home app, hold the pairing button for 7 seconds until the light flashes blue.\nTo restore the factory settings of the Tenbury Bread Maker, hold the reset button for 11 seconds.\nUp to 7 people can share the Tenbury Bread Maker in the Tenbury Home app.\nClean the Tenbury Bread Maker with a dry cloth and keep it away from water.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Tenbury Bread Maker user guide"
+          ],
+          "positions": [
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 48.95,
+                "right": 336.08,
+                "bottom": 62
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 90.99,
+                "right": 490.1,
+                "bottom": 99
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 117.49,
+                "right": 496.21,
+                "bottom": 142
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 160.49,
+                "right": 479.1,
+                "bottom": 185
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 203.6,
+                "right": 436.91,
+                "bottom": 211.5
+              }
+            },
+            {
+              "pageIndex": 0,
+              "box": {
+                "left": 56,
+                "top": 229.89,
+                "right": 432.6,
+                "bottom": 238
+              }
+            }
+          ],
+          "pages": [
+            1
+          ],
+          "imageId": null,
+          "tokenCount": 165,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "tenbury-bread-maker-warranty.md",
+      "id": "doc_0193f1a0000370008000000000000050",
+      "chunks": [
+        {
+          "id": "4fmvaj3yvmjspydyezia4vsfch",
+          "kind": 0,
+          "ordinal": 0,
+          "text": "Tenbury Bread Maker warranty\nThe Tenbury Bread Maker is covered by a 4-year warranty from the date of purchase. Register the Tenbury Bread Maker within 45 days of purchase to activate the warranty.\nReturns\nYou may return the Tenbury Bread Maker within 21 days for a full refund.\nClaims\nWarranty claims for the Tenbury Bread Maker go to support.tenbury-bread-maker@example.com. Keep the receipt as proof of purchase.",
+          "indexText": null,
+          "parentId": null,
+          "headingPath": [
+            "Tenbury Bread Maker warranty"
+          ],
+          "positions": [],
+          "pages": [],
+          "imageId": null,
+          "tokenCount": 139,
+          "fields": {
+            "blockTypes": [
+              "heading",
+              "paragraph"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

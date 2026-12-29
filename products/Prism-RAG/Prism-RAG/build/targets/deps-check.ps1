@@ -23,7 +23,7 @@ foreach ($lockFile in $lockFiles) {
             $entry = $lock.dependencies[$framework][$id]
             if ($entry.type -eq 'Project') { continue }
             $packages["$id/$($entry.resolved)"] = $true
-            if ($entry.resolved -match '-' -and $allowed -notcontains $project) {
+            if ($entry.resolved -match '-' -and $allowed -notcontains $project -and -not $id.StartsWith('PrismAI.')) {
                 $violations.Add("$project resolves $id $($entry.resolved) ($($entry.type.ToLowerInvariant()))")
             }
         }

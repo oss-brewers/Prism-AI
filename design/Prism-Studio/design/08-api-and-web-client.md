@@ -26,11 +26,11 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 
 | Route | Purpose |
 |---|---|
-| `/auth/*`, `/me`, `/me/mfa` | Sign-in, the current user, second factors. Outside a workspace |
+| `/auth/*`, `/me`, `/me/*` | Sign-in (password, passkey, identity providers, the second factor), the current user, their profile, second factors, passkeys and sessions. Outside a workspace |
 | `GET, POST /workspaces`; `GET, PATCH, DELETE /workspaces/{workspace}` | Workspaces. A delete is an operation |
 | `/members`, `/invitations`, `/groups`, `/grants`, `/api-keys` | Who is in a workspace and what they may do |
-| `GET, PUT /policy`; `POST /policy:preview` | The workspace's policy. The preview lists the live versions a change would affect |
-| `GET /provisioning` | Whether each component took the workspace's settings |
+| `GET, PUT /policy`, `/policy/history`; `POST /policy:preview`; `GET, PUT /retention` | The workspace's policy. The preview lists the live versions a change would affect. How long runs, sessions and transcripts are kept |
+| `GET /provisioning`; `POST /provisioning:retry` | Whether each component took the workspace's settings; try a failed step again now |
 | `/scim/v2/*` | Provisioning, with its own tokens |
 
 ### 2.2 Design
@@ -43,6 +43,7 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | `GET, POST /solutions/{solution}/designs`; `GET, PATCH, DELETE …/designs/{design}` | Designs |
 | `GET, PUT …/designs/{design}/draft` | The draft. `PUT` carries the hash it started from |
 | `POST …/draft:validate` | The checklist |
+| `POST …/draft:sample` | For a context layer: its draft over one document, each stage's result (the sample pane) |
 | `POST …/draft:lock`, `:unlock`; `GET …/draft/history` | The advisory lock; earlier saves |
 | `POST …/designs/{design}:publish` | Publishes. Answers with the version, or the findings |
 | `GET …/designs/{design}/versions`; `GET …/versions/{n}`; `POST …/versions/{n}:restore` | Versions |
@@ -71,10 +72,10 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | Route | Purpose |
 |---|---|
 | `GET, POST /apps`; `GET, PATCH, DELETE /apps/{app}`; `PUT /apps/{app}/live`; `GET /apps/{app}/live/history` | Apps and their live versions |
-| `/apps/{app}/sessions`, `…/sessions/{session}/messages`, `:cancel`, `/inputs/{requestId}`, `/feedback` | Chat |
+| `/apps/{app}/sessions`, `…/sessions/{session}/messages`, `:cancel`, `/inputs/{requestId}`, `/feedback`, `/apps/{app}/attachments` | Chat |
 | `POST /apps/{app}/runs`; `GET /runs`, `/runs/{run}`, `/runs/{run}/events`, `/runs/{run}/trace`; `POST /runs/{run}/cancel`, `/suspend`, `/resume`, `/rerun` | Runs |
 | `POST …/designs/{design}/draft:run`; `POST …/draft/nodes/{node}:run` | A test run of a draft; one node alone |
-| `GET /inbox`; `POST /inbox/{item}/decision`, `/answer` | Everything that waits for a person |
+| `GET /inbox`, `/inbox/events`; `POST /inbox/{item}/decision`, `/answer` | Everything that waits for a person |
 | `/apps/{app}/schedules`, `/apps/{app}/webhook`, `/channels` | Triggers and channels |
 | `/hooks/apps/{token}`, `/hooks/channels/{channel}` | Inbound calls. Outside the workspace prefix and the session |
 | `/public/apps/{token}/*` | The embedded chat and search pages' interface |
@@ -85,10 +86,10 @@ Those of the moved code (`PrismRag.Infrastructure/Api`), which become Studio's.
 | Route | Purpose |
 |---|---|
 | `GET /usage`, `/usage/sums` | From the model plane |
-| `GET /audit`, `POST /audit:export`, `POST /audit:verify` | From the agent plane |
+| `GET /audit`, `POST /audit:export`, `POST /audit:verify`, `GET /exports/{id}.jsonl` | From the agent plane: a search by actor, action, target, run and period; verification; an export run by the audit store, followed as an operation to its file, kept for a day |
 | `/evaluation-sets`, `…/runs`, `…/comparison` | Evaluation |
-| `GET /system/health`, `/system/components` | Each component's reachability and version |
-| `/admin/workspaces`, `/admin/policy`, `/admin/usage` | The operator's, outside a workspace |
+| `GET /system/health`, `/system/components`; `GET /operations/{id}` | Each component's reachability and version. An operation's state (an export, a deletion) |
+| `/admin/workspaces`, `/admin/workspaces/{workspace}`, `:suspend`, `:resume`, `/admin/policy`, `/admin/usage` | The operator's, outside a workspace |
 | `/webhook-subscriptions` | Outbound webhooks |
 | `GET /runtime/artefacts/{workspace}/{kind}/{name}/{version}`, `/runtime/blobs/{workspace}/{hash}` | For a runtime host that reads artefacts over HTTP. A service credential, and nothing else may call it |
 

@@ -1,181 +1,151 @@
 # System overview
 
-**Level:** Intermediate → Advanced · **Status:** Partly available — the solution structure, both hosts with role selection, the migrator, the CLI skeleton, the application model, the web shell and two of the twelve modules (Identity, Platform) exist; the other ten modules, the parser host's protocol and the deployment profiles arrive with later phases
+**Level:** Intermediate → Advanced · **Status:** Built (phases C0 to C6, and C7.1 to C7.5: the single schema baseline, the index schema on every provider, the deployment assets and the requirement suites); release 1.0 (C7.6) waits on the owner
 
 ## In short
 
-Prism-RAG is one .NET 10 codebase divided into twelve **modules** that talk to each other only through small contract projects. The same build runs as an **API host** and a **worker host**, and which background jobs each process does is chosen in configuration, so a small installation is one container and a large one scales each role apart. Everything outside the domain logic (search store, file storage, queue, models, parsers) is reached through a **port** and supplied by a **plugin**, and **PostgreSQL is the only service you must run**. Agents and pipelines execute on Microsoft Agent Framework rather than an engine of Prism-RAG's own.
+Prism-RAG is one .NET 11 codebase divided into nine **modules** that talk to each other only through small contract projects. The same build runs as an **API host** and a **worker host**, and which background work each process does is chosen in configuration, so a small installation is one container and a large one scales each role apart. Everything outside the domain logic (search store, file storage, queue, parsers, strategies) is reached through a **port** and supplied by a **plugin**. Every model comes from **Prism Gateway**, which Prism-RAG carries in process. **PostgreSQL is the only service you must run.**
 
-## Architectural drivers
+It is a backend and nothing more. The screens, assistants, agents, canvas, channels, accounts and workspaces with which the platform was built have left for the components of the suite that own them now ([The Prism AI suite](../Prism-AI/README.md)).
 
-The requirements that constrain the architecture most, in priority order ([design 01 §1](../../../design/01-architecture-overview.md#1-architectural-drivers)):
+## What it is, and what it is not
 
-| # | Driver | Consequence |
-|---|---|---|
-| D1 | Every external dependency and processing step is swappable | Ports and plugins everywhere, capability negotiation, conformance kits |
-| D2 | Agent and workflow execution on Microsoft Agent Framework | No bespoke engine; canvases and pipelines compile to framework workflows |
-| D3 | Tenant isolation by construction | Workspace scope in the ambient context, enforced in the data layer and again in the database |
-| D4 | Durable long-running work | The database is the system of record for jobs and checkpoints; stages idempotent and resumable |
-| D5 | Small to start, large to grow | One mandatory dependency; role-selectable hosts; optional specialised stores |
-| D6 | Answers users can verify | Positions carried from parser to citation; structured citations; evaluation gates |
-| D7 | Hard documents | Layout analysis, with native components isolated in a child process |
-| D8 | Enforced engineering quality | Deterministic model fakes, recorded sessions, conformance kits, gates in CI |
-| D9 | Operable by a .NET team | Standard hosting, configuration, health, telemetry and deployment tooling |
-
-## What changes versus the reference implementation
-
-The product's functional scope was derived by analysing an existing open-source platform, which the specifications call *the reference implementation*. Prism-RAG is a re-architecture for .NET, not a translation, and there is no wire compatibility (ADR-026). The main changes, each motivated by an observation of the reference's source ([design 01 §2](../../../design/01-architecture-overview.md#2-what-changes-versus-the-reference-implementation)):
-
-| # | Area | Prism-RAG design |
-|---|---|---|
-| C1 | Agent and workflow engine | Microsoft Agent Framework provides the graph engine, checkpoints, human-in-the-loop, agents and multi-agent orchestration, instead of a hand-built runtime of about 89,000 lines; Prism-RAG writes adapters (ADR-002) |
-| C2 | Model access | `Microsoft.Extensions.AI` contracts plus narrow capability interfaces and a few protocol-family plugins, instead of about 104 driver types behind one wide interface with run-time "not supported" stubs (ADR-003) |
-| C3 | Search store abstraction | A typed `ISearchIndex` port with a portable query and filter model, declared capabilities and fallbacks, and a conformance kit (ADR-005, ADR-007) |
-| C4 | Queues | Generic `IJobQueue` and `ILeaseProvider`; the database schedules, brokers are optional transports (ADR-008) |
-| C5 | Footprint | PostgreSQL only for the minimal profile, instead of five services before the first document (ADR-006) |
-| C6 | Process composition | Dependency injection with one composition root per host and validated options, instead of process-wide singletons in a fixed order (ADR-004) |
-| C7 | Native build | Managed code by default; native components only inside a supervised child process; `dotnet build` is the build (ADR-012) |
-| C8 | Secrets at rest | Hashed API keys and embed tokens; envelope-encrypted provider secrets (ADR-014) |
-| C9 | API style | Resource-oriented API, RFC 9457 problem details, one host, administration as a role-gated area (ADR-013) |
-| C10 | Tenancy in the search store | Shared indexes split by embedding dimension with a mandatory workspace filter, not indexes per tenant (ADR-007) |
-| C11 | Schema migration | A separate migrator step with a schema version check (ADR-015) |
-| C12 | Quality gates | Coverage, mutation, conformance, architecture and retrieval-quality gates fail the build (ADR-018) |
-| C13–C15 | Blobs, configuration, editions | Stream-based blob store with ranged reads and content addressing; no default credentials; one build, optional capabilities as plugins and feature flags |
+| Prism-RAG owns | It does not own, and who does |
+|---|---|
+| Content: datasets, documents and their generations, chunks, metadata, access lists; connectors and their synchronisation | Any screen, the canvas, assistants, apps and channels: Prism AI Studio |
+| Understanding content: parsing and layout analysis, chunking, enrichment, extraction | Users, sign-in and workspaces: Prism AI Studio, or the host's identity provider |
+| Templates of six kinds (ingestion, extraction, compilation, retrieval, ontology, profile), the skills they name and the functions they call | An agent loop, tools, a sandbox: Prism-Agents. Agentic retrieval and skill scripts reach it through host interfaces |
+| Compiled knowledge: trees, page indexes, graphs, communities, timelines, wikis | A run host and approvals: Prism AI Workflow. Prism-RAG runs no workflow |
+| Retrieval: one pipeline, the strategies `hybrid`, `graph`, `corrective`, `agentic` and `sql`, citations, a stateless answer, evaluation | Model access, usage and cost: Prism Gateway, which Prism-RAG uses in process |
+| Memory: messages, extracted items, forgetting | Conversations: the caller sends the history it wants an answer to consider |
+| Its interfaces: the REST API under `/rag/v1`, the MCP server, the .NET, TypeScript and Python clients, the `prism-rag` tool | |
 
 ## Principles
 
-1. **Depend on contracts, not products.** Application code references ports; only composition roots reference plugins.
-2. **The framework runs the graph.** Anything shaped like steps, branches, loops, pause and resume is an Agent Framework workflow.
-3. **The database is the source of truth.** Jobs, runs, checkpoints and schedules live in PostgreSQL; brokers and caches accelerate but never own state.
-4. **Workspace scope is ambient and mandatory**, enforced twice.
-5. **Stages are idempotent and resumable.**
-6. **Large data moves by reference.** Messages and checkpoints carry handles to blobs, never document bodies.
-7. **Untrusted by default.** Document content, model output and tool results are data, never instructions or markup.
-8. **Deterministic tests first.**
-9. **One way to do each thing**: one error model, one pagination style, one configuration mechanism, one logging pattern.
-10. **Stable packages in the core.** Preview dependencies only in optional adapters behind Prism-RAG's own ports.
+From the [architecture](../../../design/architecture/prism-rag-architecture.md), section 3:
 
-## System context and containers
-
-![System context and containers](images/system-context-containers.svg)
-
-| Container | Responsibility | In code today |
-|---|---|---|
-| `PrismRag.Api` | All inbound HTTP: management API, streaming chat and runs, OpenAI-compatible API, MCP server, webhooks, authentication, the web client's static files | Yes: Identity and Platform endpoints, `GET /api/v1/system/info`, `/health/live`, `/health/ready`, OpenAPI |
-| `PrismRag.Worker` | Background roles selected by configuration; serves no public HTTP | Yes: roles, the job worker and the outbox dispatcher |
-| `PrismRag.ParserHost` | Native parsing work for one worker, restarted on fault | A placeholder that exits with code 64; its protocol arrives with WP-5.1 |
-| `PrismRag.Migrator` | Applies relational migrations and plugin schemas, records the version, exits | Yes (WP-1.1) |
-| `prismrag` | Administration and scripting client | Skeleton: `auth`, `workspace`, `key`, `admin bootstrap`, `admin migrate`, `admin status`, `admin config explain` (WP-1.12) |
-| `PrismRag.AppHost` | The Aspire application model: PostgreSQL (with `pgvector`), the migrator, both hosts and the web dev server, for local development | Yes |
-| `prismrag-web` | Browser client; talks only to the public API | The web shell (WP-1.12) |
+1. **Knowledge only.** A feature belongs here if it is about content: getting it in, understanding it, finding it, remembering it.
+2. **Depend on contracts, not products.** Application code references ports. Only a composition root references a plugin.
+3. **The database is the source of truth.** Jobs, runs, backlogs and schedules live in PostgreSQL. Brokers and caches accelerate and never own state.
+4. **Stages are idempotent and keyed by their inputs.** A stage that ran with the same inputs is found and skipped.
+5. **Tenant scope is ambient and enforced three times**: in the query, in the database's row-level security, and in the scope every search and blob call carries.
+6. **Every answer can be checked.** Positions travel from the parser to the citation. A statement the sources do not support is found, and said.
+7. **Templates configure; they do not program.** A template sets fixed stages. It has no branch and no loop.
+8. **A model is asked, never obeyed.** Content is data. A function a model may call is deterministic and has no effect.
+9. **Bounded by construction.** Every model-driven step has a limit on rounds, tokens and time, and reaching it returns what there is.
+10. **Works alone.** With PostgreSQL and a model endpoint, and no other product of the suite, every strategy but `agentic` works.
 
 ## The modular monolith
 
-A module is two projects: `PrismRag.<Module>` (domain, application logic and infrastructure, all `internal`) and `PrismRag.<Module>.Contracts` (public commands, queries, DTOs, events). Other modules may reference only the contracts project (ADR-004).
+A module is two projects: `PrismRag.<Module>` (domain, application logic, infrastructure and endpoints, all `internal`) and `PrismRag.<Module>.Contracts` (commands, queries, data contracts, events and the interfaces other modules may use).
 
-| Module | Owns | Publishes | In code |
-|---|---|---|---|
-| **Identity** | Users, workspaces, memberships, invitations, roles, API keys, embed tokens, sessions | `IWorkspaceContext`, `IPermissionService`, user and workspace queries, membership events | Yes |
-| **Platform** | Settings, feature flags, audit log, usage aggregation, quotas, admin operations, outbound webhooks | `IAuditLog`, `IQuotaService`, `ISettings` | Settings, audit, operations, system info |
-| **Models** | Provider catalogue and instances, model registry, defaults, groups, usage metering, rate limits | `IModelResolver` | Phase 2 |
-| **Knowledge** | Datasets, file manager, documents, generations, chunk management, metadata, tags | Dataset and document commands, `IChunkStore` | Phase 3 |
-| **Ingestion** | Pipeline definitions, ingestion runs and stages, parse and embedding caches | `IIngestionService` | Phase 3 |
-| **Compilation** | Templates, artefacts, compile backlog and scheduler | Artefact and navigation queries | Phase 7 |
-| **Retrieval** | Query analysis, retrieval pipeline, ranking, citations, evaluation sets | `IRetrievalService`, `ICitationService` | Phase 4 |
-| **Conversations** | Chat assistants, conversations, messages, feedback, search apps | Completion commands, conversation queries | Phase 4 |
-| **Agents** | Agent definitions and versions, node and tool catalogue, runs and events, sessions, triggers, MCP registrations, tool credentials | Run commands, run event stream, catalogue queries | Phases 3 and 6 |
-| **Memory** | Memories, messages, extracted items | `IMemoryService` | Phase 7 |
-| **Connectors** | Data sources, links, sync runs and checkpoints | Sync commands and events | Phase 8 |
-| **Channels** | Channel configuration, platform sessions | Channel events | Phase 8 |
+| Module | Owns |
+|---|---|
+| **Knowledge** | Datasets, the file store, documents and their generations, chunks, metadata, tags, access lists, uploads, scanning |
+| **Connectors** | Data sources, their links to datasets, sync runs |
+| **Templates** | Templates of the six kinds, the skill library, the function catalogue |
+| **Ingestion** | Ingestion runs and stages, the stage runner, the caches, index maintenance |
+| **Compilation** | Artifacts and their edges, the backlog and its scheduler |
+| **Retrieval** | The pipeline, the strategies, answers, citations, the toolset, evaluation |
+| **Memory** | Memories, messages, extracted items, forgetting |
+| **Access** | The caller's tenant and principal, API keys, grants |
+| **Platform** | Settings, a tenant's limits, erasure and export, outbound webhooks, operations, status |
 
-Building blocks below the modules: `PrismRag.SharedKernel` (ids, `Result<T>`, errors, paging), `PrismRag.Abstractions` and `PrismRag.Abstractions.Agents` (the ports), `PrismRag.Infrastructure` (persistence, tenancy, outbox and inbox, jobs, plugin loader, API conventions), `PrismRag.AI` (the Agent Framework integration, empty until Phase 3), `PrismRag.ServiceDefaults` (telemetry, health), `PrismRag.Plugins.Sdk`.
+Building blocks below the modules: `PrismRag.SharedKernel` (identifiers, `Result<T>`, errors, paging), `PrismRag.Abstractions` (the ports and host interfaces), `PrismRag.Infrastructure` (persistence, tenancy, the outbox and inbox, jobs, plugin loading, the outbound guard, redaction, the API conventions, the model path), `PrismRag.ServiceDefaults` (telemetry, health) and `PrismRag.Plugins.Sdk`.
 
-**Dependency rules**, enforced by the architecture tests in [`tests/PrismRag.ArchitectureTests`](../../tests/PrismRag.ArchitectureTests) (NFR-MNT-006):
+**Reference rules**, held by the architecture tests in [`tests/PrismRag.ArchitectureTests`](../../tests/PrismRag.ArchitectureTests) ([design 01](../../../design/design/01-solution-structure-and-conventions.md), section 3):
 
-1. A module references other modules only through their `*.Contracts` project.
-2. No module references a plugin project; only hosts and test projects do.
-3. `PrismRag.Abstractions` references only the shared kernel, `Microsoft.Extensions.AI.Abstractions` and the four `Microsoft.Extensions` abstraction packages whose types the plugin builder exposes.
-4. Module dependencies form an acyclic graph (for example Conversations → Retrieval → Knowledge; Agents → Retrieval, Models, Memory).
-5. Domain types never reference Entity Framework, ASP.NET Core or Agent Framework types.
-6. Cross-module side effects travel as integration events through the outbox, unless a synchronous answer is required.
+1. A module references another module only through its `Contracts` project.
+2. No module references a plugin project. Only hosts and tests do.
+3. `PrismRag.Abstractions` references only the shared kernel, `Microsoft.Extensions.AI.Abstractions`, `PrismAI.Gateway.Abstractions` and the `Microsoft.Extensions` abstraction packages.
+4. Module dependencies form an acyclic graph: Knowledge depends on Access and Platform only; Templates on Knowledge; Ingestion on Knowledge and Templates; Compilation on Knowledge and Templates; Retrieval on Knowledge, Templates and Compilation's navigation contract; Memory on Templates; Connectors on Knowledge and Ingestion.
+5. Domain types reference neither Entity Framework, ASP.NET Core nor a model client.
+6. Cross-module effects travel as integration events through the outbox, unless a synchronous answer is needed.
+7. No project references Microsoft Agent Framework, Prism-Agents or Prism AI Workflow.
+8. No project constructs a provider's model client: a model is obtained from `IModelResolver`, implemented over Prism Gateway's `IModelGateway`.
+9. Only the Retrieval module calls `ISearchIndex.SearchAsync`, save the Memory module for its own collections.
 
 ## Hosts and roles
 
+| Host | Runs |
+|---|---|
+| `PrismRag.Api` | The REST API, the MCP server, event streams and uploads. May run every background role too |
+| `PrismRag.Worker` | Background roles chosen by configuration; serves no public HTTP and refuses the role `api` |
+| `PrismRag.ParserHost` | Native parsing for one worker, as a supervised child process |
+| `PrismRag.Migrator` | Schema migrations and the built-in templates and skills, then exits; `--bootstrap <tenant>` makes a tenant's first API key |
+| `prism-rag` | The command-line tool (`PrismAI.RAG.Cli`): datasets, sources, templates and skills, retrieval, administration |
+
 | Setting | Values | Effect |
 |---|---|---|
-| `PrismRag:Host:Roles` | `api`, `ingestion`, `compilation`, `sync`, `runs`, `channels`, `scheduler`, or `all`; a list or a comma-separated string | Which background services the process starts. The API host always has `api` and may add roles; the worker with no roles listed runs every background role, and refuses `api` |
-| `PrismRag:Jobs:Queues:<queue>:Concurrency` | integer | Parallel jobs of that queue in this process (the code's setting; the design writes `PrismRag:Host:Concurrency:<role>`) |
-| `PrismRag:Plugins:<Port>:Provider` | a provider key | Which plugin serves each infrastructure port ([Configuration and loading](../extending/configuration-and-loading.md)) |
+| `Prism:Rag:Host:Roles` | `api`, `ingestion`, `compilation`, `sync`, `scheduler`, or `all` | Which background services the process starts |
+| `Prism:Rag:Jobs:Queues:<queue>:Concurrency` | integer | Parallel jobs of that queue (`ingestion`, `memory`, `connectors`, `webhooks`) in this process; a queue that is not named is not served |
+| `Prism:Rag:Plugins:<Port>:Provider` | a provider key | Which plugin serves each infrastructure port ([Configuration and loading](../extending/configuration-and-loading.md)) |
 
-An unknown role stops the host with a message that lists the valid ones. Singleton responsibilities of the `scheduler` role (sync schedules, compile backlog, retention purges, lease reaping) are guarded by leases, so any number of instances may run it. In the minimal profile the API host runs every role in-process (`Roles = all`), giving one application container.
+The roles `runs` and `channels` of the platform are gone with what they served. Singleton work of the `scheduler` role (sync schedules, retention, partitions, the blob collector) is guarded by leases, so any number of instances may run it. In the Minimal profile the API host runs every role (`Roles = all`): one application container.
 
-Both hosts share their set-up through `AddPrismRagHost` ([`HostServiceCollectionExtensions.cs`](../../src/BuildingBlocks/PrismRag.Infrastructure/Hosting/HostServiceCollectionExtensions.cs)): roles, secret redaction, tenancy, persistence (with the schema-version check), plugins (with the readiness check), the dispatcher, outbox and event consumers, the job worker, graceful shutdown and the heartbeat.
+## The server package
+
+The routes and the MCP server are not tied to the reference API host. `src/Server/PrismRag.Server` (package `PrismAI.RAG.Server`) holds the composition, so that another host — the suite's, or an application's own — can embed Prism-RAG ([L11](../../../design/low-level-design/L11-hosting-and-operations.md), section 2):
+
+```csharp
+builder.AddPrismRag(rag => rag.UsePlugins(catalog).UseBearerAndKeyAuthentication());
+var app = builder.Build();
+app.UsePrismRag();
+app.MapPrismRagDescription();                      // /openapi/v1.json and Scalar at /scalar
+app.MapPrismRag(PrismRagRouteGroups.All);          // or a subset, behind the host's policy
+app.MapPrismRagMcp();                              // /mcp
+```
+
+`PrismRagBuilder` lets the host replace the defaults of five host interfaces: `UseAuthorizer<T>`, `UsePrincipalDirectory<T>`, `UseAuditSink<T>`, `UseAgenticRetriever<T>` and `UseSkillScriptRunner<T>`. `MapPrismRag(groups, authorizationPolicy)` serves only the route groups given (`Knowledge`, `Ingestion`, `Templates`, `Skills`, `Catalogue`, `Compilation`, `Graph`, `Retrieval`, `Tools`, `Evaluation`, `Memory`, `Sources`, `Access`, `Administration`, `External`). The reference host is exactly these calls, plus `AddPrismRagLegacyRoot()`, which answers the platform's old root `/api/v1` as `/rag/v1`. Since C7.3 the package `PrismAI.RAG.Server` and the engine's projects it references are packable, one `PrismAI.RAG.*` package per project; they are published with release 1.0 (C7.6). The guide is [Embedding Prism-RAG in a host](../guide/embedding-in-a-host.md).
 
 ## The parser host
 
-Native code (PDF rendering through PDFium, ONNX inference for layout, OCR and tables) runs only in `PrismRag.ParserHost`, a child process pool per ingestion worker, speaking length-prefixed JSON over standard streams, with time and memory limits, killed and restarted on a crash or hang so that a bad document fails alone (ADR-012). Designed — WP-5.1 (R2); see [Ingestion pipeline](ingestion-pipeline.md#the-parser-host).
+Native code (PDF rendering, ONNX inference for layout, recognition and tables) runs only in `PrismRag.ParserHost`, a child-process pool for each ingestion worker. It speaks length-prefixed JSON over its standard streams, has time and memory limits, and is killed and restarted on a crash or hang, so that a bad document fails alone. See [Ingestion pipeline](ingestion-pipeline.md#the-parser-host).
 
 ## Deployment profiles
 
 | | **Minimal** | **Standard** | **Scale** |
 |---|---|---|---|
-| Purpose | Evaluation, small teams, edge | Departments, most production use | Large corpora, many workspaces |
-| Application | 1 container (`PrismRag.Api`, roles = all) | `PrismRag.Api` ×2, `PrismRag.Worker` ×2 | API and each worker role scaled independently on Kubernetes |
-| Relational store | PostgreSQL | PostgreSQL (managed or HA) | PostgreSQL HA with a read replica |
-| Search store | PostgreSQL (`pgvector` and full text) | PostgreSQL, or Qdrant or Elasticsearch | Qdrant, Elasticsearch, OpenSearch or Azure AI Search |
-| Blob store | Local volume | S3-compatible or Azure Blob | Same |
-| Queue | PostgreSQL | PostgreSQL | NATS JetStream, RabbitMQ or Azure Service Bus |
-| Cache and leases | In-process + PostgreSQL | Redis or Valkey | Redis or Valkey cluster |
-| Sandbox | Optional | Container sandbox | Remote executor pool |
-| Upper bound | about 1 M chunks | about 5 M chunks on PostgreSQL; more with a specialised store | 100 M chunks |
+| Application | One container: the API host with every role | API ×2, workers ×2 | Each role on its own |
+| Relational store | PostgreSQL | PostgreSQL, managed or highly available | The same, with a read replica |
+| Search store | PostgreSQL: `pgvector` and full text | PostgreSQL, or Qdrant, Elasticsearch | A specialised store's cluster |
+| Blob store | A local volume | Object storage | The same |
+| Queue | PostgreSQL | PostgreSQL | NATS, RabbitMQ or Azure Service Bus |
+| Models | Prism Gateway, in process | The same | The same, or its own host as one point of egress |
 
-**Status.** Today the system runs locally through the Aspire application model (`PrismRag.AppHost`), which starts PostgreSQL, runs the migrator to completion, then starts both hosts and the web client's dev server, passing the plugins' connection strings and blob root as environment variables. The Docker Compose files of the minimal and standard profiles arrive with WP-4.12 (R1) and WP-9.7 (R3), specified in [`implementation/13-docker-compose.md`](../../../implementation/13-docker-compose.md); Kubernetes assets with WP-9.7. See [Operate: deployment profiles](../operate/deployment-profiles.md) and [Getting started: run locally](../getting-started/run-locally.md).
+The Compose files (profiles minimal and standard), the Kubernetes assets and the images `prism-rag`, `prism-rag-parser`, `prism-rag-migrator` and `prism-rag-cli` were reworked for the context layer in work package C7.3. See [Deployment profiles](../operate/deployment-profiles.md).
 
 ## Technology stack
 
-Pinned centrally in `Directory.Packages.props` and the root `package.json`; the authority is [design 01 §10](../../../design/01-architecture-overview.md#10-technology-stack) and [implementation 00 §4](../../../implementation/00-solution-structure-and-bootstrap.md). Highlights:
+Pinned centrally in `Directory.Packages.props`. Highlights:
 
 | Concern | Choice | Version |
 |---|---|---|
-| Runtime, language | .NET 10 (LTS), C# 14 | SDK 10.0.4xx (`global.json` pins 10.0.400) |
-| Web framework | ASP.NET Core minimal APIs; `Microsoft.AspNetCore.OpenApi` (OpenAPI 3.1), Scalar | 10.0.x; 3.2.0 |
-| Validation | FluentValidation | 12.2.0 |
-| Orchestration | Aspire (AppHost, test host, Kubernetes publisher) | 17.0.0 |
-| Resilience, caching | `Microsoft.Extensions.Http.Resilience`, `Microsoft.Extensions.Caching.Hybrid` | 11.0.1 |
-| Feature flags | `Microsoft.FeatureManagement.AspNetCore` | 4.8.0 |
-| Telemetry | OpenTelemetry (OTLP) | 1.21.0 |
-| CLI | `System.CommandLine`, Spectre.Console | 3.0.0, 0.57.2 |
-| Agents and workflows | `Microsoft.Agents.AI`, `.Abstractions`, `.Workflows`, `.Workflows.Generators`, `.Harness` | 1.28.0 (stable) |
-| Model abstractions | `Microsoft.Extensions.AI` | 11.0.1 |
-| Host abstractions | `Microsoft.Extensions.*` abstractions the plugin builder exposes | 11.0.0 |
+| Runtime | .NET 11 (`net11.0`) | SDK 11.0.100 (`global.json`) |
+| Web framework | ASP.NET Core minimal APIs; `Microsoft.AspNetCore.OpenApi`; Scalar | 11.0.x; 3.2.0 |
+| Model abstractions | `Microsoft.Extensions.AI` | 11.1.0 |
+| Model access | Prism Gateway (`PrismAI.Gateway`, its PostgreSQL stores and its provider packages) | 1.0.0 |
 | MCP | `ModelContextProtocol`, `ModelContextProtocol.AspNetCore` | 2.4.0 |
-| Tokenizers | `Microsoft.ML.Tokenizers` | 3.0.0 |
-| ONNX inference | `Microsoft.ML.OnnxRuntime` (parser host only) | 1.32.0 |
-| Relational | PostgreSQL 17, EF Core, Npgsql provider, Npgsql | 10.0.x |
-| Search (default) | `pgvector` ≥ 0.8 and `tsvector` | — |
-| PDF | PdfPig; PDFium via `PDFtoImage` | —; 5.4.0 |
-| Office, HTML, Markdown, email | `DocumentFormat.OpenXml`, NPOI, AngleSharp, Markdig, MimeKit | 3.5.1, 2.8.1, 1.10.5, 1.6.0, 5.0.0 |
-| Web client | React, TypeScript (strict), Vite, Fluent UI React, `react-router`, TanStack Query | 19.3.1, 6.0.3, 8.3.8, 9.75.2, 8.5.2, 5.108.4 |
-| Canvas | `@xyflow/react` with `@dagrejs/dagre` | 13.0.3, 3.1.3 |
-| API clients | `openapi-typescript` with `openapi-fetch`; Kiota for `PrismRag.Client` | 7.13.0, 0.17.0; 2.2.0 |
-| Tests | xUnit v3 on Microsoft.Testing.Platform (`xunit.v3.mtp-v2`), AwesomeAssertions, NSubstitute, Testcontainers, WireMock.Net, Verify, Playwright, NetArchTest, Stryker.NET, Vitest | 4.0.3, 9.6.0, 6.2.0, 4.17.0, 2.32.0, 33.7.2, 1.65.1, 1.4.5, 5.1.0, 5.1.1 |
+| Relational | PostgreSQL 17, EF Core with the Npgsql provider, `pgvector` | 11.0.x |
+| Tokenizers, ONNX | `Microsoft.ML.Tokenizers`; `Microsoft.ML.OnnxRuntime` (parser host only) | 3.0.0; 1.32.0 |
+| Telemetry | OpenTelemetry (OTLP) | 1.21.0 |
+| Tests | xUnit v3 on Microsoft.Testing.Platform, Testcontainers | 4.0.3, 4.17.0 |
 
-TypeScript is 6.0.3 rather than 7 because the TypeScript 7 package no longer ships the JavaScript compiler API that `typescript-eslint` and `openapi-typescript` need. Mandatory dependencies are permissively licensed (ADR-024).
+No package of Microsoft Agent Framework is referenced: the context layer has no agent and no workflow.
 
 ## Cross-cutting concepts
 
 | Concept | Approach |
 |---|---|
-| Workspace scope | `IWorkspaceContext` set by authentication (API) or the job envelope (worker); EF Core query filters and PostgreSQL row-level security; mandatory scope in search and blob ports |
-| Errors | `Result<T>` with a typed `Error` (code, kind, message, metadata) in application code, mapped once to problem details; exceptions only for defects |
-| Transactions and events | Unit of work per command; integration events written to the outbox in the same transaction |
-| Time and ids | `TimeProvider` everywhere; UUID version 7 ids generated in the application |
-| Configuration | Options bound per module and per plugin, validated at start-up |
-| Telemetry | Activity sources and meters per module and plugin under `PrismRag.*`; OTLP export when `OTEL_EXPORTER_OTLP_ENDPOINT` is set |
+| Tenant scope | The tenant and principal from the credential (API) or the job envelope (worker); EF Core query filters and PostgreSQL row-level security; a mandatory scope on every search and blob call |
+| Errors | `Result<T>` with a typed `Error` in application code, mapped once to RFC 9457 problem details with a stable `code` and `retryable` |
+| Transactions and events | A unit of work for each command; integration events written to the outbox in the same transaction |
+| Time and identifiers | `TimeProvider` everywhere; time-ordered identifiers made in the application |
+| Configuration | Options bound under `Prism:Rag:` for each module and plugin, validated at start-up; the old root `PrismRag:` is read by nothing |
+| Telemetry | Activity sources `Prism.Rag.*` and the meter `Prism.Rag`; service name `prism-rag`; attributes `prism.tenant.id` and `prism.run.id` |
 
 ## Related
 
-- [Architecture index](README.md), [Domain and data](domain-and-data.md), [Security model](security-model.md), [Decisions](decisions.md)
-- [Extending: the plugin model](../extending/README.md)
-- [Getting started: what is Prism-RAG](../getting-started/what-is-prism-rag.md), [core concepts](../getting-started/core-concepts.md); [Contributing: repository layout](../contributing/repository-layout.md); [Current status](../current-status.md)
-- Specification: [design 01 — Architecture overview](../../../design/01-architecture-overview.md), [design README](../../../design/README.md); ADR-001 to ADR-006, ADR-012, ADR-024, ADR-026
+- [Architecture index](README.md) · [Domain and data](domain-and-data.md) · [Security model](security-model.md) · [Decisions](decisions.md)
+- [Extending Prism-RAG](../extending/README.md) · [Embedding Prism-RAG in a host](../guide/embedding-in-a-host.md)
+- Design: [architecture](../../../design/architecture/prism-rag-architecture.md), [design 01](../../../design/design/01-solution-structure-and-conventions.md), [design 09](../../../design/design/09-api-hosting-and-operations.md), [L11](../../../design/low-level-design/L11-hosting-and-operations.md)

@@ -1,10 +1,10 @@
 using System.Text.Json;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -17,7 +17,7 @@ namespace PrismRag.Ingestion.Tests;
 [Trait("Category", "Unit")]
 public sealed class IngestionReactionTests
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
 
     private static readonly DatasetId _dataset = DatasetId.New();
 
@@ -112,9 +112,9 @@ public sealed class IngestionReactionTests
     {
         var document = DocumentId.New();
         var now = new DateTimeOffset(2026, 12, 12, 9, 0, 0, TimeSpan.Zero);
-        var complete = JsonSerializer.SerializeToElement(new { document = document.ToString(), source = "ws/tmp/sample.txt", fileName = "sample.txt", mediaType = "text/plain", sizeBytes = 12, contentHash = "abc" });
-        var unsized = JsonSerializer.SerializeToElement(new { document = document.ToString(), source = "ws/tmp/sample.txt", fileName = "sample.txt", mediaType = "text/plain", contentHash = "abc" });
-        var nameless = JsonSerializer.SerializeToElement(new { document = document.ToString(), source = "ws/tmp/sample.txt", fileName = 7, mediaType = "text/plain", contentHash = "abc" });
+        var complete = JsonSerializer.SerializeToElement(new { document = document.ToString(), source = "t/tmp/sample.txt", fileName = "sample.txt", mediaType = "text/plain", sizeBytes = 12, contentHash = "abc" });
+        var unsized = JsonSerializer.SerializeToElement(new { document = document.ToString(), source = "t/tmp/sample.txt", fileName = "sample.txt", mediaType = "text/plain", contentHash = "abc" });
+        var nameless = JsonSerializer.SerializeToElement(new { document = document.ToString(), source = "t/tmp/sample.txt", fileName = 7, mediaType = "text/plain", contentHash = "abc" });
 
         var handoff = PipelineTestSample.Read(complete, now);
         var read = () => PipelineTestSample.Read(nameless, now);
@@ -131,15 +131,18 @@ public sealed class IngestionReactionTests
 
         public Result<IngestionCancelResponse> CancelAnswer { get; set; } = new IngestionCancelResponse(1);
 
-        public List<(DatasetId Dataset, IngestionDocumentsRequest Request, string Trigger, WorkspaceId? Workspace)> Started { get; } = [];
+        public List<(DatasetId Dataset, IngestionDocumentsRequest Request, string Trigger, TenantId? Workspace)> Started { get; } = [];
 
-        public List<(DatasetId Dataset, IngestionDocumentsRequest Request, WorkspaceId? Workspace)> Cancelled { get; } = [];
+        public List<(DatasetId Dataset, IngestionDocumentsRequest Request, TenantId? Workspace)> Cancelled { get; } = [];
 
         public Task<Result<IReadOnlyList<IngestionRunDto>>> StartAsync(DatasetId dataset, IngestionDocumentsRequest request, string trigger, CancellationToken cancellationToken)
         {
             Started.Add((dataset, request, trigger, PrismRag.Infrastructure.Tenancy.WorkspaceScope.CurrentWorkspace));
             return Task.FromResult(StartAnswer);
         }
+
+        public Task<Result<ReapplyResponse>> ReapplyAsync(DatasetId dataset, ReapplyRequest request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<Result<IngestionCancelResponse>> CancelAsync(DatasetId dataset, IngestionDocumentsRequest request, CancellationToken cancellationToken)
         {

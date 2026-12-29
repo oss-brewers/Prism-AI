@@ -7,7 +7,7 @@ using static PrismRag.Cli.DatasetCommands;
 namespace PrismRag.Cli;
 
 /// <summary>
-/// The platform administrator's commands of WP-9.4 under <c>admin</c>: <c>users</c>, <c>workspaces</c>,
+/// The platform administrator's commands of WP-9.4 under <c>admin</c>:
 /// <c>settings</c>, <c>plugins</c>, <c>jobs</c>, <c>secrets rotate</c> and <c>diagnostics</c> (design document 07,
 /// section 11), each over the administration routes of the API.
 /// </summary>
@@ -17,8 +17,6 @@ internal static class PlatformCommands
 
     public static IEnumerable<Command> Build(CliEnvironment environment)
     {
-        yield return Users(environment);
-        yield return Workspaces(environment);
         yield return Settings(environment);
         yield return Plugins(environment);
         yield return Jobs(environment);
@@ -27,9 +25,6 @@ internal static class PlatformCommands
     }
 
     private static Option<bool> Yes(string verb) => new("--yes", "-y") { Description = $"{verb} without asking; needed when no one is at the terminal." };
-
-    private static Task<string> UserIdAsync(Api api, string named, CancellationToken cancellationToken) =>
-        api.IdOfAsync($"api/v1/admin/users?limit=200&search={Uri.EscapeDataString(named)}", named, "user", "prismrag admin users list", cancellationToken, nameProperty: "email");
 
     // Asks a person to confirm an action that cannot be undone, or refuses without --yes when no one is there.
     private static bool Confirm(CommandContext context, bool yes, string question)
@@ -53,128 +48,6 @@ internal static class PlatformCommands
         return false;
     }
 
-    private static Command Users(CliEnvironment environment)
-    {
-        var users = new Command("users", "The deployment's users: list, create, activate, deactivate and delete them, and make them platform administrators.");
-
-        var search = new Option<string?>("--search") { Description = "Only the users whose address or name holds this." };
-        var status = new Option<string?>("--status") { Description = "Only the users in this state: active, pending or deactivated." };
-        var list = new Command("list", "List the users of the deployment.") { search, status };
-        list.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
-        {
-            using var api = Api.Connect(context);
-            var query = $"?limit=200{(context.Parsed.GetValue(search) is { } text ? $"&search={Uri.EscapeDataString(text)}" : string.Empty)}{(context.Parsed.GetValue(status) is { } state ? $"&status={Uri.EscapeDataString(state)}" : string.Empty)}";
-            var page = await api.SendAsync(HttpMethod.Get, $"api/v1/admin/users{query}", cancellationToken: cancellationToken);
-            context.Output.Rows(
-                [.. Items(page)],
-                ("Id", row => Text(row, "id")),
-                ("Email", row => Text(row, "email")),
-                ("Name", row => Text(row, "displayName")),
-                ("Status", row => Text(row, "status")),
-                ("Administrator", row => row.TryGetProperty("isPlatformAdmin", out var admin) && admin.ValueKind == JsonValueKind.True ? "yes" : string.Empty));
-            return CliExitCodes.Success;
-        }));
-        users.Add(list);
-
-        var email = new Option<string>("--email") { Description = "The user's address.", Required = true };
-        var name = new Option<string>("--display-name") { Description = "The user's name.", Required = true };
-        var password = new Option<bool>("--password-stdin") { Description = "Read the first password from standard input." };
-        var administrator = new Option<bool>("--platform-admin") { Description = "Make the user a platform administrator." };
-        var create = new Command("create", "Create a user with a first password, which they change at their first sign-in.") { email, name, password, administrator };
-        create.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
-        {
-            var secret = context.ReadSecret(context.Parsed.GetValue(password), "Password", "password", "--password-stdin");
-            using var api = Api.Connect(context);
-            var created = await api.SendAsync(
-                HttpMethod.Post,
-                "api/v1/admin/users",
-                new { email = context.Parsed.GetValue(email), displayName = context.Parsed.GetValue(name), password = secret, isPlatformAdmin = context.Parsed.GetValue(administrator) },
-                cancellationToken: cancellationToken);
-            context.Output.Result(created, $"Created the user {Text(created, "email")} ({Text(created, "id")}).");
-            return CliExitCodes.Success;
-        }));
-        users.Add(create);
-
-        users.Add(UserAction(environment, "activate", "Let a deactivated user sign in again.", HttpMethod.Post, "activate", "Activated"));
-        users.Add(UserAction(environment, "deactivate", "Stop a user from signing in; their sessions and API keys stop working.", HttpMethod.Post, "deactivate", "Deactivated"));
-        users.Add(UserAction(environment, "grant-admin", "Make a user a platform administrator.", HttpMethod.Put, "platform-admin", "Made a platform administrator:"));
-        users.Add(UserAction(environment, "revoke-admin", "Take the platform administrator's role from a user; the last administrator keeps it.", HttpMethod.Delete, "platform-admin", "No longer a platform administrator:"));
-
-        var user = new Argument<string>("user") { Description = "The user's id or address." };
-        var yes = Yes("Delete");
-        var delete = new Command("delete", "Delete a user's account with what they own alone; their workspaces' shared resources stay.") { user, yes };
-        delete.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
-        {
-            using var api = Api.Connect(context);
-            var id = await UserIdAsync(api, context.Parsed.GetValue(user)!, cancellationToken);
-            if (!Confirm(context, context.Parsed.GetValue(yes), $"Delete the user {id}?"))
-            {
-                return CliExitCodes.Success;
-            }
-
-            await api.SendAsync(HttpMethod.Delete, $"api/v1/admin/users/{id}", cancellationToken: cancellationToken);
-            context.Output.Result(new { id, deleted = true }, $"Deleted the user {id}.");
-            return CliExitCodes.Success;
-        }));
-        users.Add(delete);
-        return users;
-    }
-
-    private static Command UserAction(CliEnvironment environment, string name, string description, HttpMethod method, string route, string done)
-    {
-        var user = new Argument<string>("user") { Description = "The user's id or address." };
-        var command = new Command(name, description) { user };
-        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
-        {
-            using var api = Api.Connect(context);
-            var id = await UserIdAsync(api, context.Parsed.GetValue(user)!, cancellationToken);
-            var answer = await api.SendAsync(method, $"api/v1/admin/users/{id}/{route}", cancellationToken: cancellationToken);
-            context.Output.Result(answer.ValueKind == JsonValueKind.Undefined ? new { id, done = name } : answer, $"{done} {context.Parsed.GetValue(user)}.");
-            return CliExitCodes.Success;
-        }));
-        return command;
-    }
-
-    private static Command Workspaces(CliEnvironment environment)
-    {
-        var workspaces = new Command("workspaces", "Every workspace of the deployment: list them, and delete one.");
-        var search = new Option<string?>("--search") { Description = "Only the workspaces whose name holds this." };
-        var list = new Command("list", "List every workspace of the deployment with its owner and members.") { search };
-        list.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
-        {
-            using var api = Api.Connect(context);
-            var query = $"?limit=200{(context.Parsed.GetValue(search) is { } text ? $"&search={Uri.EscapeDataString(text)}" : string.Empty)}";
-            var page = await api.SendAsync(HttpMethod.Get, $"api/v1/admin/workspaces{query}", cancellationToken: cancellationToken);
-            context.Output.Rows(
-                [.. Items(page)],
-                ("Id", row => Text(row, "id")),
-                ("Name", row => Text(row, "name")),
-                ("Owner", row => Text(row, "ownerEmail") ?? Text(row, "owner")),
-                ("Members", row => Number(row, "members") ?? Number(row, "memberCount")));
-            return CliExitCodes.Success;
-        }));
-        workspaces.Add(list);
-
-        var workspace = new Argument<string>("workspace") { Description = "The workspace's id." };
-        var yes = Yes("Delete");
-        var delete = new Command("delete", "Delete a workspace with everything in it.") { workspace, yes };
-        delete.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
-        {
-            var id = context.Parsed.GetValue(workspace)!;
-            if (!Confirm(context, context.Parsed.GetValue(yes), $"Delete the workspace {id} with everything in it?"))
-            {
-                return CliExitCodes.Success;
-            }
-
-            using var api = Api.Connect(context);
-            await api.SendAsync(HttpMethod.Delete, $"api/v1/admin/workspaces/{Uri.EscapeDataString(id)}", cancellationToken: cancellationToken);
-            context.Output.Result(new { id, deleted = true }, $"Deleted the workspace {id}.");
-            return CliExitCodes.Success;
-        }));
-        workspaces.Add(delete);
-        return workspaces;
-    }
-
     private static Command Settings(CliEnvironment environment)
     {
         var settings = new Command("settings", "The runtime settings of the deployment, which apply on every host without a restart.");
@@ -182,7 +55,7 @@ internal static class PlatformCommands
         list.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = Api.Connect(context);
-            var all = await api.SendAsync(HttpMethod.Get, "api/v1/admin/settings", cancellationToken: cancellationToken);
+            var all = await api.SendAsync(HttpMethod.Get, "rag/v1/admin/settings", cancellationToken: cancellationToken);
             context.Output.Rows(
                 [.. Items(all)],
                 ("Name", row => Text(row, "name")),
@@ -199,11 +72,11 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var wanted = context.Parsed.GetValue(name)!;
-            var all = await api.SendAsync(HttpMethod.Get, "api/v1/admin/settings", cancellationToken: cancellationToken);
+            var all = await api.SendAsync(HttpMethod.Get, "rag/v1/admin/settings", cancellationToken: cancellationToken);
             var found = Items(all).FirstOrDefault(item => string.Equals(Text(item, "name"), wanted, StringComparison.OrdinalIgnoreCase));
             if (found.ValueKind != JsonValueKind.Object)
             {
-                throw new CliException($"There is no setting '{wanted}'; see prismrag admin settings list.");
+                throw new CliException($"There is no setting '{wanted}'; see prism-rag admin settings list.");
             }
 
             context.Output.Result(found, $"{Text(found, "name")} = {Text(found, "value") ?? $"{Text(found, "default")} (default)"}{Environment.NewLine}  {Text(found, "description")}");
@@ -218,7 +91,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var setting = context.Parsed.GetValue(setName)!;
-            var answer = await api.SendAsync(HttpMethod.Put, $"api/v1/admin/settings/{Uri.EscapeDataString(setting)}", new { value = Value(context.Parsed.GetValue(value)!) }, cancellationToken: cancellationToken);
+            var answer = await api.SendAsync(HttpMethod.Put, $"rag/v1/admin/settings/{Uri.EscapeDataString(setting)}", new { value = Value(context.Parsed.GetValue(value)!) }, cancellationToken: cancellationToken);
             context.Output.Result(answer.ValueKind == JsonValueKind.Undefined ? new { name = setting, value = context.Parsed.GetValue(value) } : answer, $"Set {setting} to {context.Parsed.GetValue(value)}.");
             return CliExitCodes.Success;
         }));
@@ -230,7 +103,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var setting = context.Parsed.GetValue(resetName)!;
-            await api.SendAsync(HttpMethod.Delete, $"api/v1/admin/settings/{Uri.EscapeDataString(setting)}", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Delete, $"rag/v1/admin/settings/{Uri.EscapeDataString(setting)}", cancellationToken: cancellationToken);
             context.Output.Result(new { name = setting, reset = true }, $"Reset {setting} to its default.");
             return CliExitCodes.Success;
         }));
@@ -261,7 +134,7 @@ internal static class PlatformCommands
         list.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             using var api = Api.Connect(context);
-            var all = await api.SendAsync(HttpMethod.Get, "api/v1/admin/plugins", cancellationToken: cancellationToken);
+            var all = await api.SendAsync(HttpMethod.Get, "rag/v1/admin/plugins", cancellationToken: cancellationToken);
             context.Output.Rows(
                 [.. Items(all)],
                 ("Plugin", row => Text(row, "id")),
@@ -285,7 +158,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var filter = context.Parsed.GetValue(queue) is { } named ? $"&queue={Uri.EscapeDataString(named)}" : string.Empty;
-            var page = await api.SendAsync(HttpMethod.Get, $"api/v1/admin/jobs/dead-letters?limit=200{filter}", cancellationToken: cancellationToken);
+            var page = await api.SendAsync(HttpMethod.Get, $"rag/v1/admin/jobs/dead-letters?limit=200{filter}", cancellationToken: cancellationToken);
             if (page.TryGetProperty("supported", out var supported) && supported.ValueKind == JsonValueKind.False)
             {
                 context.Output.Message("The deployment's queue keeps no dead letters an operator can reach.");
@@ -309,7 +182,7 @@ internal static class PlatformCommands
         {
             using var api = Api.Connect(context);
             var id = context.Parsed.GetValue(redriven)!;
-            await api.SendAsync(HttpMethod.Post, $"api/v1/admin/jobs/dead-letters/{Uri.EscapeDataString(id)}/redrive", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Post, $"rag/v1/admin/jobs/dead-letters/{Uri.EscapeDataString(id)}/redrive", cancellationToken: cancellationToken);
             context.Output.Result(new { id, redriven = true }, $"Put {id} back on its queue.");
             return CliExitCodes.Success;
         }));
@@ -327,7 +200,7 @@ internal static class PlatformCommands
             }
 
             using var api = Api.Connect(context);
-            await api.SendAsync(HttpMethod.Delete, $"api/v1/admin/jobs/dead-letters/{Uri.EscapeDataString(id)}", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Delete, $"rag/v1/admin/jobs/dead-letters/{Uri.EscapeDataString(id)}", cancellationToken: cancellationToken);
             context.Output.Result(new { id, discarded = true }, $"Discarded {id}.");
             return CliExitCodes.Success;
         }));
@@ -348,7 +221,7 @@ internal static class PlatformCommands
             }
 
             using var api = Api.Connect(context);
-            await api.SendAsync(HttpMethod.Post, "api/v1/admin/secrets/rotate", cancellationToken: cancellationToken);
+            await api.SendAsync(HttpMethod.Post, "rag/v1/admin/secrets/rotate", cancellationToken: cancellationToken);
             context.Output.Result(new { rotated = true }, "Rotated the keys of the secret store; every stored secret is encrypted with the new key. Back up the key ring.");
             return CliExitCodes.Success;
         }));
@@ -365,7 +238,7 @@ internal static class PlatformCommands
         {
             var profile = context.FindProfile() is { Server: not null } known
                 ? known
-                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prismrag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
+                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prism-rag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
             using var api = new Api(context.Connect(profile));
             var parts = new Dictionary<string, object?>(StringComparer.Ordinal)
             {
@@ -373,11 +246,11 @@ internal static class PlatformCommands
             };
             foreach (var (file, path) in new[]
             {
-                ("info.json", "api/v1/system/info"),
-                ("status.json", "api/v1/admin/status"),
-                ("plugins.json", "api/v1/admin/plugins"),
-                ("settings.json", "api/v1/admin/settings"),
-                ("dead-letters.json", "api/v1/admin/jobs/dead-letters?limit=200"),
+                ("info.json", "rag/v1/system/info"),
+                ("status.json", "rag/v1/admin/status"),
+                ("plugins.json", "rag/v1/admin/plugins"),
+                ("settings.json", "rag/v1/admin/settings"),
+                ("dead-letters.json", "rag/v1/admin/jobs/dead-letters?limit=200"),
             })
             {
                 try

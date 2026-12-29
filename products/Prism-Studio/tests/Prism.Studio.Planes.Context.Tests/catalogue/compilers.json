@@ -1,0 +1,8 @@
+[
+  {"id": "compilation.tree", "displayName": "Summary tree", "artifactKind": "tree", "scope": "document",
+   "optionsSchema": {"type": "object", "properties": {"threshold": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.6}, "maxDepth": {"type": "integer", "minimum": 1, "maximum": 6, "default": 3}}}},
+  {"id": "compilation.graph", "displayName": "Knowledge graph", "artifactKind": "graph", "scope": "dataset",
+   "optionsSchema": {"type": "object", "properties": {"extraction": {"type": "string"}}}},
+  {"id": "compilation.communities", "displayName": "Communities", "artifactKind": "communities", "scope": "dataset",
+   "optionsSchema": {"type": "object", "properties": {"levels": {"type": "integer", "minimum": 1, "maximum": 5, "default": 3}}}}
+]

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The parity suite of the context-layer plan (C0.3): the behaviour of the platform at its fixed point, recorded in
+    tests/fixtures/parity, and tests that run the same paths again and compare. Each class reaches the code it records
+    through one small seam (a "path under test"), so that a later package can point it at the code that replaces the
+    platform's and show that nothing changed. With PRISM_RAG_PARITY_RECORD=1 each test writes its fixture instead of
+    comparing. Every test runs in memory and offline: scripted models, hash embeddings, the in-memory search store.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The canvas pipelines, the built-in pipeline resolver and the record mapper of the Ingestion module. -->
+    <ProjectReference Include="../../src/Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <!-- The default parsing mode of a template. -->
+    <ProjectReference Include="../../src/Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
+    <!-- The completion service's projection of the model's output. -->
+    <!-- The retrieval pipeline, the chunk reader and the citation service. -->
+    <ProjectReference Include="../../src/Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
+    <!-- The parsers and chunkers the built-in pipelines run. -->
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Text/PrismRag.Plugins.Parsing.Text.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Web/PrismRag.Plugins.Parsing.Web.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Office/PrismRag.Plugins.Parsing.Office.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Pdf/PrismRag.Plugins.Parsing.Pdf.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Email/PrismRag.Plugins.Parsing.Email.csproj" />
+    <ProjectReference Include="../../src/Plugins/Parsing/PrismRag.Plugins.Parsing.Media/PrismRag.Plugins.Parsing.Media.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+    <!-- The metadata enricher. -->
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Enrichment/PrismRag.Plugins.Enrichment.csproj" />
+    <!-- The agentic retrieval tools and the dataset search tool. -->
+    <!-- Scripted models, the hash embedding model, the in-memory search and blob stores. -->
+    <ProjectReference Include="../PrismRag.Testing/PrismRag.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

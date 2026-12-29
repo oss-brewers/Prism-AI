@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Parsing.Layout.Onnx;
 
 /// <summary>
-/// The settings of <c>layout.onnx</c>, read from <c>PrismRag:Plugins:Catalogue:layout.onnx</c>. The thresholds are those of
+/// The settings of <c>layout.onnx</c>, read from <c>Prism:Rag:Plugins:Catalogue:layout.onnx</c>. The thresholds are those of
 /// design document 05, section 6.2, with the values WP-0.9 measured.
 /// </summary>
 public sealed class OnnxLayoutOptions

@@ -1,0 +1,6 @@
+[
+  {"id": "hybrid", "sectionSchema": {"type": "object", "properties": {"vectorWeight": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.7}}}, "requires": [], "unavailable": null},
+  {"id": "graph", "sectionSchema": {"type": "object", "properties": {"hops": {"type": "integer", "minimum": 1, "maximum": 3, "default": 2}}}, "requires": ["compiled-graph"], "unavailable": null},
+  {"id": "corrective", "sectionSchema": {"type": "object", "properties": {"rounds": {"type": "integer", "minimum": 0, "maximum": 3, "default": 1}, "sufficient": {"type": "number", "default": 0.7}}}, "requires": [], "unavailable": null},
+  {"id": "agentic", "sectionSchema": {"type": "object", "properties": {"maxSteps": {"type": "integer", "default": 6}}}, "requires": [], "unavailable": "Prism-Agents is not registered on this host."}
+]

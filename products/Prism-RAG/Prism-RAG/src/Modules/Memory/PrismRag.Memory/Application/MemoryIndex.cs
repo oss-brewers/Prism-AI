@@ -1,17 +1,17 @@
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Domain;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 
 namespace PrismRag.Memory.Application;
 
-/// <summary>The settings of the Memory module (section <c>PrismRag:Memory</c>).</summary>
+/// <summary>The settings of the Memory module (section <c>Prism:Rag:Memory</c>).</summary>
 internal sealed class MemoryOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Memory";
+    public const string Section = "Prism:Rag:Memory";
 
     /// <summary>The largest size limit a memory may have (FR-MEM-004): 5 MiB unless the operator raises it.</summary>
     public long MaximumSizeLimitBytes { get; set; } = MemoryAggregate.DefaultSizeLimitBytes;
@@ -38,9 +38,9 @@ internal sealed class MemoryOptions
 internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver models)
 {
     /// <summary>The feature the embedding of memory records is counted against.</summary>
-    public const string Feature = "memory";
+    public const string Feature = ModelFeatures.MemoryEmbed;
 
-    public static IndexScope Scope(MemoryAggregate memory) => new(memory.WorkspaceId, [new DatasetId(memory.Id)]);
+    public static IndexScope Scope(MemoryAggregate memory) => new(memory.TenantId, [new DatasetId(memory.Id)]);
 
     public ISearchIndex Of(MemoryAggregate memory) => search.GetIndex(CollectionName.Memory(memory.EmbeddingDimensions));
 
@@ -59,7 +59,7 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
             return [];
         }
 
-        var generator = await models.GetEmbeddingGeneratorAsync(ModelRef.Parse(memory.EmbeddingModel), new ModelUse(Feature, memory.Id.ToString()) { Lane = lane }, cancellationToken).ConfigureAwait(false);
+        var generator = await models.EmbeddingAsync(new ModelUse(Feature, memory.Id.ToString()) { Lane = lane }, memory.EmbeddingModel, cancellationToken).ConfigureAwait(false);
         var embeddings = await generator.GenerateAsync(texts, cancellationToken: cancellationToken).ConfigureAwait(false);
         return [.. embeddings.Select(embedding => embedding.Vector)];
     }
@@ -85,19 +85,45 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
         }
     }
 
-    /// <summary>Removes every record of a memory; a collection never written has none.</summary>
-    public async Task RemoveAllAsync(MemoryAggregate memory, CancellationToken cancellationToken)
+    /// <summary>Removes every record of a memory, and answers how many went; a collection never written has none.</summary>
+    public async Task<long> RemoveAllAsync(MemoryAggregate memory, CancellationToken cancellationToken)
+    {
+        if (!await ExistsAsync(memory, cancellationToken).ConfigureAwait(false))
+        {
+            return 0;
+        }
+
+        return await Of(memory).DeleteAsync(Scope(memory), Filter.Eq(IndexFields.DatasetId, memory.Id.ToString()), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>How many records of a memory the index holds; a collection never written holds none.</summary>
+    public async Task<long> CountAsync(MemoryAggregate memory, CancellationToken cancellationToken)
+    {
+        if (!await ExistsAsync(memory, cancellationToken).ConfigureAwait(false))
+        {
+            return 0;
+        }
+
+        long count = 0;
+        await foreach (var _ in Of(memory).ScanAsync(new ScanRequest(Scope(memory)) { IncludeUnavailable = true }, cancellationToken).ConfigureAwait(false))
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    private async Task<bool> ExistsAsync(MemoryAggregate memory, CancellationToken cancellationToken)
     {
         try
         {
             await search.GetStatsAsync(CollectionName.Memory(memory.EmbeddingDimensions), cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (Abstractions.Errors.PermanentPortException)
         {
-            return;
+            return false;
         }
-
-        await Of(memory).DeleteAsync(Scope(memory), Filter.Eq(IndexFields.DatasetId, memory.Id.ToString()), cancellationToken).ConfigureAwait(false);
     }
 
     private static IndexRecord Record(MemoryAggregate memory, Guid id, string type, string content, string? endUser, string? agent, string? session, DateTimeOffset at, DateTimeOffset? validFrom, DateTimeOffset? validTo, bool forgotten, ReadOnlyMemory<float> vector, DateTimeOffset now)
@@ -124,7 +150,7 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
             fields[IndexFields.ValidTo] = to;
         }
 
-        return new IndexRecord { Id = id.ToString(), Workspace = memory.WorkspaceId, Dataset = new DatasetId(memory.Id), Fields = fields, Vector = vector };
+        return new IndexRecord { Id = id.ToString(), Workspace = memory.TenantId, Dataset = new DatasetId(memory.Id), Fields = fields, Vector = vector };
     }
 
     private static void Add(Dictionary<string, object?> fields, string name, string? value)
@@ -137,19 +163,27 @@ internal sealed class MemoryIndex(ISearchIndexProvider search, IModelResolver mo
 }
 
 /// <summary>
-/// The index records of a deleted workspace's memories, removed by their scope when the workspace's deletion job runs
-/// (design document 02, section 11). The job runs in the workspace's scope, so the memories read are that workspace's.
+/// The index records of an erased tenant's memories, removed by their scope when the tenant's erasure runs (L09, section
+/// 9; C6.5). The erasure runs in the tenant's scope, so the memories read are that tenant's; their rows go later. Then the
+/// records of memories no row names any more, in every memory collection, as the store counts them (C7.2).
 /// </summary>
-internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index) : PrismRag.Identity.Contracts.IWorkspaceDataEraser
+internal sealed class MemoryIndexEraser(Infrastructure.MemoryDbContext context, MemoryIndex index, ISearchIndexProvider search) : PrismRag.Abstractions.Operations.ITenantDataEraser
 {
     public string Name => "memory.index";
 
-    public async Task EraseAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    public string Module => "memory";
+
+    public PrismRag.Abstractions.Operations.TenantDataStore Store => PrismRag.Abstractions.Operations.TenantDataStore.Index;
+
+    public async Task<long> EraseAsync(TenantId tenant, CancellationToken cancellationToken)
     {
-        var memories = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Memories.Where(memory => memory.WorkspaceId == workspace), cancellationToken).ConfigureAwait(false);
+        var memories = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Memories.Where(memory => memory.TenantId == tenant), cancellationToken).ConfigureAwait(false);
+        long removed = 0;
         foreach (var memory in memories)
         {
-            await index.RemoveAllAsync(memory, cancellationToken).ConfigureAwait(false);
+            removed += await index.RemoveAllAsync(memory, cancellationToken).ConfigureAwait(false);
         }
+
+        return removed + (await PrismRag.Infrastructure.Tenancy.TenantSearchRecords.EraseAsync(search, PrismRag.Infrastructure.Tenancy.TenantSearchRecords.Memory, tenant, cancellationToken).ConfigureAwait(false) ?? 0);
     }
 }

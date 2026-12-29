@@ -190,7 +190,7 @@ public static class CompilerCalls
         }
 
         var start = text.IndexOf('{', StringComparison.Ordinal);
-        var end = text.LastIndexOf('}');
+        var end = text.LastIndexOf('}', StringComparison.Ordinal);
         if (start < 0 || end <= start)
         {
             return null;
@@ -236,7 +236,7 @@ public static class CompilerCalls
         }
 
         var cut = text[..limit];
-        var space = cut.LastIndexOf(' ');
+        var space = cut.LastIndexOf(' ', StringComparison.Ordinal);
         return (space > limit / 2 ? cut[..space] : cut).TrimEnd();
     }
 

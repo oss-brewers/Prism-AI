@@ -1,0 +1,122 @@
+# The parts of Prism AI Studio as separate processes, for the deployment tests (T12.3, T12.4; L11, sections 1 and 2): design, apps, runtime,
+# scheduler and channels, each a container of the image prism-studio with one role, on one PostgreSQL database. The runtime part loads Prism
+# Gateway, Prism AI Workflow and Prism-Agents and serves their APIs; every other part reaches them through its planes over HTTP, with Studio's
+# service tokens, and the runtime reads published artefacts from the design part's runtime routes and a run's identity and passages from the apps
+# part's. Stopping the design part stops no run and no app (PartsApartDeploymentTests):
+#   ./build.ps1 images
+#   docker compose -f deploy/test/compose.parts-apart.yaml up -d --wait     (from products/Prism-Studio)
+#   docker compose -f deploy/test/compose.parts-apart.yaml stop design
+# The context role, with Prism-RAG embedded, waits for Prism-RAG's packages in the host (T10.4). Credentials here are for a local test database
+# only, and the parts run in the environment Development, whose development keys stand in for people and API keys.
+name: ${COMPOSE_PROJECT_NAME:-prism-studio-parts-apart}
+
+x-host: &host
+  image: ${PRISM_STUDIO_IMAGE_PREFIX:-prism-studio}/prism-studio:${PRISM_STUDIO_VERSION:-dev}
+  depends_on: { migrate: { condition: service_completed_successfully } }
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  extra_hosts: ['host.docker.internal:host-gateway']
+  healthcheck:
+    test: ['CMD', 'dotnet', '/app/Prism.Studio.Host.dll', 'probe']
+    interval: 3s
+    timeout: 5s
+    retries: 60
+
+x-environment: &environment
+  ASPNETCORE_ENVIRONMENT: Development
+  # Every part names the design part's address as the issuer of service tokens, which the runtime part checks.
+  Prism__Studio__Host__PublicAddress: http://design:8080
+  Prism__Studio__Stores__PostgreSql__ConnectionString: Host=db;Database=prism;Username=prism_app;Password=prism-app-test
+  Prism__Gateway__Stores__PostgreSql__AllowInsecureTransport: 'true'
+  Prism__Agents__Stores__PostgreSql__AllowInsecureTransport: 'true'
+  Prism__Studio__Http__Outbound__AllowPrivateNetworks: 'true'
+  # The test's development keys: a member and an app key of the workspace acme.
+  Prism__Studio__Development__Keys__0__Key: e2e-admin-0123456789abcdefgh
+  Prism__Studio__Development__Keys__0__Workspace: acme
+  Prism__Studio__Development__Keys__0__Subject: user:0195f0a0-0000-7000-8000-0000000000aa
+  Prism__Studio__Development__Keys__0__Role: Admin
+  Prism__Studio__Development__Keys__1__Key: e2e-key-0123456789abcdefghij
+  Prism__Studio__Development__Keys__1__Workspace: acme
+  Prism__Studio__Development__Keys__1__Kind: Key
+
+x-planes: &planes
+  Prism__Studio__Planes__Model__Binding: Http
+  Prism__Studio__Planes__Model__Address: http://runtime:8080
+  Prism__Studio__Planes__Agent__Binding: Http
+  Prism__Studio__Planes__Agent__Address: http://runtime:8080
+  Prism__Studio__Planes__Run__Binding: Http
+  Prism__Studio__Planes__Run__Address: http://runtime:8080
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    environment:
+      POSTGRES_USER: prism_owner
+      POSTGRES_PASSWORD: prism-owner-test
+      POSTGRES_DB: prism
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'prism_owner', '-d', 'prism']
+      interval: 2s
+      retries: 30
+
+  migrate:
+    image: ${PRISM_STUDIO_IMAGE_PREFIX:-prism-studio}/prism-studio-migrator:${PRISM_STUDIO_VERSION:-dev}
+    command: ['migrate', '--all', '--allow-insecure-transport', '--app-login', 'prism_app']
+    environment:
+      Prism__Studio__Stores__PostgreSql__OwnerConnectionString: Host=db;Database=prism;Username=prism_owner;Password=prism-owner-test
+      Prism__Studio__Stores__PostgreSql__AppPassword: prism-app-test
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on: { db: { condition: service_healthy } }
+
+  runtime:
+    <<: *host
+    environment:
+      <<: *environment
+      Prism__Studio__Host__Roles: runtime
+      Prism__Studio__Runtime__ServeComponentApis: 'true'
+      Prism__Studio__Artefacts__Reader: Http
+      Prism__Studio__Artefacts__DesignPart: http://design:8080
+      # A run's identity and its passages, which the runtime's knowledge reads and writes on the apps part's runtime routes.
+      Prism__Studio__Artefacts__AppsPart: http://apps:8080
+      Prism__Studio__Artefacts__Subject: runtime-1
+      # The scripted model of the test, on the machine that runs it.
+      Prism__Gateway__Connections__openai__Endpoint: ${PRISM_STUDIO_TEST_MODEL:-http://host.docker.internal:9/}v1/
+      Prism__Gateway__Connections__openai__Credential: openai-test
+      Prism__Gateway__Connections__openai__AllowInsecureTransport: 'true'
+      Prism__Gateway__Secrets__openai-test: sk-test-not-a-real-key
+      Prism__Gateway__Catalogue__openai/gpt-test__Kind: Chat
+      Prism__Gateway__Catalogue__openai/gpt-test__Capabilities__0: Streaming
+      Prism__Gateway__Catalogue__openai/gpt-test__Capabilities__1: Tools
+      Prism__Gateway__Defaults__chat: openai/gpt-test
+
+  design:
+    <<: *host
+    ports: ['${PRISM_STUDIO_DESIGN_PORT:-8080}:8080']
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: design
+      Prism__Studio__Artefacts__RuntimeHosts__0: runtime-1
+
+  apps:
+    <<: *host
+    ports: ['${PRISM_STUDIO_APPS_PORT:-8081}:8080']
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: apps
+      Prism__Studio__Artefacts__RuntimeHosts__0: runtime-1
+
+  # Schedules fire under the lease schedule-dispatch, which the apps part also takes: a due time starts one run whichever part holds it.
+  scheduler:
+    <<: *host
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: scheduler
+
+  channels:
+    <<: *host
+    environment:
+      <<: [*environment, *planes]
+      Prism__Studio__Host__Roles: channels

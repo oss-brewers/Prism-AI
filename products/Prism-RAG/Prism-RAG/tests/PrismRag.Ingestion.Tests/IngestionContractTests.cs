@@ -28,7 +28,7 @@ public sealed class IngestionContractTests(PostgresFixture server) : IClassFixtu
 
         var routes = ModuleRoutes.Mapped(host, typeof(IngestionModule).Assembly);
 
-        routes.Should().HaveCount(26, "a route that goes, or comes, is a change of the API");
+        routes.Should().HaveCount(13, "a route that goes, or comes, is a change of the API; reapply came with C4.4");
         ModuleRoutes.Described().Should().Contain(routes);
     }
 }

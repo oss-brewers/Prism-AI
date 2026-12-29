@@ -48,7 +48,7 @@ internal static class ParserHostApplication
         using var host = Configure(builder, out var failure);
         if (host is null)
         {
-            await Console.Error.WriteLineAsync(failure).ConfigureAwait(false);
+            await Console.Error.WriteLineAsync(failure, cancellationToken).ConfigureAwait(false);
             return ParserHostExitCodes.Configuration;
         }
 

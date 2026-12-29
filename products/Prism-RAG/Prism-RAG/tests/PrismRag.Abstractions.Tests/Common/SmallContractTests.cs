@@ -1,9 +1,7 @@
-using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Common;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Security;
 using PrismRag.SharedKernel.Ids;
 
@@ -81,7 +79,7 @@ public sealed class JsonSchemaDocumentTests
 
 public sealed class SmallContractTests
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
 
     [Fact]
     public void SecretScope__is_the_platform_or_one_workspace()
@@ -126,25 +124,6 @@ public sealed class SmallContractTests
     }
 
     [Fact]
-    public void WebhookReply__has_the_usual_answers_ready()
-    {
-        WebhookReply.Accepted.StatusCode.Should().Be(200);
-        WebhookReply.Unauthorized.StatusCode.Should().Be(401);
-        WebhookReply.Text("challenge-token").Should().Be(new WebhookReply(200, "challenge-token", "text/plain"));
-    }
-
-    [Theory]
-    [InlineData(0, false, true)]
-    [InlineData(1, false, false)]
-    [InlineData(0, true, false)]
-    public void SandboxResult__succeeds_only_with_exit_code_zero_and_no_timeout(int exitCode, bool timedOut, bool expected)
-    {
-        var result = new SandboxResult(exitCode, "out", "err") { TimedOut = timedOut };
-
-        result.Succeeded.Should().Be(expected);
-    }
-
-    [Fact]
     public void RetrievalContext__starts_with_the_question_as_its_query()
     {
         var context = new RetrievalContext(_workspace, "What grew?");
@@ -162,7 +141,7 @@ public sealed class SmallContractTests
     [Fact]
     public void RetrievalContext__a_step_can_change_the_working_state_but_not_the_question()
     {
-        var context = new RetrievalContext(_workspace, "What grew?") { User = UserId.New() };
+        var context = new RetrievalContext(_workspace, "What grew?") { User = "user-1" };
 
         context.Query = "revenue growth";
         context.QueryVector = new float[] { 0.5f };

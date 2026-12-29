@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "name": "Support",
+      "config": {
+        "instructions": "Help customers with {{sys.query}}.",
+        "model": "default",
+        "temperature": 0.2
+      }
+    },
+    {
+      "id": "orders",
+      "type": "tool",
+      "config": {
+        "tool": "orders-lookup",
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "id": "pii",
+      "type": "guardrail",
+      "config": {
+        "guardrail": "pii-mask",
+        "stage": "input"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "orders",
+      "to": "agent",
+      "port": "tools"
+    },
+    {
+      "from": "pii",
+      "to": "agent",
+      "port": "guardrails"
+    }
+  ],
+  "layout": {
+    "agent": {
+      "x": 0,
+      "y": 0
+    },
+    "orders": {
+      "x": -260,
+      "y": 0
+    },
+    "pii": {
+      "x": 260,
+      "y": 0
+    }
+  }
+}

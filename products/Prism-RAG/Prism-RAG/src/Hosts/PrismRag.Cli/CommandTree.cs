@@ -52,7 +52,7 @@ internal static class CommandTree
 {
     public static readonly Option<string?> ProfileOption = new("--profile")
     {
-        Description = "The profile to use; PRISMRAG_PROFILE, or the one last signed in with, when not given.",
+        Description = "The profile to use; PRISM_RAG_PROFILE, or the one last signed in with, when not given.",
         Recursive = true,
     };
 
@@ -74,25 +74,24 @@ internal static class CommandTree
     /// <summary>Builds the command tree for an environment.</summary>
     public static RootCommand Build(CliEnvironment environment)
     {
-        var root = new RootCommand("The command-line tool of Prism-RAG: sign in, choose a workspace, manage API keys and model providers, try models, manage datasets and their documents, retrieve, ask assistants, run agents, manage ingestion pipelines, and administer a deployment.")
+        var root = new RootCommand("The command-line tool of Prism-RAG: sign in with a token or an API key, manage API keys and data sources, manage datasets and their documents, retrieve, write and share templates and skills, and administer a deployment.")
         {
             ProfileOption,
             OutputOption,
         };
         root.Add(AuthCommands.Build(environment));
-        root.Add(WorkspaceCommands.Build(environment));
         root.Add(KeyCommands.Build(environment));
         root.Add(SourceCommands.Build(environment));
-        root.Add(ProviderCommands.Build(environment));
-        root.Add(ModelCommands.Build(environment));
         foreach (var command in DatasetCommands.Build(environment))
         {
             root.Add(command);
         }
 
-        root.Add(AssistantCommands.Build(environment));
-        root.Add(AgentCommands.Build(environment));
-        root.Add(PipelineCommands.Build(environment));
+        foreach (var command in TemplateCommands.Build(environment))
+        {
+            root.Add(command);
+        }
+
         root.Add(AdminCommands.Build(environment));
         root.Add(CompletionCommands.Build(environment));
         return root;
@@ -117,7 +116,7 @@ internal static class CommandTree
             }
             catch (Problem problem) when (problem.ResponseStatusCode == (int)HttpStatusCode.Unauthorized)
             {
-                context.Output.Message($"{problem.Describe()}{Environment.NewLine}Sign in again: prismrag auth login{context.ProfileArgument}");
+                context.Output.Message($"{problem.Describe()}{Environment.NewLine}Sign in again: prism-rag auth login{context.ProfileArgument}");
                 return CliExitCodes.NotSignedIn;
             }
             catch (Problem problem)
@@ -182,12 +181,12 @@ internal sealed class CommandContext
         var profile = FindProfile();
         if (profile?.Server is null)
         {
-            throw new CliException($"There is no profile '{ProfileName}'. Sign in first: prismrag auth login --server https://your-deployment{ProfileArgument}", CliExitCodes.NotSignedIn);
+            throw new CliException($"There is no profile '{ProfileName}'. Sign in first: prism-rag auth login --server https://your-deployment{ProfileArgument}", CliExitCodes.NotSignedIn);
         }
 
         return profile.SignedIn
             ? profile
-            : throw new CliException($"The profile '{ProfileName}' is not signed in. Sign in: prismrag auth login{ProfileArgument}", CliExitCodes.NotSignedIn);
+            : throw new CliException($"The profile '{ProfileName}' is not signed in. Sign in: prism-rag auth login{ProfileArgument}", CliExitCodes.NotSignedIn);
     }
 
     public void Save(bool makeCurrent = false)
@@ -201,20 +200,14 @@ internal sealed class CommandContext
     }
 
     /// <summary>A client of the profile's deployment, with its credential and workspace.</summary>
-    public ConnectedClient Connect(Profile profile, bool anonymous = false)
-    {
-        var cookies = anonymous ? new CookieContainer() : profile.CookieContainer();
-        return new ConnectedClient(
-            new PrismRagClientOptions
-            {
-                BaseAddress = profile.Server ?? throw new CliException("The profile names no server."),
-                ApiKey = anonymous ? null : profile.ApiKey,
-                Cookies = cookies,
-                Workspace = anonymous ? null : profile.Workspace,
-                Transport = Environment.Transport?.Invoke(),
-            },
-            cookies);
-    }
+    public ConnectedClient Connect(Profile profile, bool anonymous = false) =>
+        new(new PrismRagClientOptions
+        {
+            BaseAddress = profile.Server ?? throw new CliException("The profile names no server."),
+            ApiKey = anonymous ? null : profile.ApiKey,
+            Workspace = anonymous ? null : profile.Workspace,
+            Transport = Environment.Transport?.Invoke(),
+        });
 
     /// <summary>Reads a secret: one line of standard input when asked to, otherwise a prompt when a person is there.</summary>
     /// <param name="fromStandardInput">Whether the option to read it from standard input was given.</param>
@@ -248,12 +241,10 @@ internal sealed class CommandContext
     }
 }
 
-/// <summary>A client and the cookies of its session, to keep them in the profile afterwards.</summary>
-internal sealed class ConnectedClient(PrismRagClientOptions options, CookieContainer cookies) : IDisposable
+/// <summary>A client of a profile's deployment.</summary>
+internal sealed class ConnectedClient(PrismRagClientOptions options) : IDisposable
 {
     public PrismRagClient Client { get; } = PrismRagClient.Create(options);
-
-    public CookieContainer Cookies { get; } = cookies;
 
     public void Dispose() => Client.Dispose();
 }

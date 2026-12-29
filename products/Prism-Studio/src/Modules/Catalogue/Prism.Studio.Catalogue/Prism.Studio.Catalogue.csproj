@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Catalogue module (T8; L02, section 5): what a workspace's designs may use. Switched on by T8.5 for guardrail choices, sandbox profiles
+       and prompts; the moved model, tool and MCP code of RAG-C3.3 joins it with T8.1 to T8.3. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Catalogue</RootNamespace>
+    <Description>The Catalogue module of Prism AI Studio.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Prism-RAG's published description, read at build time from the component in the same repository as the web client's context types are
+         (L06, section 7.2): forwarding's allow-list of route templates is made from it. Prism-RAG's own file is read, never changed. -->
+    <EmbeddedResource Include="..\..\..\..\..\Prism-RAG\Prism-RAG\openapi\v1.json" LogicalName="Prism.Studio.Catalogue.Context.prism-rag-v1.json" Link="Context\prism-rag-v1.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Studio.Catalogue.Contracts\Prism.Studio.Catalogue.Contracts.csproj" />
+    <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />
+    <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+  </ItemGroup>
+</Project>

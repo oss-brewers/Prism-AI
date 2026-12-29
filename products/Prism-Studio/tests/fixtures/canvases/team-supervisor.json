@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "team",
+  "settings": {
+    "pattern": "supervisor",
+    "limits": {
+      "maxAgents": 5,
+      "maxDepth": 2,
+      "maxCost": 1.5
+    }
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "lead",
+      "type": "lead",
+      "name": "Lead",
+      "config": {
+        "design": "triage-agent"
+      }
+    },
+    {
+      "id": "billing",
+      "type": "member",
+      "config": {
+        "design": "billing-agent"
+      }
+    },
+    {
+      "id": "tech",
+      "type": "member",
+      "config": {
+        "design": "tech-team"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "lead",
+      "to": "billing"
+    },
+    {
+      "from": "lead",
+      "to": "tech"
+    }
+  ],
+  "layout": {
+    "lead": {
+      "x": 0,
+      "y": 0
+    }
+  }
+}

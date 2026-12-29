@@ -43,15 +43,15 @@ internal static class Maintenance
     {
         var settings = new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:7"] = "search.qdrant",
-            ["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString(),
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = "search.qdrant",
+            ["Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString(),
 
             // The integration tier runs its hosts side by side, and every one of them writes to the same Qdrant.
-            ["PrismRag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00",
+            ["Prism:Rag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00",
         };
         if (onQdrant)
         {
-            settings["PrismRag:Plugins:SearchIndex:Provider"] = Qdrant;
+            settings["Prism:Rag:Plugins:SearchIndex:Provider"] = Qdrant;
         }
 
         return await IngestionApiHost.StartAsync(
@@ -73,20 +73,16 @@ internal static class Maintenance
     /// <summary>A dataset of the team, with the embedding model given, or the scripted one.</summary>
     public static async Task<string> DatasetAsync(PrismRagClient owner, string name, string? model = null)
     {
-        var (status, dataset) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name, embeddingModel = model ?? $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
+        var (status, dataset) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name, embeddingModel = model ?? $"main/{ScriptedModelProvider.EmbeddingModel}" });
         status.Should().Be(HttpStatusCode.Created, dataset.ToString());
         return dataset.GetProperty("id").GetString()!;
     }
 
-    /// <summary>An embedding model of the team's instance whose vectors have the width given, which no other test uses.</summary>
-    public static async Task<string> ModelAsync(PrismRagClient owner, int dimensions)
+    /// <summary>An embedding model whose vectors have the width given: the scripted provider reads it from the name (C2.3).</summary>
+    public static Task<string> ModelAsync(PrismRagClient owner, int dimensions)
     {
-        var (_, instances) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/provider-instances");
-        var instance = instances.EnumerateArray().Single(item => item.GetProperty("name").GetString() == "main").GetProperty("id").GetString();
-        var name = $"scripted-embed-{dimensions}";
-        var (status, body) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/provider-instances/{instance}/models", new { name, capabilities = new[] { "embedding" }, contextWindow = 512, embeddingDimensions = dimensions });
-        status.Should().Be(HttpStatusCode.Created, body.ToString());
-        return $"{name}@main@{ScriptedModelProvider.ProviderId}";
+        ArgumentNullException.ThrowIfNull(owner);
+        return Task.FromResult($"main/scripted-embed-{dimensions}");
     }
 
     /// <summary>Starts an operation and waits for its end; answers the operation as the API shows it.</summary>
@@ -129,7 +125,7 @@ internal static class Maintenance
     public static JsonElement Result(JsonElement operation)
     {
         operation.GetProperty("status").GetString().Should().Be("succeeded", operation.ToString());
-        return JsonDocument.Parse(operation.GetProperty("result").GetString()!).RootElement.Clone();
+        return JsonElement.Parse(operation.GetProperty("result").GetString()!).Clone();
     }
 
     /// <summary>The records of a dataset in a store, by id; none when the collection is not there.</summary>
@@ -145,7 +141,7 @@ internal static class Maintenance
             return records;
         }
 
-        var scan = new ScanRequest(new IndexScope(WorkspaceId.Parse(workspace), DatasetId.Parse(dataset))) { Fields = FieldSelection.All, IncludeUnavailable = true };
+        var scan = new ScanRequest(new IndexScope(TenantId.Parse(workspace), DatasetId.Parse(dataset))) { Fields = FieldSelection.All, IncludeUnavailable = true };
         await foreach (var record in store.GetIndex(CollectionName.Chunks(dimensions)).ScanAsync(scan, TestContext.Current.CancellationToken))
         {
             records[record.Id] = record;
@@ -206,7 +202,7 @@ public sealed class SearchMigrationTests
 
         // A copy whose text changed since is found by the samples, though the counts are the same.
         var first = (await Maintenance.RecordsAsync(Maintenance.Source(host), host.Team, host.Dataset)).Keys.Order(StringComparer.Ordinal).First();
-        var scope = new IndexScope(WorkspaceId.Parse(host.Team), DatasetId.Parse(host.Dataset));
+        var scope = new IndexScope(TenantId.Parse(host.Team), DatasetId.Parse(host.Dataset));
         await Maintenance.Target(host).GetIndex(CollectionName.Chunks(64)).PatchAsync(scope, Filter.Eq(IndexFields.Id, first), new RecordPatch(new Dictionary<string, object?> { [IndexFields.Text] = "changed in the copy" }), TestContext.Current.CancellationToken);
         var changed = Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/verify", new { target = Maintenance.Qdrant, samples = 2 }));
         changed.GetProperty("matches").GetBoolean().Should().BeFalse();
@@ -264,6 +260,55 @@ public sealed class SearchMigrationTests
         same.Should().Be(HttpStatusCode.Conflict);
         none.Should().Be(HttpStatusCode.BadRequest);
         samples.Should().Be(HttpStatusCode.BadRequest);
+    }
+}
+
+/// <summary>
+/// <c>prism-rag admin search migrate --schema</c> (C7.2) through the API on the PostgreSQL store and on Qdrant: the
+/// collection reaches the chunk schema of L03, section 2.1 in place, every record keeps its identifier, generation and
+/// vector, and a verification against a copy taken before reports nothing.
+/// </summary>
+[Trait("Category", "Integration")]
+[Collection(MaintenanceCollection.Name)]
+public sealed class SearchSchemaMigrationOnStoresTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_migration_of_the_schema__adds_the_fields_in_place__and_every_record_keeps_its_identifier(bool onQdrant)
+    {
+        await using var host = await Maintenance.StartAsync(onQdrant);
+        using var owner = await host.OwnerAsync();
+        await host.UploadFilesAsync(owner, Maintenance.Files("schema", 3));
+        await host.SettledAsync(owner);
+        var store = Maintenance.Source(host);
+        var before = await Maintenance.RecordsAsync(store, host.Team, host.Dataset);
+        if (!onQdrant)
+        {
+            Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/migrate", new { target = Maintenance.Qdrant }));
+        }
+
+        var migrated = Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/migrate", new { schema = true }));
+        var after = await Maintenance.RecordsAsync(store, host.Team, host.Dataset);
+        var (both, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/admin/search/migrate", new { schema = true, target = Maintenance.Qdrant });
+
+        migrated.GetProperty("store").GetString().Should().Be(onQdrant ? Maintenance.Qdrant : "postgres");
+        migrated.GetProperty("collections").EnumerateArray().Should().Contain(collection => collection.GetProperty("collection").GetString() == "chunks_d64" && collection.GetProperty("mode").GetString() == "altered");
+        before.Should().NotBeEmpty();
+        after.Keys.Should().BeEquivalentTo(before.Keys, "every record keeps its identifier");
+        foreach (var (id, record) in before)
+        {
+            after[id].Generation.Should().Be(record.Generation);
+            after[id].Vector.ToArray().Should().Equal(record.Vector.ToArray(), (left, right) => Math.Abs(left - right) < 1e-5);
+        }
+
+        await store.EnsureCollectionAsync(ChunkCollection.Spec(64), TestContext.Current.CancellationToken);
+        both.Should().Be(HttpStatusCode.BadRequest, "a migration of the schema names no target");
+        if (!onQdrant)
+        {
+            var verified = Maintenance.Result(await Maintenance.OperateAsync(owner, "api/v1/admin/search/verify", new { target = Maintenance.Qdrant, samples = 3 }));
+            verified.GetProperty("matches").GetBoolean().Should().BeTrue($"search verify reports nothing after a migration of the schema: {verified}");
+        }
     }
 }
 
@@ -460,7 +505,7 @@ public sealed class ReembedDatasetTests
         var blobs = host.Host.App.Services.GetRequiredService<IBlobStore>();
         var stageResult = (string)(await IngestionServer.ScalarAsync(
             host.Host.Database,
-            "SELECT stage_results ->> (jsonb_array_length(stage_results) - 1) FROM document_generations WHERE document_id = ANY(@documents) AND state = 'Active' ORDER BY document_id DESC LIMIT 1",
+            "SELECT stage_results ->> (jsonb_array_length(stage_results) - 1) FROM document_generations WHERE document_id = ANY(@documents) AND state = 'active' ORDER BY document_id DESC LIMIT 1",
             ("documents", documents.Values.Select(id => DocumentId.Parse(id).Value).ToArray())))!;
         var key = BlobKey.Parse(stageResult);
         using var kept = new MemoryStream();
@@ -473,7 +518,7 @@ public sealed class ReembedDatasetTests
         var failed = await Maintenance.WaitAsync(owner, await Maintenance.StartOperationAsync(owner, $"api/v1/datasets/{host.Dataset}/reembed", new { model }));
         var (_, during) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{host.Dataset}");
         var stillOld = await Maintenance.RecordsAsync(Maintenance.Source(host), host.Team, host.Dataset);
-        var (other, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{host.Dataset}/reembed", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
+        var (other, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{host.Dataset}/reembed", new { model = $"main/{ScriptedModelProvider.EmbeddingModel}" });
 
         await blobs.PutAsync(key, new MemoryStream(kept.ToArray()), new BlobPutOptions { ContentType = "application/x-prismrag-stage+br" }, Cancellation);
         var carried = await Maintenance.WaitAsync(owner, await Maintenance.StartOperationAsync(owner, $"api/v1/datasets/{host.Dataset}/reembed", new { model }));
@@ -481,7 +526,7 @@ public sealed class ReembedDatasetTests
 
         failed.GetProperty("status").GetString().Should().Be("failed");
         failed.GetProperty("errorMessage").GetString().Should().Contain("cannot be read");
-        during.GetProperty("embeddingModel").GetString().Should().Be($"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}");
+        during.GetProperty("embeddingModel").GetString().Should().Be($"main/{ScriptedModelProvider.EmbeddingModel}");
         stillOld.Keys.Should().BeEquivalentTo(old.Keys, "search reads the old records until the switch");
         other.Should().Be(HttpStatusCode.Conflict, "an unfinished re-embedding is carried on with its own model");
         carried.GetProperty("kind").GetString().Should().Be("dataset.reembed");

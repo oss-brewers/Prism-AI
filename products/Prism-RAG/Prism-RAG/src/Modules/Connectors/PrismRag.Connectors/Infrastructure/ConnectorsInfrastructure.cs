@@ -94,13 +94,16 @@ internal sealed class DataSourceConfiguration : IEntityTypeConfiguration<DataSou
         builder.Ignore(source => source.DomainEvents);
         builder.Property(source => source.ConnectorId).HasMaxLength(100);
         builder.Property(source => source.Name).HasMaxLength(DataSource.MaximumNameLength);
+        builder.Property(source => source.NameKey).HasMaxLength(DataSource.MaximumNameLength);
         builder.Property(source => source.Settings).AsJson();
-        builder.Property(source => source.Status).HasMaxLength(32);
-        builder.Property(source => source.AuthMethod).HasMaxLength(32);
+        builder.Property(source => source.Status).HasMaxLength(32).IsOneOf(DataSourceStatuses.Active, DataSourceStatuses.Paused, DataSourceStatuses.NeedsAuthorization);
+        builder.Property(source => source.AuthMethod).HasMaxLength(32).IsOneOf("none", "api_key", "basic", "oauth", "service_account");
         builder.Property(source => source.SecretRef).HasMaxLength(500);
         builder.Property(source => source.Account).HasMaxLength(320);
-        builder.Property(source => source.OAuthPending).AsJson();
-        builder.HasIndex(source => new { source.WorkspaceId, source.Name });
+        builder.Property(source => source.OAuthPending).AsJson().HasColumnName("oauth_pending");
+
+        // A tenant's data sources have names of their own, whatever their case (L02, section 7).
+        builder.HasIndex(source => new { source.TenantId, source.NameKey }).IsUnique().HasDatabaseName("ux_data_sources_name");
     }
 }
 
@@ -116,10 +119,10 @@ internal sealed class LinkConfiguration : IEntityTypeConfiguration<Link>
         builder.Property(link => link.Schedule).HasMaxLength(100);
         builder.Property(link => link.PruneSchedule).HasMaxLength(100);
         builder.Property(link => link.TimeZone).HasMaxLength(64);
-        builder.Property(link => link.Status).HasMaxLength(32);
+        builder.Property(link => link.Status).HasMaxLength(32).IsOneOf(LinkStatuses.Active, LinkStatuses.Paused, LinkStatuses.AwaitingConfirmation);
         builder.Property(link => link.Cursor).HasMaxLength(8000);
         builder.HasOne<DataSource>().WithMany().HasForeignKey(link => link.DataSourceId).OnDelete(DeleteBehavior.Cascade);
-        builder.HasIndex(link => new { link.WorkspaceId, link.DatasetId });
+        builder.HasIndex(link => new { link.TenantId, link.DatasetId });
         builder.HasIndex(link => link.NextSyncAt);
     }
 }
@@ -133,9 +136,9 @@ internal sealed class SyncRunConfiguration : IEntityTypeConfiguration<SyncRun>
         builder.HasKey(run => run.Id);
         builder.Ignore(run => run.DomainEvents);
         builder.Property(run => run.Id).ValueGeneratedNever();
-        builder.Property(run => run.Kind).HasMaxLength(16);
+        builder.Property(run => run.Kind).HasMaxLength(16).IsOneOf(SyncRunKinds.Sync, SyncRunKinds.Prune, SyncRunKinds.Rebuild, SyncRunKinds.Permissions);
         builder.Property(run => run.JobId).HasMaxLength(200);
-        builder.Property(run => run.Status).HasMaxLength(32);
+        builder.Property(run => run.Status).HasMaxLength(32).IsOneOf(SyncRunStatuses.Running, SyncRunStatuses.Succeeded, SyncRunStatuses.Failed, SyncRunStatuses.Throttled, SyncRunStatuses.AwaitingConfirmation);
         builder.Property(run => run.Counters).AsJson();
         builder.Property(run => run.Checkpoint).HasMaxLength(8000);
         builder.Property(run => run.Error).HasMaxLength(2000);

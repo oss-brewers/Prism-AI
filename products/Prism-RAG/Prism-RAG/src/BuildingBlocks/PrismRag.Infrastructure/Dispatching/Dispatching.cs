@@ -135,18 +135,18 @@ public sealed class TelemetryBehavior<TRequest, TResult> : IPipelineBehavior<TRe
     where TRequest : IRequest<TResult>
 {
     /// <summary>The source of the activities.</summary>
-    public static readonly ActivitySource Source = new("PrismRag.Dispatching");
+    public static readonly ActivitySource Source = new("Prism.Rag.Dispatching");
 
     /// <inheritdoc />
     public async Task<Result<TResult>> HandleAsync(TRequest request, RequestHandlerDelegate<TResult> next, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(next);
         using var activity = Source.StartActivity(typeof(TRequest).Name);
-        activity?.SetTag("prismrag.request.kind", request is ICommand<TResult> ? "command" : "query");
+        activity?.SetTag("prism.rag.request.kind", request is ICommand<TResult> ? "command" : "query");
         var result = await next().ConfigureAwait(false);
         if (result.IsFailure)
         {
-            activity?.SetTag("prismrag.error.code", result.Error.Code);
+            activity?.SetTag("prism.rag.error.code", result.Error.Code);
             activity?.SetStatus(ActivityStatusCode.Error, result.Error.Code);
         }
 

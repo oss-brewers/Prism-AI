@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Design module's contracts (design 01, section 5): what every other module may use of it. Switched on by T5.6. The moved contracts
+       of Prism-RAG's agents wait in Received/ for T9.1 (RECEIVING.md). -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Design</RootNamespace>
+    <Description>The contracts of Prism AI Studio's Design module.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+    <ProjectReference Include="..\..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+  </ItemGroup>
+</Project>

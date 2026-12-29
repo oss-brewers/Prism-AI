@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Apps\Prism.Studio.Apps\Prism.Studio.Apps.csproj" />
+    <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

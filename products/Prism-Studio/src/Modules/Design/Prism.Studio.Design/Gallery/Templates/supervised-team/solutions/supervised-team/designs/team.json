@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "team",
+  "settings": {
+    "pattern": "supervisor",
+    "limits": {
+      "maxAgents": 3,
+      "maxDepth": 1
+    }
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "lead",
+      "type": "lead",
+      "name": "Supervisor",
+      "config": {
+        "design": "supervisor"
+      }
+    },
+    {
+      "id": "researcher",
+      "type": "member",
+      "config": {
+        "design": "researcher"
+      }
+    },
+    {
+      "id": "writer",
+      "type": "member",
+      "config": {
+        "design": "writer"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "lead",
+      "to": "researcher"
+    },
+    {
+      "from": "lead",
+      "to": "writer"
+    }
+  ],
+  "layout": {}
+}

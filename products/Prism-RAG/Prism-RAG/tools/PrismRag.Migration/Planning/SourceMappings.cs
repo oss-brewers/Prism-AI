@@ -81,7 +81,7 @@ internal static class SourceMappings
     /// <summary>Splits a source model reference, <c>model@factory</c>, into its parts; the factory is null when it has none.</summary>
     public static (string Model, string? Factory) ModelReference(string reference)
     {
-        var at = reference.LastIndexOf('@');
+        var at = reference.LastIndexOf('@', StringComparison.Ordinal);
         return at > 0 && at < reference.Length - 1 ? (reference[..at], reference[(at + 1)..]) : (reference, null);
     }
 

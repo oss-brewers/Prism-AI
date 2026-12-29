@@ -1,6 +1,6 @@
 namespace PrismRag.Platform.Contracts;
 
-/// <summary>The events a webhook subscription can choose (FR-API-040; product document 05, section 8).</summary>
+/// <summary>The events a webhook subscription can choose: knowledge events alone (FR-API-040; C3.5).</summary>
 public static class WebhookEventTypes
 {
     /// <summary>A document's ingestion succeeded.</summary>
@@ -18,20 +18,9 @@ public static class WebhookEventTypes
     /// <summary>A sync of a data source's link failed.</summary>
     public const string SyncFailed = "sync.failed";
 
-    /// <summary>A run of an agent or workflow completed.</summary>
-    public const string RunCompleted = "run.completed";
-
-    /// <summary>A run of an agent or workflow failed.</summary>
-    public const string RunFailed = "run.failed";
-
-    /// <summary>A run of an agent or workflow waits for input or approval.</summary>
-    public const string RunSuspended = "run.suspended";
-
-    /// <summary>Feedback was given on an answer.</summary>
-    public const string MessageFeedback = "message.feedback";
 
     /// <summary>Every event a subscription can choose.</summary>
-    public static IReadOnlyList<string> All { get; } = [DocumentIngested, DocumentFailed, DatasetDeleted, SyncCompleted, SyncFailed, RunCompleted, RunFailed, RunSuspended, MessageFeedback];
+    public static IReadOnlyList<string> All { get; } = [DocumentIngested, DocumentFailed, DatasetDeleted, SyncCompleted, SyncFailed];
 }
 
 /// <summary>The error codes of webhook subscriptions.</summary>

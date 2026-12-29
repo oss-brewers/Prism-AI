@@ -13,15 +13,15 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Compilation.Application;
 using PrismRag.Compilation.Contracts;
 using PrismRag.Compilation.Domain;
-using PrismRag.Compilation.Infrastructure;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Templates.Contracts;
 using PrismRag.Testing.Infrastructure;
+using PrismRag.Testing.Models;
 
 namespace PrismRag.Compilation.Tests;
 
@@ -75,7 +75,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
 {
     private readonly ConcurrentDictionary<DocumentId, IReadOnlyList<ChunkView>> _chunks = new();
 
-    private readonly ConcurrentDictionary<DatasetId, WorkspaceId> _datasets = new();
+    private readonly ConcurrentDictionary<DatasetId, TenantId> _datasets = new();
 
     private CompilationHarness(string database, FakeTimeProvider clock, StubDocumentCompiler document, StubDatasetCompiler dataset)
     {
@@ -95,11 +95,11 @@ internal sealed class CompilationHarness : IAsyncDisposable
 
     public ServiceProvider Provider { get; private set; } = null!;
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
     public DatasetId Dataset { get; } = DatasetId.New();
 
-    public UserId Owner { get; } = UserId.New();
+    public string Owner { get; } = TestSubjects.New();
 
     /// <summary>The chat model the compilations are handed; none unless a test sets one.</summary>
     public ChatModels Models { get; } = new();
@@ -125,17 +125,19 @@ internal sealed class CompilationHarness : IAsyncDisposable
         services.AddSingleton(harness.Catalog());
         services.AddSingleton(harness.Documents());
         services.AddSingleton(harness.ChunkStore());
-        services.AddSingleton<IModelResolver>(harness.Models);
-        services.AddSingleton(Substitute.For<PrismRag.Identity.Contracts.IPermissionService>());
+        services.AddSingleton<IScriptedModelResolver>(harness.Models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
+        services.AddSingleton(Substitute.For<PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer>());
+        services.AddSingleton<ITemplateResolver>(harness.Templates);
         services.AddCompilationModule(configuration);
         harness.Provider = services.BuildServiceProvider();
         return harness;
     }
 
     /// <summary>Another dataset, of another workspace unless one is given, which the catalogue knows.</summary>
-    public (WorkspaceId Workspace, DatasetId Dataset) OtherDataset(WorkspaceId? of = null)
+    public (TenantId Workspace, DatasetId Dataset) OtherDataset(TenantId? of = null)
     {
-        var workspace = of ?? WorkspaceId.New();
+        var workspace = of ?? TenantId.New();
         var dataset = DatasetId.New();
         _datasets[dataset] = workspace;
         return (workspace, dataset);
@@ -163,7 +165,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
         })];
 
     /// <summary>Runs work in a workspace (the harness's unless another is given), in a scope of its own.</summary>
-    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work, WorkspaceId? workspace = null)
+    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work, TenantId? workspace = null)
     {
         ArgumentNullException.ThrowIfNull(work);
         using (WorkspaceScope.Begin(workspace ?? Workspace))
@@ -173,7 +175,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
         }
     }
 
-    public Task InAsync(Func<IServiceProvider, Task> work, WorkspaceId? workspace = null) =>
+    public Task InAsync(Func<IServiceProvider, Task> work, TenantId? workspace = null) =>
         InAsync(async services =>
         {
             await work(services);
@@ -181,22 +183,27 @@ internal sealed class CompilationHarness : IAsyncDisposable
         }, workspace);
 
     /// <summary>A template group of the workspace with a template of each kind given, and answers its id.</summary>
-    public Task<Guid> GroupAsync(WorkspaceId? workspace = null, params string[] kinds) =>
-        InAsync(async services =>
+    /// <summary>The compilation templates the harness publishes, by version.</summary>
+    public CompilationTemplateStore Templates { get; } = new();
+
+    /// <summary>
+    /// Publishes a compilation template with a compiler of each kind, each told to be brief, and the scripted chat model;
+    /// its version's id, which the backlog and the runs record (C7.1).
+    /// </summary>
+    public Task<Guid> GroupAsync(TenantId? workspace = null, params string[] kinds) =>
+        InAsync(services =>
         {
             var registry = services.GetRequiredService<CompilerRegistry>();
-            var request = new TemplateGroupRequest("Group " + IdFactory.System.NewGuid().ToString("N")) { Templates = [.. kinds.Select(kind => new TemplateRequest(kind) { GlobalRules = "Be brief." })] };
-            var group = TemplateGroup.Create(IdFactory.System.NewGuid(), workspace ?? Workspace, Owner, request, registry.Schemas, Clock.GetUtcNow());
-            group.IsSuccess.Should().BeTrue(group.IsFailure ? group.Error.Message : null);
-            var context = services.GetRequiredService<CompilationDbContext>();
-            context.Groups.Add(group.Value);
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-            return group.Value.Id;
+            var compilers = kinds.Select(kind => new { compiler = registry.Find(kind)?.Descriptor.Id ?? "compilation." + kind, globalRules = "Be brief." });
+            return Task.FromResult(Templates.Publish(new { template = "prism.rag/1.0", kind = "compilation", model = "chat@main@scripted", compilers }));
         }, workspace);
 
+    /// <summary>The pinned reference of a template the harness published.</summary>
+    public string ReferenceOf(Guid version) => Templates.ReferenceOf(version);
+
     /// <summary>Queues a change as a document's ingestion or deletion would.</summary>
-    public Task EnqueueAsync(Guid group, DocumentId? document, string kind = ArtifactKinds.Wiki, string reason = BacklogReasons.Changed, WorkspaceId? workspace = null, DatasetId? dataset = null) =>
-        InAsync(services => services.GetRequiredService<BacklogStore>().EnqueueAsync(workspace ?? Workspace, dataset ?? Dataset, document, kind, group, null, reason, Clock.GetUtcNow(), TestContext.Current.CancellationToken), workspace);
+    public Task EnqueueAsync(Guid group, DocumentId? document, string kind = ArtifactKinds.Wiki, string reason = BacklogReasons.Changed, TenantId? workspace = null, DatasetId? dataset = null) =>
+        InAsync(services => services.GetRequiredService<BacklogStore>().EnqueueAsync(workspace ?? Workspace, dataset ?? Dataset, document, kind, group, reason, Clock.GetUtcNow(), TestContext.Current.CancellationToken), workspace);
 
     public Task<long> CountAsync(string sql) => CompilationServer.CountAsync(Database, sql);
 
@@ -243,7 +250,7 @@ internal sealed class CompilationHarness : IAsyncDisposable
     }
 
     /// <summary>The models of the harness: no chat model unless a test gives one, and nothing else.</summary>
-    internal sealed class ChatModels : IModelResolver
+    internal sealed class ChatModels : IScriptedModelResolver
     {
         /// <summary>The chat model handed out; none when null.</summary>
         public Func<Microsoft.Extensions.AI.IChatClient>? Chat { get; set; }
@@ -275,8 +282,6 @@ internal sealed class CompilationHarness : IAsyncDisposable
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw None();
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
-
         private static ModelResolutionException None() => new("No chat model in the harness.");
     }
 }
@@ -298,7 +303,7 @@ internal sealed class StubDocumentCompiler : IKnowledgeCompiler
 
     public ConcurrentQueue<JsonElement?> Settings { get; } = new();
 
-    public ConcurrentQueue<(WorkspaceId Workspace, DatasetId Dataset, DocumentId? Document, bool HasModel, bool HasEmbeddings)> Seen { get; } = new();
+    public ConcurrentQueue<(TenantId Workspace, DatasetId Dataset, DocumentId? Document, bool HasModel, bool HasEmbeddings)> Seen { get; } = new();
 
     public int CacheHits { get; private set; }
 
@@ -455,4 +460,31 @@ internal sealed class StubDatasetCompiler : IKnowledgeCompiler
             Interlocked.Decrement(ref _running);
         }
     }
+}
+
+/// <summary>Compilation templates kept in memory, as the template store would resolve them.</summary>
+internal sealed class CompilationTemplateStore : ITemplateResolver
+{
+    private readonly ConcurrentDictionary<Guid, ResolvedTemplate> _versions = new();
+
+    public Guid Publish(object document)
+    {
+        var id = IdFactory.System.NewGuid();
+        var name = "compiled-" + id.ToString("N")[..12];
+        var identity = id.ToString("N") + id.ToString("N");
+        _versions[id] = new ResolvedTemplate(new TemplateVersionId(id), TemplateKind.Compilation, name, 1, identity, JsonSerializer.SerializeToElement(document));
+        return id;
+    }
+
+    public string ReferenceOf(Guid version) => $"{_versions[version].Name}@sha256:{_versions[version].Identity}";
+
+    public Task<Result<ResolvedTemplate>> ResolveAsync(TemplateKind kind, string reference, bool forNewPin, CancellationToken cancellationToken) =>
+        Task.FromResult(_versions.Values.FirstOrDefault(found => reference == $"{found.Name}@sha256:{found.Identity}" || reference == found.Name) is { } template
+            ? Result.Success(template)
+            : Result.Failure<ResolvedTemplate>(Error.NotFound("template.not_found", $"There is no template '{reference}'.")));
+
+    public Task<Result<ResolvedTemplate>> GetAsync(TemplateVersionId id, CancellationToken cancellationToken) =>
+        Task.FromResult(_versions.TryGetValue(id.Value, out var template)
+            ? Result.Success(template)
+            : Result.Failure<ResolvedTemplate>(Error.NotFound("template.not_found", "There is no such template version.")));
 }

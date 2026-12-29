@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +7,6 @@ using PrismRag.Client;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Compilation.Tests;
 
@@ -42,15 +40,15 @@ public sealed class CompilationApiHost : IAsyncLifetime
             Plugins = [typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly, typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Host:Roles"] = "ingestion,compilation",
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "analysis.standard",
-                ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
-                ["PrismRag:Compilation:Scheduler:QuietPeriod"] = "00:00:00",
-                ["PrismRag:Compilation:Scheduler:PollInterval"] = "00:00:00.200",
+                ["Prism:Rag:Host:Roles"] = "ingestion,compilation",
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "analysis.standard",
+                ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
+                ["Prism:Rag:Compilation:Scheduler:QuietPeriod"] = "00:00:00",
+                ["Prism:Rag:Compilation:Scheduler:PollInterval"] = "00:00:00.200",
             },
             Configure = builder =>
             {
@@ -60,16 +58,11 @@ public sealed class CompilationApiHost : IAsyncLifetime
         }, TestContext.Current.CancellationToken);
 
         var cancellation = TestContext.Current.CancellationToken;
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: cancellation);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
-        using var owner = Connect();
-        await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellation);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Compilation team" }, cancellationToken: cancellation))!.Id!;
+        using var owner = Connect(Email);
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
     }
 
     public async ValueTask DisposeAsync()
@@ -82,12 +75,14 @@ public sealed class CompilationApiHost : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync()
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync()
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = Team;
-        return client;
+        return Task.FromResult(client);
     }
 
     public static async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PrismRagClient client, HttpMethod method, string path, object? body = null)
@@ -104,7 +99,7 @@ public sealed class CompilationApiHost : IAsyncLifetime
         };
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     /// <summary>Waits until the condition holds of what the path answers, and answers that.</summary>
@@ -133,20 +128,14 @@ public sealed class CompilationApiHost : IAsyncLifetime
 [Trait("Category", "Integration")]
 public sealed class DocumentAvailabilityTests(CompilationApiHost host) : IClassFixture<CompilationApiHost>
 {
-    private static string Canvas(string group) => JsonSerializer.Serialize(new
+    // Publishes a tenant template from its document, through the template routes.
+    private static async Task PublishAsync(PrismRag.Client.PrismRagClient owner, string kind, string name, object document)
     {
-        schemaVersion = "1.0",
-        kind = "pipeline",
-        nodes = new object[]
-        {
-            new { id = "begin", type = "begin" },
-            new { id = "parse", type = "parser" },
-            new { id = "chunk", type = "chunker.token" },
-            new { id = "compile", type = "compiler", config = new { templateGroup = group } },
-            new { id = "index", type = "indexer" },
-        },
-        edges = new object[] { new { from = "begin", to = "parse" }, new { from = "parse", to = "chunk" }, new { from = "chunk", to = "compile" }, new { from = "compile", to = "index" } },
-    });
+        var (saved, draft) = await CompilationApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/templates/{kind}/{name}/draft", new { baseHash = (string?)null, document });
+        saved.Should().Be(HttpStatusCode.OK, draft.ToString());
+        var (published, version) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/templates/{kind}/{name}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
+        published.Should().Be(HttpStatusCode.OK, version.ToString());
+    }
 
     private static string Status(JsonElement status, string kind) =>
         status.GetProperty("kinds").EnumerateArray().FirstOrDefault(entry => entry.GetProperty("kind").GetString() == kind) is { ValueKind: JsonValueKind.Object } found
@@ -158,22 +147,13 @@ public sealed class DocumentAvailabilityTests(CompilationApiHost host) : IClassF
     {
         using var owner = await host.OwnerAsync();
         host.DatasetCompiler.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var (created, group) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/compilation-template-groups", new { name = "Energy", templates = new object[] { new { kind = "page_index", globalRules = "Be brief." }, new { kind = "wiki" } } });
-        created.Should().Be(HttpStatusCode.Created, group.ToString());
-        var groupId = group.GetProperty("id").GetString()!;
-        var (pipelineCreated, pipeline) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/pipelines", $$"""{"name":"Compiled","sharingScope":"private","canvas":{{Canvas(groupId)}}}""");
-        pipelineCreated.Should().Be(HttpStatusCode.Created, pipeline.ToString());
-        var (published, version) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/pipelines/{pipeline.GetProperty("id").GetString()}:publish", new { });
-        published.Should().Be(HttpStatusCode.Created, version.ToString());
-        using (var sample = new ByteArrayContent(Encoding.UTF8.GetBytes("# Sample\n\nA sample is compiled by no one.\n")))
-        {
-            using var tested = await owner.Http.PostAsync(new Uri($"api/v1/pipelines/{pipeline.GetProperty("id").GetString()}:test?name=sample.md", UriKind.Relative), sample, TestContext.Current.CancellationToken);
-            var events = await tested.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            events.Should().Contain("\"status\":\"succeeded\"", "a test run passes the compiler by");
-            host.DocumentCompiler.Settings.Should().BeEmpty("a test run's sample belongs to no dataset");
-        }
 
-        var (datasetCreated, dataset) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Energy", embeddingModel = CompilationApiHost.EmbeddingModel, pipelineVersionId = version.GetProperty("id").GetString() });
+        // The compile stage of an ingestion template (C7.1): a compilation template with a document-scope and a dataset-scope
+        // compiler, named by an ingestion template the dataset is pinned to.
+        await PublishAsync(owner, "compilation", "energy", new { template = "prism.rag/1.0", kind = "compilation", compilers = new object[] { new { compiler = "stub.page_index", globalRules = "Be brief." }, new { compiler = "stub.wiki", scope = "dataset" } } });
+        await PublishAsync(owner, "ingestion", "energy-compiled", new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general@1", stages = new { compile = "energy" } });
+
+        var (datasetCreated, dataset) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Energy", embeddingModel = CompilationApiHost.EmbeddingModel, templates = new[] { "energy-compiled" } });
         datasetCreated.Should().Be(HttpStatusCode.Created, dataset.ToString());
         var datasetId = dataset.GetProperty("id").GetString()!;
 
@@ -203,46 +183,5 @@ public sealed class DocumentAvailabilityTests(CompilationApiHost host) : IClassF
         var (regenerated, regeneration) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{datasetId}/artifacts:regenerate", new { kind = "wiki" });
         regenerated.Should().Be(HttpStatusCode.Accepted, regeneration.ToString());
         regeneration.GetProperty("enqueued").GetInt32().Should().Be(1);
-    }
-
-    [Fact]
-    public async Task Template_groups__are_created__read__replaced__listed_and_deleted_through_the_routes()
-    {
-        using var owner = await host.OwnerAsync();
-
-        var (builtinsStatus, builtins) = await CompilationApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/compilation-templates/builtins");
-        var (invalid, problem) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/compilation-template-groups", new { name = "Bad", templates = new object[] { new { kind = "page_index", settings = new { depth = 12 } } } });
-        var (created, group) = await CompilationApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/compilation-template-groups", new { name = "Contracts", sharingScope = "workspace", templates = new object[] { new { kind = "page_index", settings = new { depth = 2 } }, new { kind = "wiki" } } });
-        var id = group.GetProperty("id").GetString()!;
-        var (read, fetched) = await CompilationApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/compilation-template-groups/{id}");
-        var (replaced, replacement) = await CompilationApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/compilation-template-groups/{id}", new { name = "Contracts, again", templates = new object[] { new { kind = "wiki", globalRules = "Cite the clause." }, new { kind = "page_index" } } });
-        var (badReplace, _) = await CompilationApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/compilation-template-groups/{id}", new { name = "Contracts", templates = new object[] { new { kind = "wiki" }, new { kind = "wiki" } } });
-        var (shared, sharedGroup) = await CompilationApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/compilation-template-groups/{id}", new { name = "Contracts, again", sharingScope = "workspace", templates = new object[] { new { kind = "wiki", globalRules = "Cite the clause." }, new { kind = "page_index" } } });
-        var (notAGroup, _) = await CompilationApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/compilation-template-groups/not-a-group");
-        var (_, listed) = await CompilationApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/compilation-template-groups");
-        var (deleted, _) = await CompilationApiHost.SendAsync(owner, HttpMethod.Delete, $"api/v1/compilation-template-groups/{id}");
-        var (gone, _) = await CompilationApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/compilation-template-groups/{id}");
-        var (goneReplace, _) = await CompilationApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/compilation-template-groups/{id}", new { name = "Gone" });
-        var (missingDataset, _) = await CompilationApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{SharedKernel.Ids.DatasetId.New()}/compilation/status");
-
-        builtinsStatus.Should().Be(HttpStatusCode.OK);
-        builtins.EnumerateArray().Select(builtin => (builtin.GetProperty("kind").GetString(), builtin.GetProperty("scope").GetString())).Should().Equal(("page_index", "document"), ("wiki", "dataset"));
-        invalid.Should().Be(HttpStatusCode.BadRequest, problem.ToString());
-        created.Should().Be(HttpStatusCode.Created, group.ToString());
-        read.Should().Be(HttpStatusCode.OK);
-        fetched.GetProperty("templates")[0].GetProperty("settings").GetProperty("depth").GetInt32().Should().Be(2);
-        replaced.Should().Be(HttpStatusCode.OK, replacement.ToString());
-        replacement.GetProperty("name").GetString().Should().Be("Contracts, again");
-        replacement.GetProperty("templates").EnumerateArray().Select(template => template.GetProperty("kind").GetString()).Should().Equal("page_index", "wiki");
-        listed.EnumerateArray().Select(item => item.GetProperty("id").GetString()).Should().Contain(id);
-        badReplace.Should().Be(HttpStatusCode.BadRequest);
-        replacement.GetProperty("sharingScope").GetString().Should().Be("private", "the replacement left the scope out");
-        shared.Should().Be(HttpStatusCode.OK, sharedGroup.ToString());
-        sharedGroup.GetProperty("sharingScope").GetString().Should().Be("workspace");
-        notAGroup.Should().Be(HttpStatusCode.NotFound);
-        deleted.Should().Be(HttpStatusCode.NoContent);
-        gone.Should().Be(HttpStatusCode.NotFound);
-        goneReplace.Should().Be(HttpStatusCode.NotFound);
-        missingDataset.Should().Be(HttpStatusCode.NotFound);
     }
 }

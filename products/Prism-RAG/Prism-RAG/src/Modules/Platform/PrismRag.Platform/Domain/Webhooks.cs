@@ -17,7 +17,7 @@ internal static class DeliveryStatuses
 /// A workspace's subscription to events (FR-API-040): where deliveries are posted, which events it receives, and the
 /// reference to the secret its deliveries are signed with.
 /// </summary>
-internal sealed class WebhookSubscription : IWorkspaceOwned
+internal sealed class WebhookSubscription : ITenantOwned
 {
     public const int MaximumNameLength = 128;
 
@@ -25,7 +25,7 @@ internal sealed class WebhookSubscription : IWorkspaceOwned
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public string Name { get; set; } = string.Empty;
 
@@ -37,7 +37,7 @@ internal sealed class WebhookSubscription : IWorkspaceOwned
 
     public bool Enabled { get; set; } = true;
 
-    public UserId CreatedBy { get; set; }
+    public string CreatedBy { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; }
 
@@ -92,7 +92,7 @@ internal sealed class WebhookSubscription : IWorkspaceOwned
 /// A delivery of one event to one subscription: the body posted, the same for every attempt, and how the attempts went.
 /// A failed attempt is made again with a growing wait until <see cref="RetryUntil"/>, 24 hours after the event.
 /// </summary>
-internal sealed class WebhookDelivery : IWorkspaceOwned
+internal sealed class WebhookDelivery : ITenantOwned
 {
     /// <summary>How long a delivery is tried for.</summary>
     public static readonly TimeSpan RetryWindow = TimeSpan.FromHours(24);
@@ -102,7 +102,7 @@ internal sealed class WebhookDelivery : IWorkspaceOwned
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid SubscriptionId { get; set; }
 

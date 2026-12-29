@@ -1,0 +1,26 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "audio",
+  "document": "parity/documents/briefing.wav",
+  "documentSha256": "c01929b6f5236ac0784c6c4837dd3823167cf9a71d2f2bb33a1020adf6be53b3",
+  "documentId": "doc_0193f1a000017000800000000000000b",
+  "note": "The recording is transcribed by a scripted speech model.",
+  "parser": "media.audio",
+  "chunker": "audio",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "fyufq6ukq7553dpd437jwpibsr",
+      "kind": "Text",
+      "ordinal": 0,
+      "textSha256": "57eb48dee5ba900d6a29a5ffec7cff7ccdb01b0c3041f0afd0987e2086a756e5",
+      "headingPath": [],
+      "pages": []
+    }
+  ]
+}

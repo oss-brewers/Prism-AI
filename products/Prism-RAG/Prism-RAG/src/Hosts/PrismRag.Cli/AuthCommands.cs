@@ -1,14 +1,10 @@
 using System.CommandLine;
-using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Cli;
 
 /// <summary><c>auth login</c>, <c>auth logout</c> and <c>auth status</c>.</summary>
 internal static class AuthCommands
 {
-    /// <summary>The code with which the API says the password was right and a second factor is wanted.</summary>
-    private const string SecondFactorRequired = "auth.second_factor_required";
-
     public static readonly Option<Uri?> ServerOption = new("--server")
     {
         Description = "The deployment's address, such as https://rag.example.com; the profile's when not given.",
@@ -27,61 +23,42 @@ internal static class AuthCommands
 
     public static Command Build(CliEnvironment environment)
     {
-        var auth = new Command("auth", "Sign in to a deployment, sign out, and see who you are signed in as.");
+        var auth = new Command("auth", "Keep the credential the CLI calls a deployment with, forget it, and see it.");
         auth.Add(Login(environment));
         auth.Add(Logout(environment));
         auth.Add(Status(environment));
         return auth;
     }
 
+    // Prism-RAG keeps no accounts (C3.4): the CLI calls with an API key, or with an access token of the deployment's
+    // identity provider, and checks it with a call that needs one.
     private static Command Login(CliEnvironment environment)
     {
-        var email = new Option<string?>("--email") { Description = "The address to sign in with; asked for when not given." };
-        var passwordFromInput = new Option<bool>("--password-stdin") { Description = "Read the password from standard input." };
-        var keyFromInput = new Option<bool>("--api-key-stdin") { Description = "Sign in with an API key read from standard input, instead of a password." };
-        var code = new Option<string?>("--code") { Description = "For an account with a second factor: the authenticator app's code, or a recovery code; asked for when not given." };
-        var command = new Command("login", "Sign in to a deployment with a password, or with an API key, and keep the credential in the profile.")
+        var keyFromInput = new Option<bool>("--api-key-stdin") { Description = "Read an API key from standard input." };
+        var tokenFromInput = new Option<bool>("--token-stdin") { Description = "Read an access token of the deployment's identity provider from standard input." };
+        var command = new Command("login", "Keep an API key or an access token in the profile, once the deployment accepts it.")
         {
-            ServerOption, email, passwordFromInput, keyFromInput, code,
+            ServerOption, keyFromInput, tokenFromInput,
         };
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
             var profile = context.ProfileOrNew();
             profile.Server = context.Parsed.GetValue(ServerOption) ?? profile.Server ?? throw new CliException("Give the deployment's address with --server.", CliExitCodes.Usage);
-            profile.SignOut();
-
-            ProfileResponse? me;
-            if (context.Parsed.GetValue(keyFromInput))
+            var token = context.Parsed.GetValue(tokenFromInput);
+            profile.ApiKey = token
+                ? context.ReadSecret(fromStandardInput: true, "Access token", "access token", "--token-stdin")
+                : context.ReadSecret(context.Parsed.GetValue(keyFromInput), "API key", "API key", "--api-key-stdin");
+            using (var connected = context.Connect(profile))
             {
-                profile.ApiKey = context.ReadSecret(fromStandardInput: true, "API key", "API key", "--api-key-stdin");
-                using var keyed = context.Connect(profile);
-                me = await keyed.Client.V1.Me.GetAsync(cancellationToken: cancellationToken);
-            }
-            else
-            {
-                var address = context.Require(context.Parsed.GetValue(email), "Email", "--email");
-                var password = context.ReadSecret(context.Parsed.GetValue(passwordFromInput), "Password", "password", "--password-stdin");
-                using var session = context.Connect(profile, anonymous: true);
-                try
+                using var response = await connected.Client.Http.GetAsync(new Uri("rag/v1/datasets?limit=1", UriKind.Relative), cancellationToken);
+                if (!response.IsSuccessStatusCode)
                 {
-                    await session.Client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = address, Password = password }, cancellationToken: cancellationToken);
+                    throw new CliException($"{profile.Server} did not accept the {(token ? "access token" : "API key")}: {(int)response.StatusCode}.", CliExitCodes.NotSignedIn);
                 }
-                catch (Problem problem) when (problem.Code == SecondFactorRequired)
-                {
-                    // An account with a second factor (FR-ID-005): the app's six digits, or a recovery code.
-                    var given = context.Require(context.Parsed.GetValue(code), "Code from your authenticator app, or a recovery code", "--code").Trim();
-                    var method = given.Length == 6 && given.All(char.IsAsciiDigit) ? "totp" : "recovery_code";
-                    await session.Client.V1.Auth.SecondFactor.PostAsync(new SecondFactorRequest { Method = method, Code = given }, cancellationToken: cancellationToken);
-                }
-
-                me = await session.Client.V1.Me.GetAsync(cancellationToken: cancellationToken);
-                profile.KeepCookies(session.Cookies);
             }
 
             context.Save(makeCurrent: true);
-            context.Output.Result(
-                new { server = profile.Server, email = me?.Email, displayName = me?.DisplayName, credential = profile.Credential },
-                $"Signed in to {profile.Server} as {me?.Email} with {(profile.ApiKey is null ? "a session" : "an API key")}.");
+            context.Output.Result(new { server = profile.Server, credential = profile.Credential }, $"Calling {profile.Server} with {(token ? "an access token" : "an API key")}.");
             return CliExitCodes.Success;
         }));
         return command;
@@ -89,46 +66,25 @@ internal static class AuthCommands
 
     private static Command Logout(CliEnvironment environment)
     {
-        var command = new Command("logout", "End the session and forget the credential; the profile keeps its server and workspace.");
-        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        var command = new Command("logout", "Forget the credential; the profile keeps its server and workspace.");
+        command.SetAction(CommandTree.Run(environment, (context, cancellationToken) =>
         {
             var profile = context.SignedInProfile();
-            if (profile.ApiKey is null)
-            {
-                using var session = context.Connect(profile);
-                try
-                {
-                    await session.Client.V1.Auth.SignOut.PostAsync(cancellationToken: cancellationToken);
-                }
-                catch (Problem)
-                {
-                    // A session that has already ended needs no ending.
-                }
-            }
-
             profile.SignOut();
             context.Save();
-            context.Output.Result(new { server = profile.Server, signedIn = false }, $"Signed out of {profile.Server}.");
-            return CliExitCodes.Success;
+            context.Output.Result(new { server = profile.Server, signedIn = false }, $"Forgot the credential for {profile.Server}.");
+            return Task.FromResult(CliExitCodes.Success);
         }));
         return command;
     }
 
     private static Command Status(CliEnvironment environment)
     {
-        var command = new Command("status", "Show the deployment, the user, the workspace and the credential of the profile.");
-        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        var command = new Command("status", "Show the deployment, the workspace and the kind of credential of the profile.");
+        command.SetAction(CommandTree.Run(environment, (context, cancellationToken) =>
         {
             var profile = context.SignedInProfile();
-            using var connected = context.Connect(profile);
-            var me = await connected.Client.V1.Me.GetAsync(cancellationToken: cancellationToken);
-            if (profile.ApiKey is null)
-            {
-                profile.KeepCookies(connected.Cookies);
-                context.Save();
-            }
-
-            var status = new { profile = context.ProfileName, server = profile.Server, email = me?.Email, displayName = me?.DisplayName, platformAdministrator = me?.IsPlatformAdmin ?? false, workspace = profile.Workspace ?? "personal", credential = profile.Credential };
+            var status = new { profile = context.ProfileName, server = profile.Server, workspace = profile.Workspace ?? "the credential's", credential = profile.Credential };
             if (context.Output.Format == OutputFormat.Json)
             {
                 context.Output.Result(status, string.Empty);
@@ -139,12 +95,11 @@ internal static class AuthCommands
                     [status],
                     ("Profile", row => row.profile),
                     ("Server", row => row.server?.ToString()),
-                    ("User", row => $"{row.displayName} <{row.email}>{(row.platformAdministrator ? " (platform administrator)" : string.Empty)}"),
                     ("Workspace", row => row.workspace),
                     ("Credential", row => row.credential));
             }
 
-            return CliExitCodes.Success;
+            return Task.FromResult(CliExitCodes.Success);
         }));
         return command;
     }

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Identity\Prism.Studio.Identity\Prism.Studio.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Channels\Prism.Studio.Channels\Prism.Studio.Channels.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Channels\Prism.Studio.Plugins.Channels\Prism.Studio.Plugins.Channels.csproj" />
+    <ProjectReference Include="..\..\src\Server\Prism.Studio.Server\Prism.Studio.Server.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Apps\Prism.Studio.Apps\Prism.Studio.Apps.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Operate\Prism.Studio.Operate\Prism.Studio.Operate.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Catalogue\Prism.Studio.Catalogue\Prism.Studio.Catalogue.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Design\Prism.Studio.Design\Prism.Studio.Design.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Publishing\Prism.Studio.Publishing\Prism.Studio.Publishing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Workspaces\Prism.Studio.Workspaces\Prism.Studio.Workspaces.csproj" />
+    <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
+    <!-- TCK-TEMPLATE over Studio's own templates (T12.2). -->
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="OpenAI" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

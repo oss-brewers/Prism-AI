@@ -25,7 +25,7 @@ public sealed class PayloadCodecTests
         var record = new IndexRecord
         {
             Id = "r1",
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Dataset = DatasetId.New(),
             Document = DocumentId.New(),
             Generation = 3,
@@ -79,7 +79,7 @@ public sealed class PayloadCodecTests
     [Fact]
     public void A_number_JSON_cannot_hold__is_refused_and_a_foreign_payload_cannot_be_read()
     {
-        var record = new IndexRecord { Id = "r", Workspace = WorkspaceId.New(), Dataset = DatasetId.New(), Fields = new Dictionary<string, object?> { ["x"] = double.NaN } };
+        var record = new IndexRecord { Id = "r", Workspace = TenantId.New(), Dataset = DatasetId.New(), Fields = new Dictionary<string, object?> { ["x"] = double.NaN } };
 
         FluentActions.Invoking(() => PayloadCodec.Encode(record)).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => PayloadCodec.Decode("{\"id\":\"x\"}", default)).Should().Throw<PermanentPortException>();
@@ -96,7 +96,7 @@ public sealed class RecordMatcherTests
     private static readonly IndexRecord _record = new()
     {
         Id = "r1",
-        Workspace = WorkspaceId.New(),
+        Workspace = TenantId.New(),
         Dataset = DatasetId.New(),
         Document = _document,
         Generation = 2,
@@ -325,7 +325,7 @@ public sealed class VectorDataStoreTests : IDisposable
         hit.Score.Should().BeApproximately(6, 1e-6);
     }
 
-    private static IndexScope Scope() => new(WorkspaceId.New(), DatasetId.New());
+    private static IndexScope Scope() => new(TenantId.New(), DatasetId.New());
 
     private static CollectionSpec Spec() => new(_name, [FieldSpec.Keyword("kind"), FieldSpec.DenseVector(IndexFields.Vector, 2)]);
 
@@ -348,7 +348,7 @@ public sealed class VectorDataPluginTests
     [Fact]
     public async Task The_plugin__registers_the_store_on_the_in_memory_connector_with_a_health_check()
     {
-        await using var provider = Services(new Dictionary<string, string?> { ["PrismRag:Plugins:Catalogue:search.vectordata:Connector"] = "InMemory" }).BuildServiceProvider();
+        await using var provider = Services(new Dictionary<string, string?> { ["Prism:Rag:Plugins:Catalogue:search.vectordata:Connector"] = "InMemory" }).BuildServiceProvider();
 
         var store = provider.GetRequiredService<PortResolver<ISearchIndexProvider>>().Resolve();
         var health = provider.GetRequiredService<VectorDataHealthCheck>();
@@ -370,8 +370,8 @@ public sealed class VectorDataPluginTests
         using var mine = new InMemoryVectorStore();
         var services = Services(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Catalogue:search.vectordata:Connector"] = "Service",
-            ["PrismRag:Plugins:Catalogue:search.vectordata:ServiceKey"] = "mine",
+            ["Prism:Rag:Plugins:Catalogue:search.vectordata:Connector"] = "Service",
+            ["Prism:Rag:Plugins:Catalogue:search.vectordata:ServiceKey"] = "mine",
         });
         services.AddKeyedSingleton<VectorStore>("mine", mine);
         await using (var provider = services.BuildServiceProvider())
@@ -409,8 +409,8 @@ public sealed class VectorDataPluginTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        settings["PrismRag:Plugins:Load:Enabled:0"] = SearchVectorDataPlugin.PluginId;
-        settings["PrismRag:Plugins:SearchIndex:Provider"] = SearchVectorDataPlugin.ProviderKey;
+        settings["Prism:Rag:Plugins:Load:Enabled:0"] = SearchVectorDataPlugin.PluginId;
+        settings["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchVectorDataPlugin.ProviderKey;
         services.AddPrismRagPlugins(new ConfigurationBuilder().AddInMemoryCollection(settings).Build(), new Environment(), PluginCatalog.FromAssemblies(typeof(SearchVectorDataPlugin).Assembly));
         return services;
     }

@@ -97,7 +97,7 @@
 | | |
 |---|---|
 | Starts from | New. Prism-Agents' `SandboxPolicy`, `AddCodeExecution`, the fake sandbox provider of its testing package |
-| Code | In the builder: `WithSandbox(policy)` from the plan's `sandbox`, and the code tool when `codeExecution` is set. Migration `0004_runtime.sql`: `run_effects` and `runtime_timers`. `PostgreSqlRunEffectLedger : IRunEffectLedger` (`BeginAsync`, `CompleteAsync`) and `IdempotencyKeys.For(run, node, step, call)`, for the flow nodes of T7 and for HTTP tools that are not read-only |
+| Code | In the builder: `WithSandbox(policy)` from the plan's `sandbox`, and the code tool when `codeExecution` is set. Migration `0005_runtime.sql` (0004 holds the secrets' names of T2.3): `run_effects` and `runtime_timers`. `IRunEffectLedger` (`BeginAsync`, `CompleteAsync`, `FindAsync`, each taking the workspace for its row-level security) and `IdempotencyKeys.For(run, node, step, call)` in the Abstractions, so that the store implements them without referencing the runtime; `PostgreSqlRunEffectLedger` in the store; for the flow nodes of T7. The HTTP tools keep the stable `Idempotency-Key` of T2.3 and do not write the ledger: Prism-Agents journals a tool call itself |
 | Tests | `SandboxPlanTests`: the isolation and limits of the plan reach the policy; without a sandbox in the plan no code tool is offered · `RunEffectLedgerTests`: a key begun twice answers false the second time; a completed key is found after a restart; two workspaces do not see each other's keys |
 | Verify | `test-unit`, `test-component`, `test-runtime` |
-| Done when | The exit condition of the phase holds: the fixture plan that uses every part runs |
+| Done when | The exit condition of the phase holds: the fixture plan that uses every part runs, without `context` (no context nodes before T10), `skills` (T8.4) and `mcp` (shown in T2.4), and without its cost budget, which Prism-Agents refuses on an unpriced model |

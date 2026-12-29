@@ -53,7 +53,7 @@ public sealed class S3Server : IAsyncLifetime
 
         // The port opens before the server answers; a store that can list its bucket has a server.
         using var store = new S3BlobStore(Options(), TimeProvider.System);
-        await Eventually(async () => await store.HeadAsync(BlobKey.Temporary(WorkspaceId.New(), "probe"), CancellationToken.None) is null);
+        await Eventually(async () => await store.HeadAsync(BlobKey.Temporary(TenantId.New(), "probe"), CancellationToken.None) is null);
     }
 
     public ValueTask DisposeAsync() => _container.DisposeAsync();
@@ -106,7 +106,7 @@ public sealed class S3BlobStoreConformance(S3BlobStoreFixture fixture)
 [Trait("Category", "Integration")]
 public sealed class S3BlobStoreTests(S3Server server) : IClassFixture<S3Server>
 {
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -271,7 +271,7 @@ public sealed class S3ErrorTests
     {
         var error = new AmazonS3Exception("refused") { StatusCode = status, ErrorCode = code };
 
-        S3BlobStore.Translate(error, BlobKey.Temporary(WorkspaceId.New(), "x")).Should().BeOfType(expected);
+        S3BlobStore.Translate(error, BlobKey.Temporary(TenantId.New(), "x")).Should().BeOfType(expected);
     }
 
     [Fact]

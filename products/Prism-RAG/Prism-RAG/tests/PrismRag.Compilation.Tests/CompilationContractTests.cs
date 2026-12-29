@@ -23,18 +23,15 @@ public sealed class CompilationContractTests(CompilationApiHost host) : IClassFi
     [Fact]
     public void The_routes__are_those_of_the_api_description()
     {
-        ModuleRoutes.Mapped(host.Host, "Compilation").Should().HaveCount(18).And.Equal(ModuleRoutes.Described("Compilation"));
+        ModuleRoutes.Mapped(host.Host, "Compilation").Should().HaveCount(16).And.Equal(ModuleRoutes.Described("Compilation"));
     }
 
     [Fact]
     public void Every_change__is_audited_under_a_name_of_its_own()
     {
         ModuleRoutes.Audited(host.Host, "Compilation").Should().Equal(
-            "CreateCompilationTemplateGroup: compilation.template_group_create of ",
             "DeleteArtifact: compilation.artifact_delete of dataset",
-            "DeleteCompilationTemplateGroup: compilation.template_group_delete of compilation_template_group",
             "RegenerateArtifacts: compilation.regenerate of dataset",
-            "UpdateArtifact: compilation.artifact_update of dataset",
-            "UpdateCompilationTemplateGroup: compilation.template_group_update of compilation_template_group");
+            "UpdateArtifact: compilation.artifact_update of dataset");
     }
 }

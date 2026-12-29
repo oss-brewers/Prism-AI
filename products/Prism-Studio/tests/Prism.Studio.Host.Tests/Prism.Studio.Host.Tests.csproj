@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Host\Prism.Studio.Host.csproj" />
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Migrator\Prism.Studio.Migrator.csproj" />
+    <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
+    <!-- The sample extension, which StudioPluginsTests loads by name and by path (T12.2). -->
+    <ProjectReference Include="..\..\samples\Prism.Studio.Samples.Extension\Prism.Studio.Samples.Extension.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

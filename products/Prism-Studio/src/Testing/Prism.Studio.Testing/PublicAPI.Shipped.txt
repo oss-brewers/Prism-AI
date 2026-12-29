@@ -1,0 +1,221 @@
+#nullable enable
+Prism.Studio.Testing.FakeAgent
+Prism.Studio.Testing.FakeAgent.<Clone>$() -> Prism.Studio.Testing.FakeAgent!
+Prism.Studio.Testing.FakeAgent.ApprovalAssignees.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Testing.FakeAgent.ApprovalAssignees.init -> void
+Prism.Studio.Testing.FakeAgent.Deconstruct(out string! Name, out string! Version) -> void
+Prism.Studio.Testing.FakeAgent.Deltas.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Testing.FakeAgent.Deltas.init -> void
+Prism.Studio.Testing.FakeAgent.Equals(Prism.Studio.Testing.FakeAgent? other) -> bool
+Prism.Studio.Testing.FakeAgent.FakeAgent(string! Name, string! Version) -> void
+Prism.Studio.Testing.FakeAgent.InputTokens.get -> long
+Prism.Studio.Testing.FakeAgent.InputTokens.init -> void
+Prism.Studio.Testing.FakeAgent.Name.get -> string!
+Prism.Studio.Testing.FakeAgent.Name.init -> void
+Prism.Studio.Testing.FakeAgent.Output.get -> string!
+Prism.Studio.Testing.FakeAgent.Output.init -> void
+Prism.Studio.Testing.FakeAgent.OutputTokens.get -> long
+Prism.Studio.Testing.FakeAgent.OutputTokens.init -> void
+Prism.Studio.Testing.FakeAgent.Question.get -> string?
+Prism.Studio.Testing.FakeAgent.Question.init -> void
+Prism.Studio.Testing.FakeAgent.Version.get -> string!
+Prism.Studio.Testing.FakeAgent.Version.init -> void
+Prism.Studio.Testing.FakeAgentPlane
+Prism.Studio.Testing.FakeAgentPlane.AddAgent(Prism.Studio.Testing.FakeAgent! agent) -> Prism.Studio.Testing.FakeAgentPlane!
+Prism.Studio.Testing.FakeAgentPlane.AnswerAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string! requestId, System.Text.Json.JsonElement answer, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.CancelAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.CompleteOperations() -> void
+Prism.Studio.Testing.FakeAgentPlane.DecideAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string! requestId, Prism.Studio.Planes.ApprovalDecision! decision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.DeleteSessionAsync(Prism.Studio.Principal! by, string! agentSession, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Testing.FakeAgentPlane.DeleteTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Testing.FakeAgentPlane.DeleteUserDataAsync(Prism.Studio.Principal! by, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef!>
+Prism.Studio.Testing.FakeAgentPlane.DeletionsWait.get -> bool
+Prism.Studio.Testing.FakeAgentPlane.DeletionsWait.set -> void
+Prism.Studio.Testing.FakeAgentPlane.EnsureTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.ExportAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.FakeAgentPlane(System.TimeProvider? time = null) -> void
+Prism.Studio.Testing.FakeAgentPlane.GetOperationAsync(Prism.Studio.Principal! by, string! operation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.OperationRef?>
+Prism.Studio.Testing.FakeAgentPlane.GetPendingAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Testing.FakeAgentPlane.GetRunAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunInfo?>
+Prism.Studio.Testing.FakeAgentPlane.GetRunRecordAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunRecord?>
+Prism.Studio.Testing.FakeAgentPlane.GetTenantSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
+Prism.Studio.Testing.FakeAgentPlane.HasTenant(Prism.Studio.WorkspaceId workspace) -> bool
+Prism.Studio.Testing.FakeAgentPlane.IsSuspended(Prism.Studio.WorkspaceId workspace) -> bool
+Prism.Studio.Testing.FakeAgentPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Testing.FakeAgentPlane.ListMcpToolsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentMcpServer! server, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.McpToolList!>
+Prism.Studio.Testing.FakeAgentPlane.McpReads.get -> System.Collections.Concurrent.ConcurrentQueue<string!>!
+Prism.Studio.Testing.FakeAgentPlane.McpServers.get -> System.Collections.Concurrent.ConcurrentDictionary<string!, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.McpToolInfo!>!>!
+Prism.Studio.Testing.FakeAgentPlane.Operations.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.OperationRef!>!
+Prism.Studio.Testing.FakeAgentPlane.ProbeSandboxAsync(Prism.Studio.Principal! by, Prism.Studio.Plans.SandboxPlan! sandbox, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.SandboxProbeResult!>
+Prism.Studio.Testing.FakeAgentPlane.QueryAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditPage!>
+Prism.Studio.Testing.FakeAgentPlane.ReadEventsAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, long afterSequence, bool follow, bool includeTree, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
+Prism.Studio.Testing.FakeAgentPlane.Recorded(Prism.Studio.WorkspaceId workspace, Prism.Studio.Planes.AgentRunRecord! record, System.Collections.Generic.IEnumerable<Prism.Studio.Planes.ComponentEvent!>! events) -> Prism.Studio.Testing.FakeAgentPlane!
+Prism.Studio.Testing.FakeAgentPlane.ResumeAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.ResumeTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.RunInSandboxAsync(Prism.Studio.Principal! by, Prism.Studio.Plans.SandboxPlan! sandbox, Prism.Studio.Planes.SandboxRunRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.SandboxRunResult!>
+Prism.Studio.Testing.FakeAgentPlane.SandboxIsolation.get -> string?
+Prism.Studio.Testing.FakeAgentPlane.SandboxIsolation.set -> void
+Prism.Studio.Testing.FakeAgentPlane.StartOf(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId run) -> Prism.Studio.Planes.AgentRunStart?
+Prism.Studio.Testing.FakeAgentPlane.StartRunAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AgentRunStarted!>
+Prism.Studio.Testing.FakeAgentPlane.SuspendAsync(Prism.Studio.Principal! by, Prism.Studio.RunId run, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.SuspendTenantAsync(Prism.Studio.Principal! by, string! reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.UpdateApprovalPolicyAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentApprovalPolicy! policy, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeAgentPlane.UpdateTenantSettingsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AgentTenantSettings! settings, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.AgentTenantSettings!>!>
+Prism.Studio.Testing.FakeAgentPlane.VerifyAuditAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.AuditRange! range, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.AuditVerification!>
+Prism.Studio.Testing.FakeAgentPlane.WriteAuditAsync(Prism.Studio.WorkspaceId? workspace, Prism.Studio.Planes.AuditEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeContextPlane
+Prism.Studio.Testing.FakeContextPlane.ActivateAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, Prism.Studio.Planes.ReapplyMode reapply, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.DatasetActivation!>!>
+Prism.Studio.Testing.FakeContextPlane.Activations.get -> System.Collections.Concurrent.ConcurrentQueue<(System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! Pins, Prism.Studio.Planes.ReapplyMode Reapply)>!
+Prism.Studio.Testing.FakeContextPlane.Answer.get -> System.Func<Prism.Studio.Planes.ContextAnswerRequest!, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextPassage!>!, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextAnswerEvent!>!>?
+Prism.Studio.Testing.FakeContextPlane.Answer.set -> void
+Prism.Studio.Testing.FakeContextPlane.AnswerAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextAnswerRequest! request, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ContextAnswerEvent!>!
+Prism.Studio.Testing.FakeContextPlane.Answers.get -> System.Collections.Concurrent.ConcurrentQueue<(Prism.Studio.Principal! By, Prism.Studio.Planes.ContextAnswerRequest! Request)>!
+Prism.Studio.Testing.FakeContextPlane.AttributeCitationsAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.CitationRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.CitationResult!>
+Prism.Studio.Testing.FakeContextPlane.Attribution.get -> System.Func<Prism.Studio.Planes.CitationRequest!, Prism.Studio.Planes.CitationResult!>?
+Prism.Studio.Testing.FakeContextPlane.Attribution.set -> void
+Prism.Studio.Testing.FakeContextPlane.Attributions.get -> System.Collections.Concurrent.ConcurrentQueue<Prism.Studio.Planes.CitationRequest!>!
+Prism.Studio.Testing.FakeContextPlane.Before.get -> System.Action<string!>?
+Prism.Studio.Testing.FakeContextPlane.Before.set -> void
+Prism.Studio.Testing.FakeContextPlane.Bind(Prism.Studio.WorkspaceId workspace, string! binding) -> Prism.Studio.Testing.FakeContextPlane!
+Prism.Studio.Testing.FakeContextPlane.Bindings(Prism.Studio.WorkspaceId workspace) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Testing.FakeContextPlane.Calls.get -> System.Collections.Generic.IReadOnlyList<(string! Member, Prism.Studio.Principal! By, string! Binding)>!
+Prism.Studio.Testing.FakeContextPlane.Catalogue.get -> Prism.Studio.Planes.ContextCatalogue!
+Prism.Studio.Testing.FakeContextPlane.Catalogue.set -> void
+Prism.Studio.Testing.FakeContextPlane.CheckBindingAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Testing.FakeContextPlane.Documents.get -> System.Collections.Generic.Dictionary<string!, long>!
+Prism.Studio.Testing.FakeContextPlane.EnsureTenantAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextLimits! limits, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeContextPlane.EraseTenantAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Testing.FakeContextPlane.FakeContextPlane() -> void
+Prism.Studio.Testing.FakeContextPlane.Findings.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!
+Prism.Studio.Testing.FakeContextPlane.Findings.set -> void
+Prism.Studio.Testing.FakeContextPlane.ForgetUserAsync(Prism.Studio.Principal! by, string! binding, string! subject, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Testing.FakeContextPlane.ForwardAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ForwardedRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ForwardedResponse!>
+Prism.Studio.Testing.FakeContextPlane.GetCatalogueAsync(Prism.Studio.Principal! by, string! binding, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextCatalogue!>
+Prism.Studio.Testing.FakeContextPlane.Grants.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.HashSet<string!>!>!
+Prism.Studio.Testing.FakeContextPlane.Memories.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.List<Prism.Studio.Planes.ContextMemoryItem!>!>!
+Prism.Studio.Testing.FakeContextPlane.MemoryWriteKeys.get -> System.Collections.Concurrent.ConcurrentQueue<string!>!
+Prism.Studio.Testing.FakeContextPlane.MemoryWrites.get -> System.Collections.Concurrent.ConcurrentQueue<(string! Memory, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextMemoryMessage!>! Messages)>!
+Prism.Studio.Testing.FakeContextPlane.Passages.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.List<Prism.Studio.Planes.ContextPassage!>!>!
+Prism.Studio.Testing.FakeContextPlane.PreviewActivationAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.DatasetPin!>! pins, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.DatasetActivation!>!>
+Prism.Studio.Testing.FakeContextPlane.PublishAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Plans.ContextPlan! plan, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextPublication!>
+Prism.Studio.Testing.FakeContextPlane.PublishResult.get -> System.Func<Prism.Studio.Plans.ContextPlan!, Prism.Studio.Planes.ContextPublication!>?
+Prism.Studio.Testing.FakeContextPlane.PublishResult.set -> void
+Prism.Studio.Testing.FakeContextPlane.Published.get -> System.Collections.Concurrent.ConcurrentQueue<Prism.Studio.Plans.ContextPlan!>!
+Prism.Studio.Testing.FakeContextPlane.RefuseRetrieval.get -> System.Func<Prism.Studio.Principal!, Prism.Studio.Planes.ContextRetrievalRequest!, System.Exception?>?
+Prism.Studio.Testing.FakeContextPlane.RefuseRetrieval.set -> void
+Prism.Studio.Testing.FakeContextPlane.Retrievals.get -> System.Collections.Concurrent.ConcurrentQueue<(Prism.Studio.Principal! By, Prism.Studio.Planes.ContextRetrievalRequest! Request)>!
+Prism.Studio.Testing.FakeContextPlane.RetrieveAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.ContextRetrievalRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextRetrieval!>
+Prism.Studio.Testing.FakeContextPlane.SearchMemoryAsync(Prism.Studio.Principal! by, string! binding, string! memory, Prism.Studio.Planes.ContextMemoryQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextMemoryItem!>!>
+Prism.Studio.Testing.FakeContextPlane.Tenants.get -> System.Collections.Generic.IReadOnlyList<(Prism.Studio.WorkspaceId Workspace, string! Binding)>!
+Prism.Studio.Testing.FakeContextPlane.TestResult.get -> System.Func<Prism.Studio.Planes.TemplateTestRequest!, Prism.Studio.Planes.TemplateTestResult!>?
+Prism.Studio.Testing.FakeContextPlane.TestResult.set -> void
+Prism.Studio.Testing.FakeContextPlane.TestTemplateAsync(Prism.Studio.Principal! by, string! binding, Prism.Studio.Planes.TemplateTestRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.TemplateTestResult!>
+Prism.Studio.Testing.FakeContextPlane.Tests.get -> System.Collections.Concurrent.ConcurrentQueue<Prism.Studio.Planes.TemplateTestRequest!>!
+Prism.Studio.Testing.FakeContextPlane.ValidateTemplatesAsync(Prism.Studio.Principal! by, string! binding, System.Collections.Generic.IReadOnlyList<Prism.Studio.Plans.TemplateDocument!>! templates, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Canvas.Validation.Finding!>!>
+Prism.Studio.Testing.FakeContextPlane.WriteMemoryAsync(Prism.Studio.Principal! by, string! binding, string! memory, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextMemoryMessage!>! messages, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeContextPlane.WriteMemoryAsync(Prism.Studio.Principal! by, string! binding, string! memory, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextMemoryMessage!>! messages, string? idempotencyKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeModelPlane
+Prism.Studio.Testing.FakeModelPlane.AddModel(Prism.Studio.Planes.ModelInfo! model, decimal? pricePerThousandTokens = null) -> Prism.Studio.Testing.FakeModelPlane!
+Prism.Studio.Testing.FakeModelPlane.ChatClients.get -> System.Func<string!, Microsoft.Extensions.AI.IChatClient!>?
+Prism.Studio.Testing.FakeModelPlane.ChatClients.set -> void
+Prism.Studio.Testing.FakeModelPlane.ChatRequests.get -> System.Collections.Generic.IReadOnlyList<(Prism.Studio.Principal! By, string! Target, string! Feature, Prism.Studio.Planes.ModelTags! Tags)>!
+Prism.Studio.Testing.FakeModelPlane.CheckConnectionAsync(Prism.Studio.Principal! by, string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ConnectionCheckResult!>
+Prism.Studio.Testing.FakeModelPlane.ConnectionChecks.get -> System.Func<string!, Prism.Studio.Planes.ConnectionCheckResult!>?
+Prism.Studio.Testing.FakeModelPlane.ConnectionChecks.set -> void
+Prism.Studio.Testing.FakeModelPlane.DeleteTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Testing.FakeModelPlane.DescribeAsync(Prism.Studio.Principal! by, string! modelRef, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ModelInfo?>
+Prism.Studio.Testing.FakeModelPlane.EstimateCostAsync(Prism.Studio.Principal! by, string! modelRef, long inputTokens, long outputTokens, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<decimal?>
+Prism.Studio.Testing.FakeModelPlane.ExportTenantAsync(Prism.Studio.Principal! by, System.IO.Stream! destination, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeModelPlane.FakeModelPlane() -> void
+Prism.Studio.Testing.FakeModelPlane.GetChatClientAsync(Prism.Studio.Principal! by, string! target, string! feature, Prism.Studio.Planes.ModelTags! tags, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.IChatClient!>
+Prism.Studio.Testing.FakeModelPlane.GetQuotasAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ModelQuotas!>
+Prism.Studio.Testing.FakeModelPlane.GetSettingsAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.ModelSettings!>?>
+Prism.Studio.Testing.FakeModelPlane.ListModelsAsync(Prism.Studio.Principal! by, string! connection, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ModelInfo!>!>
+Prism.Studio.Testing.FakeModelPlane.QueryUsageAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.UsageQueryRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.UsagePageResult!>
+Prism.Studio.Testing.FakeModelPlane.RecordUsage(Prism.Studio.WorkspaceId workspace, Prism.Studio.Planes.UsageRecordView! record) -> Prism.Studio.Testing.FakeModelPlane!
+Prism.Studio.Testing.FakeModelPlane.RecordUsage(Prism.Studio.WorkspaceId workspace, Prism.Studio.Planes.UsageRecordView! record, Prism.Studio.Planes.ModelTags? tags) -> Prism.Studio.Testing.FakeModelPlane!
+Prism.Studio.Testing.FakeModelPlane.ResolveAsync(Prism.Studio.Principal! by, string! target, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.RouteInfo?>
+Prism.Studio.Testing.FakeModelPlane.SumRequests.get -> int
+Prism.Studio.Testing.FakeModelPlane.SumUsageAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.UsageSumRequest! request, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.UsageSumRow!>!>
+Prism.Studio.Testing.FakeModelPlane.UpdateQuotasAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ModelQuotas! quotas, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeModelPlane.UpdateSettingsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ModelSettings! settings, int expectedVersion, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.Versioned<Prism.Studio.Planes.ModelSettings!>!>
+Prism.Studio.Testing.FakePlane
+Prism.Studio.Testing.FakePlane.Called.get -> System.Action<string!>?
+Prism.Studio.Testing.FakePlane.Called.set -> void
+Prism.Studio.Testing.FakePlane.CheckAsync(System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.PlaneHealth!>
+Prism.Studio.Testing.FakePlane.EnforcePermissions.get -> bool
+Prism.Studio.Testing.FakePlane.EnforcePermissions.set -> void
+Prism.Studio.Testing.FakePlane.Failure.get -> System.Exception?
+Prism.Studio.Testing.FakePlane.Failure.set -> void
+Prism.Studio.Testing.FakePlane.FakePlane() -> void
+Prism.Studio.Testing.FakePlane.Health.get -> Prism.Studio.Planes.PlaneHealth!
+Prism.Studio.Testing.FakePlane.Health.set -> void
+Prism.Studio.Testing.FakeRunPlane
+Prism.Studio.Testing.FakeRunPlane.AddWorkflow(Prism.Studio.Testing.FakeWorkflow! workflow) -> Prism.Studio.Testing.FakeRunPlane!
+Prism.Studio.Testing.FakeRunPlane.CancelAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeRunPlane.DecideAsync(Prism.Studio.Principal! by, string! approvalId, Prism.Studio.Planes.ApprovalDecision! decision, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeRunPlane.DeliverAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.Planes.FlowDomainEvent! item, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+Prism.Studio.Testing.FakeRunPlane.EraseInstanceAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Testing.FakeRunPlane.EraseTenantAsync(Prism.Studio.Principal! by, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ErasureReport!>
+Prism.Studio.Testing.FakeRunPlane.FakeRunPlane(System.TimeProvider? time = null) -> void
+Prism.Studio.Testing.FakeRunPlane.GetAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunInfo?>
+Prism.Studio.Testing.FakeRunPlane.GetRequestsAsync(Prism.Studio.Principal! by, string! instanceId, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Testing.FakeRunPlane.ListApprovalsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Testing.FakeRunPlane.ListRequestsAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.ApprovalQuery! query, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.PendingItem!>!>
+Prism.Studio.Testing.FakeRunPlane.PublishEventAsync(Prism.Studio.Principal! by, string! topic, string? correlationKey, System.Text.Json.JsonElement payload, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeRunPlane.Published.get -> System.Collections.Generic.IReadOnlyList<(Prism.Studio.WorkspaceId Workspace, string! Topic, string? CorrelationKey, System.Text.Json.JsonElement Payload)>!
+Prism.Studio.Testing.FakeRunPlane.ReadEventsAsync(Prism.Studio.Principal! by, string! instanceId, long afterSequence, bool follow, System.Threading.CancellationToken ct) -> System.Collections.Generic.IAsyncEnumerable<Prism.Studio.Planes.ComponentEvent!>!
+Prism.Studio.Testing.FakeRunPlane.RefusesRunningErasure.get -> bool
+Prism.Studio.Testing.FakeRunPlane.RefusesRunningErasure.set -> void
+Prism.Studio.Testing.FakeRunPlane.RerunAsync(Prism.Studio.Principal! by, string! instanceId, bool fromLastCheckpoint, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
+Prism.Studio.Testing.FakeRunPlane.RespondAsync(Prism.Studio.Principal! by, string! instanceId, string! requestId, System.Text.Json.JsonElement response, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeRunPlane.ResumeAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeRunPlane.StartAsync(Prism.Studio.Principal! by, Prism.Studio.Planes.FlowRunStart! start, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.FlowRunStarted!>
+Prism.Studio.Testing.FakeRunPlane.SubscribeEventsAsync(Prism.Studio.Principal! by, string! topicFilter, string! group, System.Func<Prism.Studio.Planes.FlowDomainEvent!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! handler, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.IAsyncDisposable!>
+Prism.Studio.Testing.FakeRunPlane.Subscriptions.get -> System.Collections.Generic.IReadOnlyList<(Prism.Studio.WorkspaceId Workspace, string! Filter, string! Group)>!
+Prism.Studio.Testing.FakeRunPlane.SuspendAsync(Prism.Studio.Principal! by, string! instanceId, string? reason, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Testing.FakeWorkflow
+Prism.Studio.Testing.FakeWorkflow.<Clone>$() -> Prism.Studio.Testing.FakeWorkflow!
+Prism.Studio.Testing.FakeWorkflow.ApprovalAssignees.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Prism.Studio.Testing.FakeWorkflow.ApprovalAssignees.init -> void
+Prism.Studio.Testing.FakeWorkflow.Deconstruct(out string! Name, out string! Version) -> void
+Prism.Studio.Testing.FakeWorkflow.Equals(Prism.Studio.Testing.FakeWorkflow? other) -> bool
+Prism.Studio.Testing.FakeWorkflow.Events.get -> System.Collections.Generic.IReadOnlyList<(string! Type, object! Payload)>!
+Prism.Studio.Testing.FakeWorkflow.Events.init -> void
+Prism.Studio.Testing.FakeWorkflow.FakeWorkflow(string! Name, string! Version) -> void
+Prism.Studio.Testing.FakeWorkflow.Name.get -> string!
+Prism.Studio.Testing.FakeWorkflow.Name.init -> void
+Prism.Studio.Testing.FakeWorkflow.Question.get -> string?
+Prism.Studio.Testing.FakeWorkflow.Question.init -> void
+Prism.Studio.Testing.FakeWorkflow.RequiredApprovers.get -> int
+Prism.Studio.Testing.FakeWorkflow.RequiredApprovers.init -> void
+Prism.Studio.Testing.FakeWorkflow.Result.get -> System.Text.Json.JsonElement?
+Prism.Studio.Testing.FakeWorkflow.Result.init -> void
+Prism.Studio.Testing.FakeWorkflow.Version.get -> string!
+Prism.Studio.Testing.FakeWorkflow.Version.init -> void
+Prism.Studio.Testing.StudioFixtures
+abstract Prism.Studio.Testing.FakePlane.Component.get -> string!
+override Prism.Studio.Testing.FakeAgent.Equals(object? obj) -> bool
+override Prism.Studio.Testing.FakeAgent.GetHashCode() -> int
+override Prism.Studio.Testing.FakeAgent.ToString() -> string!
+override Prism.Studio.Testing.FakeAgentPlane.Component.get -> string!
+override Prism.Studio.Testing.FakeContextPlane.Component.get -> string!
+override Prism.Studio.Testing.FakeModelPlane.Component.get -> string!
+override Prism.Studio.Testing.FakeRunPlane.Component.get -> string!
+override Prism.Studio.Testing.FakeWorkflow.Equals(object? obj) -> bool
+override Prism.Studio.Testing.FakeWorkflow.GetHashCode() -> int
+override Prism.Studio.Testing.FakeWorkflow.ToString() -> string!
+static Prism.Studio.Testing.FakeAgent.operator !=(Prism.Studio.Testing.FakeAgent? left, Prism.Studio.Testing.FakeAgent? right) -> bool
+static Prism.Studio.Testing.FakeAgent.operator ==(Prism.Studio.Testing.FakeAgent? left, Prism.Studio.Testing.FakeAgent? right) -> bool
+static Prism.Studio.Testing.FakeAgentPlane.McpHashOf(System.Collections.Generic.IEnumerable<Prism.Studio.Planes.McpToolInfo!>! tools) -> string!
+static Prism.Studio.Testing.FakeContextPlane.Answered(System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextPassage!>! passages) -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextAnswerEvent!>!
+static Prism.Studio.Testing.FakeContextPlane.Stored(Prism.Studio.Plans.ContextPlan! plan) -> Prism.Studio.Planes.ContextPublication!
+static Prism.Studio.Testing.FakeRunPlane.Matches(string! filter, string! topic) -> bool
+static Prism.Studio.Testing.FakeWorkflow.operator !=(Prism.Studio.Testing.FakeWorkflow? left, Prism.Studio.Testing.FakeWorkflow? right) -> bool
+static Prism.Studio.Testing.FakeWorkflow.operator ==(Prism.Studio.Testing.FakeWorkflow? left, Prism.Studio.Testing.FakeWorkflow? right) -> bool
+static Prism.Studio.Testing.StudioFixtures.Canvas(string! name) -> System.Text.Json.JsonElement
+static Prism.Studio.Testing.StudioFixtures.Canvases.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Testing.StudioFixtures.CompiledPlan(string! canvas) -> System.Text.Json.JsonElement?
+static Prism.Studio.Testing.StudioFixtures.Plan(string! name) -> System.Text.Json.JsonElement
+static Prism.Studio.Testing.StudioFixtures.Plans.get -> System.Collections.Generic.IReadOnlyList<string!>!
+virtual Prism.Studio.Testing.FakePlane.IsAvailable.get -> bool

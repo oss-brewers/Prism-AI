@@ -47,7 +47,7 @@ public sealed record JobEnvelope
     public required string JobType { get; init; }
 
     /// <summary>The workspace the job belongs to, when it belongs to one.</summary>
-    public WorkspaceId? Workspace { get; init; }
+    public TenantId? Workspace { get; init; }
 
     /// <summary>The key capacity is shared fairly by, normally the workspace.</summary>
     public string? FairShareKey { get; init; }
@@ -218,7 +218,7 @@ public sealed record IntegrationEvent
     public required string Payload { get; init; }
 
     /// <summary>The workspace it happened in, when it happened in one.</summary>
-    public WorkspaceId? Workspace { get; init; }
+    public TenantId? Workspace { get; init; }
 
     /// <summary>The trace the event belongs to, in W3C form.</summary>
     public string? TraceParent { get; init; }

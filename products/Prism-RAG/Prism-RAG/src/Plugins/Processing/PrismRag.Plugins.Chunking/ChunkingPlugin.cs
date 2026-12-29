@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Chunking;
 /// <summary>The built-in chunkers: the token chunker, the title chunker, and the chunkers of the built-in templates (design document 05, section 8.3).</summary>
 public sealed class ChunkingPlugin() : PrismRagPluginBase(PluginId, "Built-in chunkers", PortId.Chunker)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "chunking.builtin";
 
     /// <inheritdoc />

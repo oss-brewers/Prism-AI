@@ -20,12 +20,12 @@ New-Item -ItemType Directory -Force -Path (Join-Path $output 'kubernetes') | Out
 
 Write-Step 'Checking the Compose files and the Kubernetes manifests against the options catalogue'
 $catalogue = Join-Path $output 'options-catalogue.json'
-$env:PRISMRAG_OPTIONS_CATALOGUE = $catalogue
+$env:PRISM_RAG_OPTIONS_CATALOGUE = $catalogue
 try {
     Invoke-Tool dotnet test --project (Join-Path $Context.SolutionRoot 'tests/PrismRag.Deployment.Tests/PrismRag.Deployment.Tests.csproj') --configuration $Context.Configuration
 }
 finally {
-    Remove-Item Env:PRISMRAG_OPTIONS_CATALOGUE -ErrorAction SilentlyContinue
+    Remove-Item Env:PRISM_RAG_OPTIONS_CATALOGUE -ErrorAction SilentlyContinue
 }
 Write-Host "The options catalogue: $catalogue"
 
@@ -54,7 +54,7 @@ foreach ($example in Get-ChildItem -LiteralPath (Join-Path $Context.SolutionRoot
     }
 }
 foreach ($line in [System.IO.File]::ReadAllLines((Join-Path $output 'kubernetes/local.yaml'))) {
-    if ($line -match '^\s+image:\s*(\S+)$' -and $Matches[1] -notmatch '^prismrag/' -and $Matches[1] -notin @($images.Values)) { $images["LOCAL_$($images.Count)"] = $Matches[1] }
+    if ($line -match '^\s+image:\s*(\S+)$' -and $Matches[1] -notmatch '(^|/)prism-rag(-parser|-migrator|-cli)?(:|@|$)' -and $Matches[1] -notin @($images.Values)) { $images["LOCAL_$($images.Count)"] = $Matches[1] }
 }
 $lock = foreach ($name in $images.Keys) {
     $image = $images[$name]

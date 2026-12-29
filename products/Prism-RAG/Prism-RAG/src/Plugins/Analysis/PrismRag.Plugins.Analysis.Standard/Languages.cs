@@ -79,12 +79,12 @@ internal static class Stemmers
         }
 
         if (word.Length - 2 >= MinimumStem && word.EndsWith("es", StringComparison.Ordinal)
-            && (word[..^2].EndsWith('x') || word[..^2].EndsWith('z') || word[..^2].EndsWith("ch", StringComparison.Ordinal) || word[..^2].EndsWith("sh", StringComparison.Ordinal)))
+            && (word[..^2].EndsWith('x', StringComparison.Ordinal) || word[..^2].EndsWith('z', StringComparison.Ordinal) || word[..^2].EndsWith("ch", StringComparison.Ordinal) || word[..^2].EndsWith("sh", StringComparison.Ordinal)))
         {
             return word[..^2];
         }
 
-        if (word.Length > MinimumStem && word.EndsWith('s') && !word.EndsWith("ss", StringComparison.Ordinal) && !word.EndsWith("us", StringComparison.Ordinal) && !word.EndsWith("is", StringComparison.Ordinal))
+        if (word.Length > MinimumStem && word.EndsWith('s', StringComparison.Ordinal) && !word.EndsWith("ss", StringComparison.Ordinal) && !word.EndsWith("us", StringComparison.Ordinal) && !word.EndsWith("is", StringComparison.Ordinal))
         {
             return word[..^1];
         }
@@ -115,13 +115,13 @@ internal static class Stemmers
             }
         }
 
-        if (word.Length > 3 && word.EndsWith('e'))
+        if (word.Length > 3 && word.EndsWith('e', StringComparison.Ordinal))
         {
             return word[..^1];
         }
 
         // An s is an ending only after a letter that can end a German stem: Haus keeps it, Tags loses it.
-        if (word.Length > 3 && word.EndsWith('s') && "bdfghklmnrt".Contains(word[^2], StringComparison.Ordinal))
+        if (word.Length > 3 && word.EndsWith('s', StringComparison.Ordinal) && "bdfghklmnrt".Contains(word[^2], StringComparison.Ordinal))
         {
             return word[..^1];
         }
@@ -136,7 +136,7 @@ internal static class Stemmers
             return word[..^3] + "al";
         }
 
-        if (word.Length > MinimumStem && (word.EndsWith('s') || word.EndsWith('x')))
+        if (word.Length > MinimumStem && (word.EndsWith('s', StringComparison.Ordinal) || word.EndsWith('x', StringComparison.Ordinal)))
         {
             return word[..^1];
         }
@@ -146,7 +146,7 @@ internal static class Stemmers
             return word[..^2];
         }
 
-        if (word.Length > 4 && word.EndsWith('e'))
+        if (word.Length > 4 && word.EndsWith('e', StringComparison.Ordinal))
         {
             return word[..^1];
         }
@@ -161,12 +161,12 @@ internal static class Stemmers
             return word[..^2];
         }
 
-        if (word.Length > MinimumStem && word.EndsWith('s'))
+        if (word.Length > MinimumStem && word.EndsWith('s', StringComparison.Ordinal))
         {
             return word[..^1];
         }
 
-        if (word.Length > 4 && (word.EndsWith('a') || word.EndsWith('o') || word.EndsWith('e')))
+        if (word.Length > 4 && (word.EndsWith('a', StringComparison.Ordinal) || word.EndsWith('o', StringComparison.Ordinal) || word.EndsWith('e', StringComparison.Ordinal)))
         {
             return word[..^1];
         }

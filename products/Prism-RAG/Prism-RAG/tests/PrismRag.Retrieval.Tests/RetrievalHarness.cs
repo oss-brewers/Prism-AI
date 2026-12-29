@@ -2,15 +2,16 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Operations;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 using PrismRag.Testing.Plugins;
 
@@ -55,24 +56,26 @@ internal sealed class FakeTransitions : ITransitionSetProvider
 /// <summary>The caller's access for document access lists, which a test sets.</summary>
 internal sealed class FakeAccess : IAccessPrincipals
 {
-    public CallerAccess Caller { get; set; } = new(UserId.New(), WorkspaceRole.Owner, []);
+    public CallerAccess Caller { get; set; } = new(TestSubjects.New(), WorkspaceRole.Owner, []);
 
     public Task<CallerAccess> CurrentAsync(CancellationToken cancellationToken) => Task.FromResult(Caller);
 }
 
-internal sealed class FakeWorkspace(WorkspaceId workspace) : IWorkspaceContext
+internal sealed class FakeWorkspace(TenantId workspace) : IWorkspaceContext, IKnowledgeContext
 {
-    public WorkspaceId? Current => workspace;
+    public TenantId? Current => workspace;
 
-    public UserId? User => null;
+    public string? User => null;
 
     public WorkspaceRole? Role => null;
 
     public bool IsSystem => false;
+
+    public KnowledgePrincipal? Principal => Current is { } tenant ? new KnowledgePrincipal(tenant, "test", PrincipalKind.User) : null;
 }
 
 /// <summary>Every embedding model is the hash generator of the width given; it can be made unavailable.</summary>
-internal sealed class QueryModels(int dimensions) : IModelResolver
+internal sealed class QueryModels(int dimensions) : IScriptedModelResolver
 {
     public HashEmbeddingGenerator Generator { get; } = new(dimensions);
 
@@ -119,7 +122,6 @@ internal sealed class QueryModels(int dimensions) : IModelResolver
 
     public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-    public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 }
 
 /// <summary>A search store that records the searches made of it.</summary>
@@ -170,6 +172,9 @@ internal sealed record Seed(string Id, string Text, DocumentId? Document = null,
     /// <summary>The principals of the record's document access list, as the indexer writes them (FR-CON-011); none for an open document.</summary>
     public IReadOnlyList<string>? Acl { get; init; }
 
+    /// <summary>The documents a compiled record, such as an entity, rests on (C5.4).</summary>
+    public IReadOnlyList<DocumentId>? SourceDocuments { get; init; }
+
     /// <summary>The record id of the parent of a child chunk.</summary>
     public string? Parent { get; init; }
 
@@ -198,8 +203,10 @@ internal sealed class RetrievalHarness : IDisposable
         services.AddSingleton<ISearchIndexProvider>(Search);
         services.AddSingleton<IDatasetCatalog>(Catalog);
         services.AddSingleton<ITransitionSetProvider>(Transitions);
-        services.AddSingleton<IModelResolver>(Models);
+        services.AddSingleton<IScriptedModelResolver>(Models);
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
         services.AddSingleton<IWorkspaceContext>(new FakeWorkspace(Workspace));
+        services.AddSingleton<PrismRag.Abstractions.Access.IKnowledgeContext>(provider => new PrismRag.Testing.Infrastructure.WorkspaceKnowledgeContext(provider.GetRequiredService<IWorkspaceContext>()));
         services.AddSingleton<IAccessPrincipals>(Access);
         services.AddSingleton(Analysis.Analyzers);
         services.AddSingleton<ISettings>(new FakeSettings());
@@ -209,7 +216,7 @@ internal sealed class RetrievalHarness : IDisposable
         Store.EnsureCollectionAsync(ChunkCollection.Spec(Dimensions), CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
     public DatasetId Dataset { get; } = DatasetId.New();
 
@@ -272,6 +279,11 @@ internal sealed class RetrievalHarness : IDisposable
         if (DocumentAccess.Field(seed.Acl) is { } principals)
         {
             fields[IndexFields.AclPrincipals] = principals;
+        }
+
+        if (seed.SourceDocuments is { } sources)
+        {
+            fields[IndexFields.SourceDocuments] = sources.Select(source => source.ToString()).ToArray();
         }
 
         return new IndexRecord

@@ -9,12 +9,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Security;
-using PrismRag.AI.Runs;
 using PrismRag.Connectors.Contracts;
-using PrismRag.Conversations.Contracts;
 using PrismRag.Infrastructure.Http;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
@@ -75,9 +72,9 @@ internal sealed class WebhookHarness : IAsyncDisposable
 
     private WebhookHarness(PlatformHarness platform) => _platform = platform;
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
-    public UserId User { get; } = UserId.New();
+    public string User { get; } = TestSubjects.New();
 
     public PlatformHarness Platform => _platform;
 
@@ -177,7 +174,7 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
         var stamp = long.Parse(signature.Split(',')[0][2..], System.Globalization.CultureInfo.InvariantCulture);
         signature.Should().Be(WebhookDeliveryJobHandler.Signature(created.Secret, stamp, body));
         (headers["X-PrismRag-Event"].ToString(), headers["X-PrismRag-Delivery"].ToString()).Should().Be((WebhookEventTypes.DocumentFailed, delivery.Id.ToString()));
-        var json = JsonDocument.Parse(body).RootElement;
+        var json = JsonElement.Parse(body);
         (json.GetProperty("type").GetString(), json.GetProperty("workspaceId").GetString(), json.GetProperty("data").GetProperty("documentId").GetString(), json.GetProperty("id").GetString())
             .Should().Be((WebhookEventTypes.DocumentFailed, harness.Workspace.ToString(), "d1", delivery.EventId));
         (await harness.DeliveriesAsync()).Single().Status.Should().Be(DeliveryStatuses.Succeeded);
@@ -189,8 +186,8 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
         await using var receiver = new WebhookReceiver();
         await receiver.StartAsync();
         await using var harness = await WebhookHarness.CreateAsync(server);
-        await harness.SubscribeAsync(receiver.Address, WebhookEventTypes.RunFailed);
-        await harness.PublishAsync(WebhookEventTypes.RunFailed, new { runId = "r1" });
+        await harness.SubscribeAsync(receiver.Address, WebhookEventTypes.DocumentFailed);
+        await harness.PublishAsync(WebhookEventTypes.DocumentFailed, new { documentId = "d1" });
         var id = (await harness.DeliveriesAsync()).Single().Id;
 
         receiver.Answers.Enqueue(503);
@@ -206,7 +203,7 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
         WebhookDelivery.WaitAfter(2).Should().Be(TimeSpan.FromMinutes(2));
         WebhookDelivery.WaitAfter(9).Should().Be(TimeSpan.FromHours(1));
 
-        await harness.PublishAsync(WebhookEventTypes.RunFailed, new { runId = "r2" });
+        await harness.PublishAsync(WebhookEventTypes.DocumentFailed, new { documentId = "d2" });
         var late = (await harness.DeliveriesAsync()).Single(delivery => delivery.Status == DeliveryStatuses.Pending).Id;
         harness.Platform.Time.Advance(TimeSpan.FromHours(23.99));
         receiver.Answers.Enqueue(500);
@@ -245,9 +242,9 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
         await using var receiver = new WebhookReceiver();
         await receiver.StartAsync();
         await using var harness = await WebhookHarness.CreateAsync(server);
-        var closed = await harness.SubscribeAsync(new Uri("http://127.0.0.1:1/hook"), WebhookEventTypes.RunFailed);
+        var closed = await harness.SubscribeAsync(new Uri("http://127.0.0.1:1/hook"), WebhookEventTypes.DocumentFailed);
         var open = await harness.SubscribeAsync(receiver.Address, WebhookEventTypes.SyncCompleted);
-        await harness.PublishAsync(WebhookEventTypes.RunFailed, new { runId = "r1" });
+        await harness.PublishAsync(WebhookEventTypes.DocumentFailed, new { documentId = "d1" });
         await harness.PublishAsync(WebhookEventTypes.SyncCompleted, new { linkId = "l1" });
         var deliveries = await harness.DeliveriesAsync();
         var unreachable = deliveries.Single(delivery => delivery.SubscriptionId == closed.Subscription.Id).Id;
@@ -269,11 +266,11 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
     }
 
     [Theory]
-    [InlineData("", "https://hooks.example/a", "run.failed", "name")]
-    [InlineData("long", "https://hooks.example/a", "run.failed", "name")]
-    [InlineData("Ops", "not an address", "run.failed", "address")]
-    [InlineData("Ops", "long", "run.failed", "address")]
-    [InlineData("Ops", "https://127.0.0.1/hook", "run.failed", "address")]
+    [InlineData("", "https://hooks.example/a", "document.failed", "name")]
+    [InlineData("long", "https://hooks.example/a", "document.failed", "name")]
+    [InlineData("Ops", "not an address", "document.failed", "address")]
+    [InlineData("Ops", "long", "document.failed", "address")]
+    [InlineData("Ops", "https://127.0.0.1/hook", "document.failed", "address")]
     [InlineData("Ops", "https://hooks.example/a", "", "events")]
     public void A_subscription_request__names_each_field_that_is_wrong(string name, string address, string events, string field)
     {
@@ -299,10 +296,10 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
             var guarded = ActivatorUtilities.CreateInstance<WebhookService>(services, Options.Create(new OutboundHttpOptions()));
             return (
                 await service.ListAsync(Cancellation),
-                await guarded.CreateAsync(new WebhookSubscriptionRequest("Inside", "https://10.0.0.5/hook", [WebhookEventTypes.RunFailed]), Cancellation),
-                await guarded.CreateAsync(new WebhookSubscriptionRequest("Plain", "http://hooks.example/hook", [WebhookEventTypes.RunFailed]), Cancellation),
+                await guarded.CreateAsync(new WebhookSubscriptionRequest("Inside", "https://10.0.0.5/hook", [WebhookEventTypes.DocumentFailed]), Cancellation),
+                await guarded.CreateAsync(new WebhookSubscriptionRequest("Plain", "http://hooks.example/hook", [WebhookEventTypes.DocumentFailed]), Cancellation),
                 await service.CreateAsync(new WebhookSubscriptionRequest("Odd", "https://hooks.example/hook", ["document.renamed"]), Cancellation),
-                await service.UpdateAsync(created.Subscription.Id, new WebhookSubscriptionRequest("Ops team", "https://hooks.example/v2", [WebhookEventTypes.RunFailed]) { Enabled = false }, Cancellation),
+                await service.UpdateAsync(created.Subscription.Id, new WebhookSubscriptionRequest("Ops team", "https://hooks.example/v2", [WebhookEventTypes.DocumentFailed]) { Enabled = false }, Cancellation),
                 await service.DeleteAsync(created.Subscription.Id, Cancellation),
                 await service.GetAsync(created.Subscription.Id, Cancellation));
         });
@@ -312,7 +309,7 @@ public sealed class WebhookSubscriptionTests(PostgresFixture server)
         privateAddress.Error.Code.Should().Be(WebhookErrors.Invalid);
         plainHttp.IsFailure.Should().BeTrue();
         unknownEvent.IsFailure.Should().BeTrue();
-        (changed.Value.Name, changed.Value.Enabled, changed.Value.Events).Should().BeEquivalentTo(("Ops team", false, new[] { WebhookEventTypes.RunFailed }));
+        (changed.Value.Name, changed.Value.Enabled, changed.Value.Events).Should().BeEquivalentTo(("Ops team", false, new[] { WebhookEventTypes.DocumentFailed }));
         deleted.IsSuccess.Should().BeTrue();
         gone.Error.Code.Should().Be(WebhookErrors.NotFound);
     }
@@ -331,7 +328,6 @@ public sealed class WebhookEventCoverageTests(PostgresFixture server)
         var workspace = harness.Workspace;
         var dataset = DatasetId.New();
         var document = DocumentId.New();
-        var run = RunId.New();
 
         await harness.HandleAsync<DocumentIngested, IngestedDocument, DocumentIngestedWebhooks>(new DocumentIngested(workspace, dataset, document, Guid.Empty, 2));
         await harness.HandleAsync<DocumentIngestionFailed, FailedDocument, DocumentFailedWebhooks>(new DocumentIngestionFailed(workspace, dataset, document, Guid.Empty, "parse", "The file is damaged."));
@@ -339,24 +335,16 @@ public sealed class WebhookEventCoverageTests(PostgresFixture server)
         await harness.HandleAsync<SyncCompleted, EndedSync, SyncWebhooks>(new SyncCompleted(workspace, Guid.Empty, Guid.Empty, dataset, Guid.Empty, "sync", "succeeded", new SyncCounters(1, 0, 0, 0, 0), null));
         await harness.HandleAsync<SyncCompleted, EndedSync, SyncWebhooks>(new SyncCompleted(workspace, Guid.Empty, Guid.Empty, dataset, Guid.Empty, "sync", "failed", new SyncCounters(0, 0, 0, 0, 1), "The source refused the credential."));
         await harness.HandleAsync<SyncCompleted, EndedSync, SyncWebhooks>(new SyncCompleted(workspace, Guid.Empty, Guid.Empty, dataset, Guid.Empty, "sync", "throttled", new SyncCounters(0, 0, 0, 0, 0), null));
-        await harness.HandleAsync<RunCompleted, EndedRun, RunWebhooks>(new RunCompleted(run, workspace, RunKind.Agent, "agent-1", RunStatus.Succeeded));
-        await harness.HandleAsync<RunCompleted, EndedRun, RunWebhooks>(new RunCompleted(run, workspace, RunKind.Pipeline, "pipeline-1", RunStatus.Failed));
-        await harness.HandleAsync<RunCompleted, EndedRun, RunWebhooks>(new RunCompleted(run, workspace, RunKind.Agent, "agent-1", RunStatus.Cancelled));
-        await harness.HandleAsync<RunSuspended, SuspendedRun, RunSuspendedWebhooks>(new RunSuspended(run, workspace, RunKind.Agent, "agent-1"));
-        await harness.HandleAsync<MessageFeedbackGiven, GivenFeedback, FeedbackWebhooks>(new MessageFeedbackGiven(workspace, AssistantId.New(), ConversationId.New(), Guid.Empty, harness.User, -1, "Wrong policy."));
 
         var deliveries = await harness.DeliveriesAsync();
-        var data = deliveries.ToDictionary(delivery => delivery.EventType, delivery => JsonDocument.Parse(delivery.Body).RootElement.GetProperty("data"));
+        var data = deliveries.ToDictionary(delivery => delivery.EventType, delivery => JsonElement.Parse(delivery.Body).GetProperty("data"));
 
-        deliveries.Select(delivery => delivery.EventType).Should().BeEquivalentTo(WebhookEventTypes.All, "a throttled sync and a cancelled run are none of them");
+        deliveries.Select(delivery => delivery.EventType).Should().BeEquivalentTo(WebhookEventTypes.All, "a throttled sync is none of them");
         data[WebhookEventTypes.DocumentIngested].GetProperty("generation").GetInt32().Should().Be(2);
         data[WebhookEventTypes.DocumentFailed].GetProperty("error").GetString().Should().Be("The file is damaged.");
         data[WebhookEventTypes.DatasetDeleted].GetProperty("datasetId").GetString().Should().Be(dataset.ToString());
         data[WebhookEventTypes.SyncCompleted].GetProperty("counters").GetProperty("added").GetInt32().Should().Be(1);
         data[WebhookEventTypes.SyncFailed].GetProperty("error").GetString().Should().Contain("credential");
-        (data[WebhookEventTypes.RunCompleted].GetProperty("kind").GetString(), data[WebhookEventTypes.RunFailed].GetProperty("kind").GetString()).Should().Be(("agent", "pipeline"));
-        data[WebhookEventTypes.RunSuspended].GetProperty("status").GetString().Should().Be("suspended");
-        (data[WebhookEventTypes.MessageFeedback].GetProperty("rating").GetInt32(), data[WebhookEventTypes.MessageFeedback].GetProperty("comment").GetString()).Should().Be((-1, "Wrong policy."));
     }
 }
 
@@ -381,7 +369,7 @@ public sealed class SsrfWebhookTargetTests(PostgresFixture server)
         await using var harness = await WebhookHarness.CreateAsync(server);
 
         var created = await harness.InWorkspaceAsync(services => ActivatorUtilities.CreateInstance<WebhookService>(services, Options.Create(new OutboundHttpOptions()))
-            .CreateAsync(new WebhookSubscriptionRequest("Inside", address, [WebhookEventTypes.RunFailed]), TestContext.Current.CancellationToken));
+            .CreateAsync(new WebhookSubscriptionRequest("Inside", address, [WebhookEventTypes.DocumentFailed]), TestContext.Current.CancellationToken));
 
         created.IsFailure.Should().BeTrue($"{address} is not a public address");
         created.Error.Code.Should().Be(WebhookErrors.Invalid);

@@ -1,0 +1,34 @@
+template: prism.rag/1.0
+kind: extraction
+name: builtin/entities-and-relations
+description: 'Extracts entities and the relations between them, for a knowledge graph.'
+scope: document
+skill: builtin/entities-and-relations
+input: { select: all, maxTokens: 8000 }
+output:
+  target: graph
+  schema:
+    type: object
+    properties:
+      entities:
+        type: array
+        items:
+          type: object
+          properties:
+            name: { type: string, description: "The entity's name, as the text gives it" }
+            type: { type: string, description: "The entity's type" }
+            description: { type: string, description: 'What the text says of it' }
+          required: [name, type, description]
+      relations:
+        type: array
+        items:
+          type: object
+          properties:
+            source: { type: string, description: 'The name of the entity the relation starts at' }
+            target: { type: string, description: 'The name of the entity it ends at' }
+            type: { type: string, description: "The relation's type" }
+            description: { type: string, description: 'What the text says of it' }
+            strength: { type: number, description: 'How strongly the text supports it, from 0 to 1' }
+          required: [source, target, type]
+    required: [entities, relations]
+onInvalid: repair-once

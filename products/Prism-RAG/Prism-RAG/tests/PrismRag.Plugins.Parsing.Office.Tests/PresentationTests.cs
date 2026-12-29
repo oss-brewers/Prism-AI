@@ -136,7 +136,7 @@ public sealed class PptxParserTests
         using var again = Slides.Presentation(([Slides.Shape("Results", 0, 0, P.PlaceholderValues.Title)], "Mention the second quarter", null));
 
         var included = await Office.ParseAsync(new PptxParser(_blobs), deck, "pptx");
-        var excluded = await Office.ParseAsync(new PptxParser(_blobs), again, "pptx", new ParserOptions { Settings = JsonDocument.Parse("""{"notes":false}""").RootElement });
+        var excluded = await Office.ParseAsync(new PptxParser(_blobs), again, "pptx", new ParserOptions { Settings = JsonElement.Parse("""{"notes":false}""") });
 
         included.Blocks.OfType<ParagraphBlock>().Select(paragraph => paragraph.Text).Should().Equal("Notes: Mention the second quarter");
         excluded.Blocks.OfType<ParagraphBlock>().Should().BeEmpty();

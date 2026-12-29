@@ -149,7 +149,7 @@ public sealed class RecordFilterTests
     private static readonly IndexRecord _record = new()
     {
         Id = "r1",
-        Workspace = WorkspaceId.New(),
+        Workspace = new TenantId("acme.eu-1"),
         Dataset = DatasetId.New(),
         Document = DocumentId.New(),
         Generation = 3,
@@ -195,7 +195,9 @@ public sealed class RecordFilterTests
             { "starts document", PortFilter.StartsWith(IndexFields.DocumentId, "doc_"), true },
             { "eq document of another", PortFilter.Eq(IndexFields.DocumentId, DocumentId.New().ToString()), false },
             { "eq dataset", PortFilter.Eq(IndexFields.DatasetId, _record.Dataset.Value.ToString()), true },
-            { "eq workspace", PortFilter.Eq(IndexFields.WorkspaceId, "x"), false },
+            { "eq tenant of another", PortFilter.Eq(IndexFields.TenantId, "x"), false },
+            { "eq tenant", PortFilter.Eq(IndexFields.TenantId, "acme.eu-1"), true },
+            { "starts tenant", PortFilter.StartsWith(IndexFields.TenantId, "acme."), true },
             { "eq bool", PortFilter.Eq(IndexFields.Available, true), true },
             { "eq mixed kinds", PortFilter.Eq(IndexFields.Kind, 1), false },
             { "in", PortFilter.In(IndexFields.Kind, "table", "chunk"), true },
@@ -238,7 +240,7 @@ public sealed class PayloadCodecTests
         object?[] values =
         [
             null, "text", true, 7, 7u, (short)7, ulong.MaxValue, 5UL, 1.5f, 2.5m, instant, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified),
-            Guid.Empty, JsonDocument.Parse("""{"a":[1,2.5,"x",true,null,{"b":false}]}""").RootElement, new Dictionary<string, object?> { ["k"] = 1 },
+            Guid.Empty, JsonElement.Parse("""{"a":[1,2.5,"x",true,null,{"b":false}]}"""), new Dictionary<string, object?> { ["k"] = 1 },
             new Dictionary<string, object?> { ["k"] = 2 }.AsReadOnly(), new System.Collections.Hashtable { ["h"] = "v" }, new[] { 1, 2 }, TimeSpan.FromSeconds(1),
         ];
 
@@ -334,7 +336,7 @@ public sealed class LexicalEncoderTests
         var record = new IndexRecord
         {
             Id = "p",
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Dataset = DatasetId.New(),
             Fields = new Dictionary<string, object?> { [IndexFields.Text] = "solar roof panels and more", [IndexFields.Title] = new[] { "x", "wind farms" }, [IndexFields.Language] = "en" },
         };
@@ -396,17 +398,19 @@ public sealed class CollectionLayoutTests
     }
 
     [Fact]
-    public void A_point_id__is_the_same_for_the_same_record__and_differs_between_workspaces()
+    public void A_point_id__is_the_same_for_the_same_record__and_differs_between_tenants()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
 
         var id = CollectionLayout.PointId(workspace, "c1");
 
         CollectionLayout.PointId(workspace, "c1").Should().Be(id);
-        CollectionLayout.PointId(WorkspaceId.New(), "c1").Should().NotBe(id);
+        CollectionLayout.PointId(TenantId.New(), "c1").Should().NotBe(id);
         CollectionLayout.PointId(workspace, "c2").Should().NotBe(id);
         id.Version.Should().Be(8);
         CollectionLayout.PointId(workspace, new string('é', 500)).Should().NotBeEmpty();
+        CollectionLayout.PointId(new TenantId("a"), "bc").Should().NotBe(CollectionLayout.PointId(new TenantId("ab"), "c"), "the tenant and the id are kept apart");
+        CollectionLayout.PointId(new TenantId(new string('t', TenantId.MaximumLength)), "c1").Version.Should().Be(8);
     }
 }
 

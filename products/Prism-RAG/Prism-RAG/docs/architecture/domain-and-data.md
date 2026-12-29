@@ -1,155 +1,131 @@
 # Domain and data
 
-**Level:** Intermediate → Advanced · **Status:** Partly available — the conventions, tenancy enforcement, outbox and inbox, the PostgreSQL queue, bus and leases, the secret store, and the Identity and Platform tables exist (relational schema version 1.5); the knowledge, ingestion, agent and other module tables, the search index and index generations are designed
+**Level:** Advanced · **Status:** Built (phases C0 to C6, C7.1 one migration baseline, relational schema 1.0, and C7.2 the index fields on every search provider); the tables do not live in the schema `prism_rag` yet (open item)
 
 ## In short
 
-Each of Prism-RAG's twelve modules owns its own data and never reads another module's tables. Everything a workspace owns carries a `workspace_id`, and that boundary is enforced three times: by the application, by PostgreSQL row-level security, and by the search and blob ports, which cannot even express a request without a workspace. Changes that other modules must hear about leave through an outbox written in the same transaction, so nothing is lost or half-done. Chunks live in the search index for searching, but their durable copy is a file in the blob store, so the index can be rebuilt or moved.
+Prism-RAG keeps its data in three stores. **PostgreSQL** holds every record of the modules: datasets, documents, templates, skills, artifacts, memories, data sources, keys, grants, runs and jobs. The **search store** holds what is searched: chunks, summaries, claims, entities, community reports and memory items, each with its vector. The **blob store** holds the bytes: source files, parsed documents, stage results, images and skill files. Every tenant-owned row, record and blob carries its tenant, and three independent layers keep one tenant from reading another's.
 
-## Bounded contexts
+There is no table of users, sessions or workspaces. A tenant is an opaque string that the caller's credential names, and a principal is a subject; both come from the deployment's identity provider or an API key ([Security model](security-model.md)).
 
-A module is a bounded context: it owns its tables and its rules, and others reach it only through its contract project or its events ([design 02 §1](../../../design/02-domain-and-data-design.md#1-bounded-contexts)).
+## Aggregates
 
-| Context | Aggregates (root → parts) | Key invariants | In code |
-|---|---|---|---|
-| **Identity** | `User`; `Workspace` → `Membership`, `Invitation`; `ApiKey`; `EmbedToken` | One personal workspace per user; exactly one owner per workspace; key and token secrets exist only as hashes | Yes (WP-1.7 to WP-1.9) |
-| **Platform** | `Setting`; `AuditEvent`; `Quota`; `WebhookSubscription` → `Delivery`; `Operation` | Audit events are append-only | Settings, audit, operations (WP-1.11); quotas and webhooks later |
-| **Models** | `ProviderInstance` → `InstanceModel`; `DefaultModels`; `ModelGroup` | Instance name unique per workspace and provider; a default model must be enabled and capable | Phase 2 |
-| **Knowledge** | `Dataset`; `Document` → `DocumentGeneration`; `Folder`; `File`; `Blob`; `TagSet` | At most one active generation per document; a blob is deleted only at reference count zero; the embedding model is immutable while incompatible chunks exist | Phase 3 |
-| **Ingestion** | `Pipeline` → `PipelineVersion`; `IngestionRun` → `StageRun` | Published versions immutable; at most one non-terminal run per document | Phase 3 |
-| **Compilation** | `TemplateGroup` → `Template`; `Artifact`; `CompileBacklogItem` | Artifact identity is (dataset, kind, slug); manual edits survive unrelated compiles | Phase 7 |
-| **Retrieval** | `EvaluationSet` → `EvaluationCase`; `EvaluationRun` | Otherwise stateless services | Phase 4 |
-| **Conversations** | `Assistant`; `Conversation` → `Message` → `Reference`, `Feedback`; `SearchApp` | Messages append-only except deletion of a whole exchange | Phase 4 |
-| **Agents** | `Agent` → `AgentVersion`; `AgentSession`; `Run` → `RunEvent`, `PendingRequest`; `Webhook`; `Schedule`; `McpServer`; `ToolCredential` | Published versions immutable; run events append-only with gap-free sequence per run | Phases 3 and 6 |
-| **Memory** | `Memory` → `MemoryMessage`, `MemoryItem` | Embedding model and types fixed once messages exist; size limit with FIFO eviction | Phase 7 |
-| **Connectors** | `DataSource` → `Link`; `SyncRun`; `SourceItem` | One active sync per link; source item identity is (link, external id) | Phase 8 |
-| **Channels** | `Channel`; `ChannelConversation` | One session per platform conversation | Phase 8 |
-
-![Bounded contexts](images/bounded-contexts.svg)
-
-Chunks are not a relational entity: they live in the search index and, durably, as stage results in the blob store.
-
-## Conventions every table follows
-
-From [design 02 §3](../../../design/02-domain-and-data-design.md#3-conventions), implemented in `PrismRag.Infrastructure/Persistence` (WP-1.1):
-
-| Topic | Rule |
-|---|---|
-| Naming | `snake_case`, plural table names |
-| Keys | `uuid` generated in the application as UUID version 7 (time-ordered), wrapped in strongly typed ids (`WorkspaceId`, `UserId`, `DatasetId`, `DocumentId`, `RunId` in `PrismRag.SharedKernel`) |
-| Tenancy column | `workspace_id uuid not null`, first column of every secondary index |
-| Timestamps and authorship | `created_at`, `updated_at`, `created_by`, `updated_by` set by an interceptor from `TimeProvider` |
-| Concurrency | PostgreSQL `xmin` as the EF concurrency token, surfaced to the API as an entity tag |
-| Foreign keys | Within a module only; across modules, ids without a database foreign key, kept consistent by events |
-| Enumerations | Short text values with check constraints |
-| Structured settings | `jsonb` mapped to typed owned objects with a `schema_version` |
-| Soft delete | Only where recovery or audit needs it (`datasets`, `documents`, `agents`, `assistants`) |
-| Large tables | Monthly range partitions (`run_events`, `usage_events`, `audit_events`, …), retention by dropping partitions |
-
-## Schema highlights
-
-The full schema is [design 02 §4](../../../design/02-domain-and-data-design.md#4-relational-schema). The tables that exist today:
-
-| Owner | Tables | Notes |
+| Aggregate | Module | Invariants |
 |---|---|---|
-| Identity | `users`, `user_logins`, `user_tokens`, `user_sessions`, `workspaces`, `workspace_members`, `invitations`, `api_keys`, `embed_tokens` | Only hashes of tokens, keys and session keys are stored; `api_keys` are looked up by an 8-character `prefix` with a constant-time hash compare |
-| Platform | `platform_settings`, `workspace_settings`, `audit_events`, `operations` | `audit_events` is partitioned by month, append-only (the application role may only insert; a trigger refuses updates and deletes) and hash-chained (`prev_hash`, `hash`) |
-| Infrastructure | `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info` | Reliable messaging, idempotency keys (24 hours) and the schema version |
-| `queue.postgres` | `jobs`, `job_dead_letters`, `job_fair_keys`, `leases`, `bus_subscriptions`, `bus_events`, `bus_deliveries` | Created by the migrator from the plugin's `PluginSchema` |
-| `secrets.dataprotection` | `secrets`, `data_protection_keys` | Ciphertext names the key that wrote it; the key ring is encrypted with a key-encryption key outside the database |
+| `Dataset` | Knowledge | A name unique for its owner. One embedding model and dimension, fixed once a document is indexed and changed only by re-embedding. An ordered list of pinned ingestion template versions, of which the last has no `match` |
+| `Document` | Knowledge | A blob. A status that follows its latest run. `active_generation`, 0 before the first. At most one run queued or running |
+| `DocumentGeneration` | Knowledge | A number unique in its document; building, active, retiring, removed; the configuration hash and stage results it was made from |
+| `File`, `Folder` | Knowledge | A name unique in its folder. A file is a reference to a blob |
+| `Template`, `TemplateVersion` | Templates | A name unique in its tenant and kind. A published version is immutable and identified by the hash of its resolved content. Draft, published, retired |
+| `Skill`, `SkillVersion` | Templates | A name unique in its tenant. A version is the hash of its files |
+| `IngestionRun` | Ingestion | One document, one target generation, one configuration hash, one template version. Stages in order |
+| `Artifact`, `ArtifactEdge` | Compilation | A key unique in its dataset, kind and document; sources are chunk identifiers; an access summary of its source documents |
+| `Memory` | Memory | Its embedding model and types are fixed once it holds messages; a size limit; its extraction names a template |
+| `DataSource`, `DataSourceLink` | Connectors | A link joins one source and one dataset, with a scope, a schedule and a cursor. One running sync for a link |
+| `Grant` | Access | One role for a principal (`user:<subject>` or `group:<group>`) on a dataset, a memory, a template or a skill |
+| `ApiKey` | Access | A hash with a lookup prefix (`prk_<prefix>_<secret>`), permissions, an optional dataset scope, an expiry; it acts as the subject that created it |
 
-Designed tables that shape the rest of the system:
+A resource that has an owner names it as `ownerSubject`, a string of 1 to 200 characters.
 
-| Table | Why it matters |
+## Tables
+
+[L02](../../../design/low-level-design/L02-database.md) gives every column.
+
+| Module | Tables |
 |---|---|
-| `documents` | `active_generation` and `indexing_generation` drive index generations; a partial index on `indexing_generation is not null` is the *transition set* |
-| `document_generations` | `stage_results` points to the durable parsed-document and chunk files in the blob store |
-| `chunk_overrides` | Manual chunk edits, re-applied on an index rebuild, dropped on a re-parse |
-| `ingestion_runs` | A unique partial index allows one non-terminal run per document |
-| `runs`, `run_events`, `pending_requests`, `workflow_checkpoints` | One table for every workflow run (agent, pipeline, compile, iteration child); events append-only and partitioned; checkpoints wrapped in an envelope with format, framework version and definition hash |
-| `embedding_cache` | Keyed by model and SHA-256 of the text |
+| Knowledge | `datasets`, `dataset_templates` (a dataset's ordered pins), `documents`, `document_generations`, `blobs`, `files`, `folders`, `upload_sessions`, `quarantined_uploads`, `dataset_rows`, `chunk_overrides` |
+| Templates | `templates`, `template_versions`, `skills`, `skill_versions`, `skill_files` |
+| Ingestion | `ingestion_runs`, `ingestion_stage_runs`, `ingestion_messages` (partitioned by month), `embedding_cache`, `enrichment_cache`, `search_operations`, `search_migrations` |
+| Compilation | `artifacts`, `artifact_edges`, `compile_backlog`, `compile_runs`, `compilation_cache` |
+| Retrieval | `evaluation_sets`, `evaluation_runs`, `saved_queries` |
+| Memory | `memories`, `memory_messages`, `memory_items` |
+| Connectors | `data_sources`, `data_source_links`, `sync_runs`, `source_items` |
+| Access | `api_keys`, `grants` |
+| Platform | `tenants`, `quotas`, `quota_usage`, `settings`, `tenant_settings`, `operations`, `webhook_subscriptions`, `webhook_deliveries` |
+| Infrastructure | `outbox_messages`, `inbox_messages`, `idempotency_records`, `schema_info`; the PostgreSQL queue plugin's `jobs`, `job_dead_letters`, `job_fair_keys`, `leases` and `bus_*` |
 
-## Tenancy and row-level security
+The tables of the platform's run host, accounts and workspaces, model gateway, audit log, agents, conversations and channels are gone with those parts. The platform's compilation template groups went with the baseline (C7.1): the compile stage runs from the compilation template that an ingestion template names, and the backlog and runs record that template's version.
 
-![Tenancy and row-level security](images/tenancy-row-level-security.svg)
+**Schema versions.** Work package C7.1 replaced the platform's migration history (137 migration files) with one `Baseline` migration per module context, with the application role, the partitions, check constraints on every enumeration (stored as lower-case text) and forced `tenant_isolation`. The relational schema is versioned in `schema_info`, which starts at 1.0 ([`SchemaVersion.cs`](../../src/BuildingBlocks/PrismRag.Infrastructure/Persistence/SchemaVersion.cs)). A host refuses a schema older than it needs and accepts a newer minor version, for rolling upgrades. The migrator refuses a database made before the baseline: it is recreated, not upgraded in place. The tables stay in the connection's schema; moving them into the schema `prism_rag` is an open item.
 
-| Layer | Mechanism | Status |
-|---|---|---|
-| **Application** | `IWorkspaceContext` is set once per request (from the credential) or per job (from the envelope). Every `IWorkspaceOwned` entity gets the named query filter `workspace`, and `workspace_id` is stamped on insert; saving another workspace's entity, or any entity outside a scope, throws. Repositories take no workspace parameter. `IgnoreQueryFilters` is a banned API; `AcrossWorkspaces()` is the one way past the filter, and it throws outside a system scope | Available now (WP-1.2) |
-| **Database** | Row-level security on every workspace-owned table with `workspace_id = current_setting('prismrag.workspace_id', true)::uuid`, which admits nothing when the variable is unset, or when `prismrag.scope` is `system`. A connection interceptor runs `SET ROLE prismrag_app` and sets both variables each time a connection opens. The application role does not own the tables and cannot bypass the policy; the migrator role can | Available now (WP-1.2); a migration helper creates each policy and a test fails if a table with `workspace_id` lacks one |
-| **Search and blobs** | `IndexScope` is a required constructor argument of every search request; a plugin adds the workspace filter unconditionally (proven by `TCK-SEARCH`). Blob keys can only be built through factories that start with `ws/<workspace>/` | Contracts and kits available; real search store with WP-3.3 |
+## Tenancy in the data
 
-Cross-workspace work (administration, schedulers) opens an explicit `SystemScope` in code, with a reason; it is audited and forbidden in endpoints and request handlers by an architecture test. Even inside it, a query sees one workspace unless it says `AcrossWorkspaces()`.
+| Layer | Mechanism |
+|---|---|
+| The tenant | `tenant_id character varying(64)`: the caller's tenant, opaque, 1 to 64 characters of `[A-Za-z0-9._-]`, compared ordinally. A row in `tenants` exists only when a limit, a setting or the tenant's own domains are stored for it, or for every tenant when only known tenants are admitted |
+| The application | The tenant is ambient. Every tenant-owned entity (`ITenantOwned`) has a named query filter on it and a guard on save. No repository takes a tenant from its caller |
+| The database | Forced row-level security, policy `tenant_isolation`, on every tenant-owned table. Each transaction sets the session settings `prism.tenant_id` and `prism.system_scope`, under an application role that owns no table, `prism_rag_app`. The in-process Prism Gateway refuses a role that can bypass row-level security |
+| The stores | `IndexScope(tenant, datasets)` on every search call, the tenant a keyword string in every provider; every blob key starts with `t/{tenant}/`, and a key that does not is refused before the store is called |
+| Crossing | Only maintenance work opens the system scope (`KnowledgeScope.BeginSystem`), with a reason. A request handler never does: an operator's request that acts on another tenant, such as an erasure, crosses through `TenantCrossing`, and an architecture rule holds it |
 
-Deliberate exceptions, each documented in design 02: tables read before any workspace scope exists (`workspace_members`, `invitations`, `api_keys`, `embed_tokens`), tables read only by the platform's own machinery across workspaces (`outbox_messages`, `jobs`, `audit_events`), and `secrets`, where isolation is cryptographic (each secret's protection purpose names its workspace, so a row moved elsewhere does not decrypt). See [Security model](security-model.md).
-
-## Outbox and inbox
-
-The database is the system of record for background work (ADR-008). Writing to the database and then to a broker is two writes, and a crash between them loses or duplicates work; the outbox removes the second write from the request path ([design 02 §8.1](../../../design/02-domain-and-data-design.md#81-outbox-and-inbox), WP-1.3).
+## The outbox and inbox
 
 ![Outbox and inbox](images/outbox-inbox.svg)
 
-- A row's ordering key is the aggregate type and id, so one aggregate's events leave in order.
-- A failed send is retried after a delay that doubles from 1 s to at most 5 min; after 20 attempts the row is set aside as dead and stops holding back its aggregate.
-- Enqueuing a job is itself an outbox effect (`IJobScheduler`), so "create the document and queue its ingestion" is atomic.
-- Consumers record `(consumer, message_id)` in `inbox_messages` with their effect, so handling is idempotent.
+A command changes its aggregates and writes integration events to `outbox_messages` in the same transaction. The outbox dispatcher, in every host, is woken by `NOTIFY` on the channel `prismrag_outbox` and polls every second; it claims the oldest due row for each ordering key with `FOR UPDATE SKIP LOCKED`, publishes the event or enqueues the job, and marks the row dispatched in the claiming transaction. A consumer records `(consumer, message id)` in `inbox_messages` in the same transaction as its effect, so a message delivered twice has one effect.
 
-## Queues and the job worker
+| Event | When |
+|---|---|
+| `knowledge.dataset_created`, `_updated`, `_deleted`; `knowledge.documents_uploaded`, `_deleted` | — |
+| `ingestion.document_ingested`, `ingestion.document_failed`, `ingestion.progress` | — |
+| `connectors.sync_completed` | A sync run ends |
+| `compilation.completed` | A dataset-scope compile run ends |
+| `templates.published`, `templates.retired` | — |
+| `memory.items_extracted` | — |
 
-`queue.postgres` implements `IJobQueue`, `IEventBus` and `ILeaseProvider` on PostgreSQL ([design 02 §8.2](../../../design/02-domain-and-data-design.md#82-job-queue-on-postgresql), WP-1.4):
+Subscribers are the modules, the API's event streams and outbound webhooks.
 
-- **Leasing** selects ready and due jobs (or leased jobs whose lease ran out and that have leases left), with `FOR UPDATE SKIP LOCKED`. A job's turn is the number of jobs its `fair_key` (usually the workspace) holds leased plus its place among that key's jobs, so every key gets a turn before any gets a second; between equal turns the key served longest ago goes first (`job_fair_keys`); then priority and age.
-- `NOTIFY` on enqueue gives sub-second pickup; polling (`PollInterval`) is the fallback. Each host listens on a channel with one connection, shared by all its worker loops and bus subscriptions. A reaper returns expired leases and sets aside jobs that used their last lease (`MaximumLeases`).
-- A completed job's row is deleted; a dead one moves to `job_dead_letters`. The owning module keeps the job's history in its own record. A stopping worker gives jobs back with `ReleaseAsync`, uncounted.
-- The **bus** keeps durable subscriptions and one delivery row per subscription and event; handlers in any host share a subscription.
-- Brokers planned for larger deployments (`queue.nats`, `queue.rabbitmq`, WP-9.6) carry only `{ jobId, queue, fairKey }`; the job row stays authoritative.
-
-The job worker framework in `PrismRag.Infrastructure/Jobs` serves the queues a host is configured for (`PrismRag:Jobs:Queues:<queue>:Concurrency`; the Development worker serves `ingestion` with concurrency 1). The worker restores the trace context from the envelope's `traceparent` routing value.
-
-## Search index and index generations
-
-*Designed — the record layout and generations arrive with WP-3.3 and WP-3.12.*
-
-Records are grouped into **collections by vector dimension and metric**, shared by all workspaces: `chunks_d{dimensions}` (for example `chunks_d1024`) and `memory_d{dimensions}`, created on first use through `EnsureCollectionAsync`. `CollectionName.Chunks(dimensions)` and `CollectionName.Memory(dimensions)` build the names, and `ChunkCollection.Spec` and `MemoryCollection.Spec` describe their fields. Isolation comes from the mandatory scope, not from one index per tenant (ADR-007). On PostgreSQL, `chunks_d{n}` is hash-partitioned on `workspace_id`, with row-level security, an HNSW index per partition and GIN indexes on the `tsvector` and on `metadata`.
-
-A record has a deterministic `id` (hash of document id, generation, kind, ordinal, content hash), scope fields, `generation`, `kind` (`chunk`, `child`, `table`, `figure`, `summary`, `wiki`, `claim`, `tree_node`, `question`), text fields with lexical boosts (`text` 2, `title` 2, `keywords` 30 exact and 20 analysed, `questions` 20), rank features (`priority`, `tag_features`), `available`, positions, `vector` and optional `sparse` ([design 02 §5.2](../../../design/02-domain-and-data-design.md#52-record-schema)).
-
-**Index generations** make re-indexing atomic (ADR-011). The relational store decides which generation is visible; the search store only holds records:
+## The search index and its generations
 
 ![Search index and index generations](images/search-index-index-generations.svg)
 
-At query time, retrieval loads the transition set of the datasets in scope from a 2-second cache and discards any hit of a transition-set document whose generation is not active. Because a document stays in the set for longer than the cache lifetime on both sides of the switch, every query that could see two generations also knows which one is active.
+| Topic | Design |
+|---|---|
+| Collections | `chunks_d{n}` and `memory_d{n}`, one for each embedding dimension, cosine similarity, shared by all tenants |
+| A record's envelope | `id`, the tenant, `dataset_id`, `document_id`, `generation` |
+| Fields | Keywords (`kind`, `parent_id`, `image_ref`, `lang`, `source_url`, `chunk_id`), keyword lists (`tags`, `heading_path`, `acl_principals`), text (`text`, `title`, `summary`, `keywords`, `questions`), numbers (`ordinal`, `token_count`, `pages`, `priority`), flags (`available`, `is_manual`), JSON (`tag_features`, `positions`, `metadata`), `updated_at`, `vector` |
+| Kinds | `text`, `table`, `figure`, `child`, `qa`, `record`, `slide`, `whole`, `summary`, `tree_node`, `claim`, and for the context layer `wiki`, `entity`, `community` and the record kinds (`x_<kind>`) an extraction template declares |
+| Access | `acl_principals`: absent for an open record; otherwise the marker `restricted` and the principals (`user:<subject>`, `group:<group>`) who may read it |
 
-**The index is a projection** (ADR-021). Each generation's `stage_results` points to the durable chunk file (`ws/{workspace}/doc/{document}/gen/{n}/chunks.jsonl.zst`), and `chunk_overrides` holds manual changes, so `prismrag admin search rebuild` can recreate the index, and store-to-store migration copies records with `ScanAsync` then `UpsertAsync`.
+**Generations.** A run builds a new generation of a document beside the active one and switches in one transaction: set `indexing_generation`, wait the guard delay (3 seconds), upsert the new records in batches of 500, make the new generation active, wait, delete every other generation's records, wait, clear `indexing_generation`. A search drops a hit of a document in the transition set whose generation is not the active one, so a search sees one whole generation of a document, never two halves, and a failed run leaves the previous generation searchable. Compiled records of dataset scope carry the generation of the compile run that wrote them and are switched the same way, with the dataset as the unit.
 
-## Blob layout
+The fields `acl_documents`, `entity_type`, `level` and `source_documents` of [L03](../../../design/low-level-design/L03-search-index-and-storage.md), section 2.1, are on every search provider since work package C7.2; `prism-rag admin search migrate --schema` brings an existing collection to them, in place or by a resumable rebuild. Nothing writes `acl_documents` on compiled records yet (open item); retrieval filters those by `source_documents`.
 
-`BlobKey` factories enforce this layout today ([`BlobKey.cs`](../../src/BuildingBlocks/PrismRag.Abstractions/Storage/BlobKey.cs)):
+## The blob store
 
-| Prefix | Content | Factory |
+| Prefix under `t/{tenant}/` | Holds |
+|---|---|
+| `cas/{first two of the hash}/{hash}` | Content, addressed by its SHA-256 |
+| `doc/{document}/stage/{stage}/{key}/{file}` | A stage's result (`parsed.json`, `chunks.jsonl`, compressed), under the key of its inputs |
+| `doc/{document}/img/{hash}.{ext}` | Images a parser extracted |
+| `artifact/…`, `preview/{hash}.{ext}`, `tmp/{id}`, `quarantine/{id}` | Artifacts' large bodies, previews, temporary files, quarantined uploads |
+| `skill/{skill}/{version}/{path}` | A skill's files |
+
+`platform/models/{pack}/{file}` holds the layout model pack, outside any tenant. A collector removes content nothing has referred to for 24 hours.
+
+## Caches that save model calls
+
+| Cache | Key | Kept |
 |---|---|---|
-| `ws/{workspace}/cas/{sha256[0..2]}/{sha256}` | Uploaded originals, content-addressed | `BlobKey.ContentAddressed` |
-| `ws/{workspace}/doc/{document}/gen/{n}/parsed.json.zst` | The parsed document | `BlobKey.ParsedDocument` |
-| `ws/{workspace}/doc/{document}/gen/{n}/chunks.jsonl.zst` | Chunks with enrichment | `BlobKey.Chunks` |
-| `ws/{workspace}/doc/{document}/img/{hash}.{ext}` | Images, thumbnails | `BlobKey.DocumentImage` |
-| `ws/{workspace}/artifact/{artifact}/…` | Large artefact bodies | `BlobKey.Artifact` |
-| `ws/{workspace}/run/{run}/…` | Run attachments, generated files, large state values | `BlobKey.Run` |
-| `ws/{workspace}/tmp/{id}` | Resumable upload parts, test output (24 hours) | `BlobKey.Temporary` |
-| `platform/models/{pack}/{file}` | Layout model packs | `BlobKey.ModelPack` |
+| `embedding_cache` | Tenant, model, hash of the text | 90 days |
+| `enrichment_cache` | Tenant; content hash, prompt hash and model. Also holds extraction results, keyed by content hash, template identity and model | 90 days |
+| `compilation_cache` | Tenant, and a key of the contribution | 90 days |
+| Query rewrites, translations, grades | Model, prompt, input; in the distributed cache | 10 minutes |
 
-On the file system (`storage.filesystem`) each key segment is an escaped directory and a blob is one file: content, then a trailer with key, media type, length, SHA-256 and metadata, written to a temporary file and renamed over the blob.
+## Deletion and retention
 
-## Caching and migrations
-
-Caching uses `HybridCache` (in-process, optional distributed level). Notable entries: model clients keyed by credential version; membership and permissions (60 s), evicted on every host at once by a `prismrag_membership` database notification rather than the bus, since a bus subscription reaches only one host of a consumer; runtime settings (5 min, evicted on `prismrag_settings`); the transition set (2 s); compiled workflows by definition hash ([design 02 §9](../../../design/02-domain-and-data-design.md#9-caching)).
-
-Migrations run in a separate step (ADR-015): `PrismRag.Migrator` applies the EF Core migrations of `PrismRag.Infrastructure.Migrations.Postgres` (module by module: Infrastructure, Identity, Platform), then the plugins' SQL scripts, and records the version in `schema_info`. Hosts refuse a database with no version, an older version or a newer major version; a newer minor version is accepted, which allows rolling upgrades with expand-then-contract changes. `prismrag admin migrate` runs the migrator from the command line. See [Operate: database and migrations](../operate/database-and-migrations.md).
-
-MySQL 8.4 is the relational tier 2 (WP-10.3): `PrismRag.Infrastructure.Migrations.MySql` holds an `Initial` migration per module generated from the same model, adapted by `MySqlModelCustomizer`, and the migrator applies it when `PrismRag:Database:Provider` is `MySql`. A change of the model therefore needs a migration in both assemblies: `MySqlModelTests` (unit tier) fails while a module's model and its MySQL snapshot differ. Add one with `dotnet ef migrations add <Name> --project src/BuildingBlocks/PrismRag.Infrastructure.Migrations.MySql --startup-project src/BuildingBlocks/PrismRag.Infrastructure.Migrations.MySql --context <Module>DbContext --output-dir Migrations/<Module>`, and call `EnableWorkspaceGuard` for a new workspace-owned table, as the PostgreSQL migration calls `EnableWorkspaceRls`. MySQL has no row-level security: the guard's triggers refuse writes of another workspace's rows, and the query filters keep reads to the workspace.
+| Record | When it goes |
+|---|---|
+| A document | On request: its records, stage results, rows, overrides and source item; then content whose reference count reaches zero, after the collector's grace period |
+| A dataset | As its documents, then its artifacts, backlog, evaluation sets and pins |
+| A template version | Never while something pins it. A retired version nothing pins goes after the tenant's retention |
+| A skill version | Never while a published template names it |
+| Ingestion messages | After 30 days, or the tenant's setting; by monthly partition |
+| Cache rows, quarantined uploads | After 90 and 30 days |
+| A user's memory | On request, in one call: `DELETE /rag/v1/memories/users/{subject}` removes the messages and items of that end user and their records |
+| A tenant | On request, in one resumable operation: every row, every record of every collection, every blob under its prefix, with a report of counts and a completeness check ([Security model](security-model.md#erasure-and-export)) |
 
 ## Related
 
-- [System overview](system-overview.md), [Security model](security-model.md), [Ingestion pipeline](ingestion-pipeline.md), [Retrieval pipeline](retrieval-pipeline.md)
-- [Extending: port reference](../extending/port-reference.md) (search, blob, queue, bus, lease and secret ports)
-- [Operate: database and migrations](../operate/database-and-migrations.md), [scaling and resilience](../operate/scaling-and-resilience.md)
-- Specification: [design 02 — Domain and data design](../../../design/02-domain-and-data-design.md); ADR-007, ADR-008, ADR-011, ADR-021, ADR-022 in [design 09](../../../design/09-architecture-decision-records.md)
+- [System overview](system-overview.md) · [Ingestion pipeline](ingestion-pipeline.md) · [Security model](security-model.md) · [Database and migrations](../operate/database-and-migrations.md)
+- Design: [design 02](../../../design/design/02-domain-and-data-design.md), [L02](../../../design/low-level-design/L02-database.md), [L03](../../../design/low-level-design/L03-search-index-and-storage.md)

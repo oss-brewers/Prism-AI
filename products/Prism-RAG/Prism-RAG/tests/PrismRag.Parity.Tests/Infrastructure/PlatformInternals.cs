@@ -1,0 +1,45 @@
+using System.Reflection;
+using System.Runtime.ExceptionServices;
+using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Search;
+using PrismRag.Knowledge.Contracts;
+
+namespace PrismRag.Parity.Tests.Infrastructure;
+
+/// <summary>
+/// The platform's own internal code that the parity suite records, reached by reflection so that the fixed point is
+/// recorded without a change to it: the record mapper of the Ingestion module, and the
+/// default parsing mode of the Knowledge module. The
+/// packages that replace this code switch the paths under test to the new code, and this class goes with the old.
+/// </summary>
+internal static class PlatformInternals
+{
+    private static readonly Assembly _ingestion = typeof(Ingestion.IngestionModule).Assembly;
+    private static readonly Assembly _knowledge = typeof(Knowledge.KnowledgeModule).Assembly;
+
+    /// <summary>The parsing mode a dataset of the template starts with (<c>IngestionDefaults.For</c>).</summary>
+    public static IngestionConfiguration DefaultMode(string template) =>
+        (IngestionConfiguration)Static(_knowledge, "PrismRag.Knowledge.Domain.IngestionDefaults", "For", template)!;
+
+    /// <summary>The search record of a chunk, as the indexer writes it (<c>IndexRecordMapper.Map</c>).</summary>
+    public static IndexRecord MapRecord(Chunk chunk, float[] vector, DocumentIndexContext document, int generation, DateTimeOffset now) =>
+        (IndexRecord)Static(_ingestion, "PrismRag.Ingestion.Indexing.IndexRecordMapper", "Map", chunk, vector, document, generation, now)!;
+
+    private static object? Static(Assembly assembly, string typeName, string method, params object[] arguments)
+    {
+        var type = assembly.GetType(typeName, throwOnError: true)!;
+        var candidates = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
+            .Where(candidate => candidate.Name == method && candidate.GetParameters().Length == arguments.Length)
+            .ToList();
+        var target = candidates.Count == 1 ? candidates[0] : throw new InvalidOperationException($"{typeName}.{method} with {arguments.Length} parameters is not one method.");
+        try
+        {
+            return target.Invoke(null, arguments);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            throw;
+        }
+    }
+}

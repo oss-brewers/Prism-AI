@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Platform.Application;
 using PrismRag.Platform.Contracts;
@@ -21,7 +21,7 @@ internal sealed class WebhookEndpointModule : IEndpointModule
             .WithName("ListWebhookSubscriptions").Produces<IReadOnlyList<WebhookSubscriptionDto>>().RequirePermission(Permission.ManageIntegrations);
         subscriptions.MapPost("/", async (WebhookSubscriptionRequest request, WebhookService service, HttpContext context) =>
                 (await service.CreateAsync(request, context.RequestAborted).ConfigureAwait(false))
-                    .Match(created => Results.Created(new Uri($"/api/v1/webhook-subscriptions/{created.Subscription.Id}", UriKind.Relative), created), error => error.ToProblem()))
+                    .Match(created => Results.Created(new Uri($"/rag/v1/webhook-subscriptions/{created.Subscription.Id}", UriKind.Relative), created), error => error.ToProblem()))
             .WithName("CreateWebhookSubscription").Produces<CreatedWebhookSubscriptionDto>(StatusCodes.Status201Created)
             .RequirePermission(Permission.ManageIntegrations).Audited("webhook.create", "webhook");
         subscriptions.MapGet("/{subscriptionId:guid}", async (Guid subscriptionId, WebhookService service, HttpContext context) =>

@@ -7,13 +7,13 @@ using PrismRag.Fixtures.LayoutGolden;
 namespace PrismRag.Plugins.Parsing.Layout.Onnx.Tests;
 
 /// <summary>
-/// Where the tests find the default pack and the fonts of the page set: <c>PRISMRAG_LAYOUT_ASSETS</c>, or the folder
+/// Where the tests find the default pack and the fonts of the page set: <c>PRISM_RAG_LAYOUT_ASSETS</c>, or the folder
 /// <c>.layout</c> of the solution, with <c>models/c-balanced</c> and <c>fonts</c> inside. <c>./build.ps1 layout-assets</c>
 /// installs both there. A test that needs them is skipped when they are missing.
 /// </summary>
 internal static class LayoutAssets
 {
-    public static string Root => Environment.GetEnvironmentVariable("PRISMRAG_LAYOUT_ASSETS") is { Length: > 0 } configured
+    public static string Root => Environment.GetEnvironmentVariable("PRISM_RAG_LAYOUT_ASSETS") is { Length: > 0 } configured
         ? configured
         : Path.Combine(SolutionRoot(), ".layout");
 
@@ -133,7 +133,7 @@ public sealed class OnnxLayoutAnalyzerTests
 
             var analyse = async () => await analyzer.AnalyzeAsync(new PageImage(0, new byte[] { 1 }, "image/png", 1, 1, 72), new LayoutOptions(), TestContext.Current.CancellationToken);
 
-            await analyse.Should().ThrowAsync<ModelPackException>().WithMessage("*'c-balanced'*is missing*prismrag admin models install c-balanced*");
+            await analyse.Should().ThrowAsync<ModelPackException>().WithMessage("*'c-balanced'*is missing*prism-rag admin models install c-balanced*");
             analyzer.Descriptor.Should().BeEquivalentTo(new { Id = "layout.onnx", ModelPack = "c-balanced" });
             analyzer.Descriptor.RegionKinds.Should().HaveCount(10);
         }

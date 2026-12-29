@@ -21,7 +21,7 @@ internal sealed class ContentStore(KnowledgeDbContext context, IBlobStore blobs,
 
     // Streams one file to a temporary key while hashing it, inspects and scans it there, then keeps it under its content's
     // key, or uses the blob of identical content the workspace has already.
-    public async Task<Result<Blob>> StoreAsync(WorkspaceId workspaceId, UploadedFile file, UploadOptions limits, IdFactory ids, List<BlobKey> written, string? expectedSha256, string source, CancellationToken cancellationToken)
+    public async Task<Result<Blob>> StoreAsync(TenantId workspaceId, UploadedFile file, UploadOptions limits, IdFactory ids, List<BlobKey> written, string? expectedSha256, string source, CancellationToken cancellationToken)
     {
         if (!limits.Allows(file.FileName))
         {

@@ -43,7 +43,7 @@ public static class Gates
     /// <summary>Hybrid retrieval: 99th percentile.</summary>
     public static NfrGate RetrievalP99 { get; } = new("NFR-PERF-001", "retrieval p99", GateComparison.AtMost, 800, "ms");
 
-    /// <summary>The platform's time from the question to the model's request, in Naive chat: 95th percentile.</summary>
+    /// <summary>The platform's time from the question to the model's request, for an answer: 95th percentile.</summary>
     public static NfrGate ChatOverheadP95 { get; } = new("NFR-PERF-002", "chat overhead before the model p95", GateComparison.AtMost, 600, "ms");
 
     /// <summary>Time to the first token at the client with a model whose first token takes 800 ms: 95th percentile.</summary>
@@ -51,6 +51,19 @@ public static class Gates
 
     /// <summary>What the relay adds to each token, from the model's write to the client's read: 95th percentile.</summary>
     public static NfrGate RelayOverheadP95 { get; } = new("NFR-PERF-004", "relay overhead per token p95", GateComparison.AtMost, 5, "ms");
+
+    /// <summary>
+    /// An answer's first content event at the client after the model's first token (RAG-PERF-6): 95th percentile. The
+    /// relay's delay on the first token, which the marker buffer may hold back.
+    /// </summary>
+    public static NfrGate AnswerFirstTokenP95 { get; } = new("RAG-PERF-6", "answer first token after the model p95", GateComparison.AtMost, 300, "ms");
+
+    /// <summary>
+    /// What one correction round of <c>corrective</c> adds (RAG-PERF-7), against its allowance: the latency of two model
+    /// calls and one hybrid retrieval. Read as L08, section 11 reads it: the round (a rewrite, a second retrieval, and the
+    /// grading of the new passages) is measured against <c>corrective</c> that grades once and stops. At most 1 passes.
+    /// </summary>
+    public static NfrGate CorrectiveRoundAgainstAllowance { get; } = new("RAG-PERF-7", "corrective round added p95 against two model calls and a retrieval", GateComparison.AtMost, 1, "of allowance");
 
     /// <summary>Management API (CRUD): 95th percentile.</summary>
     public static NfrGate ManagementP95 { get; } = new("NFR-PERF-005", "management API p95", GateComparison.AtMost, 200, "ms");
@@ -121,7 +134,8 @@ public static class Gates
     /// <summary>Every gate.</summary>
     public static IReadOnlyList<NfrGate> All { get; } =
     [
-        RetrievalP50, RetrievalP95, RetrievalP99, ChatOverheadP95, TimeToFirstTokenP95, RelayOverheadP95, ManagementP95,
+        RetrievalP50, RetrievalP95, RetrievalP99, ChatOverheadP95, TimeToFirstTokenP95, RelayOverheadP95, AnswerFirstTokenP95,
+        CorrectiveRoundAgainstAllowance, ManagementP95,
         IngestionTextPagesPerMinute, ApiScaleEfficiency, WorkerScaleEfficiency, StreamsPerHost, StreamsHeld, FairShare,
         BurstServerErrors, BurstRetryAfter, BurstMemory, SoakMemoryGrowth, SoakHandleGrowth, SoakErrorRate,
         ScaleRetrievalP50, ScaleRetrievalP95, ScaleRetrievalP99, TenancyObjectGrowth, TenancyIsolationLeaks, TenancyFairShare,

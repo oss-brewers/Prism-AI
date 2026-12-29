@@ -39,6 +39,8 @@ internal static partial class Product
             .Where(package => package.Value.GetProperty("type").GetString() != "Project")
             .Select(package => (Id: package.Name, Version: package.Value.TryGetProperty("resolved", out var resolved) ? resolved.GetString() ?? string.Empty : string.Empty))
             .Where(package => package.Version.Contains('-', StringComparison.Ordinal))
+            // The suite's own components (Prism Gateway) are pre-release until they are published; they come from the local feed.
+            .Where(package => !package.Id.StartsWith("PrismAI.", StringComparison.Ordinal))
             .Select(package => $"{project} resolves the pre-release package {package.Id} {package.Version}.")
             .Distinct(StringComparer.Ordinal)];
     }
@@ -105,7 +107,7 @@ public sealed class ModuleBoundaryTests
         ArchitectureRules.ModuleCycles(designed).Should().BeEmpty();
         ArchitectureRules.AllowedModuleDependencies.Keys.Concat(ArchitectureRules.AllowedModuleDependencies.Values.SelectMany(modules => modules))
             .Should().OnlyContain(module => ArchitectureRules.Modules.Contains(module));
-        ArchitectureRules.Modules.Should().HaveCount(12).And.OnlyHaveUniqueItems();
+        ArchitectureRules.Modules.Should().HaveCount(9, "the modules of design 01, section 2 after C3").And.OnlyHaveUniqueItems();
     }
 
     [Fact]
@@ -166,7 +168,6 @@ public sealed class VisibilityTests
 
     [Theory]
     [InlineData("PrismRag.Abstractions")]
-    [InlineData("PrismRag.Abstractions.Agents")]
     [InlineData("PrismRag.SharedKernel")]
     [InlineData("PrismRag.Plugins.Sdk")]
     public void Contract_assemblies__document_every_public_type(string assemblyName)
@@ -276,7 +277,7 @@ public sealed class PreviewDependencyTests
     {
         var allowed = File.ReadAllLines(Path.Combine(Product.SolutionRoot, "build", "PreviewAdapters.txt"))
             .Select(line => line.Trim())
-            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .Where(line => line.Length > 0 && !line.StartsWith('#', StringComparison.Ordinal))
             .ToArray();
         var lockFiles = Directory.EnumerateFiles(Product.SolutionRoot, "packages.lock.json", SearchOption.AllDirectories)
             .Where(path => !Regex.IsMatch(path, @"[\\/](bin|obj|node_modules|artifacts)[\\/]"))
@@ -300,7 +301,7 @@ public sealed class SeededViolationTests
         AssemblyNode[] seeded =
         [
             new("PrismRag.Retrieval", ["PrismRag.Knowledge", "PrismRag.Models.Contracts", "PrismRag.SharedKernel"]),
-            new("PrismRag.Knowledge", ["PrismRag.Agents.Contracts", "PrismRag.Identity.Contracts"]),
+            new("PrismRag.Knowledge", ["PrismRag.Retrieval.Contracts", "PrismRag.Identity.Contracts"]),
             new("PrismRag.Memory", ["PrismRag.Plugins.Search.Postgres", "PrismRag.Models.Contracts"]),
             new("PrismRag.Api", ["PrismRag.Plugins.Search.Postgres", "PrismRag.Knowledge"]),
         ];
@@ -309,7 +310,7 @@ public sealed class SeededViolationTests
 
         violations.Should().HaveCount(3);
         violations.Should().Contain(violation => violation.StartsWith("PrismRag.Retrieval references PrismRag.Knowledge.", StringComparison.Ordinal));
-        violations.Should().Contain(violation => violation.Contains("no edge from Knowledge to Agents", StringComparison.Ordinal));
+        violations.Should().Contain(violation => violation.Contains("no edge from Knowledge to Retrieval", StringComparison.Ordinal));
         violations.Should().Contain(violation => violation.StartsWith("PrismRag.Memory references the plugin", StringComparison.Ordinal));
     }
 
@@ -455,7 +456,7 @@ public sealed class SeededViolationTests
                 "net10.0": {
                   "Stable.Package": { "type": "Direct", "resolved": "1.2.3" },
                   "Preview.Package": { "type": "Transitive", "resolved": "2.0.0-preview.4" },
-                  "prismrag.sharedkernel": { "type": "Project" }
+                  "prism.rag.sharedkernel": { "type": "Project" }
                 }
               }
             }
@@ -463,32 +464,5 @@ public sealed class SeededViolationTests
 
         Product.PreviewViolations("PrismRag.Knowledge", LockFile, ["PrismRag.Plugins.Adapters.Preview"]).Should().ContainSingle().Which.Should().Contain("Preview.Package 2.0.0-preview.4");
         Product.PreviewViolations("PrismRag.Plugins.Adapters.Preview", LockFile, ["PrismRag.Plugins.Adapters.Preview"]).Should().BeEmpty();
-    }
-}
-
-/// <summary>The run service reaches execution only through the workflow host port (ADR-028; WP-3.6).</summary>
-public sealed class RunServiceHostBoundaryTests
-{
-    [Fact]
-    public void Runs__only_the_built_in_host_uses_its_types__and_the_run_service_does_not_execute_workflows_itself()
-    {
-        var ai = Product.Named("PrismRag.AI");
-
-        ArchitectureRules.HostTypesUsedOutsideTheHost(ai, ArchitectureRules.BuiltInHostNamespace).Should().BeEmpty();
-        ArchitectureRules.ForbiddenDependency(ai, "WorkflowRunService", "Microsoft.Agents.AI.Workflows.InProcessExecution").Should().BeEmpty();
-        Types().Should().Contain("PrismRag.AI.Runs.InProcess.InProcessWorkflowHost", "the rule has types to check");
-
-        IEnumerable<string> Types() => ai.GetTypes().Select(type => type.FullName!);
-    }
-
-    [Fact]
-    public void Runs__a_host_type_used_outside_the_host__and_a_run_service_that_executes__are_found()
-    {
-        var outside = ArchitectureRules.HostTypesUsedOutsideTheHost(typeof(ViolationsModule).Assembly, "PrismRag.Fixtures.Violations.Runs.InProcess");
-        var executing = ArchitectureRules.ForbiddenDependency(typeof(ViolationsModule).Assembly, "WorkflowRunService", "System.Threading.Tasks.Parallel");
-
-        outside.Should().ContainSingle().Which.Should().Contain("ServiceThatKnowsTheHost");
-        executing.Should().ContainSingle().Which.Should().Contain("WorkflowRunService");
-        ArchitectureRules.HostTypesUsedOutsideTheHost(typeof(ViolationsModule).Assembly, "PrismRag.Fixtures.Violations.Nowhere").Should().BeEmpty();
     }
 }

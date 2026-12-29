@@ -59,7 +59,7 @@ internal static class SqlStatementValidator
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
         var text = statement?.Trim() ?? string.Empty;
-        while (text.EndsWith(';'))
+        while (text.EndsWith(';', StringComparison.Ordinal))
         {
             text = text[..^1].TrimEnd();
         }

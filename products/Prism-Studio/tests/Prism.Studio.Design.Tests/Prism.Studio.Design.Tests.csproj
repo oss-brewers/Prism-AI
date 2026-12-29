@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Design module's tests (T5.6). The moved tests of Prism-RAG's agents wait in Received/ for T9.1 (RECEIVING.md). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Design\Prism.Studio.Design\Prism.Studio.Design.csproj" />
+  </ItemGroup>
+</Project>

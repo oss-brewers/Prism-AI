@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The host of Prism AI Studio (T0.4; L11, sections 1 and 2): one build whose roles are chosen by configuration. It composes Prism Gateway,
+       Prism AI Workflow and Prism-Agents in process when a role or a plane needs them, then Studio's parts. Not a package. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Host</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>prism-studio-host</UserSecretsId>
+    <Description>The host of Prism AI Studio: the design, apps, runtime, scheduler and channels roles, with the suite's components in process.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Prism.Studio.Host.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Workspaces\Prism.Studio.Workspaces\Prism.Studio.Workspaces.csproj" />
+    <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.InProcess\Prism.Studio.Planes.InProcess.csproj" />
+    <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.Http\Prism.Studio.Planes.Http.csproj" />
+    <ProjectReference Include="..\..\src\Server\Prism.Studio.Server\Prism.Studio.Server.csproj" />
+    <!-- The server's references to its modules are private to its package (T12.1): the host names the module it uses directly. -->
+    <ProjectReference Include="..\..\src\Modules\Apps\Prism.Studio.Apps\Prism.Studio.Apps.csproj" />
+    <ProjectReference Include="..\..\src\Runtime\Prism.Studio.Runtime\Prism.Studio.Runtime.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Web\Prism.Studio.Plugins.Tools.Web.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Email\Prism.Studio.Plugins.Tools.Email.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Scholar\Prism.Studio.Plugins.Tools.Scholar.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Sql\Prism.Studio.Plugins.Tools.Sql.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Operate\Prism.Studio.Operate\Prism.Studio.Operate.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Catalogue\Prism.Studio.Catalogue\Prism.Studio.Catalogue.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Design\Prism.Studio.Design\Prism.Studio.Design.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Publishing\Prism.Studio.Publishing\Prism.Studio.Publishing.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\Prism.Studio.Identity\Prism.Studio.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Channels\Prism.Studio.Channels\Prism.Studio.Channels.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Channels\Prism.Studio.Plugins.Channels\Prism.Studio.Plugins.Channels.csproj" />
+  </ItemGroup>
+  <!-- The context plane (T10.1) and the context nodes (T10.5) are in a host built with -p:PrismStudioContext=true, for a deployment with Prism-RAG;
+       otherwise the host carries nothing of them, and ContextPlaneComposition finds them by name when the plane is enabled. -->
+  <ItemGroup Condition="'$(PrismStudioContext)' == 'true'">
+    <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.Context\Prism.Studio.Planes.Context.csproj" />
+    <ProjectReference Include="..\..\src\Runtime\Prism.Studio.Nodes.Context\Prism.Studio.Nodes.Context.csproj" />
+  </ItemGroup>
+  <!-- The web client's build (src/Web/dist, from npm run build) is published as web/ beside the assemblies, where StudioWebClient finds it (T12.4):
+       ./build.ps1 images builds the client first, so the image holds it. A build of the host copies nothing, so that the tests' hosts serve the API
+       alone unless a test installs a client; -p:PrismStudioWebClient=false publishes without it. -->
+  <ItemGroup Condition="'$(PrismStudioWebClient)' != 'false' And Exists('..\..\src\Web\dist\index.html')">
+    <Content Include="..\..\src\Web\dist\**\*" Exclude="..\..\src\Web\dist\mockServiceWorker.js" Link="web\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Gateway" />
+    <PackageReference Include="PrismAI.Gateway.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Anthropic" />
+    <PackageReference Include="PrismAI.Gateway.Providers.OpenAI" />
+    <PackageReference Include="PrismAI.Gateway.Providers.Ollama" />
+    <PackageReference Include="PrismAI.Workflow" />
+    <PackageReference Include="PrismAI.Workflow.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Workflow.Messaging.PostgreSql" />
+    <PackageReference Include="PrismAI.Agents" />
+    <PackageReference Include="PrismAI.Agents.Stores.PostgreSql" />
+    <PackageReference Include="PrismAI.Agents.PrismWorkflow" />
+    <PackageReference Include="PrismAI.Gateway.Server" />
+    <PackageReference Include="PrismAI.Agents.Server" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+</Project>

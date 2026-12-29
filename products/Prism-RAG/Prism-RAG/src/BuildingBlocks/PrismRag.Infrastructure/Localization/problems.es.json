@@ -10,6 +10,7 @@
   "rateLimited": "Demasiadas solicitudes.",
   "notImplemented": "Esto no se admite.",
   "dependencyFailed": "Un servicio del que depende esta solicitud no está disponible.",
+  "gone": "El recurso ya no existe.",
   "unexpected": "Se produjo un error inesperado.",
   "unexpectedDetail": "No se pudo completar la solicitud. Indique el id. de traza cuando lo notifique."
 }

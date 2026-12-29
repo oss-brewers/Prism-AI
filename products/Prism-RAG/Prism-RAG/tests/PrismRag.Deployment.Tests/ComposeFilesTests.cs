@@ -49,10 +49,10 @@ public sealed partial class ComposeFilesTests
 
         var unknown = PrismRagServices(resolved)
             .SelectMany(service => Environment(service.Value).Select(variable => $"{service.Name}: {variable.Name}"))
-            .Where(entry => OptionsCatalogue.Current.Find(entry[(entry.IndexOf(": ", StringComparison.Ordinal) + 2)..]) is null)
+            .Where(entry => !DeploymentKeys.IsKnown(entry[(entry.IndexOf(": ", StringComparison.Ordinal) + 2)..]))
             .ToArray();
 
-        unknown.Should().BeEmpty("every setting of a Prism-RAG container must be a key a host reads (the options catalogue)");
+        unknown.Should().BeEmpty("every setting of a Prism-RAG container must be a key a host reads (the options catalogue, or Prism Gateway's options)");
     }
 
     [Theory]
@@ -119,10 +119,10 @@ public sealed partial class ComposeFilesTests
         var resolved = await Compose.ResolvedAsync(ComposeConfiguration.Named(name));
 
         var hosts = PrismRagServices(resolved)
-            .Where(service => !IsOneOff(service.Value) && service.Value.GetProperty("image").GetString() is { } image && (image.Contains("/api:", StringComparison.Ordinal) || image.Contains("/worker:", StringComparison.Ordinal)))
+            .Where(service => !IsOneOff(service.Value) && DeploymentImages.NameOf(service.Value.GetProperty("image").GetString()!) is DeploymentImages.Api or DeploymentImages.Parser)
             .ToArray();
         var without = hosts
-            .Where(service => !Environment(service.Value).Contains(("PrismRag__Security__KeyEncryptionKeyFile", "/run/secrets/key_encryption_key"))
+            .Where(service => !Environment(service.Value).Contains(("Prism__Rag__Security__KeyEncryptionKeyFile", "/run/secrets/key_encryption_key"))
                 || !service.Value.TryGetProperty("secrets", out var secrets)
                 || !secrets.EnumerateArray().Any(secret => (secret.ValueKind == JsonValueKind.String ? secret.GetString() : secret.GetProperty("source").GetString()) == "key_encryption_key"))
             .Select(service => service.Name)
@@ -208,29 +208,22 @@ public sealed partial class ComposeFilesTests
                 .Select(port => $"{service.Name}: {port}"))
             .ToArray();
 
-        exposed.Should().BeEmpty("databases, stores, brokers, the sandbox and administrative UIs are not published beyond this machine (rules 4 and 8)");
+        exposed.Should().BeEmpty("databases, stores, brokers and administrative UIs are not published beyond this machine (rules 4 and 8)");
     }
 
     [Theory]
     [MemberData(nameof(Configurations))]
-    public async Task The_sandbox_has_no_route_out__and_no_container_mounts_the_Docker_socket(string name)
+    public async Task No_container_mounts_the_Docker_socket(string name)
     {
         SkipWithoutDocker();
         var resolved = await Compose.ResolvedAsync(ComposeConfiguration.Named(name));
-        var networks = resolved.TryGetProperty("networks", out var declared) ? declared : default;
 
         var sockets = Services(resolved)
             .Where(service => service.Value.TryGetProperty("volumes", out var volumes) && volumes.EnumerateArray().Any(volume => volume.TryGetProperty("source", out var source) && source.GetString()!.Contains("docker.sock", StringComparison.Ordinal)))
             .Select(service => service.Name)
             .ToArray();
-        var routed = Services(resolved)
-            .Where(service => service.Name == "sandbox-executor")
-            .SelectMany(service => service.Value.GetProperty("networks").EnumerateObject().Select(network => network.Name))
-            .Where(network => !(networks.GetProperty(network).TryGetProperty("internal", out var isInternal) && isInternal.GetBoolean()))
-            .ToArray();
 
         sockets.Should().BeEmpty("the Docker socket is never mounted into a container (rule 5)");
-        routed.Should().BeEmpty("the sandbox executor joins internal networks only (rule 5)");
     }
 
     [Theory]
@@ -240,17 +233,17 @@ public sealed partial class ComposeFilesTests
         SkipWithoutDocker();
         var configuration = ComposeConfiguration.Named(name);
         var resolved = await Compose.ResolvedAsync(configuration);
-        var version = Compose.Example(configuration.Folder).GetValueOrDefault("PRISMRAG_VERSION");
+        var version = Compose.Example(configuration.Folder).GetValueOrDefault("PRISM_RAG_VERSION");
 
         var images = Services(resolved).Select(service => (service.Name, Image: service.Value.GetProperty("image").GetString()!)).ToArray();
-        var ours = images.Where(image => image.Image.StartsWith("prismrag/", StringComparison.Ordinal)).ToArray();
+        var ours = images.Where(image => DeploymentImages.IsPrismRag(image.Image)).ToArray();
         var floating = images
-            .Where(image => !image.Image.StartsWith("prismrag/", StringComparison.Ordinal))
+            .Where(image => !DeploymentImages.IsPrismRag(image.Image))
             .Where(image => PinnedTag().Match(image.Image) is not { Success: true } match || match.Groups["tag"].Value == "latest" || !match.Groups["tag"].Value.Any(char.IsDigit))
             .Select(image => $"{image.Name}: {image.Image}")
             .ToArray();
 
-        ours.Should().OnlyContain(image => image.Image.EndsWith($":{version}", StringComparison.Ordinal), "every Prism-RAG image is the release's (PRISMRAG_VERSION)");
+        ours.Should().OnlyContain(image => image.Image.EndsWith($":{version}", StringComparison.Ordinal) && image.Image.StartsWith(DeploymentImages.Prefix + "/", StringComparison.Ordinal), "every Prism-RAG image is the release's (PRISM_RAG_VERSION), from the published images' registry unless .env names another");
         floating.Should().BeEmpty("a third-party image is pinned by a version tag, and by digest for a release (rule 6)");
     }
 
@@ -266,7 +259,7 @@ public sealed partial class ComposeFilesTests
                 foreach (Match image in ImageLine().Matches(Compose.Text(folder, file)))
                 {
                     var value = image.Groups["value"].Value;
-                    if (value.Contains("PRISMRAG_IMAGE_PREFIX", StringComparison.Ordinal))
+                    if (value.Contains("PRISM_RAG_IMAGE_PREFIX", StringComparison.Ordinal))
                     {
                         continue;
                     }
@@ -312,7 +305,7 @@ public sealed partial class ComposeFilesTests
         resolved.GetProperty("services").EnumerateObject().Select(service => (service.Name, service.Value));
 
     private static IEnumerable<(string Name, JsonElement Value)> PrismRagServices(JsonElement resolved) =>
-        Services(resolved).Where(service => service.Value.GetProperty("image").GetString()!.StartsWith("prismrag/", StringComparison.Ordinal));
+        Services(resolved).Where(service => DeploymentImages.IsPrismRag(service.Value.GetProperty("image").GetString()));
 
     private static IEnumerable<(string Name, string Value)> Environment(JsonElement service) =>
         service.TryGetProperty("environment", out var environment)

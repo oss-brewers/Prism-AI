@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Search.Qdrant;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:search.qdrant</c> and
-/// <c>PrismRag:Plugins:SearchIndex:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:search.qdrant</c> and
+/// <c>Prism:Rag:Plugins:SearchIndex:Options</c>.
 /// </summary>
 public sealed class QdrantSearchOptions
 {

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The conformance kit's tests (T12.2): the kits over Studio's own node pack, the runtime pack's tool sources and its guardrail pack, as an
+       extension's tests derive from them. The tool plugins pass TCK-TOOLSOURCE in their own tests, the platforms TCK-CHANNEL, the templates
+       TCK-TEMPLATE in the server's, and the sample extension all three of its kits end to end. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Runtime\Prism.Studio.Runtime\Prism.Studio.Runtime.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

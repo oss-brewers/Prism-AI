@@ -13,14 +13,6 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class CreateDatasetRequest : IParsable
     {
-        /// <summary>The chunker property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public global::PrismRag.Client.Generated.Models.ChunkerSettings? Chunker { get; set; }
-#nullable restore
-#else
-        public global::PrismRag.Client.Generated.Models.ChunkerSettings Chunker { get; set; }
-#endif
         /// <summary>What it holds.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -36,22 +28,6 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public string EmbeddingModel { get; set; }
-#endif
-        /// <summary>The enrichment property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public global::PrismRag.Client.Generated.Models.EnrichmentSettings? Enrichment { get; set; }
-#nullable restore
-#else
-        public global::PrismRag.Client.Generated.Models.EnrichmentSettings Enrichment { get; set; }
-#endif
-        /// <summary>The indexer property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public global::PrismRag.Client.Generated.Models.IndexerSettings? Indexer { get; set; }
-#nullable restore
-#else
-        public global::PrismRag.Client.Generated.Models.IndexerSettings Indexer { get; set; }
 #endif
         /// <summary>The primary language of its documents; `en` by default.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -69,18 +45,16 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Name { get; set; }
 #endif
-        /// <summary>The parser property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public global::PrismRag.Client.Generated.Models.ParserSettings? Parser { get; set; }
-#nullable restore
-#else
-        public global::PrismRag.Client.Generated.Models.ParserSettings Parser { get; set; }
-#endif
-        /// <summary>A published version of a custom pipeline to parse with, instead of the template&apos;s built-in one (FR-DS-006).</summary>
-        public Guid? PipelineVersionId { get; set; }
         /// <summary>Its retrieval priority, 0 to 100; 0 by default.</summary>
         public int? Priority { get; set; }
+        /// <summary>The settings property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.DatasetSettings? Settings { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.DatasetSettings Settings { get; set; }
+#endif
         /// <summary>`private` (the default) or `workspace`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -89,13 +63,13 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string SharingScope { get; set; }
 #endif
-        /// <summary>Its built-in template; `general` by default.</summary>
+        /// <summary>Its ingestion templates, in order, each `name`, `name@version` or `name@sha256:…`; the last takes every document. `builtin/general@1` when not given.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? Template { get; set; }
+        public List<string>? Templates { get; set; }
 #nullable restore
 #else
-        public string Template { get; set; }
+        public List<string> Templates { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -115,18 +89,14 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
-                { "chunker", n => { Chunker = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ChunkerSettings>(global::PrismRag.Client.Generated.Models.ChunkerSettings.CreateFromDiscriminatorValue); } },
                 { "description", n => { Description = n.GetStringValue(); } },
                 { "embeddingModel", n => { EmbeddingModel = n.GetStringValue(); } },
-                { "enrichment", n => { Enrichment = n.GetObjectValue<global::PrismRag.Client.Generated.Models.EnrichmentSettings>(global::PrismRag.Client.Generated.Models.EnrichmentSettings.CreateFromDiscriminatorValue); } },
-                { "indexer", n => { Indexer = n.GetObjectValue<global::PrismRag.Client.Generated.Models.IndexerSettings>(global::PrismRag.Client.Generated.Models.IndexerSettings.CreateFromDiscriminatorValue); } },
                 { "language", n => { Language = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
-                { "parser", n => { Parser = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>(global::PrismRag.Client.Generated.Models.ParserSettings.CreateFromDiscriminatorValue); } },
-                { "pipelineVersionId", n => { PipelineVersionId = n.GetGuidValue(); } },
                 { "priority", n => { Priority = n.GetIntValue(); } },
+                { "settings", n => { Settings = n.GetObjectValue<global::PrismRag.Client.Generated.Models.DatasetSettings>(global::PrismRag.Client.Generated.Models.DatasetSettings.CreateFromDiscriminatorValue); } },
                 { "sharingScope", n => { SharingScope = n.GetStringValue(); } },
-                { "template", n => { Template = n.GetStringValue(); } },
+                { "templates", n => { Templates = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
             };
         }
         /// <summary>
@@ -136,18 +106,14 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
-            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ChunkerSettings>("chunker", Chunker);
             writer.WriteStringValue("description", Description);
             writer.WriteStringValue("embeddingModel", EmbeddingModel);
-            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.EnrichmentSettings>("enrichment", Enrichment);
-            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.IndexerSettings>("indexer", Indexer);
             writer.WriteStringValue("language", Language);
             writer.WriteStringValue("name", Name);
-            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ParserSettings>("parser", Parser);
-            writer.WriteGuidValue("pipelineVersionId", PipelineVersionId);
             writer.WriteIntValue("priority", Priority);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.DatasetSettings>("settings", Settings);
             writer.WriteStringValue("sharingScope", SharingScope);
-            writer.WriteStringValue("template", Template);
+            writer.WriteCollectionOfPrimitiveValues<string>("templates", Templates);
         }
     }
 }

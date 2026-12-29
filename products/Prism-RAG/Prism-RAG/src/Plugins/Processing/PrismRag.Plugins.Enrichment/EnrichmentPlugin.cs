@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Enrichment;
 /// <summary>The built-in enrichers (design document 05, section 9; FR-ENR-001…005): keywords, questions, tags from a tag set, contextual summaries and document metadata.</summary>
 public sealed class EnrichmentPlugin() : PrismRagPluginBase(PluginId, "Built-in enrichers", PortId.Enricher)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "enrichment.builtin";
 
     /// <inheritdoc />

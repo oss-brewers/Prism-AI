@@ -8,7 +8,7 @@ It reads the requirements and the phase documents of the plan, and
     and that every requirement it names exists;
   - checks that the README's and STATUS's totals of work packages and engineer-weeks equal the phases';
   - checks that STATUS lists every work package once;
-  - writes design/Prism-RAG/implementation/09-traceability-matrix.md (or, with --check, fails if it would change).
+  - writes products/Prism-RAG/design/implementation/09-traceability-matrix.md (or, with --check, fails if it would change).
 
 The phase documents are the source of the plan. STATUS.md is maintained by hand and is only checked.
 """
@@ -20,7 +20,7 @@ import os
 import re
 import sys
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "design", "Prism-RAG"))
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "products", "Prism-RAG", "design"))
 REQUIREMENTS = os.path.join(ROOT, "product", "requirements", "system-requirements.md")
 PLAN = os.path.join(ROOT, "implementation")
 MATRIX = os.path.join(PLAN, "09-traceability-matrix.md")

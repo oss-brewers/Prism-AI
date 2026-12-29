@@ -28,11 +28,11 @@ public sealed class DeploymentSettingsTests : IDisposable
     {
         var derived = DeploymentSettings.Derive(Configuration(new()
         {
-            ["PrismRag:Database:Host"] = "postgres",
-            ["PrismRag:Database:Name"] = "prismrag",
-            ["PrismRag:Database:OwnerUser"] = "prismrag_owner",
-            ["PrismRag:Database:PasswordFile"] = Secret("postgres_password", "s3cret pass\n"),
-            ["PrismRag:Plugins:SearchIndex:Options:ConnectionString"] = "Host=search",
+            ["Prism:Rag:Database:Host"] = "postgres",
+            ["Prism:Rag:Database:Name"] = "prismrag",
+            ["Prism:Rag:Database:OwnerUser"] = "prismrag_owner",
+            ["Prism:Rag:Database:PasswordFile"] = Secret("postgres_password", "s3cret pass\n"),
+            ["Prism:Rag:Plugins:SearchIndex:Options:ConnectionString"] = "Host=search",
         }));
 
         var connection = new NpgsqlConnectionStringBuilder(derived["ConnectionStrings:prismrag"]);
@@ -42,29 +42,21 @@ public sealed class DeploymentSettingsTests : IDisposable
         connection.Username.Should().Be("prismrag_owner");
         connection.Password.Should().Be("s3cret pass", "the line break an editor adds is not part of the secret");
         connection.GssEncryptionMode.Should().Be(GssEncryptionMode.Disable, "the images have no Kerberos library, and trying it logs an error at every start (D-R1-99)");
-        derived["PrismRag:Plugins:JobQueue:Options:ConnectionString"].Should().Be(derived["ConnectionStrings:prismrag"]);
-        derived["PrismRag:Plugins:SecretStore:Options:ConnectionString"].Should().Be(derived["ConnectionStrings:prismrag"]);
-        derived.Should().NotContainKey("PrismRag:Plugins:SearchIndex:Options:ConnectionString", "a plugin's own database wins");
+        derived["Prism:Rag:Plugins:JobQueue:Options:ConnectionString"].Should().Be(derived["ConnectionStrings:prismrag"]);
+        derived["Prism:Rag:Plugins:SecretStore:Options:ConnectionString"].Should().Be(derived["ConnectionStrings:prismrag"]);
+        derived.Should().NotContainKey("Prism:Rag:Plugins:SearchIndex:Options:ConnectionString", "a plugin's own database wins");
     }
 
     [Fact]
-    public void The_database_as_parts_on_mysql__becomes_a_mysql_connection_string__and_no_postgresql_plugin_gets_it()
+    public void A_database_provider_of_mysql__is_refused__since_postgresql_is_the_only_store()
     {
-        var derived = DeploymentSettings.Derive(Configuration(new()
+        var derive = () => DeploymentSettings.Derive(Configuration(new()
         {
-            ["PrismRag:Database:Provider"] = "MySql",
-            ["PrismRag:Database:Host"] = "mysql",
-            ["PrismRag:Database:OwnerUser"] = "prismrag_owner",
-            ["PrismRag:Database:PasswordFile"] = Secret("mysql_password", "s3cret pass\n"),
+            ["Prism:Rag:Database:Provider"] = "MySql",
+            ["Prism:Rag:Database:Host"] = "mysql",
         }));
 
-        var connection = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = derived["ConnectionStrings:prismrag"] };
-        connection["Server"].Should().Be("mysql");
-        connection["Port"].Should().Be("3306");
-        connection["Database"].Should().Be("prismrag");
-        connection["User ID"].Should().Be("prismrag_owner");
-        connection["Password"].Should().Be("s3cret pass");
-        derived.Keys.Should().NotContain(key => key.StartsWith("PrismRag:Plugins:", StringComparison.Ordinal), "a MySQL database is no PostgreSQL plugin's");
+        derive.Should().Throw<InvalidOperationException>().WithMessage("*no longer supported*");
     }
 
     [Fact]
@@ -73,32 +65,28 @@ public sealed class DeploymentSettingsTests : IDisposable
         var derived = DeploymentSettings.Derive(Configuration(new()
         {
             ["ConnectionStrings:prismrag"] = "Host=given",
-            ["PrismRag:Database:Host"] = "postgres",
-            ["PrismRag:Database:Port"] = "6543",
+            ["Prism:Rag:Database:Host"] = "postgres",
+            ["Prism:Rag:Database:Port"] = "6543",
         }));
 
         derived.Should().BeEmpty();
     }
 
     [Fact]
-    public void The_key_encryption_key__the_bootstrap_token__the_public_URL_and_the_telemetry_endpoint__become_the_settings_that_read_them()
+    public void The_key_encryption_key_and_the_telemetry_endpoint__become_the_settings_that_read_them()
     {
         var derived = DeploymentSettings.Derive(Configuration(new()
         {
             [DeploymentSettings.KeyEncryptionKeyFile] = Secret("key_encryption_key", "a2V5"),
-            [DeploymentSettings.BootstrapTokenFile] = Secret("bootstrap_token", "token-1"),
-            [DeploymentSettings.PublicUrl] = "https://rag.example.com",
             [DeploymentSettings.OtlpEndpoint] = "http://collector:4317",
         }));
 
         derived.Should().BeEquivalentTo(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
-            ["PrismRag:Plugins:SecretStore:Options:Key"] = "a2V5",
-            ["PrismRag:Identity:DataProtection:KeyEncryption"] = "Key",
-            ["PrismRag:Identity:DataProtection:Key"] = "a2V5",
-            ["PrismRag:Identity:BootstrapCode"] = "token-1",
-            ["PrismRag:Identity:PublicBaseUrl"] = "https://rag.example.com",
+            ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
+            ["Prism:Rag:Plugins:SecretStore:Options:Key"] = "a2V5",
+            ["Prism:Rag:Access:DataProtection:KeyEncryption"] = "Key",
+            ["Prism:Rag:Access:DataProtection:Key"] = "a2V5",
             ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://collector:4317",
         });
     }
@@ -109,12 +97,8 @@ public sealed class DeploymentSettingsTests : IDisposable
         var derived = DeploymentSettings.Derive(Configuration(new()
         {
             [DeploymentSettings.KeyEncryptionKeyFile] = Secret("key_encryption_key", "a2V5"),
-            ["PrismRag:Plugins:SecretStore:Options:Key"] = "Z2l2ZW4=",
-            ["PrismRag:Identity:DataProtection:Key"] = "Z2l2ZW4=",
-            [DeploymentSettings.BootstrapTokenFile] = Secret("bootstrap_token", "token-1"),
-            ["PrismRag:Identity:BootstrapCode"] = "given",
-            [DeploymentSettings.PublicUrl] = "https://rag.example.com",
-            ["PrismRag:Identity:PublicBaseUrl"] = "https://given.example.com",
+            ["Prism:Rag:Plugins:SecretStore:Options:Key"] = "Z2l2ZW4=",
+            ["Prism:Rag:Access:DataProtection:Key"] = "Z2l2ZW4=",
             [DeploymentSettings.OtlpEndpoint] = "http://collector:4317",
             ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://given:4317",
         }));
@@ -128,19 +112,19 @@ public sealed class DeploymentSettingsTests : IDisposable
         var derived = DeploymentSettings.Derive(Configuration(new()
         {
             [DeploymentSettings.KeyEncryptionKeyFile] = Secret("key_encryption_key", "a2V5"),
-            ["PrismRag:Identity:DataProtection:KeyEncryption"] = "Certificate",
+            ["Prism:Rag:Access:DataProtection:KeyEncryption"] = "Certificate",
         }));
 
-        derived.Keys.Should().BeEquivalentTo("PrismRag:Plugins:SecretStore:Options:KeyEncryption", "PrismRag:Plugins:SecretStore:Options:Key");
+        derived.Keys.Should().BeEquivalentTo("Prism:Rag:Plugins:SecretStore:Options:KeyEncryption", "Prism:Rag:Plugins:SecretStore:Options:Key");
     }
 
     [Fact]
     public void A_secret_file_that_is_missing_or_empty__stops_the_host_with_the_setting_named()
     {
-        var missing = Configuration(new() { [DeploymentSettings.BootstrapTokenFile] = Path.Combine(_secrets.FullName, "none") });
+        var missing = Configuration(new() { [DeploymentSettings.KeyEncryptionKeyFile] = Path.Combine(_secrets.FullName, "none") });
         var empty = Configuration(new() { [DeploymentSettings.KeyEncryptionKeyFile] = Secret("empty", "  \n") });
 
-        FluentActions.Invoking(() => DeploymentSettings.Derive(missing)).Should().Throw<InvalidOperationException>().WithMessage("*PrismRag:Security:BootstrapTokenFile*does not exist*");
+        FluentActions.Invoking(() => DeploymentSettings.Derive(missing)).Should().Throw<InvalidOperationException>().WithMessage("*Prism:Rag:Security:KeyEncryptionKeyFile*does not exist*");
         FluentActions.Invoking(() => DeploymentSettings.Derive(empty)).Should().Throw<InvalidOperationException>().WithMessage("*empty*");
     }
 
@@ -148,14 +132,14 @@ public sealed class DeploymentSettingsTests : IDisposable
     public void A_host_configuration__takes_the_derived_settings()
     {
         var configuration = new ConfigurationManager();
-        configuration.AddInMemoryCollection(new Dictionary<string, string?> { [DeploymentSettings.BootstrapTokenFile] = Secret("bootstrap_token", "token-2") });
+        configuration.AddInMemoryCollection(new Dictionary<string, string?> { [DeploymentSettings.OtlpEndpoint] = "http://collector:4317" });
 
         configuration.AddDeploymentSettings();
         var bare = new ConfigurationManager();
         var sources = bare.Sources.Count;
         bare.AddDeploymentSettings().Sources.Should().HaveCount(sources, "nothing is added without deployment settings");
 
-        configuration["PrismRag:Identity:BootstrapCode"].Should().Be("token-2");
+        configuration["OTEL_EXPORTER_OTLP_ENDPOINT"].Should().Be("http://collector:4317");
     }
 
     [Theory]

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The tool plugins' tests (T7.5): each re-seated tool source, with a stub service for the web and reference tools and PostgreSQL for SQL. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Web\Prism.Studio.Plugins.Tools.Web.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Email\Prism.Studio.Plugins.Tools.Email.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Scholar\Prism.Studio.Plugins.Tools.Scholar.csproj" />
+    <ProjectReference Include="..\..\src\Plugins\Tools\Prism.Studio.Plugins.Tools.Sql\Prism.Studio.Plugins.Tools.Sql.csproj" />
+    <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <!-- TCK-TOOLSOURCE, the published kit (T12.2), over the moved plugins' sources. -->
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

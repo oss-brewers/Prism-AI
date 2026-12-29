@@ -14,7 +14,7 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
     /// <summary>How the migrator is used.</summary>
     public const string Usage =
         """
-        Usage: PrismRag.Migrator [--dry-run] [--target <module>:<migration>] [--wait <seconds>] [configuration...]
+        Usage: PrismRag.Migrator [--dry-run] [--target <module>:<migration>] [--wait <seconds>] [--bootstrap <tenant> [--key-name <name>]] [configuration...]
 
           --dry-run                      List the pending migrations of every module and change nothing.
           --target <module>:<migration>  Move one module to the given migration, up or down; 0 undoes them all.
@@ -22,6 +22,10 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
           --wait <seconds>               Change nothing: wait up to the given seconds until the database is at a schema
                                          this release runs against, as a migrator run elsewhere records it, then exit.
                                          A host's init container runs it, so that the host starts after the migration.
+          --bootstrap <tenant>           After migrating, make the first API key of the tenant, one that administers it,
+                                         and write it on the last line (prism-rag admin bootstrap runs this). A tenant
+                                         that has a usable key already is refused.
+          --key-name <name>              The name of the key --bootstrap makes; "bootstrap" when not given.
 
         The database is the connection string ConnectionStrings:prismrag, from the environment
         (ConnectionStrings__prismrag) or the command line (--ConnectionStrings:prismrag "<connection string>").
@@ -29,6 +33,12 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
 
     /// <summary>With <c>--wait</c>: how long to wait for the schema; null for a run that migrates.</summary>
     public TimeSpan? Wait { get; init; }
+
+    /// <summary>With <c>--bootstrap</c>: the tenant whose first API key is made after the migration.</summary>
+    public string? BootstrapTenant { get; init; }
+
+    /// <summary>The name of the key <c>--bootstrap</c> makes.</summary>
+    public string BootstrapKeyName { get; init; } = "bootstrap";
 
     /// <summary>Reads the command line.</summary>
     public static MigratorArguments Parse(IReadOnlyList<string> args)
@@ -38,6 +48,8 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
         string? module = null;
         string? migration = null;
         TimeSpan? wait = null;
+        string? bootstrap = null;
+        string keyName = "bootstrap";
         var rest = new List<string>();
 
         for (var i = 0; i < args.Count; i++)
@@ -71,6 +83,22 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
 
                     wait = TimeSpan.FromSeconds(seconds);
                     break;
+                case "--bootstrap":
+                    if (i + 1 >= args.Count || !PrismRag.SharedKernel.Ids.TenantId.IsValid(args[i + 1]))
+                    {
+                        return Failed("--bootstrap needs a tenant: 1 to 64 letters, digits, '.', '_' or '-'.");
+                    }
+
+                    bootstrap = args[++i];
+                    break;
+                case "--key-name":
+                    if (i + 1 >= args.Count || string.IsNullOrWhiteSpace(args[i + 1]))
+                    {
+                        return Failed("--key-name needs a name.");
+                    }
+
+                    keyName = args[++i];
+                    break;
                 case "--help" or "-h" or "-?":
                     return Failed(null);
                 default:
@@ -89,7 +117,12 @@ internal sealed record MigratorArguments(MigrationRunOptions Options, string[] H
             return Failed("--wait changes nothing, and cannot be used with --dry-run or --target.");
         }
 
-        return new MigratorArguments(new MigrationRunOptions(dryRun, module, migration), [.. rest], Error: null) { Wait = wait };
+        if (bootstrap is not null && (dryRun || module is not null || wait is not null))
+        {
+            return Failed("--bootstrap migrates first, and cannot be used with --dry-run, --target or --wait.");
+        }
+
+        return new MigratorArguments(new MigrationRunOptions(dryRun, module, migration), [.. rest], Error: null) { Wait = wait, BootstrapTenant = bootstrap, BootstrapKeyName = keyName };
 
         static MigratorArguments Failed(string? message) =>
             new(new MigrationRunOptions(), [], message is null ? Usage : message + Environment.NewLine + Environment.NewLine + Usage);
@@ -110,4 +143,11 @@ internal static class MigratorExitCodes
 
     /// <summary>No database is configured.</summary>
     public const int NoDatabase = 3;
+}
+
+/// <summary>How the migrator writes the key that <c>--bootstrap</c> made, for <c>prism-rag admin bootstrap</c> to read.</summary>
+internal static class BootstrapOutput
+{
+    /// <summary>What the line of the key starts with; the key follows it.</summary>
+    public const string Prefix = "Bootstrap key: ";
 }

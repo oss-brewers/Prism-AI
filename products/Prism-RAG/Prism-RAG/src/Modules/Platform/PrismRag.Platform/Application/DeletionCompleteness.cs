@@ -1,20 +1,21 @@
 using Npgsql;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Platform.Application;
 
 /// <summary>
-/// Verifies that a deletion removed the derived data of what was deleted (NFR-PRIV-003): rows of the database's tables,
-/// blobs, and what each module keeps elsewhere, which its <see cref="IDeletionProbe"/> looks for (index records, caches).
-/// Used by the deletion tests and by the administration's report. For a workspace, every table with the workspace
-/// isolation policy must hold no row of it; for a document or a dataset, no column of such a table in the workspace may
-/// hold its id, but those of the records that are kept by design. The tables without the policy (the audit log, the
-/// outbox, the inbox and the job queue) keep their records for their own retention and are not looked in. The check runs
-/// in a system scope, which it audits, and asks each probe in the target workspace's scope.
+/// Verifies that a deletion removed the derived data of what was deleted (NFR-PRIV-003; L09, section 9): rows of the
+/// database's tables, blobs, and what each module and store keeps elsewhere, which its <see cref="IDeletionProbe"/> looks
+/// for (index records, memory records, secrets). Used by the deletion tests, by the administration's report, and by a
+/// tenant's erasure, which completes only when the check finds nothing. For a tenant, every table of
+/// <see cref="TenantTables"/> must hold no row of it and its blob prefix must be empty; for a document or a dataset, no
+/// column of such a table in the tenant may hold its id, but those of the records that are kept by design. The tables
+/// without the policy (the outbox, the inbox and the job queue) keep their records for their own retention and are not
+/// looked in. The check runs in a system scope, which it audits, and asks each probe in the target tenant's scope.
 /// </summary>
 internal sealed class DeletionCompletenessChecker(IEnumerable<IDeletionProbe> probes, SystemScope system, TimeProvider clock, PersistenceOptions? options = null, IBlobStore? blobs = null)
 {
@@ -41,8 +42,8 @@ internal sealed class DeletionCompletenessChecker(IEnumerable<IDeletionProbe> pr
     {
         ArgumentNullException.ThrowIfNull(target);
 
-        // The administrator checks any workspace, whichever the request acts in: the check crosses workspaces.
-        using var crossing = system.Begin($"deletion check of {KindName(target.Kind)} {target.Id} in workspace {target.Workspace}");
+        // The administrator checks any tenant, whichever the request acts in: the check crosses tenants.
+        using var crossing = system.Begin($"deletion check of {KindName(target.Kind)} {target.Id} in tenant {target.Tenant}");
         var remnants = new List<DeletionRemnant>();
         var looked = new List<string>();
         if (options is not null)
@@ -60,28 +61,28 @@ internal sealed class DeletionCompletenessChecker(IEnumerable<IDeletionProbe> pr
         foreach (var probe in probes)
         {
             looked.Add(probe.Name);
-            using (WorkspaceScope.Begin(target.Workspace))
+            using (WorkspaceScope.Begin(target.Tenant))
             {
                 remnants.AddRange(await probe.FindAsync(target, cancellationToken).ConfigureAwait(false));
             }
         }
 
-        return new DeletionReportResponse(KindName(target.Kind), target.Id, target.Workspace, remnants.Count == 0, remnants, looked, clock.GetUtcNow());
+        return new DeletionReportResponse(KindName(target.Kind), target.Id, target.Tenant, remnants.Count == 0, remnants, looked, clock.GetUtcNow());
     }
 
     public static string KindName(DeletionTargetKind kind) => kind switch
     {
         DeletionTargetKind.Document => "document",
         DeletionTargetKind.Dataset => "dataset",
-        _ => "workspace",
+        _ => "tenant",
     };
 
     private async Task<IReadOnlyList<DeletionRemnant>> BlobsAsync(DeletionTarget target, CancellationToken cancellationToken)
     {
         BlobPrefix? prefix = target.Kind switch
         {
-            DeletionTargetKind.Workspace => BlobPrefix.ForWorkspace(target.Workspace),
-            DeletionTargetKind.Document => BlobPrefix.ForDocument(target.Workspace, DocumentId.FromGuid(target.Value)),
+            DeletionTargetKind.Tenant => BlobPrefix.ForWorkspace(target.Tenant),
+            DeletionTargetKind.Document => BlobPrefix.ForDocument(target.Tenant, DocumentId.FromGuid(target.Value)),
             _ => null,
         };
         if (prefix is null)
@@ -105,15 +106,15 @@ internal sealed class DeletionCompletenessChecker(IEnumerable<IDeletionProbe> pr
         await using (connection.ConfigureAwait(false))
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            var tables = await ReadAsync(connection, WorkspaceRowEraser.TablesQuery, null, reader => reader.GetString(0), cancellationToken).ConfigureAwait(false);
+            var tables = await TenantTables.ListAsync(connection, cancellationToken).ConfigureAwait(false);
 
-            // The session acts in the workspace as the application does, so that the policy confines every read to it.
-            await ExecuteAsync(connection, PostgresDialect.Instance.SessionScope(options.ApplicationRole, "workspace", "scope"), cancellationToken, ("workspace", target.Workspace.Value.ToString()), ("scope", string.Empty)).ConfigureAwait(false);
-            if (target.Kind == DeletionTargetKind.Workspace)
+            // The session acts in the tenant as the application does, so that the policy confines every read to it.
+            await ExecuteAsync(connection, PostgresDialect.Instance.SessionScope(options.ApplicationRole, "tenant", "scope"), cancellationToken, ("tenant", target.Tenant.Value), ("scope", string.Empty)).ConfigureAwait(false);
+            if (target.Kind == DeletionTargetKind.Tenant)
             {
                 foreach (var table in tables)
                 {
-                    var count = await CountAsync(connection, $"SELECT count(*) FROM \"{SqlIdentifier.Require(table, nameof(table))}\" WHERE workspace_id = @value", target.Workspace.Value, cancellationToken).ConfigureAwait(false);
+                    var count = await CountAsync(connection, $"SELECT count(*) FROM \"{SqlIdentifier.Require(table, nameof(table))}\" WHERE tenant_id = @value", target.Tenant.Value, cancellationToken).ConfigureAwait(false);
                     if (count > 0)
                     {
                         remnants.Add(new DeletionRemnant("database", table, count));

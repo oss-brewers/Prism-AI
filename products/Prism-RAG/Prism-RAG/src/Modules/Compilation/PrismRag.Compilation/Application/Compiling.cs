@@ -2,16 +2,16 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Search;
 using PrismRag.Compilation.Contracts;
 using PrismRag.Compilation.Domain;
 using PrismRag.Compilation.Infrastructure;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -25,17 +25,8 @@ internal sealed class CompilerRegistry(IEnumerable<IKnowledgeCompiler> compilers
     /// <summary>The compiler of a kind, or null.</summary>
     public IKnowledgeCompiler? Find(string kind) => _compilers.FirstOrDefault(compiler => string.Equals(compiler.Descriptor.ArtifactKind, kind, StringComparison.Ordinal));
 
-    /// <summary>The settings schema of each kind, which a template group's templates are checked against.</summary>
-    public IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> Schemas =>
-        _compilers.GroupBy(compiler => compiler.Descriptor.ArtifactKind, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Descriptor.OptionsSchema, StringComparer.Ordinal);
-
-    /// <summary>The compilers, as the template editor lists them.</summary>
-    public IReadOnlyList<BuiltinTemplateDto> Builtins() =>
-    [
-        .. _compilers.GroupBy(compiler => compiler.Descriptor.ArtifactKind, StringComparer.Ordinal).Select(group => group.First().Descriptor)
-            .Select(descriptor => new BuiltinTemplateDto(descriptor.ArtifactKind, descriptor.Id, descriptor.DisplayName, descriptor.Scope == CompilationScope.Dataset ? "dataset" : "document", descriptor.OptionsSchema.Root.Clone()))
-            .OrderBy(builtin => ArtifactKinds.All.ToList().IndexOf(builtin.Kind) is var index and >= 0 ? index : int.MaxValue).ThenBy(builtin => builtin.Kind, StringComparer.Ordinal),
-    ];
+    /// <summary>The compiler of an identifier, such as <c>compilation.graph</c>, or null.</summary>
+    public IKnowledgeCompiler? FindById(string id) => _compilers.FirstOrDefault(compiler => string.Equals(compiler.Descriptor.Id, id, StringComparison.Ordinal));
 }
 
 /// <summary>
@@ -45,7 +36,7 @@ internal sealed class CompilerRegistry(IEnumerable<IKnowledgeCompiler> compilers
 /// stores as one set.
 /// </summary>
 internal sealed class CompileContext(
-    WorkspaceId workspace,
+    TenantId workspace,
     DatasetId dataset,
     DocumentId? document,
     JsonElement? settings,
@@ -65,7 +56,7 @@ internal sealed class CompileContext(
     /// <summary>The kind's stored artifacts, which the compiler may read back.</summary>
     public Func<CancellationToken, Task<IReadOnlyList<CompiledArtifact>>>? Stored { get; init; }
 
-    public override WorkspaceId Workspace => workspace;
+    public override TenantId Workspace => workspace;
 
     public override DatasetId Dataset => dataset;
 
@@ -77,6 +68,12 @@ internal sealed class CompileContext(
 
     /// <summary>The dataset's embedding model, when it could be reached.</summary>
     public IEmbeddingGenerator<string, Embedding<float>>? Embeddings { get; init; }
+
+    /// <summary>The extraction templates' runner, for the compilers' map steps (C4.8).</summary>
+    public ICompilerExtraction? Extractions { get; init; }
+
+    /// <inheritdoc />
+    public override ICompilerExtraction? Extraction => Extractions;
 
     public override IEmbeddingGenerator<string, Embedding<float>>? EmbeddingModel => Embeddings;
 
@@ -121,19 +118,6 @@ internal sealed class CompileContext(
 
     public override async ValueTask SetCachedAsync(ContentHash key, string value, CancellationToken cancellationToken) =>
         await cache.PutAsync(CompilationCache.KeyOf(compiler, model, key), value, cancellationToken).ConfigureAwait(false);
-
-    /// <summary>The settings a compiler is given: the template's, with its global rules under <c>globalRules</c> (FR-KC-003).</summary>
-    public static JsonElement? SettingsOf(Template template)
-    {
-        ArgumentNullException.ThrowIfNull(template);
-        var settings = template.Settings is null ? new JsonObject() : JsonNode.Parse(template.Settings) as JsonObject ?? [];
-        if (template.GlobalRules is { } rules)
-        {
-            settings["globalRules"] = rules;
-        }
-
-        return settings.Count == 0 ? null : JsonSerializer.SerializeToElement(settings);
-    }
 }
 
 /// <summary>What compilers cached (table <c>compilation_cache</c>): the same content, compiler and model is never sent twice in a workspace.</summary>
@@ -168,7 +152,7 @@ internal sealed class CompilationCache(CompilationDbContext context, TimeProvide
         try
         {
             await context.Database.ExecuteSqlAsync(
-                $"INSERT INTO compilation_cache (workspace_id, key, value, created_at) VALUES ({workspace}, {key}, {value}, {now}) ON CONFLICT DO NOTHING",
+                $"INSERT INTO compilation_cache (tenant_id, key, value, created_at) VALUES ({workspace}, {key}, {value}, {now}) ON CONFLICT DO NOTHING",
                 cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -182,22 +166,22 @@ internal sealed class CompilationCache(CompilationDbContext context, TimeProvide
 internal static class CompilationModels
 {
     /// <summary>The feature of a kind's model calls.</summary>
-    public static string Feature(string kind) => $"compilation.{kind}";
+    public static string Feature(string kind) => ModelFeatures.Compilation(kind);
 
     /// <summary>The dataset's embedding model under the compilation's feature, or null when it cannot be reached.</summary>
     public static async Task<IEmbeddingGenerator<string, Embedding<float>>?> EmbeddingsAsync(IModelResolver models, IDatasetCatalog datasets, DatasetId dataset, string kind, CancellationToken cancellationToken)
     {
         var found = await datasets.ReadableAsync([dataset], cancellationToken).ConfigureAwait(false);
-        if (found.Count == 0 || !ModelRef.TryParse(found[0].EmbeddingModel, out var reference))
+        if (found.Count == 0 || found[0].EmbeddingModel is not { } reference || !ModelTarget.IsValid(reference))
         {
             return null;
         }
 
         try
         {
-            return await models.GetEmbeddingGeneratorAsync(reference, new ModelUse(Feature(kind)) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+            return await models.EmbeddingAsync(new ModelUse(Feature(kind)) { Lane = ModelLane.Background }, reference, cancellationToken).ConfigureAwait(false);
         }
-        catch (ModelResolutionException)
+        catch (ModelUnavailableException)
         {
             return null;
         }
@@ -207,11 +191,11 @@ internal static class CompilationModels
     {
         try
         {
-            var reference = chatModel is { Length: > 0 } && ModelRef.TryParse(chatModel, out var given) ? given : (ModelRef?)null;
-            var client = await models.GetChatClientAsync(reference, new ModelUse(Feature(kind)), cancellationToken).ConfigureAwait(false);
+            var reference = chatModel is { Length: > 0 } && ModelTarget.IsValid(chatModel) ? chatModel : null;
+            var client = await models.ChatAsync(new ModelUse(Feature(kind)), reference, cancellationToken).ConfigureAwait(false);
             return (client, chatModel ?? "default");
         }
-        catch (ModelResolutionException)
+        catch (ModelUnavailableException)
         {
             // A compiler that needs no model still runs; one that needs it says so.
             return (null, chatModel ?? "default");
@@ -226,39 +210,36 @@ internal static class CompilationModels
 /// </summary>
 internal sealed class DocumentCompilation(
     CompilationDbContext context,
-    CompilerRegistry registry,
+    CompilationTemplates templates,
     ArtifactStore artifacts,
     BacklogStore backlog,
     CompilationCache cache,
     IModelResolver models,
     IDatasetCatalog datasets,
+    IServiceProvider services,
     TimeProvider clock) : IDocumentCompilation
 {
     public async Task<Result<DocumentCompilationOutcome>> CompileAsync(DocumentCompilationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var group = await context.Groups.Include(found => found.Templates).AsNoTracking().FirstOrDefaultAsync(found => found.Id == request.TemplateGroup, cancellationToken).ConfigureAwait(false);
-        if (group is null)
+        var resolved = await templates.ResolveAsync(request.Template, cancellationToken).ConfigureAwait(false);
+        if (resolved.IsFailure)
         {
-            return Error.NotFound(CompilationErrors.TemplateGroupNotFound, "The pipeline's template group does not exist, or the workspace cannot see it.");
+            return Error.NotFound(CompilationErrors.TemplateNotFound, $"The compilation template '{request.Template}' cannot be read: {resolved.Error.Message}");
         }
 
-        var warnings = new List<StageWarning>();
+        var plan = resolved.Value;
+        var warnings = new List<StageWarning>(plan.Warnings);
         var records = new List<Chunk>();
         var written = 0;
         var now = clock.GetUtcNow();
-        foreach (var template in group.Templates.OrderBy(template => ArtifactKinds.All.ToList().IndexOf(template.Kind)))
+        foreach (var template in plan.Entries)
         {
-            if (registry.Find(template.Kind) is not { } compiler)
-            {
-                warnings.Add(new StageWarning("compilation.compiler_missing", $"No compiler of {template.Kind} artifacts is installed; the template was skipped."));
-                continue;
-            }
-
+            var compiler = template.Compiler;
             if (compiler.Descriptor.Scope == CompilationScope.Dataset)
             {
                 // The dataset waits for the scheduler: the document never does (FR-KC-020).
-                await backlog.EnqueueAsync(request.Workspace, request.Dataset, request.Document, template.Kind, group.Id, request.ChatModel, BacklogReasons.Changed, now, cancellationToken).ConfigureAwait(false);
+                await backlog.EnqueueAsync(request.Workspace, request.Dataset, request.Document, template.Kind, plan.TemplateVersion, BacklogReasons.Changed, now, cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -266,17 +247,16 @@ internal sealed class DocumentCompilation(
             var run = new CompileRun
             {
                 Id = IdFactory.System.NewGuid(),
-                WorkspaceId = request.Workspace,
+                TenantId = request.Workspace,
                 DatasetId = request.Dataset,
                 Kind = template.Kind,
-                TemplateGroupId = group.Id,
-                ChatModel = request.ChatModel,
+                TemplateVersionId = plan.TemplateVersion,
                 StartedAt = now,
             };
             context.Runs.Add(run);
-            var (chat, model) = await CompilationModels.ResolveAsync(models, request.ChatModel, template.Kind, cancellationToken).ConfigureAwait(false);
+            var (chat, model) = await CompilationModels.ResolveAsync(models, plan.Model, template.Kind, cancellationToken).ConfigureAwait(false);
             using var embeddings = await CompilationModels.EmbeddingsAsync(models, datasets, request.Dataset, template.Kind, cancellationToken).ConfigureAwait(false);
-            var compiling = new CompileContext(request.Workspace, request.Dataset, request.Document, CompileContext.SettingsOf(template), chat, token => StreamAsync(request.Chunks, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(request.Dataset, template.Kind, request.Document, token) };
+            var compiling = new CompileContext(request.Workspace, request.Dataset, request.Document, template.Settings, chat, token => StreamAsync(request.Chunks, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(request.Dataset, template.Kind, request.Document, token), Extractions = TemplateCompilerExtraction.For(services, request.Document) };
             try
             {
                 var outcome = await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
@@ -356,18 +336,19 @@ internal sealed class DocumentCompilation(
 
 /// <summary>
 /// One compile run of a dataset and kind (design document 05, section 13.1): the plan of the claimed changes (the
-/// documents added or changed, those removed, or every document for a regeneration), the template of the group the
+/// documents added or changed, those removed, or every document for a regeneration), the compilation template version the
 /// changes name, the run recorded with its counts, and the artifacts stored as the run's set.
 /// </summary>
 internal sealed class CompileRunner(
     CompilationDbContext context,
-    CompilerRegistry registry,
+    CompilationTemplates templates,
     ArtifactStore artifacts,
     CompilationCache cache,
     IModelResolver models,
     IChunkStore chunks,
     IDocumentLifecycle documents,
     IDatasetCatalog datasets,
+    IServiceProvider services,
     TimeProvider clock)
 {
     /// <summary>The most chunks one document's compilation reads.</summary>
@@ -380,11 +361,10 @@ internal sealed class CompileRunner(
         var run = new CompileRun
         {
             Id = IdFactory.System.NewGuid(),
-            WorkspaceId = claim.Workspace,
+            TenantId = claim.Workspace,
             DatasetId = claim.Dataset,
             Kind = claim.Kind,
-            TemplateGroupId = latest.TemplateGroupId,
-            ChatModel = latest.ChatModel,
+            TemplateVersionId = latest.TemplateVersionId,
             StartedAt = clock.GetUtcNow(),
         };
         context.Runs.Add(run);
@@ -411,16 +391,19 @@ internal sealed class CompileRunner(
 
     private async Task<Result> CompileAsync(BacklogClaim claim, CompileRun run, CompileBacklogItem latest, CancellationToken cancellationToken)
     {
-        var group = await context.Groups.Include(found => found.Templates).AsNoTracking().FirstOrDefaultAsync(found => found.Id == latest.TemplateGroupId, cancellationToken).ConfigureAwait(false);
-        if (group?.Of(claim.Kind) is not { } template)
+        var resolved = await templates.GetAsync(latest.TemplateVersionId, cancellationToken).ConfigureAwait(false);
+        if (resolved.IsFailure)
         {
-            return Error.NotFound(CompilationErrors.TemplateGroupNotFound, $"The template group has no {claim.Kind} template any more.");
+            return Error.NotFound(CompilationErrors.TemplateNotFound, $"The compilation template version of the {claim.Kind} changes cannot be read: {resolved.Error.Message}");
         }
 
-        if (registry.Find(claim.Kind) is not { } compiler)
+        if (resolved.Value.Of(claim.Kind) is not { } template)
         {
-            return Error.Unprocessable(CompilationErrors.Invalid, $"No compiler of {claim.Kind} artifacts is installed.");
+            return Error.Unprocessable(CompilationErrors.Invalid, $"The compilation template has no {claim.Kind} compiler that this host has.");
         }
+
+        var compiler = template.Compiler;
+        var templateModel = resolved.Value.Model;
 
         var regenerate = claim.Items.Any(item => item.Reason == BacklogReasons.Manual);
         var removed = claim.Items.Where(item => item.Reason == BacklogReasons.Removed && item.DocumentId is not null).Select(item => item.DocumentId!.Value).Distinct().ToList();
@@ -434,7 +417,7 @@ internal sealed class CompileRunner(
             changed = [.. claim.Items.Where(item => item.Reason != BacklogReasons.Removed && item.DocumentId is not null).Select(item => item.DocumentId!.Value).Distinct()];
         }
 
-        var (chat, model) = await CompilationModels.ResolveAsync(models, latest.ChatModel, claim.Kind, cancellationToken).ConfigureAwait(false);
+        var (chat, model) = await CompilationModels.ResolveAsync(models, templateModel, claim.Kind, cancellationToken).ConfigureAwait(false);
         using var embeddings = await CompilationModels.EmbeddingsAsync(models, datasets, claim.Dataset, claim.Kind, cancellationToken).ConfigureAwait(false);
         var counters = new Dictionary<string, long> { ["documents"] = changed.Count, ["removed"] = removed.Count, ["written"] = 0, ["unchanged"] = 0 };
         try
@@ -444,7 +427,7 @@ internal sealed class CompileRunner(
                 // A document-scope kind regenerated in the background: each document on its own.
                 foreach (var document in changed)
                 {
-                    var compiling = new CompileContext(claim.Workspace, claim.Dataset, document, CompileContext.SettingsOf(template), chat, token => ReadAsync([document], claim.Dataset, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, document, token) };
+                    var compiling = new CompileContext(claim.Workspace, claim.Dataset, document, template.Settings, chat, token => ReadAsync([document], claim.Dataset, token), cache, compiler.Descriptor.Id, model, null) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, document, token), Extractions = TemplateCompilerExtraction.For(services, document) };
                     var outcome = await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
                     var (written, unchanged) = await artifacts.ReplaceAsync(claim.Workspace, claim.Dataset, document, claim.Kind, compiling.Written, compiling.Deleted, 0, regenerate, regenerate ? BacklogReasons.Manual : BacklogReasons.Changed, cancellationToken).ConfigureAwait(false);
                     counters["written"] += written;
@@ -459,7 +442,7 @@ internal sealed class CompileRunner(
             else
             {
                 var plan = new CompilationPlan(changed, removed) { Regenerate = regenerate };
-                var compiling = new CompileContext(claim.Workspace, claim.Dataset, null, CompileContext.SettingsOf(template), chat, token => ReadAsync(changed, claim.Dataset, token), cache, compiler.Descriptor.Id, model, plan) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, null, token) };
+                var compiling = new CompileContext(claim.Workspace, claim.Dataset, null, template.Settings, chat, token => ReadAsync(changed, claim.Dataset, token), cache, compiler.Descriptor.Id, model, plan) { Embeddings = embeddings, Stored = token => artifacts.ReadAsync(claim.Dataset, claim.Kind, null, token), Extractions = TemplateCompilerExtraction.For(services, null) };
                 await compiler.CompileAsync(compiling, cancellationToken).ConfigureAwait(false);
                 var (written, unchanged) = await artifacts.ReplaceAsync(claim.Workspace, claim.Dataset, null, claim.Kind, compiling.Written, compiling.Deleted, 0, regenerate, regenerate ? BacklogReasons.Manual : BacklogReasons.Changed, cancellationToken).ConfigureAwait(false);
                 counters["written"] = written;
@@ -468,6 +451,12 @@ internal sealed class CompileRunner(
                 // The edges of the dataset's kind are replaced by those the compilation wrote, between the artifacts saved.
                 await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 counters["edges"] = await artifacts.ReplaceEdgesAsync(claim.Workspace, claim.Dataset, claim.Kind, null, compiling.Edges, cancellationToken).ConfigureAwait(false);
+
+                // A graph's entities and communities (C5.4, C5.6) and a wiki's pages (C5.8) are found by search as records.
+                if (claim.Kind is ArtifactKinds.Graph or ArtifactKinds.Wiki && services.GetService(typeof(ISearchIndexProvider)) is ISearchIndexProvider search)
+                {
+                    counters["entityRecords"] = await EntityRecords.SyncAsync(search, datasets, embeddings, claim.Workspace, claim.Dataset, compiling.Written, compiling.Deleted, cancellationToken).ConfigureAwait(false);
+                }
             }
 
             run.Counters = JsonSerializer.Serialize(counters);
@@ -537,4 +526,27 @@ internal sealed class CompileRunner(
     };
 
     private static ChunkKind KindOf(string kind) => Kinds.GetValueOrDefault(kind, ChunkKind.Text);
+}
+
+/// <summary>
+/// The compilers' access to extraction templates (C4.8): the chunks given as sources, the items returned with their
+/// sources. A template that cannot run gives null, and the compiler asks its own prompt.
+/// </summary>
+internal sealed class TemplateCompilerExtraction(PrismRag.Templates.Contracts.IExtractionService service, DocumentId? document) : ICompilerExtraction
+{
+    /// <summary>The extraction for a compilation, or null in a host without the extraction service.</summary>
+    public static ICompilerExtraction? For(IServiceProvider services, DocumentId? document) =>
+        services.GetService(typeof(PrismRag.Templates.Contracts.IExtractionService)) is PrismRag.Templates.Contracts.IExtractionService service ? new TemplateCompilerExtraction(service, document) : null;
+
+    public async Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, string? ontology, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(chunks);
+        var sources = chunks.Where(chunk => (chunk.IndexText ?? chunk.Text).Trim().Length > 0)
+            .Select(chunk => new PrismRag.Templates.Contracts.ExtractionSource(chunk.Id, chunk.IndexText ?? chunk.Text) { Pages = chunk.Pages, HeadingPath = chunk.HeadingPath })
+            .ToList();
+        var outcome = await service.ExtractAsync(new PrismRag.Templates.Contracts.ExtractionRequest(template, sources) { ResourceId = document?.ToString(), Placeholders = placeholders, Ontology = ontology }, cancellationToken).ConfigureAwait(false);
+        return outcome.IsFailure
+            ? null
+            : [.. outcome.Value.Items.Select(item => new CompilerExtractionItem(JsonSerializer.SerializeToElement(item.Value), item.Sources))];
+    }
 }

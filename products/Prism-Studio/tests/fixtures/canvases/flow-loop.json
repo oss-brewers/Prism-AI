@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "flow",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "begin",
+      "type": "begin",
+      "config": {
+        "mode": "task"
+      }
+    },
+    {
+      "id": "repeat",
+      "type": "loop",
+      "name": "Refine",
+      "config": {
+        "maxRounds": 3,
+        "until": {
+          "all": [
+            {
+              "left": "{{loop.done}}",
+              "operator": "equals",
+              "right": true
+            }
+          ]
+        }
+      },
+      "body": {
+        "nodes": [
+          {
+            "id": "draft",
+            "type": "agent",
+            "config": {
+              "design": "writer-agent"
+            },
+            "x-ui-colour": "teal"
+          },
+          {
+            "id": "mark",
+            "type": "variable-assigner",
+            "config": {
+              "assign": [
+                {
+                  "target": "loop.done",
+                  "value": "{{draft.done}}"
+                }
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "draft",
+            "to": "mark"
+          }
+        ]
+      }
+    },
+    {
+      "id": "done",
+      "type": "message",
+      "config": {
+        "text": "{{repeat.result}}"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "begin",
+      "to": "repeat"
+    },
+    {
+      "from": "repeat",
+      "to": "done",
+      "port": "done"
+    }
+  ],
+  "layout": {}
+}

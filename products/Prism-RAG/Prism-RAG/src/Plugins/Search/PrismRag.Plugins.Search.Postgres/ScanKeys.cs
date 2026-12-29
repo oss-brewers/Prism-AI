@@ -34,7 +34,7 @@ internal sealed class ScanKeys
             keys._keys.Add(field.Field switch
             {
                 IndexFields.Id => ("t.id", field.Descending, NpgsqlDbType.Text),
-                IndexFields.WorkspaceId => ("t.workspace_id", field.Descending, NpgsqlDbType.Uuid),
+                IndexFields.TenantId => ("t.tenant_id", field.Descending, NpgsqlDbType.Text),
                 IndexFields.DatasetId => ("t.dataset_id", field.Descending, NpgsqlDbType.Uuid),
                 IndexFields.DocumentId => ("t.document_id", field.Descending, NpgsqlDbType.Uuid),
                 IndexFields.Generation => ("t.generation", field.Descending, NpgsqlDbType.Integer),
@@ -49,7 +49,7 @@ internal sealed class ScanKeys
     public static string? Column(string field) => field switch
     {
         IndexFields.Id => "t.id",
-        IndexFields.WorkspaceId => "t.workspace_id",
+        IndexFields.TenantId => "t.tenant_id",
         IndexFields.DatasetId => "t.dataset_id",
         IndexFields.DocumentId => "t.document_id",
         IndexFields.Generation => "t.generation",

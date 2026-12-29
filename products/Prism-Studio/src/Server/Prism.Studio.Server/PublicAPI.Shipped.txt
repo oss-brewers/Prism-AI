@@ -1,0 +1,376 @@
+#nullable enable
+Prism.Studio.Server.Runs.AnswerBody
+Prism.Studio.Server.Runs.AnswerBody.<Clone>$() -> Prism.Studio.Server.Runs.AnswerBody!
+Prism.Studio.Server.Runs.AnswerBody.AnswerBody() -> void
+Prism.Studio.Server.Runs.AnswerBody.Equals(Prism.Studio.Server.Runs.AnswerBody? other) -> bool
+Prism.Studio.Server.Runs.AnswerBody.Values.get -> System.Text.Json.JsonElement
+Prism.Studio.Server.Runs.AnswerBody.Values.init -> void
+Prism.Studio.Server.Runs.AppView
+Prism.Studio.Server.Runs.AppView.<Clone>$() -> Prism.Studio.Server.Runs.AppView!
+Prism.Studio.Server.Runs.AppView.AppView(System.Guid Id, string! Slug) -> void
+Prism.Studio.Server.Runs.AppView.Deconstruct(out System.Guid Id, out string! Slug) -> void
+Prism.Studio.Server.Runs.AppView.Equals(Prism.Studio.Server.Runs.AppView? other) -> bool
+Prism.Studio.Server.Runs.AppView.Id.get -> System.Guid
+Prism.Studio.Server.Runs.AppView.Id.init -> void
+Prism.Studio.Server.Runs.AppView.Slug.get -> string!
+Prism.Studio.Server.Runs.AppView.Slug.init -> void
+Prism.Studio.Server.Runs.ControlBody
+Prism.Studio.Server.Runs.ControlBody.<Clone>$() -> Prism.Studio.Server.Runs.ControlBody!
+Prism.Studio.Server.Runs.ControlBody.ControlBody() -> void
+Prism.Studio.Server.Runs.ControlBody.Equals(Prism.Studio.Server.Runs.ControlBody? other) -> bool
+Prism.Studio.Server.Runs.ControlBody.Reason.get -> string?
+Prism.Studio.Server.Runs.ControlBody.Reason.init -> void
+Prism.Studio.Server.Runs.DraftRunBody
+Prism.Studio.Server.Runs.DraftRunBody.<Clone>$() -> Prism.Studio.Server.Runs.DraftRunBody!
+Prism.Studio.Server.Runs.DraftRunBody.DraftHash.get -> string?
+Prism.Studio.Server.Runs.DraftRunBody.DraftHash.init -> void
+Prism.Studio.Server.Runs.DraftRunBody.DraftRunBody() -> void
+Prism.Studio.Server.Runs.DraftRunBody.Equals(Prism.Studio.Server.Runs.DraftRunBody? other) -> bool
+Prism.Studio.Server.Runs.DraftRunBody.Input.get -> Prism.Studio.Server.Runs.DraftRunInput?
+Prism.Studio.Server.Runs.DraftRunBody.Input.init -> void
+Prism.Studio.Server.Runs.DraftRunEndpoints
+Prism.Studio.Server.Runs.DraftRunEndpoints.DraftRunEndpoints() -> void
+Prism.Studio.Server.Runs.DraftRunEndpoints.MapEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> void
+Prism.Studio.Server.Runs.DraftRunInput
+Prism.Studio.Server.Runs.DraftRunInput.<Clone>$() -> Prism.Studio.Server.Runs.DraftRunInput!
+Prism.Studio.Server.Runs.DraftRunInput.DraftRunInput() -> void
+Prism.Studio.Server.Runs.DraftRunInput.Equals(Prism.Studio.Server.Runs.DraftRunInput? other) -> bool
+Prism.Studio.Server.Runs.DraftRunInput.Text.get -> string?
+Prism.Studio.Server.Runs.DraftRunInput.Text.init -> void
+Prism.Studio.Server.Runs.NodeRunBody
+Prism.Studio.Server.Runs.NodeRunBody.<Clone>$() -> Prism.Studio.Server.Runs.NodeRunBody!
+Prism.Studio.Server.Runs.NodeRunBody.DraftHash.get -> string?
+Prism.Studio.Server.Runs.NodeRunBody.DraftHash.init -> void
+Prism.Studio.Server.Runs.NodeRunBody.Equals(Prism.Studio.Server.Runs.NodeRunBody? other) -> bool
+Prism.Studio.Server.Runs.NodeRunBody.FromRun.get -> string?
+Prism.Studio.Server.Runs.NodeRunBody.FromRun.init -> void
+Prism.Studio.Server.Runs.NodeRunBody.Input.get -> System.Text.Json.JsonElement?
+Prism.Studio.Server.Runs.NodeRunBody.Input.init -> void
+Prism.Studio.Server.Runs.NodeRunBody.NodeRunBody() -> void
+Prism.Studio.Server.Runs.RerunBody
+Prism.Studio.Server.Runs.RerunBody.<Clone>$() -> Prism.Studio.Server.Runs.RerunBody!
+Prism.Studio.Server.Runs.RerunBody.Equals(Prism.Studio.Server.Runs.RerunBody? other) -> bool
+Prism.Studio.Server.Runs.RerunBody.FromCheckpoint.get -> bool
+Prism.Studio.Server.Runs.RerunBody.FromCheckpoint.init -> void
+Prism.Studio.Server.Runs.RerunBody.RerunBody() -> void
+Prism.Studio.Server.Runs.RunDesignView
+Prism.Studio.Server.Runs.RunDesignView.<Clone>$() -> Prism.Studio.Server.Runs.RunDesignView!
+Prism.Studio.Server.Runs.RunDesignView.Deconstruct(out System.Guid Id, out string? Slug, out string? Kind) -> void
+Prism.Studio.Server.Runs.RunDesignView.Equals(Prism.Studio.Server.Runs.RunDesignView? other) -> bool
+Prism.Studio.Server.Runs.RunDesignView.Id.get -> System.Guid
+Prism.Studio.Server.Runs.RunDesignView.Id.init -> void
+Prism.Studio.Server.Runs.RunDesignView.Kind.get -> string?
+Prism.Studio.Server.Runs.RunDesignView.Kind.init -> void
+Prism.Studio.Server.Runs.RunDesignView.RunDesignView(System.Guid Id, string? Slug, string? Kind) -> void
+Prism.Studio.Server.Runs.RunDesignView.Slug.get -> string?
+Prism.Studio.Server.Runs.RunDesignView.Slug.init -> void
+Prism.Studio.Server.Runs.RunDesignView.Solution.get -> string?
+Prism.Studio.Server.Runs.RunDesignView.Solution.init -> void
+Prism.Studio.Server.Runs.RunEndpoints
+Prism.Studio.Server.Runs.RunEndpoints.MapEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> void
+Prism.Studio.Server.Runs.RunEndpoints.RunEndpoints() -> void
+Prism.Studio.Server.Runs.RunInputBody
+Prism.Studio.Server.Runs.RunInputBody.<Clone>$() -> Prism.Studio.Server.Runs.RunInputBody!
+Prism.Studio.Server.Runs.RunInputBody.Equals(Prism.Studio.Server.Runs.RunInputBody? other) -> bool
+Prism.Studio.Server.Runs.RunInputBody.Fields.get -> System.Text.Json.JsonElement?
+Prism.Studio.Server.Runs.RunInputBody.Fields.init -> void
+Prism.Studio.Server.Runs.RunInputBody.RunInputBody() -> void
+Prism.Studio.Server.Runs.RunInputBody.Text.get -> string?
+Prism.Studio.Server.Runs.RunInputBody.Text.init -> void
+Prism.Studio.Server.Runs.RunLinksView
+Prism.Studio.Server.Runs.RunLinksView.<Clone>$() -> Prism.Studio.Server.Runs.RunLinksView!
+Prism.Studio.Server.Runs.RunLinksView.Canvas.get -> string?
+Prism.Studio.Server.Runs.RunLinksView.Canvas.init -> void
+Prism.Studio.Server.Runs.RunLinksView.Deconstruct(out string! Events) -> void
+Prism.Studio.Server.Runs.RunLinksView.Equals(Prism.Studio.Server.Runs.RunLinksView? other) -> bool
+Prism.Studio.Server.Runs.RunLinksView.Events.get -> string!
+Prism.Studio.Server.Runs.RunLinksView.Events.init -> void
+Prism.Studio.Server.Runs.RunLinksView.RunLinksView(string! Events) -> void
+Prism.Studio.Server.Runs.RunLinksView.Self.get -> string!
+Prism.Studio.Server.Runs.RunLinksView.Self.init -> void
+Prism.Studio.Server.Runs.RunLinksView.Trace.get -> string?
+Prism.Studio.Server.Runs.RunLinksView.Trace.init -> void
+Prism.Studio.Server.Runs.RunListParameters
+Prism.Studio.Server.Runs.RunListParameters.<Clone>$() -> Prism.Studio.Server.Runs.RunListParameters!
+Prism.Studio.Server.Runs.RunListParameters.App.get -> string?
+Prism.Studio.Server.Runs.RunListParameters.App.init -> void
+Prism.Studio.Server.Runs.RunListParameters.Cursor.get -> string?
+Prism.Studio.Server.Runs.RunListParameters.Cursor.init -> void
+Prism.Studio.Server.Runs.RunListParameters.Design.get -> string?
+Prism.Studio.Server.Runs.RunListParameters.Design.init -> void
+Prism.Studio.Server.Runs.RunListParameters.Equals(Prism.Studio.Server.Runs.RunListParameters? other) -> bool
+Prism.Studio.Server.Runs.RunListParameters.From.get -> System.DateTimeOffset?
+Prism.Studio.Server.Runs.RunListParameters.From.init -> void
+Prism.Studio.Server.Runs.RunListParameters.Limit.get -> int?
+Prism.Studio.Server.Runs.RunListParameters.Limit.init -> void
+Prism.Studio.Server.Runs.RunListParameters.MaxCost.get -> decimal?
+Prism.Studio.Server.Runs.RunListParameters.MaxCost.init -> void
+Prism.Studio.Server.Runs.RunListParameters.MinCost.get -> decimal?
+Prism.Studio.Server.Runs.RunListParameters.MinCost.init -> void
+Prism.Studio.Server.Runs.RunListParameters.Mode.get -> string?
+Prism.Studio.Server.Runs.RunListParameters.Mode.init -> void
+Prism.Studio.Server.Runs.RunListParameters.RunListParameters() -> void
+Prism.Studio.Server.Runs.RunListParameters.StartedBy.get -> string?
+Prism.Studio.Server.Runs.RunListParameters.StartedBy.init -> void
+Prism.Studio.Server.Runs.RunListParameters.Status.get -> string?
+Prism.Studio.Server.Runs.RunListParameters.Status.init -> void
+Prism.Studio.Server.Runs.RunListParameters.To.get -> System.DateTimeOffset?
+Prism.Studio.Server.Runs.RunListParameters.To.init -> void
+Prism.Studio.Server.Runs.RunListParameters.Trigger.get -> string?
+Prism.Studio.Server.Runs.RunListParameters.Trigger.init -> void
+Prism.Studio.Server.Runs.RunListParameters.Version.get -> int?
+Prism.Studio.Server.Runs.RunListParameters.Version.init -> void
+Prism.Studio.Server.Runs.RunListRoutes
+Prism.Studio.Server.Runs.RunListRoutes.ListAsync(Microsoft.AspNetCore.Http.HttpContext! http, Prism.Studio.Server.Runs.RunListParameters! q, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunListRoutes.RerunAsync(Microsoft.AspNetCore.Http.HttpContext! http, string! run, Prism.Studio.Server.Runs.RerunBody? body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunListRoutes.RunListRoutes(Prism.Studio.Server.Runs.RunRoutes! runs, Prism.Studio.Apps.Stores.IRunList! list, Prism.Studio.Apps.Stores.IAppStore! apps, Prism.Studio.Apps.Running.RunComponents! components, Prism.Studio.Apps.Tracing.RunTraces! traces, Prism.Studio.Apps.Running.RunReruns! reruns, Prism.Studio.Workspaces.IPermissionService! permissions) -> void
+Prism.Studio.Server.Runs.RunListRoutes.TraceAsync(string! run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunOutputView
+Prism.Studio.Server.Runs.RunOutputView.<Clone>$() -> Prism.Studio.Server.Runs.RunOutputView!
+Prism.Studio.Server.Runs.RunOutputView.Equals(Prism.Studio.Server.Runs.RunOutputView? other) -> bool
+Prism.Studio.Server.Runs.RunOutputView.RunOutputView() -> void
+Prism.Studio.Server.Runs.RunOutputView.Structured.get -> System.Text.Json.JsonElement?
+Prism.Studio.Server.Runs.RunOutputView.Structured.init -> void
+Prism.Studio.Server.Runs.RunOutputView.Text.get -> string?
+Prism.Studio.Server.Runs.RunOutputView.Text.init -> void
+Prism.Studio.Server.Runs.RunPage
+Prism.Studio.Server.Runs.RunPage.<Clone>$() -> Prism.Studio.Server.Runs.RunPage!
+Prism.Studio.Server.Runs.RunPage.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Server.Runs.RunView!>! Items) -> void
+Prism.Studio.Server.Runs.RunPage.Equals(Prism.Studio.Server.Runs.RunPage? other) -> bool
+Prism.Studio.Server.Runs.RunPage.Items.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Server.Runs.RunView!>!
+Prism.Studio.Server.Runs.RunPage.Items.init -> void
+Prism.Studio.Server.Runs.RunPage.NextCursor.get -> string?
+Prism.Studio.Server.Runs.RunPage.NextCursor.init -> void
+Prism.Studio.Server.Runs.RunPage.RunPage(System.Collections.Generic.IReadOnlyList<Prism.Studio.Server.Runs.RunView!>! Items) -> void
+Prism.Studio.Server.Runs.RunResult
+Prism.Studio.Server.Runs.RunResult.<Clone>$() -> Prism.Studio.Server.Runs.RunResult!
+Prism.Studio.Server.Runs.RunResult.Deconstruct(out Prism.Studio.Server.Runs.RunView! Run) -> void
+Prism.Studio.Server.Runs.RunResult.Equals(Prism.Studio.Server.Runs.RunResult? other) -> bool
+Prism.Studio.Server.Runs.RunResult.Events.get -> string!
+Prism.Studio.Server.Runs.RunResult.Events.init -> void
+Prism.Studio.Server.Runs.RunResult.Output.get -> Prism.Studio.Server.Runs.RunOutputView?
+Prism.Studio.Server.Runs.RunResult.Output.init -> void
+Prism.Studio.Server.Runs.RunResult.Run.get -> Prism.Studio.Server.Runs.RunView!
+Prism.Studio.Server.Runs.RunResult.Run.init -> void
+Prism.Studio.Server.Runs.RunResult.RunResult(Prism.Studio.Server.Runs.RunView! Run) -> void
+Prism.Studio.Server.Runs.RunRoutes
+Prism.Studio.Server.Runs.RunRoutes.AnswerAsync(Microsoft.AspNetCore.Http.HttpContext! http, string! run, string! requestId, Prism.Studio.Server.Runs.AnswerBody? body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunRoutes.ControlAsync(Microsoft.AspNetCore.Http.HttpContext! http, string! run, string! action, Prism.Studio.Server.Runs.ControlBody? body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunRoutes.EventsAsync(Microsoft.AspNetCore.Http.HttpContext! http, string! run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunRoutes.GetAsync(Microsoft.AspNetCore.Http.HttpContext! http, string! run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunRoutes.RunRoutes(Prism.Studio.Workspaces.IWorkspaceContext! workspace, Prism.Studio.Apps.Running.IAppRunner! runner, Prism.Studio.Apps.Stores.IAppStore! apps, Prism.Studio.Apps.Stores.IRunLinkStore! links, Prism.Studio.Apps.Running.RunComponents! agents, Prism.Studio.Apps.Streams.RunStreams! streams, Prism.Studio.Apps.Streams.StreamLimits! limits, Prism.Studio.Apps.Following.LeaveCanceller! leaving, Microsoft.Extensions.Hosting.IHostApplicationLifetime! lifetime, System.TimeProvider! time, Prism.Studio.Workspaces.IPermissionService! permissions, Prism.Studio.Apps.Stores.IRunList? list = null) -> void
+Prism.Studio.Server.Runs.RunRoutes.StartAsync(Microsoft.AspNetCore.Http.HttpContext! http, string! app, Prism.Studio.Server.Runs.StartRunBody? body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunRoutes.StreamTestAsync(Microsoft.AspNetCore.Http.HttpContext! http, Prism.Studio.Principal! principal, Prism.Studio.RunId run, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Http.IResult!>!
+Prism.Studio.Server.Runs.RunSourceView
+Prism.Studio.Server.Runs.RunSourceView.<Clone>$() -> Prism.Studio.Server.Runs.RunSourceView!
+Prism.Studio.Server.Runs.RunSourceView.Chunk.get -> string?
+Prism.Studio.Server.Runs.RunSourceView.Chunk.init -> void
+Prism.Studio.Server.Runs.RunSourceView.Dataset.get -> string?
+Prism.Studio.Server.Runs.RunSourceView.Dataset.init -> void
+Prism.Studio.Server.Runs.RunSourceView.Deconstruct(out int Number, out string! Document) -> void
+Prism.Studio.Server.Runs.RunSourceView.Document.get -> string!
+Prism.Studio.Server.Runs.RunSourceView.Document.init -> void
+Prism.Studio.Server.Runs.RunSourceView.DocumentName.get -> string?
+Prism.Studio.Server.Runs.RunSourceView.DocumentName.init -> void
+Prism.Studio.Server.Runs.RunSourceView.Equals(Prism.Studio.Server.Runs.RunSourceView? other) -> bool
+Prism.Studio.Server.Runs.RunSourceView.Number.get -> int
+Prism.Studio.Server.Runs.RunSourceView.Number.init -> void
+Prism.Studio.Server.Runs.RunSourceView.Origin.get -> string?
+Prism.Studio.Server.Runs.RunSourceView.Origin.init -> void
+Prism.Studio.Server.Runs.RunSourceView.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+Prism.Studio.Server.Runs.RunSourceView.Pages.init -> void
+Prism.Studio.Server.Runs.RunSourceView.RunSourceView(int Number, string! Document) -> void
+Prism.Studio.Server.Runs.RunSourceView.Score.get -> double
+Prism.Studio.Server.Runs.RunSourceView.Score.init -> void
+Prism.Studio.Server.Runs.RunSourceView.Step.get -> int
+Prism.Studio.Server.Runs.RunSourceView.Step.init -> void
+Prism.Studio.Server.Runs.RunView
+Prism.Studio.Server.Runs.RunView.<Clone>$() -> Prism.Studio.Server.Runs.RunView!
+Prism.Studio.Server.Runs.RunView.App.get -> Prism.Studio.Server.Runs.AppView?
+Prism.Studio.Server.Runs.RunView.App.init -> void
+Prism.Studio.Server.Runs.RunView.Component.get -> string!
+Prism.Studio.Server.Runs.RunView.Component.init -> void
+Prism.Studio.Server.Runs.RunView.Design.get -> Prism.Studio.Server.Runs.RunDesignView?
+Prism.Studio.Server.Runs.RunView.Design.init -> void
+Prism.Studio.Server.Runs.RunView.Equals(Prism.Studio.Server.Runs.RunView? other) -> bool
+Prism.Studio.Server.Runs.RunView.FinishedAt.get -> System.DateTimeOffset?
+Prism.Studio.Server.Runs.RunView.FinishedAt.init -> void
+Prism.Studio.Server.Runs.RunView.Id.get -> string!
+Prism.Studio.Server.Runs.RunView.Id.init -> void
+Prism.Studio.Server.Runs.RunView.Links.get -> Prism.Studio.Server.Runs.RunLinksView!
+Prism.Studio.Server.Runs.RunView.Links.init -> void
+Prism.Studio.Server.Runs.RunView.Mode.get -> string!
+Prism.Studio.Server.Runs.RunView.Mode.init -> void
+Prism.Studio.Server.Runs.RunView.RunView() -> void
+Prism.Studio.Server.Runs.RunView.SessionId.get -> System.Guid?
+Prism.Studio.Server.Runs.RunView.SessionId.init -> void
+Prism.Studio.Server.Runs.RunView.Sources.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Server.Runs.RunSourceView!>?
+Prism.Studio.Server.Runs.RunView.Sources.init -> void
+Prism.Studio.Server.Runs.RunView.StartedAt.get -> System.DateTimeOffset
+Prism.Studio.Server.Runs.RunView.StartedAt.init -> void
+Prism.Studio.Server.Runs.RunView.StartedBy.get -> Prism.Studio.Server.Runs.StartedByView!
+Prism.Studio.Server.Runs.RunView.StartedBy.init -> void
+Prism.Studio.Server.Runs.RunView.Status.get -> string!
+Prism.Studio.Server.Runs.RunView.Status.init -> void
+Prism.Studio.Server.Runs.RunView.Trigger.get -> string!
+Prism.Studio.Server.Runs.RunView.Trigger.init -> void
+Prism.Studio.Server.Runs.RunView.Usage.get -> Prism.Studio.Server.Runs.UsageView?
+Prism.Studio.Server.Runs.RunView.Usage.init -> void
+Prism.Studio.Server.Runs.RunView.Version.get -> int?
+Prism.Studio.Server.Runs.RunView.Version.init -> void
+Prism.Studio.Server.Runs.RunView.WaitingFor.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Server.Runs.WaitingView!>?
+Prism.Studio.Server.Runs.RunView.WaitingFor.init -> void
+Prism.Studio.Server.Runs.StartRunBody
+Prism.Studio.Server.Runs.StartRunBody.<Clone>$() -> Prism.Studio.Server.Runs.StartRunBody!
+Prism.Studio.Server.Runs.StartRunBody.DryRun.get -> bool
+Prism.Studio.Server.Runs.StartRunBody.DryRun.init -> void
+Prism.Studio.Server.Runs.StartRunBody.Equals(Prism.Studio.Server.Runs.StartRunBody? other) -> bool
+Prism.Studio.Server.Runs.StartRunBody.Input.get -> Prism.Studio.Server.Runs.RunInputBody?
+Prism.Studio.Server.Runs.StartRunBody.Input.init -> void
+Prism.Studio.Server.Runs.StartRunBody.Session.get -> System.Guid?
+Prism.Studio.Server.Runs.StartRunBody.Session.init -> void
+Prism.Studio.Server.Runs.StartRunBody.StartRunBody() -> void
+Prism.Studio.Server.Runs.StartRunBody.Stream.get -> bool
+Prism.Studio.Server.Runs.StartRunBody.Stream.init -> void
+Prism.Studio.Server.Runs.StartRunBody.Wait.get -> string?
+Prism.Studio.Server.Runs.StartRunBody.Wait.init -> void
+Prism.Studio.Server.Runs.StartedByView
+Prism.Studio.Server.Runs.StartedByView.<Clone>$() -> Prism.Studio.Server.Runs.StartedByView!
+Prism.Studio.Server.Runs.StartedByView.Deconstruct(out string! Kind, out string! Id) -> void
+Prism.Studio.Server.Runs.StartedByView.Equals(Prism.Studio.Server.Runs.StartedByView? other) -> bool
+Prism.Studio.Server.Runs.StartedByView.Id.get -> string!
+Prism.Studio.Server.Runs.StartedByView.Id.init -> void
+Prism.Studio.Server.Runs.StartedByView.Kind.get -> string!
+Prism.Studio.Server.Runs.StartedByView.Kind.init -> void
+Prism.Studio.Server.Runs.StartedByView.StartedByView(string! Kind, string! Id) -> void
+Prism.Studio.Server.Runs.UsageView
+Prism.Studio.Server.Runs.UsageView.<Clone>$() -> Prism.Studio.Server.Runs.UsageView!
+Prism.Studio.Server.Runs.UsageView.Cost.get -> string!
+Prism.Studio.Server.Runs.UsageView.Cost.init -> void
+Prism.Studio.Server.Runs.UsageView.Currency.get -> string!
+Prism.Studio.Server.Runs.UsageView.Currency.init -> void
+Prism.Studio.Server.Runs.UsageView.Deconstruct(out string! Cost, out string! Currency) -> void
+Prism.Studio.Server.Runs.UsageView.Equals(Prism.Studio.Server.Runs.UsageView? other) -> bool
+Prism.Studio.Server.Runs.UsageView.UsageView(string! Cost, string! Currency) -> void
+Prism.Studio.Server.Runs.WaitingView
+Prism.Studio.Server.Runs.WaitingView.<Clone>$() -> Prism.Studio.Server.Runs.WaitingView!
+Prism.Studio.Server.Runs.WaitingView.Deconstruct(out string! Id, out string! Kind, out string! RequestId) -> void
+Prism.Studio.Server.Runs.WaitingView.Equals(Prism.Studio.Server.Runs.WaitingView? other) -> bool
+Prism.Studio.Server.Runs.WaitingView.Id.get -> string!
+Prism.Studio.Server.Runs.WaitingView.Id.init -> void
+Prism.Studio.Server.Runs.WaitingView.Kind.get -> string!
+Prism.Studio.Server.Runs.WaitingView.Kind.init -> void
+Prism.Studio.Server.Runs.WaitingView.RequestId.get -> string!
+Prism.Studio.Server.Runs.WaitingView.RequestId.init -> void
+Prism.Studio.Server.Runs.WaitingView.WaitingView(string! Id, string! Kind, string! RequestId) -> void
+Prism.Studio.Server.StudioServer
+const Prism.Studio.Server.StudioServer.DescriptionPath = "/openapi/v1.json" -> string!
+override Prism.Studio.Server.Runs.AnswerBody.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.AnswerBody.GetHashCode() -> int
+override Prism.Studio.Server.Runs.AnswerBody.ToString() -> string!
+override Prism.Studio.Server.Runs.AppView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.AppView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.AppView.ToString() -> string!
+override Prism.Studio.Server.Runs.ControlBody.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.ControlBody.GetHashCode() -> int
+override Prism.Studio.Server.Runs.ControlBody.ToString() -> string!
+override Prism.Studio.Server.Runs.DraftRunBody.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.DraftRunBody.GetHashCode() -> int
+override Prism.Studio.Server.Runs.DraftRunBody.ToString() -> string!
+override Prism.Studio.Server.Runs.DraftRunInput.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.DraftRunInput.GetHashCode() -> int
+override Prism.Studio.Server.Runs.DraftRunInput.ToString() -> string!
+override Prism.Studio.Server.Runs.NodeRunBody.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.NodeRunBody.GetHashCode() -> int
+override Prism.Studio.Server.Runs.NodeRunBody.ToString() -> string!
+override Prism.Studio.Server.Runs.RerunBody.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RerunBody.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RerunBody.ToString() -> string!
+override Prism.Studio.Server.Runs.RunDesignView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunDesignView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunDesignView.ToString() -> string!
+override Prism.Studio.Server.Runs.RunInputBody.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunInputBody.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunInputBody.ToString() -> string!
+override Prism.Studio.Server.Runs.RunLinksView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunLinksView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunLinksView.ToString() -> string!
+override Prism.Studio.Server.Runs.RunListParameters.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunListParameters.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunListParameters.ToString() -> string!
+override Prism.Studio.Server.Runs.RunOutputView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunOutputView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunOutputView.ToString() -> string!
+override Prism.Studio.Server.Runs.RunPage.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunPage.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunPage.ToString() -> string!
+override Prism.Studio.Server.Runs.RunResult.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunResult.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunResult.ToString() -> string!
+override Prism.Studio.Server.Runs.RunSourceView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunSourceView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunSourceView.ToString() -> string!
+override Prism.Studio.Server.Runs.RunView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.RunView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.RunView.ToString() -> string!
+override Prism.Studio.Server.Runs.StartRunBody.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.StartRunBody.GetHashCode() -> int
+override Prism.Studio.Server.Runs.StartRunBody.ToString() -> string!
+override Prism.Studio.Server.Runs.StartedByView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.StartedByView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.StartedByView.ToString() -> string!
+override Prism.Studio.Server.Runs.UsageView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.UsageView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.UsageView.ToString() -> string!
+override Prism.Studio.Server.Runs.WaitingView.Equals(object? obj) -> bool
+override Prism.Studio.Server.Runs.WaitingView.GetHashCode() -> int
+override Prism.Studio.Server.Runs.WaitingView.ToString() -> string!
+static Prism.Studio.Server.Runs.AnswerBody.operator !=(Prism.Studio.Server.Runs.AnswerBody? left, Prism.Studio.Server.Runs.AnswerBody? right) -> bool
+static Prism.Studio.Server.Runs.AnswerBody.operator ==(Prism.Studio.Server.Runs.AnswerBody? left, Prism.Studio.Server.Runs.AnswerBody? right) -> bool
+static Prism.Studio.Server.Runs.AppView.operator !=(Prism.Studio.Server.Runs.AppView? left, Prism.Studio.Server.Runs.AppView? right) -> bool
+static Prism.Studio.Server.Runs.AppView.operator ==(Prism.Studio.Server.Runs.AppView? left, Prism.Studio.Server.Runs.AppView? right) -> bool
+static Prism.Studio.Server.Runs.ControlBody.operator !=(Prism.Studio.Server.Runs.ControlBody? left, Prism.Studio.Server.Runs.ControlBody? right) -> bool
+static Prism.Studio.Server.Runs.ControlBody.operator ==(Prism.Studio.Server.Runs.ControlBody? left, Prism.Studio.Server.Runs.ControlBody? right) -> bool
+static Prism.Studio.Server.Runs.DraftRunBody.operator !=(Prism.Studio.Server.Runs.DraftRunBody? left, Prism.Studio.Server.Runs.DraftRunBody? right) -> bool
+static Prism.Studio.Server.Runs.DraftRunBody.operator ==(Prism.Studio.Server.Runs.DraftRunBody? left, Prism.Studio.Server.Runs.DraftRunBody? right) -> bool
+static Prism.Studio.Server.Runs.DraftRunInput.operator !=(Prism.Studio.Server.Runs.DraftRunInput? left, Prism.Studio.Server.Runs.DraftRunInput? right) -> bool
+static Prism.Studio.Server.Runs.DraftRunInput.operator ==(Prism.Studio.Server.Runs.DraftRunInput? left, Prism.Studio.Server.Runs.DraftRunInput? right) -> bool
+static Prism.Studio.Server.Runs.NodeRunBody.operator !=(Prism.Studio.Server.Runs.NodeRunBody? left, Prism.Studio.Server.Runs.NodeRunBody? right) -> bool
+static Prism.Studio.Server.Runs.NodeRunBody.operator ==(Prism.Studio.Server.Runs.NodeRunBody? left, Prism.Studio.Server.Runs.NodeRunBody? right) -> bool
+static Prism.Studio.Server.Runs.RerunBody.operator !=(Prism.Studio.Server.Runs.RerunBody? left, Prism.Studio.Server.Runs.RerunBody? right) -> bool
+static Prism.Studio.Server.Runs.RerunBody.operator ==(Prism.Studio.Server.Runs.RerunBody? left, Prism.Studio.Server.Runs.RerunBody? right) -> bool
+static Prism.Studio.Server.Runs.RunDesignView.operator !=(Prism.Studio.Server.Runs.RunDesignView? left, Prism.Studio.Server.Runs.RunDesignView? right) -> bool
+static Prism.Studio.Server.Runs.RunDesignView.operator ==(Prism.Studio.Server.Runs.RunDesignView? left, Prism.Studio.Server.Runs.RunDesignView? right) -> bool
+static Prism.Studio.Server.Runs.RunInputBody.operator !=(Prism.Studio.Server.Runs.RunInputBody? left, Prism.Studio.Server.Runs.RunInputBody? right) -> bool
+static Prism.Studio.Server.Runs.RunInputBody.operator ==(Prism.Studio.Server.Runs.RunInputBody? left, Prism.Studio.Server.Runs.RunInputBody? right) -> bool
+static Prism.Studio.Server.Runs.RunLinksView.operator !=(Prism.Studio.Server.Runs.RunLinksView? left, Prism.Studio.Server.Runs.RunLinksView? right) -> bool
+static Prism.Studio.Server.Runs.RunLinksView.operator ==(Prism.Studio.Server.Runs.RunLinksView? left, Prism.Studio.Server.Runs.RunLinksView? right) -> bool
+static Prism.Studio.Server.Runs.RunListParameters.operator !=(Prism.Studio.Server.Runs.RunListParameters? left, Prism.Studio.Server.Runs.RunListParameters? right) -> bool
+static Prism.Studio.Server.Runs.RunListParameters.operator ==(Prism.Studio.Server.Runs.RunListParameters? left, Prism.Studio.Server.Runs.RunListParameters? right) -> bool
+static Prism.Studio.Server.Runs.RunOutputView.operator !=(Prism.Studio.Server.Runs.RunOutputView? left, Prism.Studio.Server.Runs.RunOutputView? right) -> bool
+static Prism.Studio.Server.Runs.RunOutputView.operator ==(Prism.Studio.Server.Runs.RunOutputView? left, Prism.Studio.Server.Runs.RunOutputView? right) -> bool
+static Prism.Studio.Server.Runs.RunPage.operator !=(Prism.Studio.Server.Runs.RunPage? left, Prism.Studio.Server.Runs.RunPage? right) -> bool
+static Prism.Studio.Server.Runs.RunPage.operator ==(Prism.Studio.Server.Runs.RunPage? left, Prism.Studio.Server.Runs.RunPage? right) -> bool
+static Prism.Studio.Server.Runs.RunResult.operator !=(Prism.Studio.Server.Runs.RunResult? left, Prism.Studio.Server.Runs.RunResult? right) -> bool
+static Prism.Studio.Server.Runs.RunResult.operator ==(Prism.Studio.Server.Runs.RunResult? left, Prism.Studio.Server.Runs.RunResult? right) -> bool
+static Prism.Studio.Server.Runs.RunRoutes.FinalStatusOf(string! status) -> string!
+static Prism.Studio.Server.Runs.RunRoutes.StatusOf(string! status) -> string!
+static Prism.Studio.Server.Runs.RunSourceView.operator !=(Prism.Studio.Server.Runs.RunSourceView? left, Prism.Studio.Server.Runs.RunSourceView? right) -> bool
+static Prism.Studio.Server.Runs.RunSourceView.operator ==(Prism.Studio.Server.Runs.RunSourceView? left, Prism.Studio.Server.Runs.RunSourceView? right) -> bool
+static Prism.Studio.Server.Runs.RunView.operator !=(Prism.Studio.Server.Runs.RunView? left, Prism.Studio.Server.Runs.RunView? right) -> bool
+static Prism.Studio.Server.Runs.RunView.operator ==(Prism.Studio.Server.Runs.RunView? left, Prism.Studio.Server.Runs.RunView? right) -> bool
+static Prism.Studio.Server.Runs.StartRunBody.operator !=(Prism.Studio.Server.Runs.StartRunBody? left, Prism.Studio.Server.Runs.StartRunBody? right) -> bool
+static Prism.Studio.Server.Runs.StartRunBody.operator ==(Prism.Studio.Server.Runs.StartRunBody? left, Prism.Studio.Server.Runs.StartRunBody? right) -> bool
+static Prism.Studio.Server.Runs.StartedByView.operator !=(Prism.Studio.Server.Runs.StartedByView? left, Prism.Studio.Server.Runs.StartedByView? right) -> bool
+static Prism.Studio.Server.Runs.StartedByView.operator ==(Prism.Studio.Server.Runs.StartedByView? left, Prism.Studio.Server.Runs.StartedByView? right) -> bool
+static Prism.Studio.Server.Runs.UsageView.operator !=(Prism.Studio.Server.Runs.UsageView? left, Prism.Studio.Server.Runs.UsageView? right) -> bool
+static Prism.Studio.Server.Runs.UsageView.operator ==(Prism.Studio.Server.Runs.UsageView? left, Prism.Studio.Server.Runs.UsageView? right) -> bool
+static Prism.Studio.Server.Runs.WaitingView.operator !=(Prism.Studio.Server.Runs.WaitingView? left, Prism.Studio.Server.Runs.WaitingView? right) -> bool
+static Prism.Studio.Server.Runs.WaitingView.operator ==(Prism.Studio.Server.Runs.WaitingView? left, Prism.Studio.Server.Runs.WaitingView? right) -> bool
+static Prism.Studio.Server.StudioServer.AddPrismStudioServer(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Server.StudioServer.Configure(System.Text.Json.JsonSerializerOptions! options) -> System.Text.Json.JsonSerializerOptions!
+static Prism.Studio.Server.StudioServer.DeclarePathParameters(Microsoft.OpenApi.OpenApiDocument! document) -> void
+static Prism.Studio.Server.StudioServer.MapPrismStudioServer(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static Prism.Studio.Server.StudioServer.UsePrismStudioProblems(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static readonly Prism.Studio.Server.Runs.RunRoutes.MaximumWait -> System.TimeSpan
+static readonly Prism.Studio.Server.Runs.RunRoutes.Poll -> System.TimeSpan

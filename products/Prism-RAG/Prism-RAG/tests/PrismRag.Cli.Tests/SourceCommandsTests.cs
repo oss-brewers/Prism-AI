@@ -1,14 +1,11 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Security;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Conformance;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 
 namespace PrismRag.Cli.Tests;
 
@@ -38,26 +35,21 @@ public sealed class SourceCommandsTests(PostgresFixture server)
         protocol.Add("cli/doc-2", "content of doc 2");
         await using var host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
-            Settings = new Dictionary<string, string?> { ["PrismRag:Jobs:Queues:connectors:Concurrency"] = "1" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Jobs:Queues:connectors:Concurrency"] = "1" },
             Configure = builder => builder.Services.AddSingleton<IDataSourceConnector>(provider => new FakeConnector(protocol, provider.GetRequiredService<ISecretStore>())),
         }, TestContext.Current.CancellationToken);
         using var cli = new CliRunner(host.CreateHandler);
         var address = host.Address.ToString().TrimEnd('/');
-        (await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Operator --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        (await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler() }))
+        var user = host.Identities.Register(Email, platformAdmin: true);
+        (await cli.RunAsync($"auth login --server {address} --token-stdin", host.Identities.Token(user))).ExitCode.Should().Be(0);
+        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()) }))
         {
-            await session.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
-            using var instance = await session.Http.PostAsJsonAsync(new Uri("api/v1/provider-instances", UriKind.Relative), new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey }, TestContext.Current.CancellationToken);
-            instance.EnsureSuccessStatusCode();
-            using var defaults = await session.Http.PutAsJsonAsync(new Uri("api/v1/default-models/embedding", UriKind.Relative), new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" }, TestContext.Current.CancellationToken);
-            defaults.EnsureSuccessStatusCode();
         }
 
         Json(await cli.RunAsync("dataset create --name Synced -o json"));
         var added = await cli.RunAsync("source add fake --name Files --setting prefix=cli/ --setting incremental=false --api-key-stdin", "key-of-the-source");
         added.ExitCode.Should().Be(0, added.Error);
-        added.Output.Should().Contain("prismrag source test").And.NotContain("key-of-the-source");
+        added.Output.Should().Contain("prism-rag source test").And.NotContain("key-of-the-source");
         var source = Json(await cli.RunAsync("source list -o json")).EnumerateArray().Single();
         var id = source.GetProperty("id").GetString();
         (source.GetProperty("authMethod").GetString(), source.GetProperty("settings").GetProperty("incremental").GetBoolean()).Should().Be(("api_key", false));

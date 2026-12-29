@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Fixtures that Studio's test projects share: PostgreSQL in a container, migrated for the suite, and Prism-RAG's own host in its minimal profile
+       (T10.4, shared since T10.5). A library, not a test project. -->
+  <PropertyGroup>
+    <IsTestProject>false</IsTestProject>
+    <RootNamespace>Prism.Studio.TestSupport</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Migrator\Prism.Studio.Migrator.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+</Project>

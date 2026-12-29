@@ -3,22 +3,22 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Infrastructure;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Platform.Application;
 
-/// <summary>How often the retention job runs, under <c>PrismRag:Platform:Retention</c>.</summary>
+/// <summary>How often the retention job runs, under <c>Prism:Rag:Platform:Retention</c>.</summary>
 internal sealed record RetentionOptions
 {
-    public const string Section = "PrismRag:Platform:Retention";
+    public const string Section = "Prism:Rag:Platform:Retention";
 
     /// <summary>The time between two passes.</summary>
     public TimeSpan Interval { get; init; } = TimeSpan.FromHours(1);
@@ -28,8 +28,7 @@ internal sealed record RetentionOptions
 /// The retention job (FR-ADM-012; design document 02, section 11), on hosts with the <c>scheduler</c> role: each pass
 /// asks every <see cref="IRetentionPurger"/> for the workspaces that may have data older than the shortest period a
 /// workspace may set, and has it purge each of them, in the workspace's own scope, of what is older than that
-/// workspace's period; then it drops the audit log's months beyond the platform's audit retention. A period of 0 keeps a
-/// workspace's data for ever where the category allows it. A purger that fails is logged and the others go on.
+/// workspace's period. A purger that fails is logged and the others go on.
 /// </summary>
 internal sealed partial class RetentionJobs(
     IEnumerable<IRetentionPurger> purgers,
@@ -37,12 +36,8 @@ internal sealed partial class RetentionJobs(
     RetentionOptions options,
     TimeProvider clock,
     ILogger<RetentionJobs> logger,
-    PartitionMaintenance? partitions = null,
-    RoleGate? gate = null,
-    QuotaSweep? quotaSweep = null) : BackgroundService
+    RoleGate? gate = null) : BackgroundService
 {
-    /// <summary>The audit log's partitioned table.</summary>
-    public const string AuditTable = "audit_events";
 
     /// <summary>Runs one pass; answers what each purger removed.</summary>
     public async Task<IReadOnlyList<RetentionPassLine>> RunAsync(CancellationToken cancellationToken)
@@ -62,27 +57,6 @@ internal sealed partial class RetentionJobs(
             }
 
             lines.Add(new RetentionPassLine(purger.Name, RetentionPolicy.NameOf(purger.Category), removed));
-        }
-
-        // The quota counters and limits a deleted workspace's late usage left (NFR-PRIV-003).
-        if (quotaSweep is not null)
-        {
-            try
-            {
-                var swept = await quotaSweep.SweepAsync(cancellationToken).ConfigureAwait(false);
-                LogPurged(logger, QuotaSweep.Name, swept);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                LogFailed(logger, QuotaSweep.Name, exception);
-            }
-        }
-
-        var months = await settings.GetAsync(RetentionPolicy.AuditMonths, null, cancellationToken).ConfigureAwait(false);
-        if (partitions is not null && months > 0)
-        {
-            var dropped = await partitions.DropExpiredAsync(AuditTable, months, now, cancellationToken).ConfigureAwait(false);
-            lines.Add(new RetentionPassLine("audit", RetentionPolicy.NameOf(RetentionCategory.Audit), dropped.Count));
         }
 
         return lines;
@@ -117,8 +91,7 @@ internal sealed partial class RetentionJobs(
     {
         // The shortest period a workspace may set: no workspace's data newer than that goes, so only workspaces with older data are looked at.
         var key = RetentionPolicy.SettingOf(purger.Category);
-        var shortest = purger.Category == RetentionCategory.SoftDeleted ? 0 : 1;
-        if (RetentionPolicy.CutoffOf(purger.Category, shortest, now) is not { } earliest)
+        if (RetentionPolicy.CutoffOf(purger.Category, 1, now) is not { } earliest)
         {
             return 0;
         }
@@ -152,16 +125,16 @@ internal sealed partial class RetentionJobs(
 /// Removes temporary blobs past their retention (design document 02, section 11): those under each workspace's
 /// <c>tmp</c> prefix last written before the workspace's period, such as the parts of an abandoned resumable upload.
 /// </summary>
-internal sealed class TemporaryBlobPurger(IBlobStore? blobs = null, IWorkspaceDirectory? workspaces = null) : IRetentionPurger
+internal sealed class TemporaryBlobPurger(IBlobStore? blobs = null, ITenantDirectory? workspaces = null) : IRetentionPurger
 {
     public RetentionCategory Category => RetentionCategory.TemporaryBlobs;
 
     public string Name => "platform.temporary_blobs";
 
-    public async Task<IReadOnlyList<WorkspaceId>> WorkspacesWithDataBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<TenantId>> WorkspacesWithDataBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
         blobs is null || workspaces is null ? [] : await workspaces.ListAsync(cancellationToken).ConfigureAwait(false);
 
-    public async Task<int> PurgeAsync(WorkspaceId workspace, DateTimeOffset before, CancellationToken cancellationToken)
+    public async Task<int> PurgeAsync(TenantId workspace, DateTimeOffset before, CancellationToken cancellationToken)
     {
         var removed = 0;
         var old = new List<BlobKey>();
@@ -190,7 +163,7 @@ internal sealed class TemporaryBlobPurger(IBlobStore? blobs = null, IWorkspaceDi
 /// <summary>A workspace's retention settings (FR-ADM-012): what is in effect, and its own values set or cleared.</summary>
 internal sealed class WorkspaceRetention(IServiceScopeFactory scopes, SettingsService settings)
 {
-    public async Task<IReadOnlyList<RetentionSettingResponse>> ListAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<RetentionSettingResponse>> ListAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         var own = await OwnAsync(workspace, cancellationToken).ConfigureAwait(false);
         var list = new List<RetentionSettingResponse>();
@@ -211,7 +184,7 @@ internal sealed class WorkspaceRetention(IServiceScopeFactory scopes, SettingsSe
         return list;
     }
 
-    public async Task<Result> SetAsync(WorkspaceId workspace, RetentionCategory category, int? value, CancellationToken cancellationToken)
+    public async Task<Result> SetAsync(TenantId workspace, RetentionCategory category, int? value, CancellationToken cancellationToken)
     {
         var key = RetentionPolicy.SettingOf(category);
         if (!key.Scope.HasFlag(SettingScope.Workspace))
@@ -239,7 +212,7 @@ internal sealed class WorkspaceRetention(IServiceScopeFactory scopes, SettingsSe
         return Result.Success();
     }
 
-    private async Task<HashSet<string>> OwnAsync(WorkspaceId workspace, CancellationToken cancellationToken)
+    private async Task<HashSet<string>> OwnAsync(TenantId workspace, CancellationToken cancellationToken)
     {
         using (var probe = scopes.CreateScope())
         {

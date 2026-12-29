@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
@@ -33,7 +33,7 @@ internal sealed class EvaluationEndpointModule : IEndpointModule
             .WithName("ListEvaluationSets").Produces<IReadOnlyList<EvaluationSetDto>>().RequirePermission(Permission.Read, ReadScope, Dataset);
         datasets.MapPost("/{datasetId}/evaluation-sets", async (string datasetId, EvaluationSetRequest request, EvaluationSets sets, HttpContext context) =>
                 (await sets.CreateAsync(DatasetId.Parse(datasetId), request, context.RequestAborted).ConfigureAwait(false))
-                    .Match(set => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/evaluation-sets/{set.Id}", UriKind.Relative), set), error => error.ToProblem()))
+                    .Match(set => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/evaluation-sets/{set.Id}", UriKind.Relative), set), error => error.ToProblem()))
             .WithName("CreateEvaluationSet").Produces<EvaluationSetDto>(StatusCodes.Status201Created)
             .RequirePermission(Permission.Edit, WriteScope, Dataset).Audited("retrieval.evaluation_set_create", Dataset, KnowledgeResources.DatasetRouteValue);
         datasets.MapGet("/{datasetId}/evaluation-sets/{setId:guid}", async (string datasetId, Guid setId, EvaluationSets sets, HttpContext context) =>
@@ -50,7 +50,7 @@ internal sealed class EvaluationEndpointModule : IEndpointModule
 
         datasets.MapPost("/{datasetId}/evaluation-sets/{setId:guid}/runs", async (string datasetId, Guid setId, EvaluationRunRequest request, EvaluationSets sets, HttpContext context) =>
                 (await sets.RunAsync(DatasetId.Parse(datasetId), setId, request, context.RequestAborted).ConfigureAwait(false))
-                    .Match(run => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs/{run.Id}", UriKind.Relative), run), error => error.ToProblem()))
+                    .Match(run => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/evaluation-sets/{setId}/runs/{run.Id}", UriKind.Relative), run), error => error.ToProblem()))
             .WithName("RunEvaluationSet").Produces<EvaluationRunDto>(StatusCodes.Status201Created).RequirePermission(Permission.Edit, WriteScope, Dataset);
         datasets.MapGet("/{datasetId}/evaluation-sets/{setId:guid}/runs", async (string datasetId, Guid setId, EvaluationSets sets, HttpContext context) =>
                 (await sets.HistoryAsync(DatasetId.Parse(datasetId), setId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult())
@@ -67,7 +67,7 @@ internal sealed class EvaluationEndpointModule : IEndpointModule
             .WithName("ListSavedQueries").Produces<IReadOnlyList<SavedQueryDto>>().RequirePermission(Permission.Read, ReadScope, Dataset);
         datasets.MapPost("/{datasetId}/saved-queries", async (string datasetId, SavedQueryRequest request, EvaluationSets sets, HttpContext context) =>
                 (await sets.SaveQueryAsync(DatasetId.Parse(datasetId), request, context.RequestAborted).ConfigureAwait(false))
-                    .Match(query => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/saved-queries/{query.Id}", UriKind.Relative), query), error => error.ToProblem()))
+                    .Match(query => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/saved-queries/{query.Id}", UriKind.Relative), query), error => error.ToProblem()))
             .WithName("SaveQuery").Produces<SavedQueryDto>(StatusCodes.Status201Created).RequirePermission(Permission.Edit, WriteScope, Dataset);
         datasets.MapDelete("/{datasetId}/saved-queries/{queryId:guid}", async (string datasetId, Guid queryId, EvaluationSets sets, HttpContext context) =>
                 NoContent(await sets.DeleteQueryAsync(DatasetId.Parse(datasetId), queryId, context.RequestAborted).ConfigureAwait(false)))

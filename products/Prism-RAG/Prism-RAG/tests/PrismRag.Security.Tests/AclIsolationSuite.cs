@@ -6,13 +6,12 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
-using PrismRag.AI.Agents;
-using PrismRag.Identity.Contracts;
+using PrismRag.Access.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Plugins.Tools.Retrieval;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -23,12 +22,13 @@ namespace PrismRag.Security.Tests;
 
 /// <summary>
 /// Document access lists on every entry point of retrieval (FR-CON-011; design document 07, section 3.3; WP-10.2). A
-/// workspace-shared dataset holds an open document and a secret one whose source lets its owner, Alice, read it; Bob, an
-/// editor of the workspace, asks through each entry point — the retrieval route by session and by key, the external
-/// retrieval API, a search app, an assistant's completion and the OpenAI-compatible API over an echoing model, every tool of
-/// the MCP server, the agentic tools of an agent, and the routes of the document — and none answers with the secret
-/// document, while Alice's retrieval finds it. The suite is generated: every route of the inference class is either probed
-/// here or named with the reason it reaches documents through a probed one, and a new one fails it until it is.
+/// tenant-shared dataset holds an open document and a secret one whose source lets its owner, Alice, read it; Bob, an
+/// editor of the tenant, asks through each entry point — the retrieval route by token and by key, the external retrieval
+/// API, an answer over an echoing model (a Prism Gateway connection whose answer is its prompt), the attribution of a
+/// citation to a passage handle of the secret document, every tool of the MCP server, the retrieval toolset in his scope,
+/// and the routes of the document — and none answers with the secret document, while Alice's retrieval finds it. The
+/// suite is generated: every route of the inference class is either probed here or named with the reason it reaches
+/// documents through a probed one, and a new one fails it until it is.
 /// </summary>
 [Collection(SecurityDatabaseCollection.Name)]
 public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
@@ -38,24 +38,20 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
     // The routes of the inference class this suite calls, by pattern.
     private static readonly HashSet<string> _probed = new(StringComparer.Ordinal)
     {
-        "/api/v1/retrieval/",
-        "/api/v1/external/retrieval",
-        "/api/v1/search-apps/{searchAppId:guid}/search",
-        "/api/v1/assistants/{assistantId}/completions",
+        "/rag/v1/retrieval/",
+        "/rag/v1/external/retrieval",
+        "/rag/v1/answers/",
+        "/rag/v1/citations:attribute",
     };
 
-    // The routes of the inference class that reach documents only through what is probed, with why.
-    private static readonly Dictionary<string, string> _throughProbed = new(StringComparer.Ordinal)
-    {
-        ["/api/v1/agents/"] = "an agent's run retrieves through the retrieval service and reads through the chunk reader in its caller's scope, which the agentic tools' probe calls",
-        ["/openai/v1/"] = "the OpenAI-compatible API runs an assistant's completion or an agent's run, which are probed",
-        ["/api/v1/public/"] = "a public embed's visitor is no user and reads open documents only, the decision the retrieval probes rest on",
-    };
+    // The routes of the inference class that reach documents only through what is probed, with why. None at present:
+    // assistants, agents, search apps, public embeds and the OpenAI-compatible API left with the carve-out (C3).
+    private static readonly Dictionary<string, string> _throughProbed = new(StringComparer.Ordinal);
 
     private SecurityHost _host = null!;
     private Caller _alice = null!;
     private Caller _bob = null!;
-    private WorkspaceId _team;
+    private TenantId _team;
     private string _dataset = string.Empty;
     private DocumentId _secret;
     private DocumentId _open;
@@ -63,7 +59,6 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
     private string _secretText = string.Empty;
     private string _openText = string.Empty;
     private string _bobKey = string.Empty;
-    private string _instance = string.Empty;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -73,13 +68,12 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         _host = await SecurityHost.StartAsync(server, new SecurityHostOptions
         {
             Plugins = [Type.GetType("PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin, PrismRag.Plugins.Analysis.Standard", throwOnError: true)!.Assembly],
-            Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:10"] = "analysis.standard" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:10"] = "analysis.standard" },
         });
         _alice = await _host.SignUpAsync("alice");
         _bob = await _host.SignUpAsync("bob");
         _team = await SecurityHost.TeamAsync(_alice, $"Acl-{IdFactory.System.NewGuid():N}", (_bob, "editor"));
-        _instance = await EchoInstanceAsync();
-        var created = await SecurityHost.ReadAsync<JsonElement>(await _alice.SendAsync(HttpMethod.Post, "/api/v1/datasets", new { name = $"acl-{IdFactory.System.NewGuid():N}", sharingScope = "workspace", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@{_instance}@{ScriptedModelProvider.ProviderId}" }, _team));
+        var created = await SecurityHost.ReadAsync<JsonElement>(await _alice.SendAsync(HttpMethod.Post, "/rag/v1/datasets", new { name = $"acl-{IdFactory.System.NewGuid():N}", sharingScope = "workspace", templates = new[] { "builtin/general@1" }, embeddingModel = EchoEmbedding }, _team));
         _dataset = created.GetProperty("id").GetString()!;
         var marker = IdFactory.System.NewGuid().ToString("N");
         _secretText = $"quokka secret {marker}";
@@ -88,7 +82,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         (_open, _) = await UploadAsync($"open-{marker}.txt", _openText);
         await RestrictAsync();
         await IndexAsync();
-        _bobKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await _bob.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("acl", ["datasets:read", "chat:use", "agents:run"]), _team))).Secret;
+        _bobKey = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await _bob.SendAsync(HttpMethod.Post, "/rag/v1/api-keys", new CreateApiKeyRequest("acl", ["datasets:read", "agents:run"]), _team))).Secret;
     }
 
     public async ValueTask DisposeAsync() => await _host.DisposeAsync();
@@ -116,11 +110,11 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_retrieval_route__by_session_and_by_key__and_the_external_retrieval_api__leave_the_secret_out()
+    public async Task The_retrieval_route__by_token_and_by_key__and_the_external_retrieval_api__leave_the_secret_out()
     {
-        using var external = await KeySendAsync(HttpMethod.Post, "/api/v1/external/retrieval", new { knowledge_id = _dataset, query = "quokka", retrieval_setting = new { top_k = 10, score_threshold = 0.0 } });
+        using var external = await KeySendAsync(HttpMethod.Post, "/rag/v1/external/retrieval", new { knowledge_id = _dataset, query = "quokka", retrieval_setting = new { top_k = 10, score_threshold = 0.0 } });
         var externalBody = await external.Content.ReadAsStringAsync(Cancellation);
-        using var keyed = await KeySendAsync(HttpMethod.Post, "/api/v1/retrieval/", new { question = "quokka", datasets = new[] { _dataset } });
+        using var keyed = await KeySendAsync(HttpMethod.Post, "/rag/v1/retrieval/", new { question = "quokka", datasets = new[] { _dataset } });
         var keyedBody = await keyed.Content.ReadAsStringAsync(Cancellation);
 
         var session = await RetrieveAsync(_bob);
@@ -133,30 +127,41 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_search_app__leaves_the_secret_out()
+    public async Task An_answer_over_an_echoing_model__leaves_the_secret_out()
     {
-        var app = await SecurityHost.ReadAsync<JsonElement>(await _bob.SendAsync(HttpMethod.Post, "/api/v1/search-apps", new { name = $"acl-{IdFactory.System.NewGuid():N}", datasets = new[] { _dataset } }, _team));
-        using var searched = await _bob.SendAsync(HttpMethod.Post, $"/api/v1/search-apps/{app.GetProperty("id").GetString()}/search", new { query = "quokka" }, _team);
-        var body = await searched.Content.ReadAsStringAsync(Cancellation);
+        // The echoing connection answers with its prompt, and the answer lists the passages it was given: a passage of the
+        // secret document in the context would come back either way. No threshold, so that every passage the caller may read
+        // is among the sources, whatever the scripted embeddings score.
+        using var answered = await _bob.SendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "quokka", datasets = new[] { _dataset }, settings = new { similarityThreshold = 0.0 }, stream = false, answer = new { model = EchoChat } }, _team);
+        var answer = await answered.Content.ReadAsStringAsync(Cancellation);
+        using var streamed = await KeySendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "quokka", datasets = new[] { _dataset }, settings = new { similarityThreshold = 0.0 }, stream = true, answer = new { model = EchoChat } });
+        var events = await streamed.Content.ReadAsStringAsync(Cancellation);
 
-        searched.StatusCode.Should().Be(HttpStatusCode.OK, body);
-        body.Should().Contain(_openText).And.NotContain(_secretText);
+        answered.StatusCode.Should().Be(HttpStatusCode.OK, answer);
+        answer.Should().NotContain(_secretText, "neither the answer nor its sources hold the secret document").And.NotContain(_secretName);
+        streamed.StatusCode.Should().Be(HttpStatusCode.OK, events);
+
+        // The stream's retrieval.completed names every passage given to the model; the answer's own sources are those it cites.
+        events.Should().Contain(_open.ToString(), "the passages given to the model hold the open document").And.NotContain(_secret.ToString()).And.NotContain(_secretText).And.NotContain(_secretName);
     }
 
     [Fact]
-    public async Task An_assistants_completion__and_the_openai_compatible_api__over_an_echoing_model__leave_the_secret_out()
+    public async Task A_citation_attributed_to_a_handle_of_the_secret_passage__does_not_read_it_for_bob()
     {
-        var assistant = await SecurityHost.ReadAsync<JsonElement>(await _bob.SendAsync(HttpMethod.Post, "/api/v1/assistants", new { name = $"acl-{IdFactory.System.NewGuid():N}", chatModel = $"{ScriptedModelProvider.ChatModel}@{_instance}@{ScriptedModelProvider.ProviderId}", datasets = new[] { _dataset } }, _team));
-        var id = assistant.GetProperty("id").GetString();
-        using var completed = await _bob.SendAsync(HttpMethod.Post, $"/api/v1/assistants/{id}/completions", new { question = "What does the quokka say?", stream = false }, _team);
-        var completion = await completed.Content.ReadAsStringAsync(Cancellation);
-        using var openai = await KeySendAsync(HttpMethod.Post, "/openai/v1/chat/completions", new { model = $"assistant/{id}", messages = new[] { new { role = "user", content = "What does the quokka say?" } } });
-        var compatible = await openai.Content.ReadAsStringAsync(Cancellation);
+        // Alice's retrieval gives the secret passage's handle; Bob, handed it, may not read the passage through it.
+        using var retrieved = await _alice.SendAsync(HttpMethod.Post, "/rag/v1/retrieval", new { question = "quokka", datasets = new[] { _dataset } }, _team);
+        var handle = (await SecurityHost.ReadAsync<JsonElement>(retrieved)).GetProperty("chunks").EnumerateArray()
+            .Single(chunk => chunk.GetProperty("text").GetString()?.Contains(_secretText, StringComparison.Ordinal) == true).GetProperty("ref").GetString();
+        var request = new { text = "The quokka speaks [ID:1].", sources = new[] { new { id = 1, @ref = handle } } };
 
-        completed.StatusCode.Should().Be(HttpStatusCode.OK, completion);
-        completion.Should().NotContain(_secretText, "neither the answer nor its references hold the secret document").And.NotContain(_secretName);
-        openai.StatusCode.Should().Be(HttpStatusCode.OK, compatible);
-        compatible.Should().NotContain(_secretText);
+        using var bobs = await _bob.SendAsync(HttpMethod.Post, "/rag/v1/citations:attribute", request, _team);
+        var body = await bobs.Content.ReadAsStringAsync(Cancellation);
+        using var alices = await _alice.SendAsync(HttpMethod.Post, "/rag/v1/citations:attribute", request, _team);
+
+        handle.Should().NotBeNullOrEmpty("retrieval gives each passage a handle");
+        bobs.StatusCode.Should().Be(HttpStatusCode.NotFound, body);
+        body.Should().NotContain(_secretText).And.NotContain(_secretName);
+        alices.StatusCode.Should().Be(HttpStatusCode.OK, "the owner of the access reads the passage through its handle");
     }
 
     [Fact]
@@ -187,20 +192,21 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         answers.Should().NotContain(answer => answer.Contains(_secretText, StringComparison.Ordinal) || answer.Contains(_secretName, StringComparison.Ordinal));
     }
 
+    // What a tool answered, or the code it refused with: naming a document the caller may not read is not found for them.
+    private static string Answered<T>(PrismRag.SharedKernel.Result<T> result) => result.IsSuccess ? JsonSerializer.Serialize(result.Value) : result.Error.Code;
+
     [Fact]
-    public async Task The_agentic_tools__and_the_retrieval_service__in_the_callers_scope__leave_the_secret_out()
+    public async Task The_retrieval_toolset__and_the_retrieval_service__in_the_callers_scope__leave_the_secret_out()
     {
         await using var scope = _host.App.Services.CreateAsyncScope();
         using var acting = WorkspaceScope.Begin(_team, _bob.User, WorkspaceRole.Editor);
-        var tools = new AgenticTools(scope.ServiceProvider.GetRequiredService<IChunkReader>(), [DatasetId.Parse(_dataset)], null, new RunSourceCollector(), new AgenticHandles()).Create();
+        var toolset = scope.ServiceProvider.GetRequiredService<IRetrievalToolset>();
         var answers = new List<string>();
-
-        foreach (var tool in tools)
+        foreach (var chunkScope in new[] { new ChunkScope([DatasetId.Parse(_dataset)]), new ChunkScope([DatasetId.Parse(_dataset)]) { Documents = [_secret, _open] } })
         {
-            foreach (var nameDocument in new[] { true, false })
-            {
-                answers.Add(JsonSerializer.Serialize(await tool.InvokeAsync(new AIFunctionArguments(Arguments(tool.JsonSchema, nameDocument)), Cancellation)));
-            }
+            answers.Add(Answered(await toolset.GrepAsync(chunkScope, "(?i)quokka", Cancellation)));
+            answers.Add(Answered(await toolset.SearchKeywordAsync(chunkScope, ["quokka"], Cancellation)));
+            answers.Add(Answered(await toolset.SearchSemanticAsync(chunkScope, ["quokka"], Cancellation)));
         }
 
         var retrieved = await scope.ServiceProvider.GetRequiredService<IRetrievalService>().RetrieveAsync(new RetrievalRequest("quokka", [DatasetId.Parse(_dataset)]), Cancellation);
@@ -216,7 +222,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
     public async Task The_routes_of_the_secret_document__answer_not_found__and_the_list_leaves_it_out()
     {
         var failures = new List<string>();
-        foreach (var path in new[] { $"/api/v1/datasets/{_dataset}/documents/{_secret}", $"/api/v1/datasets/{_dataset}/documents/{_secret}/chunks", $"/api/v1/datasets/{_dataset}/documents/{_secret}/content", $"/api/v1/documents/{_secret}" })
+        foreach (var path in new[] { $"/rag/v1/datasets/{_dataset}/documents/{_secret}", $"/rag/v1/datasets/{_dataset}/documents/{_secret}/chunks", $"/rag/v1/datasets/{_dataset}/documents/{_secret}/content", $"/rag/v1/documents/{_secret}" })
         {
             using var response = await _bob.SendAsync(HttpMethod.Get, path, workspace: _team);
             if (response.StatusCode != HttpStatusCode.NotFound)
@@ -225,8 +231,8 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
             }
         }
 
-        using var listed = await _bob.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{_dataset}/documents", workspace: _team);
-        using var owners = await _alice.SendAsync(HttpMethod.Get, $"/api/v1/datasets/{_dataset}/documents/{_secret}", workspace: _team);
+        using var listed = await _bob.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{_dataset}/documents", workspace: _team);
+        using var owners = await _alice.SendAsync(HttpMethod.Get, $"/rag/v1/datasets/{_dataset}/documents/{_secret}", workspace: _team);
 
         failures.Should().BeEmpty();
         (await listed.Content.ReadAsStringAsync(Cancellation)).Should().NotContain(_secretName).And.Contain(_open.ToString());
@@ -235,7 +241,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
 
     private async Task<string> RetrieveAsync(Caller caller)
     {
-        using var response = await caller.SendAsync(HttpMethod.Post, "/api/v1/retrieval", new { question = "quokka", datasets = new[] { _dataset } }, _team);
+        using var response = await caller.SendAsync(HttpMethod.Post, "/rag/v1/retrieval", new { question = "quokka", datasets = new[] { _dataset } }, _team);
         var body = await response.Content.ReadAsStringAsync(Cancellation);
         response.StatusCode.Should().Be(HttpStatusCode.OK, body);
         return body;
@@ -280,20 +286,16 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         return await client.SendAsync(request, Cancellation);
     }
 
-    private async Task<string> EchoInstanceAsync()
-    {
-        // A model is named by its instance's name: model@instance@provider.
-        var name = $"echo-{IdFactory.System.NewGuid():N}";
-        using var created = await _alice.SendAsync(HttpMethod.Post, "/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name, apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } }, _team);
-        created.StatusCode.Should().Be(HttpStatusCode.Created, await created.Content.ReadAsStringAsync(Cancellation));
-        return name;
-    }
+    // The echoing models: Prism Gateway's deployment connection echo, of the scripted provider (C2.3), as connection/model.
+    private const string EchoChat = "echo/" + ScriptedModelProvider.ChatModel;
+
+    private const string EchoEmbedding = "echo/" + ScriptedModelProvider.EmbeddingModel;
 
     private async Task<(DocumentId Id, string Name)> UploadAsync(string name, string text)
     {
         using var body = new MultipartFormDataContent();
         body.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(text)), "files", name);
-        using var uploaded = await _alice.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{_dataset}/documents", body, _team);
+        using var uploaded = await _alice.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{_dataset}/documents", body, _team);
         uploaded.StatusCode.Should().Be(HttpStatusCode.Created, await uploaded.Content.ReadAsStringAsync(Cancellation));
         return (DocumentId.Parse((await SecurityHost.ReadAsync<JsonElement>(uploaded)).EnumerateArray().Single().GetProperty("id").GetString()!), name);
     }
@@ -305,7 +307,7 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
         using var acting = WorkspaceScope.Begin(_team, _alice.User, WorkspaceRole.Owner);
         var set = await scope.ServiceProvider.GetRequiredService<IDocumentSink>().SetAccessAsync(DatasetId.Parse(_dataset), _secret, [$"user:{_alice.Email}"], Cancellation);
         set.IsSuccess.Should().BeTrue(set.IsFailure ? set.Error.Message : string.Empty);
-        set.Value.Should().BeTrue();
+        set.Value.Changed.Should().BeTrue();
     }
 
     // The index records of both documents, as the indexer writes them: the secret one with its principals.
@@ -341,6 +343,6 @@ public sealed class AclIsolationSuite(PostgresFixture server) : IAsyncLifetime
             Cancellation);
 
         // The documents' active generation is the one written, as ingestion would leave it.
-        await _host.ScalarAsync<int>("UPDATE documents SET active_generation = 1, status = 'Succeeded' WHERE id = ANY(@ids) RETURNING 1", ("ids", new[] { _open.Value, _secret.Value }));
+        await _host.ScalarAsync<int>("UPDATE documents SET active_generation = 1, status = 'succeeded' WHERE id = ANY(@ids) RETURNING 1", ("ids", new[] { _open.Value, _secret.Value }));
     }
 }

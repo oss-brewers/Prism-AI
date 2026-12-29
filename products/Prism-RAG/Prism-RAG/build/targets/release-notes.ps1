@@ -4,14 +4,14 @@
 # needs, the canvas schema versions it imports, the range of checkpoint envelopes it resumes, and the API operations it
 # deprecates, with their sunset (the compatibility policy, docs/deploy/upgrade.md).
 #
-#   ./build.ps1 release-notes                 the notes of HEAD; PRISMRAG_VERSION names the version (else VersionPrefix)
-#   PRISMRAG_PREVIOUS_TAG=v1.0.0 ./build.ps1 release-notes
+#   ./build.ps1 release-notes                 the notes of HEAD; PRISM_RAG_VERSION names the version (else VersionPrefix)
+#   PRISM_RAG_PREVIOUS_TAG=v1.0.0 ./build.ps1 release-notes
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 $repository = Split-Path -Parent $Context.SolutionRoot
 $root = $Context.SolutionRoot
-$version = if ($env:PRISMRAG_VERSION) { $env:PRISMRAG_VERSION } else {
+$version = if ($env:PRISM_RAG_VERSION) { $env:PRISM_RAG_VERSION } else {
     [regex]::Match((Get-Content -Raw -LiteralPath (Join-Path $root 'Directory.Build.props')), '<VersionPrefix>([^<]+)</VersionPrefix>').Groups[1].Value
 }
 
@@ -38,7 +38,7 @@ $deprecated = foreach ($path in $description.paths.Keys | Sort-Object) {
 }
 
 # The changes since the previous release tag, grouped by work package.
-$previous = if ($env:PRISMRAG_PREVIOUS_TAG) { $env:PRISMRAG_PREVIOUS_TAG } else {
+$previous = if ($env:PRISM_RAG_PREVIOUS_TAG) { $env:PRISM_RAG_PREVIOUS_TAG } else {
     $tags = @(& git -C $repository tag --list 'v*' --sort=-version:refname --merged HEAD 2>$null | Where-Object { $_ -ne "v$version" })
     if ($tags.Count -gt 0) { $tags[0] } else { $null }
 }

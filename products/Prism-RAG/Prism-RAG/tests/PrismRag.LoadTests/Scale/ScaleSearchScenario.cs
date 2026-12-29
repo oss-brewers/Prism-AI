@@ -29,7 +29,7 @@ public sealed class ScaleSearchScenario
         var profile = ScaleProfile.FromEnvironment();
         if (!profile.Stores.Contains(store))
         {
-            Assert.Skip($"The {profile.Name} profile does not drive {store} (PRISMRAG_SCALE_STORES).");
+            Assert.Skip($"The {profile.Name} profile does not drive {store} (PRISM_RAG_SCALE_STORES).");
         }
 
         ScaleGuard.RequireDiskSpace();

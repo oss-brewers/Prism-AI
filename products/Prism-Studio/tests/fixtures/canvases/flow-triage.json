@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "flow",
+  "settings": {
+    "limits": {
+      "maxSteps": 200,
+      "maxActiveTime": "00:30:00"
+    }
+  },
+  "variables": {
+    "conversation": [
+      {
+        "key": "ticket",
+        "type": "object"
+      },
+      {
+        "key": "priority",
+        "type": "number",
+        "default": 1
+      }
+    ],
+    "environment": [
+      {
+        "key": "crmKey",
+        "secret": true,
+        "credential": "crm-api"
+      },
+      {
+        "key": "region",
+        "value": "eu-west"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "begin",
+      "type": "begin",
+      "name": "Start",
+      "config": {
+        "mode": "conversational"
+      }
+    },
+    {
+      "id": "triage",
+      "type": "agent",
+      "name": "Triage",
+      "config": {
+        "design": "triage-agent",
+        "onError": {
+          "retries": 1,
+          "delayMs": 500,
+          "action": "branch"
+        }
+      }
+    },
+    {
+      "id": "route",
+      "type": "switch",
+      "name": "Route",
+      "config": {
+        "cases": [
+          {
+            "name": "billing",
+            "rule": {
+              "all": [
+                {
+                  "left": "{{triage.queue}}",
+                  "operator": "equals",
+                  "right": "billing"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bill",
+      "type": "message",
+      "config": {
+        "text": "Billing will reply."
+      }
+    },
+    {
+      "id": "other",
+      "type": "message",
+      "config": {
+        "text": "{{triage.text}}"
+      }
+    },
+    {
+      "id": "failed",
+      "type": "message",
+      "config": {
+        "text": "Sorry, something went wrong."
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "begin",
+      "to": "triage"
+    },
+    {
+      "from": "triage",
+      "to": "route"
+    },
+    {
+      "from": "triage",
+      "to": "failed",
+      "port": "error"
+    },
+    {
+      "from": "route",
+      "to": "bill",
+      "port": "billing"
+    },
+    {
+      "from": "route",
+      "to": "other",
+      "port": "else"
+    }
+  ],
+  "layout": {
+    "begin": {
+      "x": 0,
+      "y": 0
+    },
+    "triage": {
+      "x": 260,
+      "y": 0
+    }
+  }
+}

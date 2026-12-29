@@ -1,0 +1,9 @@
+{
+  "plan": "prism.studio/agent/1",
+  "name": "support--desk-a",
+  "description": "Desk a of the triangle.",
+  "instructions": "Answer what you can; hand the rest to desk b.",
+  "model": { "target": "default:chat" },
+  "handoffs": [ { "agent": "support--desk-b-p2c3d4e5f6071", "version": "2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a1b", "description": "Desk b." } ],
+  "handoffHistory": "DropOtherAgentsToolCalls"
+}

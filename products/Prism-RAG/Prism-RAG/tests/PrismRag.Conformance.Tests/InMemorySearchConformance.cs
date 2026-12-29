@@ -23,6 +23,9 @@ public sealed class WithoutHighlightFixture() : InMemorySearchFixture(SearchCapa
 // rank features search the dense leg instead.
 public sealed class WithoutLexicalFixture() : InMemorySearchFixture(SearchCapabilities.Lexical | SearchCapabilities.ServerSideFusion | SearchCapabilities.Highlight);
 
+// A store whose collections are fixed at creation (C7.2): the schema migration rebuilds them instead of adding fields.
+public sealed class WithoutAddFieldsFixture() : InMemorySearchFixture(SearchCapabilities.AddFields);
+
 public sealed class WithoutOptionalCapabilitiesFixture() : InMemorySearchFixture(
     SearchCapabilities.ServerSideFusion | SearchCapabilities.RankFeatures | SearchCapabilities.Regex | SearchCapabilities.Highlight
     | SearchCapabilities.Facets | SearchCapabilities.PartialUpdate);
@@ -48,6 +51,9 @@ public sealed class InMemorySearchIndexWithoutHighlightConformance(WithoutHighli
 
 public sealed class InMemorySearchIndexWithoutLexicalConformance(WithoutLexicalFixture fixture)
     : SearchIndexConformanceTests<WithoutLexicalFixture>(fixture), IClassFixture<WithoutLexicalFixture>;
+
+public sealed class InMemorySearchIndexWithoutAddFieldsConformance(WithoutAddFieldsFixture fixture)
+    : SearchIndexConformanceTests<WithoutAddFieldsFixture>(fixture), IClassFixture<WithoutAddFieldsFixture>;
 
 public sealed class InMemorySearchIndexWithoutOptionalCapabilitiesConformance(WithoutOptionalCapabilitiesFixture fixture)
     : SearchIndexConformanceTests<WithoutOptionalCapabilitiesFixture>(fixture), IClassFixture<WithoutOptionalCapabilitiesFixture>;

@@ -1,0 +1,8 @@
+[
+  {"id": "token", "displayName": "By tokens", "acceptedBlockTypes": [],
+   "optionsSchema": {"type": "object", "properties": {"chunkSize": {"type": "integer", "minimum": 16, "maximum": 8192, "default": 512}, "overlap": {"type": "integer", "minimum": 0, "maximum": 50, "default": 10}}}},
+  {"id": "title", "displayName": "By headings", "acceptedBlockTypes": ["text", "title"],
+   "optionsSchema": {"type": "object", "properties": {"mode": {"type": "string", "enum": ["flat", "hierarchy"], "default": "hierarchy"}, "level": {"type": "integer", "minimum": 1, "maximum": 6, "default": 2}}}},
+  {"id": "page", "displayName": "One chunk a page", "acceptedBlockTypes": [],
+   "optionsSchema": {"type": "object", "properties": {}}}
+]

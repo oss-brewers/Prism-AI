@@ -1,0 +1,99 @@
+{
+  "name": "document",
+  "description": "Duplicate, reserved and malformed ids, a duplicate variable key, and a secret that holds a value.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "flow",
+    "settings": {},
+    "variables": {
+      "conversation": [
+        {
+          "key": "a"
+        },
+        {
+          "key": "a"
+        }
+      ],
+      "environment": [
+        {
+          "key": "k",
+          "secret": true,
+          "value": "x"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "config": {
+          "mode": "conversational"
+        }
+      },
+      {
+        "id": "dup",
+        "type": "message",
+        "config": {
+          "text": "a"
+        }
+      },
+      {
+        "id": "dup",
+        "type": "message",
+        "config": {
+          "text": "b"
+        }
+      },
+      {
+        "id": "sys",
+        "type": "message",
+        "config": {
+          "text": "c"
+        }
+      },
+      {
+        "id": "9bad",
+        "type": "message",
+        "config": {
+          "text": "d"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "dup"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-105",
+      "pointer": "/variables/conversation/1"
+    },
+    {
+      "code": "CNV-106",
+      "pointer": "/variables/environment/0"
+    },
+    {
+      "code": "CNV-103",
+      "nodeId": "9bad",
+      "pointer": "/nodes/4/id"
+    },
+    {
+      "code": "CNV-103",
+      "nodeId": "dup",
+      "pointer": "/nodes/2/id"
+    },
+    {
+      "code": "CNV-103",
+      "nodeId": "sys",
+      "pointer": "/nodes/3/id"
+    }
+  ]
+}

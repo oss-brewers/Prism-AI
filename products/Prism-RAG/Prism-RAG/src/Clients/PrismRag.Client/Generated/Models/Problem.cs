@@ -50,6 +50,8 @@ namespace PrismRag.Client.Generated.Models
 #endif
         /// <summary>The primary error message.</summary>
         public override string Message { get => base.Message; }
+        /// <summary>Whether the same request may succeed later.</summary>
+        public bool? Retryable { get; set; }
         /// <summary>The status property</summary>
         public int? Status { get; set; }
         /// <summary>The title property</summary>
@@ -105,6 +107,7 @@ namespace PrismRag.Client.Generated.Models
                 { "detail", n => { Detail = n.GetStringValue(); } },
                 { "errors", n => { Errors = n.GetObjectValue<global::PrismRag.Client.Generated.Models.Problem_errors>(global::PrismRag.Client.Generated.Models.Problem_errors.CreateFromDiscriminatorValue); } },
                 { "instance", n => { Instance = n.GetStringValue(); } },
+                { "retryable", n => { Retryable = n.GetBoolValue(); } },
                 { "status", n => { Status = n.GetIntValue(); } },
                 { "title", n => { Title = n.GetStringValue(); } },
                 { "traceId", n => { TraceId = n.GetStringValue(); } },
@@ -122,6 +125,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("detail", Detail);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.Problem_errors>("errors", Errors);
             writer.WriteStringValue("instance", Instance);
+            writer.WriteBoolValue("retryable", Retryable);
             writer.WriteIntValue("status", Status);
             writer.WriteStringValue("title", Title);
             writer.WriteStringValue("traceId", TraceId);

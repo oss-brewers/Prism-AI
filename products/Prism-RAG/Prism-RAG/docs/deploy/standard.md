@@ -1,16 +1,16 @@
 # Standard profile
 
-**Level:** Intermediate · **Status:** Available now — WP-5.14 (release R2) and WP-8.11 (R4), with the air-gapped overlay and the checks of WP-9.7 (R3)
+**Level:** Intermediate · **Status:** Available — the Compose file, its profiles and overlays, and the checks of `ComposeFilesTests`, `ComposeStandardSmokeTests` and `ComposeStandardFullSmokeTests`
 
 ## In short
 
-The API and the worker run in containers of their own, with PostgreSQL. Compose profiles add what a deployment needs: an S3-compatible object store, Valkey as the cache and the leases, NATS as the queue's transport, Qdrant as the search store, the remote code sandbox, an observability stack and a local model server. Two overlays add a TLS proxy and an air-gapped network layout (NFR-PORT-003).
+The API (image `prism-rag`) and the worker (image `prism-rag-parser`, with the parser host) run in containers of their own, with PostgreSQL. Compose profiles add what a deployment needs: an S3-compatible object store, Valkey as the cache and the leases, NATS as the queue's transport, Qdrant as the search store, and an observability stack. Models come through Prism Gateway, in the hosts' own process, from the connections in `models.env`. Two overlays add a TLS proxy and an air-gapped network layout.
 
 ## Run it
 
 ```bash
-prismrag admin compose init deploy/compose        # secrets, .env from .env.example, objectstore.env
-# set PRISMRAG_PUBLIC_URL and COMPOSE_PROFILES in deploy/compose/standard/.env
+prism-rag admin compose init deploy/compose        # secrets, .env from .env.example, objectstore.env
+# set PRISM_RAG_PUBLIC_URL and COMPOSE_PROFILES in deploy/compose/standard/.env
 docker compose -f deploy/compose/standard/compose.yaml up -d --wait
 ```
 
@@ -20,16 +20,26 @@ With the TLS proxy: add `-f deploy/compose/standard/compose.proxy.yaml` ([TLS an
 
 | Profile | Adds | Select it with |
 |---|---|---|
-| `layout` | Installs the layout model pack, once, before the worker starts | `PRISMRAG_MODEL_PACK` (default `c-balanced`) |
-| `qdrant` | Qdrant | `PRISMRAG_SEARCH_PROVIDER=qdrant` |
-| `s3` | An S3-compatible object store (RustFS) | `PRISMRAG_BLOB_PROVIDER=s3`, the `PRISMRAG_S3_*` settings |
-| `valkey` | Cache and, if asked, leases | `PRISMRAG_CACHE_PROVIDER=redis`, `PRISMRAG_LEASE_PROVIDER=redis` |
-| `nats` | The queue's transport and the event bus | `PRISMRAG_QUEUE_PROVIDER=nats` |
-| `sandbox` | The remote sandbox executor, on a network with no route out | `PRISMRAG_SANDBOX_PROVIDER=remote` |
+| `layout` | Installs the layout model pack, once, before the worker starts | `PRISM_RAG_MODEL_PACK` (default `c-balanced`) |
+| `qdrant` | Qdrant | `PRISM_RAG_SEARCH_PROVIDER=qdrant` |
+| `s3` | An S3-compatible object store (RustFS) | `PRISM_RAG_BLOB_PROVIDER=s3`, the `PRISM_RAG_S3_*` settings |
+| `valkey` | Cache and, if asked, leases | `PRISM_RAG_CACHE_PROVIDER=redis`, `PRISM_RAG_LEASE_PROVIDER=redis` |
+| `nats` | The queue's transport and the event bus | `PRISM_RAG_QUEUE_PROVIDER=nats` |
 | `observability` | An OpenTelemetry collector and the dashboard on this machine | `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317` |
-| `ollama` | A local model server | An Ollama provider in the UI at `http://ollama:11434` |
 
-Profiles combine: `COMPOSE_PROFILES=layout,s3,valkey,observability`. Every variable is documented, with its default, in `deploy/compose/standard/.env.example`; the full listing is section 4 of the [Docker Compose specification](../../../implementation/13-docker-compose.md).
+Profiles combine: `COMPOSE_PROFILES=layout,s3,valkey,observability`. Every variable is documented, with its default, in `deploy/compose/standard/.env.example`. As for the Minimal profile, give Prism Gateway a model connection in `deploy/compose/standard/models.env`, copied from `models.env.example` (the API and the worker both read it; a model server of your own, such as Ollama, is one connection, and a plain-HTTP one needs `AllowInsecureTransport=true`), give the API the issuer of your tokens, and make a tenant's first API key with `docker compose run --rm migrator --bootstrap <tenant>` ([Minimal profile](minimal.md#run-it)).
+
+## What it runs
+
+| Service | Image |
+|---|---|
+| `postgres` | `pgvector/pgvector:pg17` |
+| `migrator` | `prism-rag-migrator`, run to completion before the hosts start |
+| `api` | `prism-rag`, role `api` |
+| `worker` | `prism-rag-parser`, the background roles (`PRISM_RAG_WORKER_ROLES`) |
+| `model-pack` (profile `layout`) | `prism-rag-cli` |
+
+The Prism-RAG images come from `${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}`, tagged with `PRISM_RAG_VERSION` ([Images](images.md)). The hosts connect as the owner login and take the database role `prism_rag_app`, which the migrator creates ([Database and migrations](../operate/database-and-migrations.md)).
 
 ## Health checks
 
@@ -37,7 +47,7 @@ Every long-running service has a health check, and the hosts wait for the servic
 
 ## Scaling on one machine
 
-`PRISMRAG_WORKER_REPLICAS` runs more workers. More than one API replica needs the proxy overlay, as the API publishes one port. To split the worker's roles, run the `worker` service under several names in an overlay of your own, each with its `PRISMRAG_WORKER_ROLES`.
+`PRISM_RAG_WORKER_REPLICAS` runs more workers. More than one API replica needs the proxy overlay, as the API publishes one port. To split the worker's roles, run the `worker` service under several names in an overlay of your own, each with its `PRISM_RAG_WORKER_ROLES`.
 
 ## Related
 

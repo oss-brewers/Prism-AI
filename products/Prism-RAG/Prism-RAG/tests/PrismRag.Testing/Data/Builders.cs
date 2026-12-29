@@ -45,7 +45,7 @@ public static class A
 
     /// <summary>An index record with a text, available to search, and whatever other fields a test adds.</summary>
     public static IndexRecord Record(
-        WorkspaceId workspace,
+        TenantId workspace,
         DatasetId dataset,
         string id,
         string text,
@@ -82,7 +82,7 @@ public static class A
     };
 
     /// <summary>An integration event of the given type, with an id of its own.</summary>
-    public static IntegrationEvent Event(string type, string payload = "{}", WorkspaceId? workspace = null) => new()
+    public static IntegrationEvent Event(string type, string payload = "{}", TenantId? workspace = null) => new()
     {
         Id = Next("evt"),
         Type = type,

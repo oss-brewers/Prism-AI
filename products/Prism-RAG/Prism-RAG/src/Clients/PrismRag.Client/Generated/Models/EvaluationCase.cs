@@ -13,6 +13,14 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class EvaluationCase : IParsable
     {
+        /// <summary>The expected answer, for the answer measures (C5.9); an empty one marks a question the datasets cannot answer.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Answer { get; set; }
+#nullable restore
+#else
+        public string Answer { get; set; }
+#endif
         /// <summary>The documents a relevant result comes from.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -37,6 +45,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Question { get; set; }
 #endif
+        /// <summary>Statements a good answer makes, for the answer measures (C5.9).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? Statements { get; set; }
+#nullable restore
+#else
+        public List<string> Statements { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -55,9 +71,11 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "answer", n => { Answer = n.GetStringValue(); } },
                 { "documents", n => { Documents = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
                 { "passages", n => { Passages = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "question", n => { Question = n.GetStringValue(); } },
+                { "statements", n => { Statements = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
             };
         }
         /// <summary>
@@ -67,9 +85,11 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteStringValue("answer", Answer);
             writer.WriteObjectValue<UntypedNode>("documents", Documents);
             writer.WriteCollectionOfPrimitiveValues<string>("passages", Passages);
             writer.WriteStringValue("question", Question);
+            writer.WriteCollectionOfPrimitiveValues<string>("statements", Statements);
         }
     }
 }

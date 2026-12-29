@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -23,45 +23,28 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
     /// </summary>
     private static readonly Dictionary<string, string> _viewerUse = new(StringComparer.Ordinal)
     {
-        ["POST /api/v1/retrieval/"] = "Searching shared datasets is using them.",
-        ["POST /api/v1/retrieval/comparison"] = "Comparing retrieval settings on shared datasets reads them and changes nothing.",
-        ["POST /api/v1/agents/{agentId}/a2a/"] = "An A2A message runs the shared agent's published version as the caller's own run.",
-        ["POST /api/v1/agents/{agentId}/ag-ui/"] = "An AG-UI run is the caller's own run of the shared agent's published version.",
-        ["POST /openai/v1/responses"] = "A response from a shared agent is using it, as a chat completion is.",
-        ["POST /api/v1/agents/declarative:import"] = "Converting the declarative workflow in the request to a canvas stores nothing; it reads only the request.",
-        ["POST /api/v1/agents/declarative:export"] = "Converting the canvas in the request to a declarative workflow stores nothing; it reads only the request.",
-        ["POST /api/v1/external/retrieval"] = "The external retrieval contract searches shared datasets.",
-        ["POST /openai/v1/chat/completions"] = "Chatting with a shared assistant or agent is using it.",
-        ["POST /openai/v1/embeddings"] = "Embedding text with the workspace's model is using it.",
-        ["POST /api/v1/speech/transcriptions"] = "Transcribing speech with the workspace's model is using it.",
-        ["POST /api/v1/speech/synthesis"] = "Synthesising speech with the workspace's model is using it.",
-        ["POST /api/v1/workspaces/{workspaceId}/leave"] = "A member may leave a workspace, whatever their role.",
-        ["POST /api/v1/agents/{agentId}:validate"] = "Validating an agent reads its draft and changes nothing.",
-        ["POST /api/v1/agents/{agentId}/runs"] = "Running a shared agent is using it.",
-        ["POST /api/v1/agents/{agentId}/runs/{runId}/responses"] = "Answering a run's question is using the agent, in the caller's own run.",
-        ["POST /api/v1/agents/{agentId}/runs/{runId}/approvals"] = "Approving a step of the caller's own run is using the agent.",
-        ["POST /api/v1/agents/{agentId}/runs/{runId}:cancel"] = "Cancelling the caller's own run.",
-        ["POST /api/v1/agents/{agentId}/sessions"] = "A session with a shared agent is the caller's own.",
-        ["PATCH /api/v1/agents/{agentId}/sessions/{sessionId:guid}"] = "Renaming the caller's own session.",
-        ["DELETE /api/v1/agents/{agentId}/sessions/{sessionId:guid}"] = "Deleting the caller's own session.",
-        ["POST /api/v1/agents/{agentId}/attachments"] = "Attaching a file to the caller's own run.",
-        ["DELETE /api/v1/agents/{agentId}/attachments/{attachmentId:guid}"] = "Removing the caller's own attachment.",
-        ["POST /api/v1/assistants/{assistantId}/completions"] = "Chatting with an assistant is using it.",
-        ["POST /api/v1/assistants/{assistantId}/completions:cancel"] = "Cancelling the caller's own answer.",
-        ["POST /api/v1/assistants/{assistantId}/conversations/"] = "A conversation with an assistant is the caller's own.",
-        ["DELETE /api/v1/assistants/{assistantId}/conversations/"] = "Deleting the caller's own conversations.",
-        ["PATCH /api/v1/assistants/{assistantId}/conversations/{conversationId}"] = "Renaming the caller's own conversation.",
-        ["DELETE /api/v1/assistants/{assistantId}/conversations/{conversationId}"] = "Deleting the caller's own conversation.",
-        ["DELETE /api/v1/assistants/{assistantId}/conversations/{conversationId}/messages/{messageId}"] = "Deleting an exchange of the caller's own conversation.",
-        ["PUT /api/v1/assistants/{assistantId}/conversations/{conversationId}/messages/{messageId}/feedback"] = "Rating an answer of the caller's own conversation.",
-        ["POST /api/v1/assistants/{assistantId}/attachments"] = "Attaching an image to the caller's own conversation.",
-        ["POST /api/v1/search-apps/{searchAppId:guid}/search"] = "Searching with a shared search app is using it.",
-        ["POST /api/v1/memories/{memoryId:guid}/items/search"] = "Searching a shared memory reads it.",
-        ["POST /api/v1/pipelines/{pipelineId}:validate"] = "Validating a pipeline reads its draft and changes nothing.",
+        ["POST /rag/v1/retrieval/"] = "Searching shared datasets is using them.",
+        ["POST /rag/v1/retrieval/comparison"] = "Comparing retrieval settings on shared datasets reads them and changes nothing.",
+        ["POST /rag/v1/answers/"] = "An answer from shared datasets is using them; nothing of it is stored.",
+        ["POST /rag/v1/citations:attribute"] = "Attributing the caller's own text to passages it may read changes nothing.",
+        ["POST /rag/v1/external/retrieval"] = "The external retrieval contract searches shared datasets.",
+        ["POST /rag/v1/tools/graph-neighbours"] = "The retrieval tools read shared datasets and change nothing.",
+        ["POST /rag/v1/tools/grep-chunks"] = "The retrieval tools read shared datasets and change nothing.",
+        ["POST /rag/v1/tools/navigate-structure"] = "The retrieval tools read shared datasets and change nothing.",
+        ["POST /rag/v1/tools/navigate-tree"] = "The retrieval tools read shared datasets and change nothing.",
+        ["POST /rag/v1/tools/read-chunks"] = "The retrieval tools read shared datasets and change nothing.",
+        ["POST /rag/v1/tools/search-keyword-chunks"] = "The retrieval tools read shared datasets and change nothing.",
+        ["POST /rag/v1/tools/search-metadata"] = "The retrieval tools read shared datasets and change nothing.",
+        ["POST /rag/v1/tools/search-semantic-chunks"] = "The retrieval tools read shared datasets and change nothing.",
+        ["POST /rag/v1/templates:validate"] = "Validating a template document reads it and stores nothing.",
+        ["POST /rag/v1/templates:test"] = "Testing a template runs it on a sample the caller sends and stores nothing.",
+        ["POST /rag/v1/templates:export"] = "Exporting templates reads them and changes nothing.",
+        ["POST /rag/v1/memories/{memoryId:guid}/items/search"] = "Searching a shared memory reads it.",
+        ["DELETE /rag/v1/memories/users/{subject}"] = "A user may have themselves forgotten; anyone else needs a tenant administrator, which the memory service checks.",
         ["POST /mcp/"] = "The MCP transport posts every call; its tools only read: they list datasets and documents, retrieve passages and read chunks.",
     };
 
-    // The least role each workspace-level permission needs (RoleMatrix in the Identity module).
+    // The least role each tenant-level permission needs (RoleMatrix in the Access module).
     private static readonly Dictionary<Permission, string> _workspaceLevel = new()
     {
         [Permission.Read] = "viewer",
@@ -77,7 +60,7 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
     private static readonly string[] _ranks = ["viewer", "editor", "admin", "owner"];
 
     // The kinds of resource the suite seeds; a route of any other kind fails it.
-    private static readonly HashSet<string> _seeded = new(StringComparer.Ordinal) { "dataset", "document", "agent", "pipeline", "memory", "search_app", "compilation_template_group", "assistant" };
+    private static readonly HashSet<string> _seeded = new(StringComparer.Ordinal) { "dataset", "document", "memory" };
 
     private SecurityHost _host = null!;
     private Caller _owner = null!;
@@ -132,7 +115,7 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
                 foreach (var principal in new[] { "viewer", "editor" })
                 {
                     var caller = principal == "viewer" ? _viewer : _editor;
-                    using var response = await caller.SendAsync(new HttpMethod(method), path, Body(security.ResourceKind, method), workspace: team, ifMatch: method is "PATCH" or "PUT" ? "\"0\"" : null);
+                    using var response = await caller.SendAsync(new HttpMethod(method), path, _host.BodyFor(route, method), workspace: team, ifMatch: method is "PATCH" or "PUT" ? "\"0\"" : null);
                     var code = await SecurityHost.CodeOfAsync(response);
                     var expected = Expected(principal, security);
                     if (!Matches(expected, response.StatusCode, code))
@@ -146,18 +129,12 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
         failures.Should().BeEmpty();
     }
 
-    // The body of a call: none, but for the replacement of a template group, which keeps it shared, since a group replaced
-    // without a scope becomes private, which only its owner and the workspace's admins may do.
-    private static object? Body(string kind, string method) =>
-        kind == "compilation_template_group" && method == "PUT" ? new { name = "Kept shared", sharingScope = "workspace" } : null;
-
-    // The answer for a viewer or an editor: the workspace's own permissions by role; a resource shared with the workspace
-    // and owned by its owner by the role matrix (read for all, edit for editors, delete and sharing for its owner and the
-    // workspace's admins); an assistant, private to its creator (the editor), exists for the editor only.
+    // The answer for a viewer or an editor: the tenant's own permissions by role; a resource shared with the tenant and
+    // owned by its owner by the role matrix (read for all, edit for editors, delete and sharing for its owner and the
+    // tenant's admins).
     private static string Expected(string principal, PermissionEndpoint security) => security.ResourceKind switch
     {
         ResourceRef.WorkspaceKind => Array.IndexOf(_ranks, principal) >= Array.IndexOf(_ranks, _workspaceLevel[security.Permission]) ? "through" : "403",
-        "assistant" => principal == "editor" ? "through" : "404",
         _ => security.Permission switch
         {
             Permission.Read => "through",
@@ -174,7 +151,7 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
     };
 
     // The route's path with a resource of its kind seeded in the team, and placeholders for the other values.
-    private async Task<string> PathAsync(string pattern, string kind, WorkspaceId team)
+    private async Task<string> PathAsync(string pattern, string kind, TenantId team)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["workspaceId"] = team.ToString(), ["userId"] = _viewer.User.ToString() };
         switch (kind)
@@ -185,23 +162,8 @@ public sealed partial class ViewerEditorMatrixTests(PostgresFixture server) : IA
             case "document":
                 values["documentId"] = (await DocumentSeeds.UploadAsync(_owner, team)).Document;
                 break;
-            case "agent":
-                values["agentId"] = (await AgentSeeds.AgentAsync(_owner, team, "workspace")).Id;
-                break;
-            case "pipeline":
-                values["pipelineId"] = (await PipelineSeeds.PipelineAsync(_owner, team, "workspace")).Id;
-                break;
             case "memory":
                 values["memoryId"] = (await MemorySeeds.MemoryAsync(_host, _owner, team)).Id.ToString();
-                break;
-            case "search_app":
-                values["searchAppId"] = (await SearchAppSeeds.AppAsync(_host, _owner, team)).Id.ToString();
-                break;
-            case "compilation_template_group":
-                values["groupId"] = (await CompilationSeeds.GroupAsync(_owner, team)).Id;
-                break;
-            case "assistant":
-                values["assistantId"] = (await ConversationSeeds.AssistantAsync(_editor, team, integrations: _owner)).Id;
                 break;
         }
 

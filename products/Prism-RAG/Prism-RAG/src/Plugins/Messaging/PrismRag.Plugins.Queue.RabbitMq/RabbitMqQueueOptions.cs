@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Queue.RabbitMq;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:queue.rabbitmq</c> and from
-/// <c>PrismRag:Plugins:JobQueue:Options</c> and <c>PrismRag:Plugins:EventBus:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:queue.rabbitmq</c> and from
+/// <c>Prism:Rag:Plugins:JobQueue:Options</c> and <c>Prism:Rag:Plugins:EventBus:Options</c>.
 /// </summary>
 public sealed class RabbitMqQueueOptions
 {

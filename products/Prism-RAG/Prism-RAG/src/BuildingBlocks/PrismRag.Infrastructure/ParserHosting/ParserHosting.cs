@@ -17,7 +17,7 @@ namespace PrismRag.Infrastructure.ParserHosting;
 public static class ParserHostingServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the options (<c>PrismRag:ParserHost</c>), the pool, which starts no process before a parser that runs
+    /// Registers the options (<c>Prism:Rag:ParserHost</c>), the pool, which starts no process before a parser that runs
     /// in the parser host is used, the tracker of inputs that made a process fail, <see cref="ParserExecution"/>, and the
     /// health check <c>parser-host</c>, which is degraded while no process can be started.
     /// </summary>

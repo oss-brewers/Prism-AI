@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Workspaces module's contracts (design 01, section 5): what every other module may use of it. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Workspaces</RootNamespace>
+    <Description>The contracts of Prism AI Studio's Workspaces module: the workspace of the current work, and its principal and role.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+  </ItemGroup>
+</Project>

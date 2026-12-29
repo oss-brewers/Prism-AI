@@ -18,9 +18,11 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <!-- Property tests of the token counters and budgets (WP-2.4). -->
     <PackageReference Include="CsCheck" />
+    <PackageReference Include="PrismAI.Gateway.Testing" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../src/Modules/Platform/PrismRag.Platform.Contracts/PrismRag.Platform.Contracts.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
     <ProjectReference Include="../../src/BuildingBlocks/PrismRag.ServiceDefaults/PrismRag.ServiceDefaults.csproj" />
@@ -37,6 +39,10 @@
                       OutputItemType="Content"
                       CopyToOutputDirectory="PreserveNewest"
                       TargetPath="fixtures/PrismRag.Fixtures.DynamicDependency.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Naming/telemetry-names.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

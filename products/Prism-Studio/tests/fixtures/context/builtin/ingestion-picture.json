@@ -1,0 +1,21 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "ingestion",
+  "name": "builtin/picture",
+  "description": "One chunk per image, from its recognised text and its description.",
+  "stages": {
+    "parse": {
+      "parser": "auto"
+    },
+    "chunk": {
+      "chunker": "picture"
+    },
+    "embed": {
+      "fields": [
+        "text"
+      ],
+      "filenameWeight": 0.1
+    },
+    "index": {}
+  }
+}

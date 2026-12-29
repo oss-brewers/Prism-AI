@@ -14,10 +14,10 @@ namespace PrismRag.Plugins.Queue.Postgres;
 /// </summary>
 public sealed class QueuePostgresPlugin() : PrismRagPluginBase(PluginId, "PostgreSQL queue, event bus and leases", PortId.JobQueue, PortId.EventBus, PortId.Leases)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "queue.postgres";
 
-    /// <summary>The provider key of all three ports, as it is set in <c>PrismRag:Plugins:&lt;Port&gt;:Provider</c>.</summary>
+    /// <summary>The provider key of all three ports, as it is set in <c>Prism:Rag:Plugins:&lt;Port&gt;:Provider</c>.</summary>
     public const string ProviderKey = "postgres";
 
     /// <inheritdoc />

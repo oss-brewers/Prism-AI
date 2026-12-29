@@ -105,14 +105,14 @@ function Invoke-TargetSequence {
 }
 
 <#
-    The argument that limits how many test projects run together, from PRISMRAG_TEST_MODULES: for a machine whose
+    The argument that limits how many test projects run together, from PRISM_RAG_TEST_MODULES: for a machine whose
     container engine cannot start every project's containers at once (Docker Desktop on Windows), and for the pipeline,
     whose runner cannot start every test host at once (it sets 4). Unset, all run at once. Every tier uses it, the unit
     tests included (D-R1-62).
 #>
 function Get-TestModuleArguments {
-    if ($env:PRISMRAG_TEST_MODULES) {
-        return @('--max-parallel-test-modules', $env:PRISMRAG_TEST_MODULES)
+    if ($env:PRISM_RAG_TEST_MODULES) {
+        return @('--max-parallel-test-modules', $env:PRISM_RAG_TEST_MODULES)
     }
     return @()
 }
@@ -271,7 +271,6 @@ function Get-NightlySuites([Parameter(Mandatory)][hashtable]$Context) {
         conformance = @(@{ Name = 'test-conformance'; Context = $all })
         e2e         = @(@{ Name = 'test-e2e'; Context = $all })
         chaos       = @(@{ Name = 'test-chaos'; Context = $all })
-        ui          = @(@{ Name = 'test-ui'; Context = $all })
         eval        = @(
             @{ Name = 'test-eval'; Context = $all },
             @{ Name = 'test-eval'; Context = (Copy-Context $all @{ Project = 'qdrant' }) },

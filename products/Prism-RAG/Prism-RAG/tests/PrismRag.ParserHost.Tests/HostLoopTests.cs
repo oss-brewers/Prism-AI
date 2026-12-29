@@ -127,7 +127,7 @@ internal sealed class LoopSession : IAsyncDisposable
 public sealed class HostLoopTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("prismrag-loop-").FullName;
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly DocumentId _document = DocumentId.New();
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -145,7 +145,7 @@ public sealed class HostLoopTests : IDisposable
             File = new ParserHostFile("notes.txt", "txt", content.Length, "text/plain", new string('c', 64)),
             SourcePath = source,
             OutputDirectory = Path.Combine(_folder, id, "out"),
-            Options = new ParserHostParseOptions(JsonDocument.Parse("""{"mode":"fast"}""").RootElement, "fr", maximumPages, RemoveHeadersAndFooters: false),
+            Options = new ParserHostParseOptions(JsonElement.Parse("""{"mode":"fast"}"""), "fr", maximumPages, RemoveHeadersAndFooters: false),
         };
     }
 

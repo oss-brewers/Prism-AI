@@ -91,8 +91,8 @@ def digest(text: str) -> str:
 
 
 def roots() -> list[Path]:
-    """design/, and every product's docs folder. Globbed by depth, so that no build output or package folder is walked."""
-    found = [DESIGN] + sorted(PRODUCTS.glob("*/docs")) + sorted(PRODUCTS.glob("*/*/docs"))
+    """design/, every product's docs folder, and a product's own design folder (Prism-RAG's since 2026-12-26). Globbed by depth, so that no build output or package folder is walked."""
+    found = [DESIGN] + sorted(PRODUCTS.glob("*/design")) + sorted(PRODUCTS.glob("*/docs")) + sorted(PRODUCTS.glob("*/*/docs"))
     return [root for root in found if root.is_dir()]
 
 

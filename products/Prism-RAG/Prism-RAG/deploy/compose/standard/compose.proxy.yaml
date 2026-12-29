@@ -2,11 +2,11 @@
 #
 #   docker compose -f compose.yaml -f compose.proxy.yaml up -d --wait
 #
-# Caddy terminates TLS for PRISMRAG_DOMAIN (a certificate of its own internal authority unless PRISMRAG_TLS names an
+# Caddy terminates TLS for PRISM_RAG_DOMAIN (a certificate of its own internal authority unless PRISM_RAG_TLS names an
 # ACME account's address), passes requests on to the API without buffering streamed answers, accepts uploads up to
 # 1 GiB, and sets the X-Forwarded-* headers. The API publishes no port any more; it trusts forwarded headers only from the
-# edge network, whose subnet is fixed for that. Set PRISMRAG_PUBLIC_URL to https://<domain> and
-# PRISMRAG_ALLOW_PLAIN_HTTP to false.
+# edge network, whose subnet is fixed for that. Set PRISM_RAG_PUBLIC_URL to https://<domain> and
+# PRISM_RAG_ALLOW_PLAIN_HTTP to false.
 services:
   proxy:
     image: ${CADDY_IMAGE:-caddy:2.11-alpine}
@@ -14,11 +14,11 @@ services:
     depends_on:
       api: { condition: service_healthy }
     environment:
-      PRISMRAG_DOMAIN: ${PRISMRAG_DOMAIN:-localhost}
-      PRISMRAG_TLS: ${PRISMRAG_TLS:-internal}
+      PRISM_RAG_DOMAIN: ${PRISM_RAG_DOMAIN:-localhost}
+      PRISM_RAG_TLS: ${PRISM_RAG_TLS:-internal}
     ports:
-      - '${PRISMRAG_HTTPS_PORT:-443}:443'
-      - '${PRISMRAG_PROXY_HTTP_PORT:-80}:80'
+      - '${PRISM_RAG_HTTPS_PORT:-443}:443'
+      - '${PRISM_RAG_PROXY_HTTP_PORT:-80}:80'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -38,8 +38,8 @@ services:
   api:
     ports: !reset []
     environment:
-      PrismRag__ForwardedHeaders__KnownNetworks__0: ${PRISMRAG_EDGE_SUBNET:-172.31.250.0/24}
-    networks: [backend, sandbox, edge]
+      Prism__Rag__ForwardedHeaders__KnownNetworks__0: ${PRISM_RAG_EDGE_SUBNET:-172.31.250.0/24}
+    networks: [backend, edge]
 
 volumes:
   caddy-data:
@@ -49,4 +49,4 @@ networks:
   edge:
     ipam:
       config:
-        - subnet: ${PRISMRAG_EDGE_SUBNET:-172.31.250.0/24}
+        - subnet: ${PRISM_RAG_EDGE_SUBNET:-172.31.250.0/24}

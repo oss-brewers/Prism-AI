@@ -64,7 +64,7 @@ public sealed class AzureBlobStoreConformance(AzureBlobStoreFixture fixture)
 [Trait("Category", "Integration")]
 public sealed class AzureBlobStoreTests(AzureServer server) : IClassFixture<AzureServer>
 {
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -186,7 +186,7 @@ public sealed class AzureBlobErrorTests
     [InlineData(400, typeof(PermanentPortException))]
     public void A_service_error__becomes_the_ports_error_of_its_kind(int status, Type expected)
     {
-        AzureBlobStore.Translate(new RequestFailedException(status, "refused"), BlobKey.Temporary(WorkspaceId.New(), "x")).Should().BeOfType(expected);
+        AzureBlobStore.Translate(new RequestFailedException(status, "refused"), BlobKey.Temporary(TenantId.New(), "x")).Should().BeOfType(expected);
     }
 
     [Fact]

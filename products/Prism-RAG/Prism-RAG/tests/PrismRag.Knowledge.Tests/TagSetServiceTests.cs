@@ -28,7 +28,7 @@ public sealed class TagSetServiceTests(KnowledgeHost fixture) : IClassFixture<Kn
         var designated = await SendAsync<JsonElement>(owner, HttpMethod.Put, $"api/v1/datasets/{source.Dataset}/tag-source", new { enabled = true });
         designated.GetProperty("isTagSource").GetBoolean().Should().BeTrue();
         using var tagged = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/datasets/{user.Dataset}");
-        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{user.Dataset}", new { enrichment = new { autoTags = new { tagSource = source.Dataset, count = 3 } } }, ifMatch: tagged.Headers.ETag!.Tag);
+        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{user.Dataset}", new { settings = new { autoTags = new { tagSource = source.Dataset, count = 3 } } }, ifMatch: tagged.Headers.ETag!.Tag);
         return (source, user);
     }
 
@@ -36,7 +36,7 @@ public sealed class TagSetServiceTests(KnowledgeHost fixture) : IClassFixture<Kn
         ChunkSeeds.InWorkspaceAsync(fixture, async services =>
         {
             var index = services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64));
-            var scope = new IndexScope(WorkspaceId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset));
+            var scope = new IndexScope(TenantId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset));
             for (var at = 0; at < tags.Length; at++)
             {
                 var set = new Dictionary<string, object?>
@@ -134,11 +134,11 @@ public sealed class TagSetServiceTests(KnowledgeHost fixture) : IClassFixture<Kn
 
         var undesignated = await SendAsync<JsonElement>(owner, HttpMethod.Put, $"api/v1/datasets/{source.Dataset}/tag-source", new { enabled = false });
         using var tagged = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/datasets/{user.Dataset}");
-        using var tooMany = await SendRawAsync(owner, HttpMethod.Patch, $"api/v1/datasets/{user.Dataset}", new { enrichment = new { autoTags = new { tagSource = source.Dataset, count = 11 } } }, ifMatch: tagged.Headers.ETag!.Tag);
+        using var tooMany = await SendRawAsync(owner, HttpMethod.Patch, $"api/v1/datasets/{user.Dataset}", new { settings = new { autoTags = new { tagSource = source.Dataset, count = 11 } } }, ifMatch: tagged.Headers.ETag!.Tag);
 
         undesignated.GetProperty("isTagSource").GetBoolean().Should().BeFalse();
         tooMany.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await tooMany.Content.ReadAsStringAsync(Cancellation)).Should().Contain("enrichment.autoTags");
+        (await tooMany.Content.ReadAsStringAsync(Cancellation)).Should().Contain("settings.autoTags");
     }
 
     private static IReadOnlyDictionary<string, double> RankFeatures(IndexRecord record) => record.Fields.GetValueOrDefault(IndexFields.TagFeatures) switch

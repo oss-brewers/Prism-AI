@@ -1,0 +1,78 @@
+{
+  "description": "A 1.0 agent canvas with a data-operations node: renamed to a flow, nothing else changes.",
+  "document": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin"
+      },
+      {
+        "id": "step",
+        "type": "data-operations",
+        "name": "Data-Operations",
+        "config": {
+          "operation": "merge"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "step"
+      }
+    ],
+    "layout": {
+      "begin": {
+        "x": 0,
+        "y": 0
+      },
+      "step": {
+        "x": 260,
+        "y": 0
+      }
+    }
+  },
+  "expected": {
+    "schemaVersion": "2.0",
+    "kind": "flow",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin"
+      },
+      {
+        "id": "step",
+        "type": "data-operations",
+        "name": "Data-Operations",
+        "config": {
+          "operation": "merge"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "step"
+      }
+    ],
+    "layout": {
+      "begin": {
+        "x": 0,
+        "y": 0
+      },
+      "step": {
+        "x": 260,
+        "y": 0
+      }
+    },
+    "settings": {}
+  },
+  "steps": [
+    "1.0-2.0/1 schemaVersion 2.0 and settings",
+    "1.0-2.0/2 kind renamed"
+  ],
+  "attention": [],
+  "pendingDesigns": []
+}

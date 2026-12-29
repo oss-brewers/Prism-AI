@@ -115,6 +115,9 @@ public interface IIngestionService
     /// <summary>Starts one run per document; a document that already has a run that has not ended is refused.</summary>
     Task<Result<IReadOnlyList<IngestionRunDto>>> StartAsync(DatasetId dataset, IngestionDocumentsRequest request, string trigger, CancellationToken cancellationToken);
 
+    /// <summary>Ingests again, or with a dry run counts, the documents whose effective configuration changed since their last run.</summary>
+    Task<Result<ReapplyResponse>> ReapplyAsync(DatasetId dataset, ReapplyRequest request, CancellationToken cancellationToken);
+
     /// <summary>Cancels the documents' runs that have not ended; a queued one at once, a running one within seconds.</summary>
     Task<Result<IngestionCancelResponse>> CancelAsync(DatasetId dataset, IngestionDocumentsRequest request, CancellationToken cancellationToken);
 
@@ -123,35 +126,46 @@ public interface IIngestionService
 }
 
 /// <summary>A document's ingestion succeeded: its new generation is the one search uses.</summary>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="DatasetId">Its dataset.</param>
 /// <param name="DocumentId">The document.</param>
 /// <param name="RunId">The run.</param>
 /// <param name="Generation">The generation it built.</param>
-public sealed record DocumentIngested(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
+public sealed record DocumentIngested(TenantId TenantId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "ingestion.document_ingested";
 }
 
 /// <summary>A document's ingestion failed; its previous generation, if any, is still the one search uses.</summary>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="DatasetId">Its dataset.</param>
 /// <param name="DocumentId">The document.</param>
 /// <param name="RunId">The run.</param>
 /// <param name="Stage">The stage it failed at.</param>
 /// <param name="Error">Why.</param>
-public sealed record DocumentIngestionFailed(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, string? Stage, string Error) : IIntegrationEventPayload
+public sealed record DocumentIngestionFailed(TenantId TenantId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, string? Stage, string Error) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "ingestion.document_failed";
 }
 
 /// <summary>A run changed: its state, stage or progress. Published on the bus as it happens, for the progress streams.</summary>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="Run">The run as it is now.</param>
-public sealed record IngestionProgress(WorkspaceId WorkspaceId, IngestionRunDto Run) : IIntegrationEventPayload
+public sealed record IngestionProgress(TenantId TenantId, IngestionRunDto Run) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "ingestion.progress";
 }
+
+/// <summary>A request to ingest again the documents whose configuration changed (L05, section 6).</summary>
+/// <param name="DryRun">Only count them.</param>
+/// <param name="DocumentIds">The documents to consider; all the dataset's ingested documents when absent.</param>
+public sealed record ReapplyRequest(bool DryRun = false, IReadOnlyList<DocumentId>? DocumentIds = null);
+
+/// <summary>Which documents' effective configuration differs from the one they were last ingested with.</summary>
+/// <param name="Changed">Those documents.</param>
+/// <param name="Unchanged">How many considered documents need nothing.</param>
+/// <param name="Runs">The runs started; empty for a dry run.</param>
+public sealed record ReapplyResponse(IReadOnlyList<DocumentId> Changed, int Unchanged, IReadOnlyList<IngestionRunDto> Runs);

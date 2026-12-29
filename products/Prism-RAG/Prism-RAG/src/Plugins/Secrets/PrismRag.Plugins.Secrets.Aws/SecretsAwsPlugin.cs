@@ -24,10 +24,10 @@ namespace PrismRag.Plugins.Secrets.Aws;
 /// <summary>The secret store on AWS KMS and Secrets Manager, under the provider key <c>aws</c>.</summary>
 public sealed class SecretsAwsPlugin() : PrismRagPluginBase(PluginId, "AWS secret store", PortId.SecretStore)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "secrets.aws";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SecretStore:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SecretStore:Provider</c>.</summary>
     public const string ProviderKey = "aws";
 
     /// <inheritdoc />
@@ -48,8 +48,8 @@ public sealed class SecretsAwsPlugin() : PrismRagPluginBase(PluginId, "AWS secre
 }
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:secrets.aws</c> and
-/// <c>PrismRag:Plugins:SecretStore:Options</c>. Without an access key the plugin uses the environment's credentials
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:secrets.aws</c> and
+/// <c>Prism:Rag:Plugins:SecretStore:Options</c>. Without an access key the plugin uses the environment's credentials
 /// (an instance or pod role); they need <c>kms:GenerateDataKey</c>, <c>kms:Decrypt</c>, <c>kms:ReEncrypt*</c>,
 /// <c>kms:RotateKeyOnDemand</c> on the key, and to create, read, update, list and delete secrets under the prefix.
 /// </summary>

@@ -16,13 +16,13 @@ internal static class Office
 {
     public const string Root = "tests/PrismRag.Plugins.Parsing.Office.Tests/Fixtures";
 
-    public static ParserOptions Records { get; } = new() { Settings = JsonDocument.Parse("""{"mode":"records"}""").RootElement };
+    public static ParserOptions Records { get; } = new() { Settings = JsonElement.Parse("""{"mode":"records"}""") };
 
-    public static async Task<ParsedDocument> ParseAsync(IDocumentParser parser, Stream content, string extension, ParserOptions? options = null, WorkspaceId? workspace = null, DocumentId? document = null)
+    public static async Task<ParsedDocument> ParseAsync(IDocumentParser parser, Stream content, string extension, ParserOptions? options = null, TenantId? workspace = null, DocumentId? document = null)
     {
         var request = new ParseRequest
         {
-            Workspace = workspace ?? WorkspaceId.New(),
+            Workspace = workspace ?? TenantId.New(),
             Document = document ?? DocumentId.New(),
             File = new SourceFileInfo($"file.{extension}", extension, content.CanSeek ? content.Length : 0),
             Content = content,
@@ -120,7 +120,7 @@ public sealed class DocxParserTests
     [Fact]
     public async Task Images__are_stored_and_placed_as_figures_with_ids()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var documentId = DocumentId.New();
         await using var content = File.OpenRead(SolutionRoot.Combine($"{Office.Root}/image-header-footer.docx"));
 
@@ -130,7 +130,7 @@ public sealed class DocxParserTests
         image.Id.Should().Be("img-1");
         image.MediaType.Should().Be("image/png");
         image.Width.Should().Be(96);
-        image.Key.Value.Should().StartWith($"ws/{workspace}/doc/{documentId}/img/").And.EndWith(".png");
+        image.Key.Value.Should().StartWith($"t/{workspace}/doc/{documentId}/img/").And.EndWith(".png");
         (await _blobs.HeadAsync(image.Key, TestContext.Current.CancellationToken)).Should().NotBeNull();
         document.Blocks.OfType<FigureBlock>().Should().ContainSingle().Which.ImageId.Should().Be("img-1");
     }

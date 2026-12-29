@@ -28,7 +28,7 @@ public sealed class DeadLetterTests : IAsyncLifetime
     [Fact]
     public async Task List__shows_each_dead_letter_newest_first_with_its_error_job_and_attempts__by_queue_and_page()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         await DeadAsync(Job("ingestion", "first", workspace), "Gave up after 3 attempt(s): the parser crashed");
         _time.Advance(TimeSpan.FromMinutes(1));
         await DeadAsync(Job("ingestion", "second", workspace), "No handler is registered for the job type 'tests.unknown'.");
@@ -89,11 +89,11 @@ public sealed class DeadLetterTests : IAsyncLifetime
     public async Task List__a_letter_whose_payload_is_not_a_job_envelope__is_listed_as_unreadable__and_the_others_as_before()
     {
         // Found by the chaos suite of WP-9.9: one such letter made the administration list answer 500.
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         await DeadAsync(Job("ingestion", "readable", workspace), "Gave up");
         await _database.ExecuteAsync(
             """
-            INSERT INTO job_dead_letters (id, queue, job_id, job_type, payload, workspace_id, fair_key, priority, attempt, reason, enqueued_at, dead_at)
+            INSERT INTO job_dead_letters (id, queue, job_id, job_type, payload, tenant_id, fair_key, priority, attempt, reason, enqueued_at, dead_at)
             VALUES (1000000, 'ingestion', 'odd', 'ingestion.run', '{"run": "not-a-run"}'::jsonb, @workspace, NULL, 0, 2, 'Gave up', @now, @now),
                    (1000001, 'ingestion', 'odder', 'ingestion.run', '"just text"'::jsonb, NULL, NULL, 0, 1, 'Gave up', @now, @now)
             """,
@@ -105,7 +105,7 @@ public sealed class DeadLetterTests : IAsyncLifetime
         var redriven = await _queue.RedriveAsync("1000001", Cancellation);
 
         letters.Select(letter => (letter.Job.JobId, letter.PayloadUnreadable)).Should().Equal(("odder", true), ("odd", true), ("readable", false));
-        letters[1].Job.Should().BeEquivalentTo(new { Queue = "ingestion", JobType = "ingestion.run", Workspace = (WorkspaceId?)workspace });
+        letters[1].Job.Should().BeEquivalentTo(new { Queue = "ingestion", JobType = "ingestion.run", Workspace = (TenantId?)workspace });
         letters[1].Attempts.Should().Be(2);
         redriven.Should().BeEquivalentTo(new { JobId = "odder", Queue = "ingestion", JobType = "ingestion.run" }, "a re-drive does not fail on the payload either");
     }
@@ -132,7 +132,7 @@ public sealed class DeadLetterTests : IAsyncLifetime
         (await _queue.GetStatsAsync("ingestion", Cancellation)).Should().BeEquivalentTo(new { Ready = 0, Leased = 1, DeadLettered = 1 });
     }
 
-    private static JobEnvelope Job(string queue, string id, WorkspaceId? workspace) => new()
+    private static JobEnvelope Job(string queue, string id, TenantId? workspace) => new()
     {
         JobId = id,
         Queue = queue,

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Memory.Contracts;
@@ -43,8 +43,7 @@ internal sealed class MemoryConfiguration : IEntityTypeConfiguration<MemoryAggre
         builder.Property(memory => memory.ChatModel).HasMaxLength(500);
         builder.Property(memory => memory.ForgettingPolicy).HasMaxLength(16);
         builder.Property(memory => memory.Isolation).HasMaxLength(16);
-        builder.Property(memory => memory.Extraction).HasColumnType("jsonb");
-        builder.HasIndex(memory => new { memory.WorkspaceId, memory.Name });
+        builder.HasIndex(memory => new { memory.TenantId, memory.Name });
     }
 }
 
@@ -66,6 +65,9 @@ internal sealed class MemoryMessageConfiguration : IEntityTypeConfiguration<Memo
         // A message's place is its memory's alone; the extraction reads those that wait in order.
         builder.HasIndex(message => new { message.MemoryId, message.Seq }).IsUnique();
         builder.HasIndex(message => new { message.MemoryId, message.ExtractedAt });
+
+        // Forgetting a user finds their messages across the tenant's memories (C6.4).
+        builder.HasIndex(message => new { message.TenantId, message.EndUser });
     }
 }
 
@@ -84,6 +86,7 @@ internal sealed class MemoryItemConfiguration : IEntityTypeConfiguration<MemoryI
         builder.Property(item => item.EndUser).HasMaxLength(MemoryMessage.MaximumTagLength);
         builder.HasOne<MemoryAggregate>().WithMany().HasForeignKey(item => item.MemoryId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(item => new { item.MemoryId, item.Type, item.CreatedAt });
+        builder.HasIndex(item => new { item.TenantId, item.EndUser });
     }
 }
 
@@ -101,8 +104,24 @@ internal sealed class MemoryRefResolver(MemoryDbContext context) : IResourceRefR
         }
 
         var found = await context.Memories.Where(memory => memory.Id == id)
-            .Select(memory => new { memory.WorkspaceId, memory.OwnerUserId, memory.SharingScope })
+            .Select(memory => new { memory.TenantId, memory.OwnerSubject, memory.SharingScope })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? null : new ResourceRef(found.WorkspaceId, MemoryResources.Memory, id.ToString(), found.OwnerUserId, found.SharingScope);
+        return found is null ? null : new ResourceRef(found.TenantId, MemoryResources.Memory, id.ToString(), found.OwnerSubject, found.SharingScope);
+    }
+}
+
+/// <summary>Measures a tenant's memories for its limit (FR-ADM-007; C3.5).</summary>
+internal sealed class MemoryQuotaMeasure(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes) : PrismRag.Abstractions.Operations.IQuotaMeasure
+{
+    public IReadOnlyCollection<PrismRag.Abstractions.Operations.QuotaKind> Kinds { get; } = [PrismRag.Abstractions.Operations.QuotaKind.Memories];
+
+    public async Task<long> MeasureAsync(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, CancellationToken cancellationToken)
+    {
+        using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(workspace))
+        {
+            await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(scopes);
+            return await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<MemoryDbContext>(scope.ServiceProvider)
+                .Memories.LongCountAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 }

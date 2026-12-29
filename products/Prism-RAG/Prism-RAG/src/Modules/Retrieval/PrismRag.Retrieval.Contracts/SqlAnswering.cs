@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Retrieval.Contracts;

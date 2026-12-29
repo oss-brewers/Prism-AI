@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Storage.S3;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:storage.s3</c> and
-/// <c>PrismRag:Plugins:BlobStore:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:storage.s3</c> and
+/// <c>Prism:Rag:Plugins:BlobStore:Options</c>.
 /// </summary>
 public sealed class S3BlobOptions
 {

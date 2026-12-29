@@ -1,0 +1,206 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "flow",
+  "variables": {
+    "environment": [
+      {
+        "key": "ledger",
+        "value": "eu-ledger"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "begin",
+      "type": "begin",
+      "name": "Start",
+      "config": {
+        "mode": "task",
+        "inputs": [
+          {
+            "name": "orderId",
+            "label": "Order",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "amount",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "currency",
+            "type": "dropdown",
+            "options": [
+              "EUR",
+              "GBP"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fetch-order",
+      "type": "http-request",
+      "name": "Fetch the order",
+      "config": {
+        "url": "https://orders.example.com/v1/orders/{{begin.orderId}}",
+        "headers": {
+          "Accept": "application/json"
+        },
+        "timeoutMs": 10000
+      }
+    },
+    {
+      "id": "route",
+      "type": "switch",
+      "config": {
+        "cases": [
+          {
+            "name": "large",
+            "rule": {
+              "all": [
+                {
+                  "left": "{{fetch-order.status}}",
+                  "operator": "equals",
+                  "right": 200
+                },
+                {
+                  "left": "{{begin.amount}}",
+                  "operator": "gte",
+                  "right": 1000
+                }
+              ]
+            }
+          },
+          {
+            "name": "found",
+            "rule": {
+              "any": [
+                {
+                  "left": "{{fetch-order.status}}",
+                  "operator": "equals",
+                  "right": 200
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "summarise",
+      "type": "model",
+      "config": {
+        "model": "route:fast",
+        "instructions": "You summarise orders for the finance team.",
+        "prompt": "Summarise this order for the request '{{sys.query}}': {{ fetch-order.body.items }}"
+      }
+    },
+    {
+      "id": "approve",
+      "type": "approval",
+      "config": {
+        "title": "Settle a large order?",
+        "details": "The summary is in the request.",
+        "assignees": [
+          "group:finance"
+        ],
+        "required": 2,
+        "expiresAfter": "08:00:00",
+        "onExpiry": "reject",
+        "onRejection": "end"
+      }
+    },
+    {
+      "id": "cool-off",
+      "type": "delay",
+      "config": {
+        "duration": "00:15:00"
+      }
+    },
+    {
+      "id": "settle",
+      "type": "http-request",
+      "config": {
+        "method": "POST",
+        "url": "https://ledger.example.com/v1/settlements",
+        "body": "{\"order\":\"{{begin.orderId}}\",\"ledger\":\"{{env.ledger}}\",\"summary\":\"{{summarise.text}}\"}"
+      }
+    },
+    {
+      "id": "settle-small",
+      "type": "http-request",
+      "config": {
+        "method": "POST",
+        "url": "https://ledger.example.com/v1/settlements",
+        "body": "{\"order\":\"{{begin.orderId}}\",\"currency\":\"{{begin.currency}}\"}"
+      }
+    },
+    {
+      "id": "report-missing",
+      "type": "http-request",
+      "config": {
+        "method": "POST",
+        "url": "https://ops.example.com/v1/missing-orders",
+        "body": "{\"order\":\"{{begin.orderId}}\",\"status\":{{fetch-order.status}}}"
+      }
+    },
+    {
+      "id": "await-receipt",
+      "type": "wait-event",
+      "config": {
+        "topic": "ledger.settled",
+        "timeout": "1.00:00:00"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "begin",
+      "to": "fetch-order"
+    },
+    {
+      "from": "fetch-order",
+      "to": "route"
+    },
+    {
+      "from": "route",
+      "to": "summarise",
+      "port": "large"
+    },
+    {
+      "from": "route",
+      "to": "settle-small",
+      "port": "found"
+    },
+    {
+      "from": "route",
+      "to": "report-missing",
+      "port": "else"
+    },
+    {
+      "from": "summarise",
+      "to": "approve"
+    },
+    {
+      "from": "approve",
+      "to": "cool-off",
+      "port": "approved"
+    },
+    {
+      "from": "cool-off",
+      "to": "settle"
+    },
+    {
+      "from": "settle",
+      "to": "await-receipt"
+    }
+  ],
+  "layout": {
+    "begin": {
+      "x": 0,
+      "y": 0
+    }
+  }
+}

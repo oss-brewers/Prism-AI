@@ -294,7 +294,7 @@ public sealed class HtmlParser : TextParserBase
         {
             var text = Collapse(link.TextContent);
             var href = link.GetAttribute("href");
-            if (string.IsNullOrWhiteSpace(href) || href.StartsWith('#') || href.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(href) || href.StartsWith('#', StringComparison.Ordinal) || href.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
             {
                 return text;
             }

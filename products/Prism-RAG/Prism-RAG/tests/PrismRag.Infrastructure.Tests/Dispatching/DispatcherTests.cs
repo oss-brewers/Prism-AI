@@ -236,7 +236,7 @@ public sealed class DispatcherTests : IDisposable
         var activities = new List<Activity>();
         using var listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name == "PrismRag.Dispatching",
+            ShouldListenTo = source => source.Name == "Prism.Rag.Dispatching",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = activities.Add,
         };
@@ -249,10 +249,10 @@ public sealed class DispatcherTests : IDisposable
 
         // The validation failure is recorded, so telemetry runs outside validation.
         activities.Select(activity => activity.OperationName).Should().Equal(nameof(CreateThing), nameof(CreateThing), nameof(CreateThing), nameof(FindThing));
-        activities.Select(activity => activity.GetTagItem("prismrag.request.kind")).Should().Equal("command", "command", "command", "query");
+        activities.Select(activity => activity.GetTagItem("prism.rag.request.kind")).Should().Equal("command", "command", "command", "query");
         activities[1].Status.Should().Be(ActivityStatusCode.Error);
-        activities[1].GetTagItem("prismrag.error.code").Should().Be("thing.forbidden");
-        activities[2].GetTagItem("prismrag.error.code").Should().Be(ValidationError.DefaultCode);
+        activities[1].GetTagItem("prism.rag.error.code").Should().Be("thing.forbidden");
+        activities[2].GetTagItem("prism.rag.error.code").Should().Be(ValidationError.DefaultCode);
     }
 
     [Fact]

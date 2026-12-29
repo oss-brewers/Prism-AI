@@ -14,10 +14,10 @@ namespace PrismRag.Plugins.Queue.Nats;
 /// </summary>
 public sealed class QueueNatsPlugin() : PrismRagPluginBase(PluginId, "NATS JetStream job queue and event bus", PortId.JobQueue, PortId.EventBus)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "queue.nats";
 
-    /// <summary>The provider key of both ports, as it is set in <c>PrismRag:Plugins:JobQueue:Provider</c> and <c>PrismRag:Plugins:EventBus:Provider</c>.</summary>
+    /// <summary>The provider key of both ports, as it is set in <c>Prism:Rag:Plugins:JobQueue:Provider</c> and <c>Prism:Rag:Plugins:EventBus:Provider</c>.</summary>
     public const string ProviderKey = "nats";
 
     /// <inheritdoc />

@@ -1,0 +1,59 @@
+template: prism.rag/1.0
+kind: ontology
+name: builtin/legal
+description: The vocabulary of contracts, legislation and case law - parties, agreements, clauses, obligations and courts.
+entityTypes:
+  - {
+      name: Party,
+      description: 'A person or organisation that is a party to an agreement or a case',
+      aliases: [contracting party, claimant, defendant, appellant, respondent, licensor, licensee, buyer, seller],
+      attributes: [{ name: registrationNumber, type: string, normalise: text.normalise@1 }],
+    }
+  - {
+      name: Agreement,
+      description: 'A contract, licence, lease or other agreement',
+      aliases: [contract, licence, license, lease, deed, amendment],
+      attributes:
+        [
+          { name: effectiveDate, type: date, normalise: dates.normalise@1 },
+          { name: expiryDate, type: date, normalise: dates.normalise@1 },
+          { name: value, type: number },
+        ],
+    }
+  - {
+      name: Clause,
+      description: 'A numbered clause, section or schedule of an agreement or a law',
+      aliases: [section, article, schedule, provision, term],
+    }
+  - {
+      name: Obligation,
+      description: 'A duty a party must perform, with its deadline if any',
+      aliases: [duty, requirement, covenant],
+      attributes: [{ name: deadline, type: date, normalise: dates.normalise@1 }],
+    }
+  - { name: Right, description: 'A right or entitlement a party holds', aliases: [entitlement, option, privilege] }
+  - {
+      name: Legislation,
+      description: 'An act, regulation, directive or statutory instrument',
+      aliases: [act, statute, regulation, directive, law],
+    }
+  - {
+      name: Case,
+      description: 'A court case or judgment',
+      aliases: [judgment, ruling, decision, proceeding],
+      attributes: [{ name: decided, type: date, normalise: dates.normalise@1 }],
+    }
+  - { name: Court, description: 'A court or tribunal', aliases: [tribunal] }
+  - { name: Jurisdiction, description: 'A jurisdiction or governing law', aliases: [governing law, venue] }
+relationTypes:
+  - { name: PARTY_TO, from: [Party], to: [Agreement, Case] }
+  - { name: CONTAINS, from: [Agreement, Legislation], to: [Clause] }
+  - { name: IMPOSES, from: [Clause, Legislation, Case], to: [Obligation] }
+  - { name: GRANTS, from: [Clause, Legislation], to: [Right] }
+  - { name: OWED_BY, from: [Obligation], to: [Party] }
+  - { name: HELD_BY, from: [Right], to: [Party] }
+  - { name: AMENDS, from: [Agreement, Legislation], to: [Agreement, Legislation] }
+  - { name: SUPERSEDES, from: [Agreement, Legislation, Case], to: [Agreement, Legislation, Case] }
+  - { name: GOVERNED_BY, from: [Agreement], to: [Jurisdiction, Legislation] }
+  - { name: DECIDED_BY, from: [Case], to: [Court] }
+  - { name: CITES, from: [Case, Clause], to: [Case, Legislation, Clause] }

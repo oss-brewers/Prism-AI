@@ -55,7 +55,7 @@ internal sealed class RecordMatcher(IndexRecord record) : IFilterVisitor<bool>
         object? value = field switch
         {
             IndexFields.Id => record.Id,
-            IndexFields.WorkspaceId => record.Workspace.ToString(),
+            IndexFields.TenantId => record.Workspace.ToString(),
             IndexFields.DatasetId => record.Dataset.ToString(),
             IndexFields.DocumentId => record.Document?.ToString(),
             IndexFields.Generation => (long)record.Generation,
@@ -137,7 +137,8 @@ internal sealed class RecordMatcher(IndexRecord record) : IFilterVisitor<bool>
             : null;
     }
 
-    // A scope id equals the record's whether it is written as the platform writes it or as a plain uuid.
+    // A dataset or document id equals the record's whether it is written as the platform writes it or as a plain uuid.
+    // The tenant is an opaque string (C6.1), equal only as written, even when it is a uuid's text.
     private static object? Candidate(string field, object? value)
     {
         if (value is not string text || !Guid.TryParse(text, out var plain))
@@ -147,7 +148,6 @@ internal sealed class RecordMatcher(IndexRecord record) : IFilterVisitor<bool>
 
         return field switch
         {
-            IndexFields.WorkspaceId => new WorkspaceId(plain).ToString(),
             IndexFields.DatasetId => new DatasetId(plain).ToString(),
             IndexFields.DocumentId => new DocumentId(plain).ToString(),
             _ => value,

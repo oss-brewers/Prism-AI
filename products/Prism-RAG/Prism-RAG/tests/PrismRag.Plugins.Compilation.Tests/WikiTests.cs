@@ -26,7 +26,7 @@ internal sealed class KindStore(IKnowledgeCompiler compiler)
 
     public async Task<(KitCompilationContext Context, CompilationOutcome Outcome)> CompileAsync(IReadOnlyList<Chunk> chunks, CompilationPlan plan, RuleChatClient chat, object? settings = null, bool embeddings = false)
     {
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, settings is null ? null : JsonSerializer.SerializeToElement(settings), chat, chunks, plan)
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, settings is null ? null : JsonSerializer.SerializeToElement(settings), chat, chunks, plan)
         {
             Stored = [.. Artifacts.Values],
             Embeddings = embeddings ? new HashEmbeddingGenerator() : null,
@@ -159,6 +159,16 @@ public sealed class WikiPageWriterTests
     ];
 
     [Fact]
+    public async Task A_page__carries_the_documents_it_rests_on__whose_access_decides_who_may_read_its_record()
+    {
+        var store = new KindStore(new WikiCompiler());
+
+        await store.CompileAsync(Contracts(), new CompilationPlan([_document], []), new RuleChatClient());
+
+        store.Artifacts["wiki/warranty"].Fields[CompiledRecords.SourceDocuments].Should().Be(_document.ToString());
+    }
+
+    [Fact]
     public async Task Citations_to_source_chunks__and_links_to_existing_pages__are_kept()
     {
         var store = new KindStore(new WikiCompiler());
@@ -227,7 +237,7 @@ public sealed class WikiCompilerIncrementalTests
         store.Artifacts["wiki/warranty"].SourceChunkIds.Should().ContainSingle();
         context.Deleted.Should().Contain(["wiki/delivery", WikiCompiler.ContributionPrefix + _second]);
         PagesWritten(chat).Should().Be(1);
-        JsonDocument.Parse(store.Artifacts[WikiCompiler.BlueprintKey].Body).RootElement.GetProperty("pages").GetArrayLength().Should().Be(1);
+        JsonElement.Parse(store.Artifacts[WikiCompiler.BlueprintKey].Body).GetProperty("pages").GetArrayLength().Should().Be(1);
     }
 
     [Fact]

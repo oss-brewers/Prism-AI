@@ -6,14 +6,15 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Domain;
 using PrismRag.Memory.Infrastructure;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Templates.Contracts;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 
 namespace PrismRag.Memory.Application;
@@ -42,7 +43,7 @@ internal static class ExtractionPrompts
     };
 
     /// <summary>The JSON schema of an answer.</summary>
-    public static JsonElement Schema { get; } = JsonDocument.Parse("""
+    public static JsonElement Schema { get; } = JsonElement.Parse("""
         {"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{
           "content":{"type":"string"},
           "sources":{"type":"array","items":{"type":"integer"}},
@@ -51,7 +52,7 @@ internal static class ExtractionPrompts
           "validTo":{"type":["string","null"]}},
           "required":["content","sources","at","validFrom","validTo"],"additionalProperties":false}}},
           "required":["items"],"additionalProperties":false}
-        """).RootElement.Clone();
+        """).Clone();
 
     public static (string System, string User) Defaults(string type) => (_system[type], User);
 
@@ -82,28 +83,100 @@ internal static class ExtractionPrompts
 /// <param name="ValidTo">Until when it holds.</param>
 internal sealed record ExtractedItem(string Content, IReadOnlyList<MemoryMessage> Sources, DateTimeOffset At, DateTimeOffset? ValidFrom, DateTimeOffset? ValidTo);
 
-/// <summary>Asks the chat model for the items of one type in a group of messages, with the memory's prompts and temperature.</summary>
+/// <summary>Extracts the items of one type in a group of messages, with the memory's extraction template.</summary>
 internal static class ItemExtractor
 {
+    /// <summary>The extraction template a memory runs when it names none of its own (C4.8, C7.1).</summary>
+    public const string Template = "builtin/memory-items@1";
+
     public static async Task<IReadOnlyList<ExtractedItem>> ExtractAsync(IChatClient client, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(client);
+        return await ExtractAsync(_ => ValueTask.FromResult(client), null, Template, memory, type, messages, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The items of one type: by the memory's extraction template where the host has the extraction service, and otherwise
+    /// by the chat model with the type's default prompts. The chat model is resolved only for the second.
+    /// </summary>
+    public static async Task<IReadOnlyList<ExtractedItem>> ExtractAsync(Func<CancellationToken, ValueTask<IChatClient>> chat, IExtractionService? extraction, string template, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(chat);
         ArgumentNullException.ThrowIfNull(memory);
-        var settings = ExtractionSettings.Parse(memory.Extraction);
+        if (extraction is not null)
+        {
+            return await TemplateAsync(extraction, template, memory, type, messages, cancellationToken).ConfigureAwait(false);
+        }
+
         var (system, user) = ExtractionPrompts.Defaults(type);
-        var custom = settings.Prompts.GetValueOrDefault(type);
         List<ChatMessage> prompt =
         [
-            new(ChatRole.System, custom?.SystemPrompt ?? system),
-            new(ChatRole.User, ExtractionPrompts.Render(custom?.UserPrompt ?? user, type, messages)),
+            new(ChatRole.System, system),
+            new(ChatRole.User, ExtractionPrompts.Render(user, type, messages)),
         ];
         var options = new ChatOptions
         {
-            Temperature = (float)settings.Temperature,
+            Temperature = 0,
             ResponseFormat = ChatResponseFormat.ForJsonSchema(ExtractionPrompts.Schema, "memory_items", $"The {type} items of the messages."),
         };
+        var client = await chat(cancellationToken).ConfigureAwait(false);
         var response = await client.GetResponseAsync(prompt, options, cancellationToken).ConfigureAwait(false);
         return Parse(response.Text, messages);
+    }
+
+    // The memory's extraction template over the messages, which are its sources; a failed run leaves the messages waiting.
+    private static async Task<IReadOnlyList<ExtractedItem>> TemplateAsync(IExtractionService extraction, string template, MemoryAggregate memory, string type, IReadOnlyList<MemoryMessage> messages, CancellationToken cancellationToken)
+    {
+        if (messages.Count == 0)
+        {
+            return [];
+        }
+
+        var byId = messages.ToDictionary(message => message.Id.ToString("N"), StringComparer.Ordinal);
+        var sources = messages.Select(message => new ExtractionSource(message.Id.ToString("N"), string.Create(CultureInfo.InvariantCulture, $"{message.Role} ({message.At:yyyy-MM-dd HH:mm} UTC): {message.Content}")) { Kind = "message" }).ToList();
+        var outcome = await extraction.ExtractAsync(new ExtractionRequest(template, sources)
+        {
+            ResourceId = memory.Id.ToString(),
+            Model = memory.ChatModel,
+            Placeholders = new Dictionary<string, string>(StringComparer.Ordinal) { ["type"] = type },
+            Now = messages.Max(message => message.At),
+        }, cancellationToken).ConfigureAwait(false);
+        if (outcome.IsFailure)
+        {
+            throw new InvalidOperationException($"The extraction of the memory's {type} items failed: {outcome.Error.Message}");
+        }
+
+        var extracted = new List<ExtractedItem>();
+        foreach (var item in outcome.Value.Items)
+        {
+            var value = JsonSerializer.SerializeToElement(item.Value);
+            var content = value.ValueKind == JsonValueKind.Object && value.TryGetProperty("content", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString()!.Trim() : string.Empty;
+            var itemType = value.ValueKind == JsonValueKind.Object && value.TryGetProperty("type", out var typed) && typed.ValueKind == JsonValueKind.String ? typed.GetString() : null;
+            if (content.Length == 0 || (itemType is not null && !string.Equals(itemType, type, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            // The messages it names by number, or by identifier where the run narrowed its sources; all of them when it names none.
+            var numbered = value.ValueKind == JsonValueKind.Object && value.TryGetProperty("sources", out var listed) && listed.ValueKind == JsonValueKind.Array
+                ? listed.EnumerateArray().Where(number => number.ValueKind == JsonValueKind.Number && number.TryGetInt32(out var at) && at >= 1 && at <= messages.Count).Select(number => messages[number.GetInt32() - 1])
+                : [];
+            var named = item.Sources.Count < messages.Count ? item.Sources.Select(id => byId.GetValueOrDefault(id)).OfType<MemoryMessage>() : [];
+            var from = numbered.Concat(named).Distinct().ToList();
+            if (from.Count == 0)
+            {
+                from = [.. messages];
+            }
+
+            if (content.Length > MemoryItem.MaximumContentLength)
+            {
+                content = content[..MemoryItem.MaximumContentLength];
+            }
+
+            extracted.Add(new ExtractedItem(content, from, Date(value, "at") ?? from.Max(message => message.At), Date(value, "valid_from") ?? Date(value, "validFrom"), Date(value, "valid_to") ?? Date(value, "validTo")));
+        }
+
+        return extracted;
     }
 
     /// <summary>The items of an answer; an answer that holds no JSON object holds none.</summary>
@@ -116,7 +189,7 @@ internal static class ItemExtractor
         }
 
         var start = answer.IndexOf('{', StringComparison.Ordinal);
-        var end = answer.LastIndexOf('}');
+        var end = answer.LastIndexOf('}', StringComparison.Ordinal);
         if (start < 0 || end <= start)
         {
             return [];
@@ -176,7 +249,7 @@ internal static class ItemExtractor
 }
 
 /// <summary>The extraction of a memory's waiting messages (FR-MEM-006): queued with every write.</summary>
-internal sealed record MemoryExtractionJob(WorkspaceId Workspace, Guid Memory) : IJobPayload<MemoryExtractionJob>
+internal sealed record MemoryExtractionJob(TenantId Workspace, Guid Memory) : IJobPayload<MemoryExtractionJob>
 {
     /// <summary>The queue the job runs in, which the workers serve.</summary>
     public const string Queue = "memory";
@@ -202,8 +275,8 @@ internal sealed record MemoryExtractionJob(WorkspaceId Workspace, Guid Memory) :
             JobId = ids.NewGuid().ToString("N"),
             Queue = Queue,
             JobType = JobType,
-            Workspace = memory.WorkspaceId,
-            FairShareKey = memory.WorkspaceId.ToString(),
+            Workspace = memory.TenantId,
+            FairShareKey = memory.TenantId.ToString(),
             Routing = new Dictionary<string, string>(StringComparer.Ordinal) { [MemoryKey] = memory.Id.ToString() },
         }, new EnqueueOptions { DeduplicationKey = $"memory.extract:{memory.Id}" });
     }
@@ -223,10 +296,11 @@ internal sealed partial class MemoryExtractionJobHandler(
     ForgettingPolicy forgetting,
     IOptions<MemoryOptions> options,
     TimeProvider clock,
-    ILogger<MemoryExtractionJobHandler> logger) : IJobHandler<MemoryExtractionJob>
+    ILogger<MemoryExtractionJobHandler> logger,
+    IServiceProvider services) : IJobHandler<MemoryExtractionJob>
 {
     /// <summary>The feature the extraction's model calls are counted against.</summary>
-    public const string Feature = "memory.extraction";
+    public const string Feature = ModelFeatures.MemoryExtract;
 
     /// <summary>The most batches one job extracts; the rest wait for the next job.</summary>
     public const int MaximumBatches = 10;
@@ -326,14 +400,19 @@ internal sealed partial class MemoryExtractionJobHandler(
         var types = memory.ExtractedTypes;
         if (types.Count > 0)
         {
-            var client = await models.GetChatClientAsync(memory.ChatModel is { } chat ? ModelRef.Parse(chat) : null, new ModelUse(Feature, memory.Id.ToString()) { Lane = ModelLane.Background }, cancellationToken).ConfigureAwait(false);
+            // The chat model is resolved once, and only in a host without the extraction service.
+            IChatClient? client = null;
+            async ValueTask<IChatClient> ChatAsync(CancellationToken token) =>
+                client ??= await models.ChatAsync(new ModelUse(Feature, memory.Id.ToString()) { Lane = ModelLane.Background }, memory.ChatModel is { } chat ? chat : null, token).ConfigureAwait(false);
+            var extraction = services.GetService(typeof(IExtractionService)) as IExtractionService;
+            var template = await Memories.ExtractionTemplateReferenceAsync(services, memory.ExtractionTemplateVersionId, cancellationToken).ConfigureAwait(false);
             var kept = new List<(MemoryItem Item, ReadOnlyMemory<float> Vector)>();
             foreach (var group in waiting.GroupBy(message => (message.EndUser, message.AgentId, message.SessionId)).OrderBy(group => group.Min(message => message.Seq)))
             {
                 var messages = group.ToList();
                 foreach (var type in types)
                 {
-                    var extracted = await ItemExtractor.ExtractAsync(client, memory, type, messages, cancellationToken).ConfigureAwait(false);
+                    var extracted = await ItemExtractor.ExtractAsync(ChatAsync, extraction, template, memory, type, messages, cancellationToken).ConfigureAwait(false);
                     if (extracted.Count > 0)
                     {
                         await KeepAsync(memory, type, group.Key, extracted, kept, now, cancellationToken).ConfigureAwait(false);
@@ -376,7 +455,7 @@ internal sealed partial class MemoryExtractionJobHandler(
             var item = new MemoryItem
             {
                 Id = IdFactory.System.NewGuid(),
-                WorkspaceId = memory.WorkspaceId,
+                TenantId = memory.TenantId,
                 MemoryId = memory.Id,
                 Type = type,
                 Content = candidate.Content,

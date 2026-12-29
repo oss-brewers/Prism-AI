@@ -337,7 +337,7 @@ public sealed class UploadInspectorTests
     public async Task Inspect__reads_containers_and_images_from_the_store__and_passes_anything_else()
     {
         var store = new InMemoryBlobStore();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var archive = BlobKey.Temporary(workspace, "archive");
         var image = BlobKey.Temporary(workspace, "image");
         await store.PutAsync(archive, new MemoryStream(Encoding.UTF8.GetBytes("not a zip")), null, Cancellation);

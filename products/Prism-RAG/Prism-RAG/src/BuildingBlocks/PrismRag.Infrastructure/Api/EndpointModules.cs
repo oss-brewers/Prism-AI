@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.Identity.Contracts;
-using PrismRag.Platform.Contracts;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Infrastructure.Api;
@@ -45,14 +45,24 @@ public static class EndpointModuleExtensions
     }
 
     /// <summary>
-    /// The group of a module's routes under <c>/api/v1</c>, with the module's tag: the convention every module
+    /// The root of every route of the context layer (C6.6; the suite's API surface, AR-1): <c>/rag/v1</c>, so that the
+    /// routes do not collide with another component's in one host. The reference host also answers <c>/api/v1</c>, the
+    /// root of the releases before, as an alias.
+    /// </summary>
+    public const string ApiRoot = "/rag/v1";
+
+    /// <summary>The root of the releases before C6.6, which the reference host answers as an alias of <see cref="ApiRoot"/>.</summary>
+    public const string LegacyApiRoot = "/api/v1";
+
+    /// <summary>
+    /// The group of a module's routes under <see cref="ApiRoot"/>, with the module's tag: the convention every module
     /// follows (FR-API-001).
     /// </summary>
     public static RouteGroupBuilder MapApiGroup(this IEndpointRouteBuilder endpoints, string prefix, string tag)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
-        return endpoints.MapGroup("/api/v1/" + prefix.TrimStart('/')).WithTags(tag);
+        return endpoints.MapGroup(ApiRoot + "/" + prefix.TrimStart('/')).WithTags(tag);
     }
 }
 
@@ -89,10 +99,11 @@ public static class AuditContext
         context.Items[TargetKey] = target;
     }
 
-    /// <summary>The user the call acted for, when the request carried no credential of theirs, such as a sign-in.</summary>
-    public static void SetAuditActor(this HttpContext context, UserId actor)
+    /// <summary>The subject the call acted for, when the request carried no credential of theirs, such as a sign-in.</summary>
+    public static void SetAuditActor(this HttpContext context, string actor)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         context.Items[ActorKey] = actor;
     }
 
@@ -108,7 +119,7 @@ public static class AuditContext
 
     internal static string? FailureOf(HttpContext context) => context.Items.TryGetValue(FailureKey, out var value) ? value as string : null;
 
-    internal static UserId? ActorOf(HttpContext context) => context.Items.TryGetValue(ActorKey, out var value) && value is UserId actor ? actor : null;
+    internal static string? ActorOf(HttpContext context) => context.Items.TryGetValue(ActorKey, out var value) ? value as string : null;
 }
 
 /// <summary>
@@ -154,16 +165,16 @@ public sealed class AuditEndpointFilter : IEndpointFilter
         ArgumentNullException.ThrowIfNull(next);
         var answer = await next(context).ConfigureAwait(false);
         var http = context.HttpContext;
-        if (http.GetEndpoint()?.Metadata.GetMetadata<AuditedEndpoint>() is not { } audited || http.RequestServices.GetService<IAuditLog>() is not { } log)
+        if (http.GetEndpoint()?.Metadata.GetMetadata<AuditedEndpoint>() is not { } audited || http.RequestServices.GetService<IAuditRecorder>() is not { } log)
         {
             return answer;
         }
 
         var status = answer is IStatusCodeHttpResult { StatusCode: { } code } ? code : http.Response.StatusCode;
         // The workspace the route names, which the action concerns; else the one the request acts in.
-        var workspace = http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && WorkspaceId.TryParse(named?.ToString(), out var routed)
+        var workspace = http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && TenantId.TryParse(named?.ToString(), out var routed)
             ? routed
-            : http.RequestServices.GetService<IWorkspaceContext>()?.Current;
+            : http.RequestServices.GetService<IKnowledgeContext>()?.Current;
         var target = AuditContext.TargetOf(http)
             ?? (audited.TargetRouteValue is { } value && http.Request.RouteValues.TryGetValue(value, out var id) ? id?.ToString() : null);
         var failure = AuditContext.FailureOf(http);
@@ -181,16 +192,24 @@ public sealed class AuditEndpointFilter : IEndpointFilter
             details["sharingScope"] = sharing;
         }
 
-        await log.AppendAsync(
-            new AuditRecord(
-                action,
-                status < 400 && failure is null ? AuditRecord.Success : AuditRecord.Failure,
+        var actor = AuditContext.ActorOf(http) ?? http.User.FindFirstValue(PrismRagClaimTypes.Subject);
+        var actorKind = actor is null ? "system" : http.User.FindFirstValue(PrismRagClaimTypes.PrincipalKind) ?? "user";
+        var clock = http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
+        await log.RecordAsync(
+            new KnowledgeAuditRecord(
                 workspace,
-                AuditContext.ActorOf(http) ?? (UserId.TryParse(http.User.FindFirstValue(PrismRagClaimTypes.UserId), out var actor) ? actor : null),
+                actorKind,
+                actor,
+                action,
                 audited.TargetKind,
                 target,
-                http.Connection.RemoteIpAddress?.ToString(),
-                details),
+                status < 400 && failure is null ? KnowledgeAuditRecord.Success : KnowledgeAuditRecord.Failure,
+                clock.GetUtcNow())
+            {
+                SourceAddress = http.Connection.RemoteIpAddress?.ToString(),
+                TraceId = System.Diagnostics.Activity.Current?.TraceId.ToString(),
+                Details = details,
+            },
             CancellationToken.None).ConfigureAwait(false);
         return answer;
     }
@@ -207,8 +226,8 @@ public static class AuditTrail
     public static async Task AppendSuccessAsync(
         IServiceProvider services,
         string action,
-        WorkspaceId? workspace,
-        UserId? actor,
+        TenantId? workspace,
+        string? actor,
         string targetKind,
         string targetId,
         IReadOnlyDictionary<string, string>? details,
@@ -216,9 +235,15 @@ public static class AuditTrail
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
-        if (services.GetService<IAuditLog>() is { } log)
+        if (services.GetService<IAuditRecorder>() is { } log)
         {
-            await log.AppendAsync(new AuditRecord(action, AuditRecord.Success, workspace, actor, targetKind, targetId, Details: details), cancellationToken).ConfigureAwait(false);
+            var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
+            await log.RecordAsync(
+                new KnowledgeAuditRecord(workspace, actor is null ? "system" : "user", actor, action, targetKind, targetId, KnowledgeAuditRecord.Success, clock.GetUtcNow())
+                {
+                    Details = details ?? new Dictionary<string, string>(StringComparer.Ordinal),
+                },
+                cancellationToken).ConfigureAwait(false);
         }
     }
 }

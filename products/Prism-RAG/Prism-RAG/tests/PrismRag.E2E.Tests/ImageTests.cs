@@ -6,13 +6,14 @@ namespace PrismRag.E2E.Tests;
 
 /// <summary>
 /// The images of a release, for both architectures (WP-9.7), built by <c>./build.ps1 images</c> with
-/// <c>PRISMRAG_IMAGE_PLATFORMS=linux-x64,linux-arm64</c> when one of them, or its bill of materials, is missing; and a
+/// <c>PRISM_RAG_IMAGE_PLATFORMS=linux-x64,linux-arm64</c> when one of them, or its bill of materials, is missing; and a
 /// PostgreSQL of their own on a network of their own, both removed afterwards.
 /// </summary>
 public sealed class ImageFixture : IAsyncLifetime
 {
     /// <summary>The images of a release.</summary>
-    public static IReadOnlyList<string> Names { get; } = ["api", "worker", "migrator", "cli", "sandbox-executor"];
+    /// <remarks>prism-rag is the API host, prism-rag-parser the worker host with the parser host (C7.3).</remarks>
+    public static IReadOnlyList<string> Names { get; } = ["prism-rag", "prism-rag-parser", "prism-rag-migrator", "prism-rag-cli"];
 
     /// <summary>The architectures every image is built for.</summary>
     public static IReadOnlyList<string> Architectures { get; } = ["amd64", "arm64"];
@@ -21,7 +22,7 @@ public sealed class ImageFixture : IAsyncLifetime
     private readonly DirectoryInfo _secrets = Directory.CreateTempSubdirectory("prismrag-images-");
     private readonly List<string> _containers = [];
 
-    public string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+    public string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
     public string Network => $"prismrag-images-{_suffix}";
 
@@ -45,14 +46,14 @@ public sealed class ImageFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(_secrets.FullName, "key_encryption_key"), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
         await File.WriteAllTextAsync(Path.Combine(_secrets.FullName, "bootstrap_token"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16)));
         (await ComposeFixture.DockerAsync(["network", "create", Network])).ExitCode.Should().Be(0);
-        var postgres = await RunAsync("postgres", "-d", "--network-alias", "postgres", "-e", "POSTGRES_DB=prismrag", "-e", "POSTGRES_USER=prismrag_owner",
+        var postgres = await RunAsync("postgres", "-d", "--network-alias", "postgres", "-e", "POSTGRES_DB=prismrag", "-e", "POSTGRES_USER=prism_rag_owner",
             "-e", "POSTGRES_PASSWORD_FILE=/run/secrets/postgres_password", "-v", $"{_secrets.FullName}:/run/secrets:ro", "pgvector/pgvector:pg17",
 
             // An API and a worker for each architecture, each with its pools and listeners, ran out of the default 100 (D-R1-37).
             "-c", "max_connections=300");
         postgres.ExitCode.Should().Be(0, postgres.Output);
         var deadline = TimeProvider.System.GetUtcNow().AddMinutes(2);
-        while ((await ComposeFixture.DockerAsync(["exec", Container("postgres"), "pg_isready", "-U", "prismrag_owner", "-d", "prismrag"])).ExitCode != 0)
+        while ((await ComposeFixture.DockerAsync(["exec", Container("postgres"), "pg_isready", "-h", "127.0.0.1", "-U", "prism_rag_owner", "-d", "prismrag"])).ExitCode != 0)
         {
             TimeProvider.System.GetUtcNow().Should().BeBefore(deadline, "PostgreSQL starts within two minutes");
             await Task.Delay(TimeSpan.FromSeconds(1));
@@ -80,8 +81,8 @@ public sealed class ImageFixture : IAsyncLifetime
     public Task<CommandResult> RunHardenedAsync(string name, string image, string architecture, params string[] options) =>
         RunAsync(name, ["--platform", $"linux/{architecture}", "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
             "-v", $"{_secrets.FullName}:/run/secrets:ro",
-            "-e", "PrismRag__Database__Host=postgres", "-e", "PrismRag__Database__Name=prismrag", "-e", "PrismRag__Database__OwnerUser=prismrag_owner",
-            "-e", "PrismRag__Database__PasswordFile=/run/secrets/postgres_password", .. options, $"prismrag/{image}:{Version}-{architecture}"]);
+            "-e", "Prism__Rag__Database__Host=postgres", "-e", "Prism__Rag__Database__Name=prismrag", "-e", "Prism__Rag__Database__OwnerUser=prism_rag_owner",
+            "-e", "Prism__Rag__Database__PasswordFile=/run/secrets/postgres_password", .. options, $"{image}:{Version}-{architecture}"]);
 
     /// <summary>Runs a container of this fixture on its network; it is removed with the fixture.</summary>
     public Task<CommandResult> RunAsync(string name, params string[] arguments)
@@ -116,7 +117,7 @@ public sealed class ImageFixture : IAsyncLifetime
         {
             foreach (var architecture in Architectures)
             {
-                if (!File.Exists(BillOfMaterials(image, architecture)) || (await ComposeFixture.DockerAsync(["image", "inspect", $"prismrag/{image}:{Version}-{architecture}"])).ExitCode != 0)
+                if (!File.Exists(BillOfMaterials(image, architecture)) || (await ComposeFixture.DockerAsync(["image", "inspect", $"{image}:{Version}-{architecture}"])).ExitCode != 0)
                 {
                     return false;
                 }
@@ -134,7 +135,7 @@ public sealed class ImageFixture : IAsyncLifetime
             start.ArgumentList.Add(argument);
         }
 
-        start.Environment["PRISMRAG_IMAGE_PLATFORMS"] = "linux-x64,linux-arm64";
+        start.Environment["PRISM_RAG_IMAGE_PLATFORMS"] = "linux-x64,linux-arm64";
         using var build = Process.Start(start) ?? throw new InvalidOperationException("pwsh did not start.");
         var output = build.StandardOutput.ReadToEndAsync();
         var error = build.StandardError.ReadToEndAsync();
@@ -168,7 +169,7 @@ public sealed class ImageTests(ImageFixture fixture)
     [MemberData(nameof(Images))]
     public async Task Every_image__runs_as_a_non_root_user(string image, string architecture)
     {
-        var inspected = await ComposeFixture.DockerAsync(["image", "inspect", "--format", "{{.Config.User}}|{{.Architecture}}", $"prismrag/{image}:{fixture.Version}-{architecture}"]);
+        var inspected = await ComposeFixture.DockerAsync(["image", "inspect", "--format", "{{.Config.User}}|{{.Architecture}}", $"{image}:{fixture.Version}-{architecture}"]);
         var parts = inspected.Output.Trim().Split('|');
 
         inspected.ExitCode.Should().Be(0, inspected.Output);
@@ -198,13 +199,14 @@ public sealed class ImageTests(ImageFixture fixture)
         // The image itself, saved as an archive: from the bill of materials the scanner finds no operating system, so it
         // would miss the distribution's packages (D-R1-44).
         var archive = $"scan-{image}-{fixture.Version}-{architecture}.tar";
-        var saved = await ComposeFixture.DockerAsync(["image", "save", "--output", Path.Combine(fixture.Artifacts, archive), $"prismrag/{image}:{fixture.Version}-{architecture}"]);
+        var saved = await ComposeFixture.DockerAsync(["image", "save", "--output", Path.Combine(fixture.Artifacts, archive), $"{image}:{fixture.Version}-{architecture}"]);
         saved.ExitCode.Should().Be(0, saved.Output);
         CommandResult scan;
         try
         {
             scan = await ComposeFixture.DockerAsync(["run", "--rm", "-v", $"{fixture.Artifacts}:/work", "-e", "TRIVY_CACHE_DIR=/work/trivy-cache", TrivyImage(),
-                "image", "--quiet", "--format", "json", "--severity", "HIGH,CRITICAL", "--input", $"/work/{archive}"]);
+                // The parser's image, the largest, takes the analysis past the scanner's default of five minutes on a busy machine.
+                "image", "--quiet", "--timeout", "15m", "--format", "json", "--severity", "HIGH,CRITICAL", "--input", $"/work/{archive}"]);
         }
         finally
         {
@@ -232,16 +234,16 @@ public sealed class ImageTests(ImageFixture fixture)
         // Emulated, the arm64 images start several times slower.
         var within = architecture == "amd64" ? TimeSpan.FromMinutes(2) : TimeSpan.FromMinutes(8);
 
-        var migrated = await fixture.RunHardenedAsync($"migrator-{architecture}", "migrator", architecture, "--rm");
-        var api = await fixture.RunHardenedAsync($"api-{architecture}", "api", architecture,
+        var migrated = await fixture.RunHardenedAsync($"migrator-{architecture}", "prism-rag-migrator", architecture, "--rm");
+        var api = await fixture.RunHardenedAsync($"api-{architecture}", "prism-rag", architecture,
         [
-            "-d", "-e", "PrismRag__Host__Roles=api", "-e", "PrismRag__PublicUrl=http://localhost:8080",
-            "-e", "PrismRag__Security__KeyEncryptionKeyFile=/run/secrets/key_encryption_key", "-e", "PrismRag__Security__BootstrapTokenFile=/run/secrets/bootstrap_token",
+            "-d", "-e", "Prism__Rag__Host__Roles=api", "-e", "Prism__Rag__PublicUrl=http://localhost:8080",
+            "-e", "Prism__Rag__Security__KeyEncryptionKeyFile=/run/secrets/key_encryption_key", "-e", "Prism__Rag__Security__BootstrapTokenFile=/run/secrets/bootstrap_token",
             .. Plugins(),
         ]);
-        var worker = await fixture.RunHardenedAsync($"worker-{architecture}", "worker", architecture,
+        var worker = await fixture.RunHardenedAsync($"worker-{architecture}", "prism-rag-parser", architecture,
         [
-            "-d", "-e", "PrismRag__Host__Roles=ingestion", "-e", "PrismRag__Security__KeyEncryptionKeyFile=/run/secrets/key_encryption_key",
+            "-d", "-e", "Prism__Rag__Host__Roles=ingestion", "-e", "Prism__Rag__Security__KeyEncryptionKeyFile=/run/secrets/key_encryption_key",
             .. Plugins(),
         ]);
 
@@ -256,43 +258,26 @@ public sealed class ImageTests(ImageFixture fixture)
 
     [Theory]
     [MemberData(nameof(Architectures))]
-    public async Task The_command_line_and_the_sandbox_executor__start__and_the_executor_runs_both_interpreters(string architecture)
+    public async Task The_command_line__starts_hardened__and_prints_its_version(string architecture)
     {
-        var cli = await ComposeFixture.DockerAsync(["run", "--rm", "--platform", $"linux/{architecture}", "--read-only", "--cap-drop", "ALL", $"prismrag/cli:{fixture.Version}-{architecture}", "--version"]);
-        var executor = await fixture.RunAsync($"executor-{architecture}", "-d", "--platform", $"linux/{architecture}", "--read-only", "--tmpfs", "/tmp", "--tmpfs", "/work", "--cap-drop", "ALL",
-            "--security-opt", "no-new-privileges:true", $"prismrag/sandbox-executor:{fixture.Version}-{architecture}");
-        var deadline = TimeProvider.System.GetUtcNow() + (architecture == "amd64" ? TimeSpan.FromMinutes(1) : TimeSpan.FromMinutes(5));
-        CommandResult health;
-        do
-        {
-            await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
-            health = await ComposeFixture.DockerAsync(["exec", fixture.Container($"executor-{architecture}"), "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]);
-        }
-        while (health.ExitCode != 0 && TimeProvider.System.GetUtcNow() < deadline);
+        var cli = await ComposeFixture.DockerAsync(["run", "--rm", "--platform", $"linux/{architecture}", "--read-only", "--cap-drop", "ALL", $"prism-rag-cli:{fixture.Version}-{architecture}", "--version"]);
 
         cli.ExitCode.Should().Be(0, cli.Output);
         cli.Output.Should().MatchRegex(@"\d+\.\d+\.\d+", "the command line prints its version");
-        executor.ExitCode.Should().Be(0, executor.Output);
-        health.ExitCode.Should().Be(0, health.Output);
-
-        // Both interpreters the executor runs start in the hardened container (D-R1-39).
-        var javascript = await ComposeFixture.DockerAsync(["exec", fixture.Container($"executor-{architecture}"), "node", "-e", "console.log(typeof fetch, 6 * 7)"]);
-        javascript.ExitCode.Should().Be(0, javascript.Output);
-        javascript.Output.Should().Contain("function 42", "Node.js starts with its built-in modules");
     }
 
     // The plugins a production host must be told to load: the providers of the ports it needs.
     private static string[] Plugins() =>
     [
-        "-e", "PrismRag__Plugins__Load__Enabled__0=queue.postgres", "-e", "PrismRag__Plugins__Load__Enabled__1=search.postgres",
-        "-e", "PrismRag__Plugins__Load__Enabled__2=storage.filesystem", "-e", "PrismRag__Plugins__Load__Enabled__3=secrets.dataprotection",
-        "-e", "PrismRag__Plugins__Load__Enabled__4=workflowhost.inprocess", "-e", "PrismRag__Plugins__Load__Enabled__5=analysis.standard",
-        "-e", "PrismRag__Plugins__Load__Enabled__6=parsing.text", "-e", "PrismRag__Plugins__Load__Enabled__7=chunking.builtin",
-        "-e", "PrismRag__Plugins__SearchIndex__Provider=postgres", "-e", "PrismRag__Plugins__JobQueue__Provider=postgres",
-        "-e", "PrismRag__Plugins__EventBus__Provider=postgres", "-e", "PrismRag__Plugins__Leases__Provider=postgres",
-        "-e", "PrismRag__Plugins__BlobStore__Provider=filesystem", "-e", "PrismRag__Plugins__BlobStore__Options__Root=/tmp/blobs",
-        "-e", "PrismRag__Plugins__SecretStore__Provider=dataprotection", "-e", "PrismRag__Plugins__WorkflowHost__Provider=inprocess",
-        "-e", "PrismRag__Jobs__Queues__ingestion__Concurrency=1",
+        "-e", "Prism__Rag__Plugins__Load__Enabled__0=queue.postgres", "-e", "Prism__Rag__Plugins__Load__Enabled__1=search.postgres",
+        "-e", "Prism__Rag__Plugins__Load__Enabled__2=storage.filesystem", "-e", "Prism__Rag__Plugins__Load__Enabled__3=secrets.dataprotection",
+        "-e", "Prism__Rag__Plugins__Load__Enabled__4=strategies.builtin", "-e", "Prism__Rag__Plugins__Load__Enabled__5=analysis.standard",
+        "-e", "Prism__Rag__Plugins__Load__Enabled__6=parsing.text", "-e", "Prism__Rag__Plugins__Load__Enabled__7=chunking.builtin",
+        "-e", "Prism__Rag__Plugins__SearchIndex__Provider=postgres", "-e", "Prism__Rag__Plugins__JobQueue__Provider=postgres",
+        "-e", "Prism__Rag__Plugins__EventBus__Provider=postgres", "-e", "Prism__Rag__Plugins__Leases__Provider=postgres",
+        "-e", "Prism__Rag__Plugins__BlobStore__Provider=filesystem", "-e", "Prism__Rag__Plugins__BlobStore__Options__Root=/tmp/blobs",
+        "-e", "Prism__Rag__Plugins__SecretStore__Provider=dataprotection",
+        "-e", "Prism__Rag__Jobs__Queues__ingestion__Concurrency=1",
     ];
 
     private static string TrivyImage()

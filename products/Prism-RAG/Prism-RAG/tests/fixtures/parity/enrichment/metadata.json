@@ -1,0 +1,750 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "enricher": "metadata",
+  "cases": [
+    {
+      "case": "warranty",
+      "document": "corpus/documents/arden-field-recorder-warranty.md",
+      "settings": {
+        "fields": [
+          {
+            "name": "product",
+            "description": "The product the document is about",
+            "type": "text"
+          },
+          {
+            "name": "warranty_years",
+            "description": "How many years the warranty runs",
+            "type": "number"
+          },
+          {
+            "name": "category",
+            "description": "The kind of document",
+            "type": "text",
+            "values": [
+              "warranty",
+              "guide",
+              "release notes",
+              "specification"
+            ]
+          }
+        ],
+        "builtIn": [
+          "file_name",
+          "update_time"
+        ]
+      },
+      "answers": [
+        "{\"product\":\"Arden Field Recorder\",\"warranty_years\":1,\"category\":\"warranty\"}"
+      ],
+      "existingMetadata": null,
+      "modelCalls": 1,
+      "warnings": [],
+      "chunks": [
+        {
+          "id": "warranty-0",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "arden-field-recorder-warranty.md",
+            "product": "Arden Field Recorder",
+            "update_time": "2026-12-01T09:00:00Z",
+            "warranty_years": 1
+          }
+        },
+        {
+          "id": "warranty-1",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "arden-field-recorder-warranty.md",
+            "product": "Arden Field Recorder",
+            "update_time": "2026-12-01T09:00:00Z",
+            "warranty_years": 1
+          }
+        },
+        {
+          "id": "warranty-2",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "arden-field-recorder-warranty.md",
+            "product": "Arden Field Recorder",
+            "update_time": "2026-12-01T09:00:00Z",
+            "warranty_years": 1
+          }
+        },
+        {
+          "id": "warranty-3",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "arden-field-recorder-warranty.md",
+            "product": "Arden Field Recorder",
+            "update_time": "2026-12-01T09:00:00Z",
+            "warranty_years": 1
+          }
+        },
+        {
+          "id": "warranty-4",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "arden-field-recorder-warranty.md",
+            "product": "Arden Field Recorder",
+            "update_time": "2026-12-01T09:00:00Z",
+            "warranty_years": 1
+          }
+        },
+        {
+          "id": "warranty-5",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "arden-field-recorder-warranty.md",
+            "product": "Arden Field Recorder",
+            "update_time": "2026-12-01T09:00:00Z",
+            "warranty_years": 1
+          }
+        }
+      ]
+    },
+    {
+      "case": "coerced",
+      "document": "corpus/documents/bexley-air-purifier-release-notes.txt",
+      "settings": {
+        "fields": [
+          {
+            "name": "released",
+            "description": "When the release came out",
+            "type": "date"
+          },
+          {
+            "name": "security_fix",
+            "description": "Whether the release fixes a security problem",
+            "type": "boolean"
+          },
+          {
+            "name": "areas",
+            "description": "The areas the release changes",
+            "type": "list",
+            "values": [
+              "battery",
+              "pairing",
+              "display",
+              "firmware"
+            ]
+          },
+          {
+            "name": "version",
+            "type": "text"
+          }
+        ],
+        "builtIn": [
+          "file_name"
+        ],
+        "samples": 2
+      },
+      "answers": [
+        "{\"released\":\"14 March 2026\",\"security_fix\":\"yes\",\"areas\":[\"Battery\",\"pairing\",\"speakers\"],\"version\":\"2.1.0\",\"extra\":true}"
+      ],
+      "existingMetadata": null,
+      "modelCalls": 1,
+      "warnings": [],
+      "chunks": [
+        {
+          "id": "coerced-0",
+          "metadata": {
+            "areas": [
+              "battery",
+              "pairing"
+            ],
+            "file_name": "bexley-air-purifier-release-notes.txt",
+            "released": "2026-03-14",
+            "security_fix": true,
+            "version": "2.1.0"
+          }
+        },
+        {
+          "id": "coerced-1",
+          "metadata": {
+            "areas": [
+              "battery",
+              "pairing"
+            ],
+            "file_name": "bexley-air-purifier-release-notes.txt",
+            "released": "2026-03-14",
+            "security_fix": true,
+            "version": "2.1.0"
+          }
+        },
+        {
+          "id": "coerced-2",
+          "metadata": {
+            "areas": [
+              "battery",
+              "pairing"
+            ],
+            "file_name": "bexley-air-purifier-release-notes.txt",
+            "released": "2026-03-14",
+            "security_fix": true,
+            "version": "2.1.0"
+          }
+        },
+        {
+          "id": "coerced-3",
+          "metadata": {
+            "areas": [
+              "battery",
+              "pairing"
+            ],
+            "file_name": "bexley-air-purifier-release-notes.txt",
+            "released": "2026-03-14",
+            "security_fix": true,
+            "version": "2.1.0"
+          }
+        }
+      ]
+    },
+    {
+      "case": "rejected",
+      "document": "corpus/documents/bexley-air-purifier-warranty.md",
+      "settings": {
+        "fields": [
+          {
+            "name": "product",
+            "description": "The product the document is about",
+            "type": "text"
+          },
+          {
+            "name": "warranty_years",
+            "description": "How many years the warranty runs",
+            "type": "number"
+          },
+          {
+            "name": "category",
+            "description": "The kind of document",
+            "type": "text",
+            "values": [
+              "warranty",
+              "guide",
+              "release notes",
+              "specification"
+            ]
+          }
+        ],
+        "builtIn": [
+          "file_name",
+          "update_time"
+        ]
+      },
+      "answers": [
+        "{\"product\":\"Bexley Air Purifier\",\"warranty_years\":\"two\",\"category\":\"leaflet\"}"
+      ],
+      "existingMetadata": null,
+      "modelCalls": 1,
+      "warnings": [
+        "enrich.metadata-value-rejected",
+        "enrich.metadata-value-rejected"
+      ],
+      "chunks": [
+        {
+          "id": "rejected-0",
+          "metadata": {
+            "file_name": "bexley-air-purifier-warranty.md",
+            "product": "Bexley Air Purifier",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "rejected-1",
+          "metadata": {
+            "file_name": "bexley-air-purifier-warranty.md",
+            "product": "Bexley Air Purifier",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "rejected-2",
+          "metadata": {
+            "file_name": "bexley-air-purifier-warranty.md",
+            "product": "Bexley Air Purifier",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "rejected-3",
+          "metadata": {
+            "file_name": "bexley-air-purifier-warranty.md",
+            "product": "Bexley Air Purifier",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "rejected-4",
+          "metadata": {
+            "file_name": "bexley-air-purifier-warranty.md",
+            "product": "Bexley Air Purifier",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "rejected-5",
+          "metadata": {
+            "file_name": "bexley-air-purifier-warranty.md",
+            "product": "Bexley Air Purifier",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "case": "fenced",
+      "document": "parity/documents/regulation.txt",
+      "settings": {
+        "fields": [
+          {
+            "name": "chapters",
+            "type": "number"
+          },
+          {
+            "name": "topic",
+            "type": "text",
+            "values": [
+              "safety",
+              "fees",
+              "bookings"
+            ]
+          }
+        ]
+      },
+      "answers": [
+        "```json\n{\"chapters\": \"3\", \"topic\": \"Safety\"}\n```"
+      ],
+      "existingMetadata": null,
+      "modelCalls": 1,
+      "warnings": [],
+      "chunks": [
+        {
+          "id": "fenced-0",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-1",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-2",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-3",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-4",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-5",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-6",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-7",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-8",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        },
+        {
+          "id": "fenced-9",
+          "metadata": {
+            "chapters": 3,
+            "topic": "safety"
+          }
+        }
+      ]
+    },
+    {
+      "case": "malformed",
+      "document": "parity/documents/field-handbook.md",
+      "settings": {
+        "fields": [
+          {
+            "name": "product",
+            "description": "The product the document is about",
+            "type": "text"
+          },
+          {
+            "name": "warranty_years",
+            "description": "How many years the warranty runs",
+            "type": "number"
+          },
+          {
+            "name": "category",
+            "description": "The kind of document",
+            "type": "text",
+            "values": [
+              "warranty",
+              "guide",
+              "release notes",
+              "specification"
+            ]
+          }
+        ],
+        "builtIn": [
+          "file_name",
+          "update_time"
+        ]
+      },
+      "answers": [
+        "I cannot tell from these passages.",
+        "Still no JSON, sorry."
+      ],
+      "existingMetadata": null,
+      "modelCalls": 2,
+      "warnings": [
+        "enrich.malformed-output"
+      ],
+      "chunks": [
+        {
+          "id": "malformed-0",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-1",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-2",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-3",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-4",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-5",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-6",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-7",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-8",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-9",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-10",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-11",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-12",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "malformed-13",
+          "metadata": {
+            "file_name": "field-handbook.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "case": "built-in-only",
+      "document": "parity/documents/research-paper.md",
+      "settings": {
+        "builtIn": [
+          "file_name",
+          "update_time"
+        ]
+      },
+      "answers": [],
+      "existingMetadata": null,
+      "modelCalls": 0,
+      "warnings": [],
+      "chunks": [
+        {
+          "id": "built-in-only-0",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-1",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-2",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-3",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-4",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-5",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-6",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-7",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-8",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-9",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-10",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-11",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-12",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "built-in-only-13",
+          "metadata": {
+            "file_name": "research-paper.md",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        }
+      ]
+    },
+    {
+      "case": "merged",
+      "document": "corpus/documents/calder-smart-thermostat-warranty.md",
+      "settings": {
+        "fields": [
+          {
+            "name": "product",
+            "description": "The product the document is about",
+            "type": "text"
+          },
+          {
+            "name": "warranty_years",
+            "description": "How many years the warranty runs",
+            "type": "number"
+          },
+          {
+            "name": "category",
+            "description": "The kind of document",
+            "type": "text",
+            "values": [
+              "warranty",
+              "guide",
+              "release notes",
+              "specification"
+            ]
+          }
+        ],
+        "builtIn": [
+          "file_name",
+          "update_time"
+        ]
+      },
+      "answers": [
+        "{\"product\":\"Calder Smart Thermostat\",\"warranty_years\":null,\"category\":\"warranty\"}"
+      ],
+      "existingMetadata": {
+        "region": "EU",
+        "category": "draft"
+      },
+      "modelCalls": 1,
+      "warnings": [],
+      "chunks": [
+        {
+          "id": "merged-0",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "calder-smart-thermostat-warranty.md",
+            "product": "Calder Smart Thermostat",
+            "region": "EU",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "merged-1",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "calder-smart-thermostat-warranty.md",
+            "product": "Calder Smart Thermostat",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "merged-2",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "calder-smart-thermostat-warranty.md",
+            "product": "Calder Smart Thermostat",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "merged-3",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "calder-smart-thermostat-warranty.md",
+            "product": "Calder Smart Thermostat",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "merged-4",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "calder-smart-thermostat-warranty.md",
+            "product": "Calder Smart Thermostat",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        },
+        {
+          "id": "merged-5",
+          "metadata": {
+            "category": "warranty",
+            "file_name": "calder-smart-thermostat-warranty.md",
+            "product": "Calder Smart Thermostat",
+            "update_time": "2026-12-01T09:00:00Z"
+          }
+        }
+      ]
+    }
+  ]
+}

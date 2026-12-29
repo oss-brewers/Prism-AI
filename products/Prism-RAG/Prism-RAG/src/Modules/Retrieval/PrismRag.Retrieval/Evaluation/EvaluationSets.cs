@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -11,7 +12,7 @@ namespace PrismRag.Retrieval.Evaluation;
 /// the settings given, as the caller, and keeps the metrics and each case's results as the set's history; two runs are
 /// compared case by case. A comparison of two settings retrieves one question with each, chunk by chunk.
 /// </summary>
-internal sealed class EvaluationSets(RetrievalDbContext context, IRetrievalService retrieval, TimeProvider clock)
+internal sealed class EvaluationSets(RetrievalDbContext context, IRetrievalService retrieval, TimeProvider clock, IServiceProvider? services = null)
 {
     /// <summary>The depth of a run's metrics when none is asked for.</summary>
     public const int DefaultK = 10;
@@ -106,21 +107,59 @@ internal sealed class EvaluationSets(RetrievalDbContext context, IRetrievalServi
             return checkedSettings.Error;
         }
 
-        // The page holds at least the depth of the metrics.
-        var asked = settings.TopN >= k ? settings : settings with { TopN = k };
+        // The page holds at least the depth of the metrics. The run retrieves, and answers, under its template and strategy (C5.9).
+        // Under a template the page is the template's: a request may only narrow it.
+        var asked = settings.TopN >= k || request.Template is not null ? settings : settings with { TopN = k };
+        var started = clock.GetTimestamp();
+        var answers = request.Answers ? services?.GetService(typeof(IAnswerService)) as IAnswerService : null;
+        var measurer = new AnswerMeasurer(services?.GetService(typeof(PrismRag.Abstractions.Models.IModelResolver)) as PrismRag.Abstractions.Models.IModelResolver, services?.GetService(typeof(PrismRag.Abstractions.Documents.ITextAnalyzer)) as PrismRag.Abstractions.Documents.ITextAnalyzer);
+        var measures = new List<AnswerMeasures>();
+        var strategy = request.Strategy;
+        long answerTokens = 0;
         var results = new List<EvaluationCaseResult>(set.Cases.Count);
         for (var index = 0; index < set.Cases.Count; index++)
         {
-            var found = await retrieval.RetrieveAsync(new RetrievalRequest(set.Cases[index].Question, [dataset]) { Settings = asked }, cancellationToken).ConfigureAwait(false);
+            var item = set.Cases[index];
+            var question = new RetrievalRequest(item.Question, [dataset]) { Settings = asked, Template = request.Template, Strategy = request.Strategy };
+            var found = await retrieval.RetrieveAsync(question, cancellationToken).ConfigureAwait(false);
             if (found.IsFailure)
             {
                 return found.Error;
             }
 
-            results.Add(EvaluationScoring.Score(index, set.Cases[index], found.Value.Chunks, k));
+            strategy = found.Value.Strategy;
+            var result = EvaluationScoring.Score(index, item, found.Value.Chunks, k);
+            if (answers is not null)
+            {
+                var answered = await AnswerAsync(answers, question with { Settings = settings }, cancellationToken).ConfigureAwait(false);
+                if (answered.IsFailure)
+                {
+                    return answered.Error;
+                }
+
+                var (measured, tokens) = answered.Value;
+                var measure = await measurer.MeasureAsync(item, measured, cancellationToken).ConfigureAwait(false);
+                measures.Add(measure);
+                answerTokens += tokens;
+                result = result with { Answer = measured.Text, Measures = measure, Tokens = tokens };
+            }
+
+            results.Add(result);
         }
 
-        var run = new EvaluationRun { Id = IdFactory.System.NewGuid(), SetId = set.Id, Settings = settings, Metrics = EvaluationScoring.Mean(results, k), Cases = results, RanAt = clock.GetUtcNow() };
+        var run = new EvaluationRun
+        {
+            Id = IdFactory.System.NewGuid(),
+            SetId = set.Id,
+            Settings = settings,
+            Metrics = EvaluationScoring.Mean(results, k),
+            Cases = results,
+            Strategy = strategy ?? "hybrid",
+            Template = request.Template,
+            Answers = AnswerMeasurer.Mean(measures, measurer.Grader),
+            Cost = new EvaluationCost(results.Count, answerTokens, measurer.Tokens, (long)clock.GetElapsedTime(started).TotalMilliseconds),
+            RanAt = clock.GetUtcNow(),
+        };
         context.EvaluationRuns.Add(run);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Dto(run);
@@ -281,7 +320,45 @@ internal sealed class EvaluationSets(RetrievalDbContext context, IRetrievalServi
 
     private static EvaluationSetDto Dto(EvaluationSet set, int runs) => new(set.Id, set.DatasetId, set.Name, set.Cases, runs, set.CreatedAt, set.UpdatedAt);
 
-    private static EvaluationRunDto Dto(EvaluationRun run) => new(run.Id, run.SetId, run.Settings, run.Metrics, run.Cases, run.RanAt);
+    private static EvaluationRunDto Dto(EvaluationRun run) => new(run.Id, run.SetId, run.Settings, run.Metrics, run.Cases, run.RanAt)
+    {
+        Strategy = run.Strategy,
+        Template = run.Template,
+        Answers = run.Answers,
+        Cost = run.Cost,
+    };
+
+    // A case answered whole, as the answer route gives it with stream off, with the tokens it reported.
+    private static async Task<Result<(MeasuredAnswer Answer, long Tokens)>> AnswerAsync(IAnswerService answers, RetrievalRequest question, CancellationToken cancellationToken)
+    {
+        AnswerCompleted? completed = null;
+        CitedAnswer? cited = null;
+        long tokens = 0;
+        await foreach (var item in answers.AnswerAsync(new AnswerRequest(question) { Stream = false }, cancellationToken).ConfigureAwait(false))
+        {
+            switch (item)
+            {
+                case AnswerFailed failed:
+                    return failed.Error;
+                case AnswerCitations citations:
+                    cited = citations.Answer;
+                    break;
+                case AnswerUsage usage:
+                    tokens += usage.InputTokens + usage.OutputTokens;
+                    break;
+                case AnswerCompleted done:
+                    completed = done;
+                    break;
+            }
+        }
+
+        if (completed is null)
+        {
+            return Error.Unexpected(RetrievalErrors.Invalid, "The answer ended without a result.");
+        }
+
+        return (new MeasuredAnswer(cited?.Text ?? completed.Text, completed.Citations, cited?.Sources ?? completed.Sources, completed.FinishReason == "empty"), tokens);
+    }
 
     private static SavedQueryDto Dto(SavedQuery query) => new(query.Id, query.DatasetId, query.Name, query.Question, query.Settings, query.CreatedAt);
 

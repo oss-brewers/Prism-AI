@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime pack (L05): loaded by the process that runs agents and workflows. It references no module (design 01, section 3, rule 8)
+       and reads one thing from Studio, published artefacts. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Runtime</RootNamespace>
+    <Description>The runtime pack of Prism AI Studio: supplies published agents to Prism-Agents and published flows to Prism AI Workflow.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <ProjectReference Include="..\Prism.Studio.Nodes\Prism.Studio.Nodes.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PrismAI.Agents" />
+    <PackageReference Include="PrismAI.Agents.Tools" />
+    <PackageReference Include="PrismAI.Agents.Mcp" />
+    <PackageReference Include="PrismAI.Agents.PrismWorkflow" />
+    <PackageReference Include="PrismAI.Workflow" />
+  </ItemGroup>
+</Project>

@@ -2,7 +2,6 @@ using CsCheck;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Models;
 using PrismRag.Infrastructure.Text;
-using PrismRag.Models.Contracts;
 
 namespace PrismRag.Infrastructure.Tests.Text;
 

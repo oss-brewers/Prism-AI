@@ -32,7 +32,7 @@ public static class TermStatistics
         var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
         var words = StopWords.Resource("frequencies.en.txt")
             .Split('\n')
-            .Where(line => !line.StartsWith('#'))
+            .Where(line => !line.StartsWith('#', StringComparison.Ordinal))
             .SelectMany(line => line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
             .Concat(StopWords.Languages.SelectMany(language => StopWords.For(language).Order(StringComparer.Ordinal)));
         foreach (var word in words.Select(StandardTextAnalyzer.Fold))

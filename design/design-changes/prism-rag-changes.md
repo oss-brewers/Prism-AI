@@ -5,7 +5,7 @@
 | Status | Draft 0.3. Rewritten. Draft 0.2 kept Prism-RAG as the knowledge and experience layer and replaced its engine room. This draft makes Prism-RAG the context and knowledge layer only: a backend. Everything else leaves it, to Prism Gateway, Prism-Agents, Prism AI Workflow and the new product Prism AI Studio. A proposal to the owner: section 9 lists what the owner has to decide, and the first decision reverses a rule of the simplification plan |
 | Date | 2026-12-24 |
 | Parent | [Simplification plan](prism-suite-simplification-plan.md), section 5; [suite architecture](../architecture/prism-suite-architecture.md). Both still describe draft 0.2 of this document and four components (section 8) |
-| Design | [Prism-RAG as the context layer](../Prism-RAG/README.md): its requirements, architecture, design and low-level technical design, which specify what this document proposes |
+| Design | [Prism-RAG as the context layer](../../products/Prism-RAG/design/README.md): its requirements, architecture, design and low-level technical design, which specify what this document proposes |
 | Companions | [Prism AI Studio: requirements](../Prism-Studio/product/requirements/system-requirements.md), [architecture](../Prism-Studio/architecture/prism-studio-architecture.md) and [design](../Prism-Studio/design/README.md); [changes to Prism AI Workflow](prism-ai-workflow-changes.md) |
 | Affects | The component in the folder `products/Prism-RAG` |
 
@@ -482,7 +482,7 @@ This document changes the suite's shape, and the suite documents have not been r
 
 Work packages follow the format of the suite's other plans. Sizes are S (up to 3 days), M (up to 1 week), L (up to 2 weeks), for one engineer who knows the product. Tests are written first. Each package becomes a work package of Prism-RAG's own plan when it is accepted, under its rules.
 
-*Refined since:* the [implementation plan](../Prism-RAG/implementation/README.md) carries these packages out against the code as 56 work packages, C0.1 to C7.6, and about 63 engineer-weeks. It differs from this section in one matter of order: the stage runner (K3.1) and the other interfaces the knowledge side needs are introduced before the carve-out (K1), because the Ingestion module uses the canvas in nine files. Where the two differ, the implementation plan holds.
+*Refined since:* the [implementation plan](../../products/Prism-RAG/design/implementation/README.md) carries these packages out against the code as 56 work packages, C0.1 to C7.6, and about 63 engineer-weeks. It differs from this section in one matter of order: the stage runner (K3.1) and the other interfaces the knowledge side needs are introduced before the carve-out (K1), because the Ingestion module uses the canvas in nine files. Where the two differ, the implementation plan holds.
 
 | Phase | Content | Work packages | Engineer-weeks | Needs |
 |---|---|---|---|---|

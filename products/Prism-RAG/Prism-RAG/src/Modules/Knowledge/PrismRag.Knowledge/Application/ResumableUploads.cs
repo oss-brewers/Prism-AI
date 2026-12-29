@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
@@ -15,7 +15,7 @@ namespace PrismRag.Knowledge.Application;
 /// An upload sent in parts, each stored as a temporary blob, until it is completed or expires (design document 07,
 /// section 1.5): a large file survives a dropped connection by sending again only the part that was cut off.
 /// </summary>
-internal sealed class UploadSession : IWorkspaceOwned
+internal sealed class UploadSession : ITenantOwned
 {
     private UploadSession()
     {
@@ -23,13 +23,13 @@ internal sealed class UploadSession : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public DatasetId DatasetId { get; private set; }
 
     public string FileName { get; private set; } = string.Empty;
 
-    public UserId CreatedBy { get; private set; }
+    public string CreatedBy { get; private set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -38,10 +38,10 @@ internal sealed class UploadSession : IWorkspaceOwned
     /// <summary>The parts received, by number.</summary>
     public List<UploadPart> Parts { get; private set; } = [];
 
-    public static UploadSession Create(Guid id, WorkspaceId workspace, DatasetId dataset, string fileName, UserId createdBy, DateTimeOffset now, TimeSpan lifetime) => new()
+    public static UploadSession Create(Guid id, TenantId workspace, DatasetId dataset, string fileName, string createdBy, DateTimeOffset now, TimeSpan lifetime) => new()
     {
         Id = id,
-        WorkspaceId = workspace,
+        TenantId = workspace,
         DatasetId = dataset,
         FileName = fileName,
         CreatedBy = createdBy,
@@ -50,14 +50,14 @@ internal sealed class UploadSession : IWorkspaceOwned
     };
 
     /// <summary>The temporary key of a part.</summary>
-    public BlobKey PartKey(int number) => BlobKey.Temporary(WorkspaceId, $"upload-{Id:N}-{number:D5}");
+    public BlobKey PartKey(int number) => BlobKey.Temporary(TenantId, $"upload-{Id:N}-{number:D5}");
 
     /// <summary>Records a part, replacing one of the same number that was sent before.</summary>
     public void Received(int number, long size) => Parts = [.. Parts.Where(part => part.Number != number).Append(new UploadPart(number, size)).OrderBy(part => part.Number)];
 }
 
 /// <summary>Creates upload sessions, takes their parts, and completes or aborts them.</summary>
-internal sealed class ResumableUploadService(KnowledgeDbContext context, IBlobStore blobs, DocumentUploader uploader, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider)
+internal sealed class ResumableUploadService(KnowledgeDbContext context, IBlobStore blobs, DocumentUploader uploader, IKnowledgeContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider)
 {
     /// <summary>How long a session lasts unless it is completed.</summary>
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(24);
@@ -87,7 +87,7 @@ internal sealed class ResumableUploadService(KnowledgeDbContext context, IBlobSt
             return Error.PayloadTooLarge(DocumentErrorCodes.TooLarge, $"The file is larger than the {options.Value.MaxFileBytes} bytes the deployment accepts.");
         }
 
-        var session = UploadSession.Create(new IdFactory(timeProvider).NewGuid(), dataset.WorkspaceId, dataset.Id, name, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow(), Lifetime);
+        var session = UploadSession.Create(new IdFactory(timeProvider).NewGuid(), dataset.TenantId, dataset.Id, name, workspace.User ?? string.Empty, timeProvider.GetUtcNow(), Lifetime);
         context.UploadSessions.Add(session);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ToDto(session);

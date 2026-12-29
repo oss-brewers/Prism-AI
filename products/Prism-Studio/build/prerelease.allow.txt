@@ -1,0 +1,4 @@
+# Pre-release packages Prism AI Studio may depend on (document 00, section 4: deps-check). One id or pattern a line.
+# The suite's components are pre-release until their own releases, and come from build/feeds.
+PrismAI.Gateway*
+PrismAI.Agents*

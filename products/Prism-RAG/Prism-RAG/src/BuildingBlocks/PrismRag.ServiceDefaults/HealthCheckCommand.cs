@@ -48,12 +48,12 @@ public static class HealthCheckCommand
                 return 0;
             }
 
-            await error.WriteLineAsync($"{address} answered {(int)response.StatusCode}.").ConfigureAwait(false);
+            await error.WriteLineAsync($"{address} answered {(int)response.StatusCode}.", cancellationToken).ConfigureAwait(false);
             return 1;
         }
         catch (Exception failure) when (failure is HttpRequestException or OperationCanceledException)
         {
-            await error.WriteLineAsync($"{address} did not answer: {failure.Message}").ConfigureAwait(false);
+            await error.WriteLineAsync($"{address} did not answer: {failure.Message}", cancellationToken).ConfigureAwait(false);
             return 1;
         }
     }

@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using PrismRag.Abstractions.Access;
 using PrismRag.Connectors.Application;
 using PrismRag.Connectors.Contracts;
 using PrismRag.Connectors.Domain;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -31,7 +31,7 @@ internal sealed class ConnectorsEndpointModule : IEndpointModule
             .WithName("ListDataSources").Produces<IReadOnlyList<DataSourceDto>>().RequirePermission(Permission.ManageIntegrations);
         sources.MapPost("/", async (DataSourceRequest request, DataSources dataSources, HttpContext context) =>
                 (await dataSources.CreateAsync(request, context.RequestAborted).ConfigureAwait(false))
-                    .Match(source => Results.Created(new Uri($"/api/v1/data-sources/{source.Id}", UriKind.Relative), source), error => error.ToProblem()))
+                    .Match(source => Results.Created(new Uri($"/rag/v1/data-sources/{source.Id}", UriKind.Relative), source), error => error.ToProblem()))
             .WithName("CreateDataSource").Produces<DataSourceDto>(StatusCodes.Status201Created)
             .RequirePermission(Permission.ManageIntegrations).Audited("data_source.create", "data_source");
         endpoints.MapApiGroup("data-sources:test", "Connectors").Protected().MapPost("/", async (DataSourceRequest request, DataSources dataSources, HttpContext context) =>
@@ -67,7 +67,7 @@ internal sealed class ConnectorsEndpointModule : IEndpointModule
             .WithName("ListDataSourceLinks").Produces<IReadOnlyList<LinkDto>>().RequirePermission(Permission.ManageIntegrations);
         sources.MapPost("/{dataSourceId:guid}/links", async (Guid dataSourceId, LinkRequest request, DataSources dataSources, HttpContext context) =>
                 (await dataSources.CreateLinkAsync(dataSourceId, request, context.RequestAborted).ConfigureAwait(false))
-                    .Match(link => Results.Created(new Uri($"/api/v1/data-sources/{dataSourceId}/links/{link.Id}", UriKind.Relative), link), error => error.ToProblem()))
+                    .Match(link => Results.Created(new Uri($"/rag/v1/data-sources/{dataSourceId}/links/{link.Id}", UriKind.Relative), link), error => error.ToProblem()))
             .WithName("CreateDataSourceLink").Produces<LinkDto>(StatusCodes.Status201Created)
             .RequirePermission(Permission.ManageIntegrations).Audited("data_source.link_create", "data_source");
         sources.MapPut("/{dataSourceId:guid}/links/{linkId:guid}", async (Guid dataSourceId, Guid linkId, LinkRequest request, DataSources dataSources, HttpContext context) =>
@@ -111,7 +111,7 @@ internal sealed class ConnectorsEndpointModule : IEndpointModule
         datasets.MapPost("/{datasetId}/data-sources", async (string datasetId, DatasetLinkRequest request, DataSources dataSources, HttpContext context) =>
                 !DatasetId.TryParse(datasetId, out var dataset) ? DataSources.NotFoundDataset.ToProblem()
                 : (await dataSources.CreateLinkAsync(request.DataSource, request.For(dataset), context.RequestAborted).ConfigureAwait(false))
-                    .Match(link => Results.Created(new Uri($"/api/v1/data-sources/{request.DataSource}/links/{link.Id}", UriKind.Relative), link), error => error.ToProblem()))
+                    .Match(link => Results.Created(new Uri($"/rag/v1/data-sources/{request.DataSource}/links/{link.Id}", UriKind.Relative), link), error => error.ToProblem()))
             .WithName("CreateDatasetDataSourceLink").Produces<LinkDto>(StatusCodes.Status201Created)
             .RequirePermission(Permission.ManageIntegrations).Audited("data_source.link_create", "data_source");
 

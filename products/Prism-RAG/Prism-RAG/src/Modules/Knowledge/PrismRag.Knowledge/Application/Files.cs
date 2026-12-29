@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Infrastructure;
@@ -17,7 +18,7 @@ namespace PrismRag.Knowledge.Application;
 internal sealed record UploadedItem(IReadOnlyList<string> Folders, UploadedFile File);
 
 /// <summary>Where a file's content is, to download or preview it.</summary>
-internal sealed record FileContent(BlobKey Key, string MediaType, string FileName, long Length, string Sha256, WorkspaceId Workspace);
+internal sealed record FileContent(BlobKey Key, string MediaType, string FileName, long Length, string Sha256, TenantId Workspace);
 
 /// <summary>
 /// The workspace's file manager (FR-FILE-001…006): folders made, renamed, moved and deleted with everything in them;
@@ -30,8 +31,8 @@ internal sealed class FileManager(
     ContentStore store,
     IBlobStore blobs,
     DocumentRemover remover,
-    IPermissionService permissions,
-    IWorkspaceContext workspace,
+    IKnowledgeAuthorizer permissions,
+    IKnowledgeContext workspace,
     IOptions<UploadOptions> options,
     TimeProvider timeProvider)
 {
@@ -45,7 +46,7 @@ internal sealed class FileManager(
 
     public static Error FolderNotFound { get; } = Error.NotFound(FileErrorCodes.FolderNotFound, "There is no folder with this id in the workspace.");
 
-    private WorkspaceId Workspace => workspace.Current ?? throw new InvalidOperationException("The file manager acts in a workspace.");
+    private TenantId Workspace => workspace.Current ?? throw new InvalidOperationException("The file manager acts in a workspace.");
 
     /// <summary>A folder's folders and files with the breadcrumbs down to it; or, with a search, the items whose names hold it, anywhere.</summary>
     public async Task<Result<FolderContents>> ListAsync(Guid? folderId, string? search, CancellationToken cancellationToken)
@@ -79,7 +80,7 @@ internal sealed class FileManager(
             return FolderNotFound;
         }
 
-        var created = Folder.Create(new IdFactory(timeProvider).NewGuid(), Workspace, parent, request.Name, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow());
+        var created = Folder.Create(new IdFactory(timeProvider).NewGuid(), Workspace, parent, request.Name, workspace.User ?? string.Empty, timeProvider.GetUtcNow());
         if (created.IsFailure)
         {
             return created.Error;
@@ -187,7 +188,7 @@ internal sealed class FileManager(
                     return stored.Error;
                 }
 
-                var file = StoredFile.Create(ids.NewGuid(), Workspace, folder?.Id, stored.Value, await FreeNameAsync(folder?.Id, item.File.FileName, created, cancellationToken).ConfigureAwait(false), "upload", null, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow());
+                var file = StoredFile.Create(ids.NewGuid(), Workspace, folder?.Id, stored.Value, await FreeNameAsync(folder?.Id, item.File.FileName, created, cancellationToken).ConfigureAwait(false), "upload", null, workspace.User ?? string.Empty, timeProvider.GetUtcNow());
                 if (file.IsFailure)
                 {
                     return file.Error;
@@ -227,7 +228,7 @@ internal sealed class FileManager(
     public async Task<Result<StoredFile>> KeepAsync(Guid? folderId, Blob blob, string name, string source, string? sourceUrl, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(blob);
-        var file = StoredFile.Create(new IdFactory(timeProvider).NewGuid(), Workspace, folderId, blob, await FreeNameAsync(folderId, name, [], cancellationToken).ConfigureAwait(false), source, sourceUrl, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow());
+        var file = StoredFile.Create(new IdFactory(timeProvider).NewGuid(), Workspace, folderId, blob, await FreeNameAsync(folderId, name, [], cancellationToken).ConfigureAwait(false), source, sourceUrl, workspace.User ?? string.Empty, timeProvider.GetUtcNow());
         if (file.IsFailure)
         {
             return file.Error;
@@ -433,7 +434,7 @@ internal sealed class FileManager(
                     continue;
                 }
 
-                var document = Document.Create(DocumentId.New(ids), dataset.WorkspaceId, dataset.Id, blob, file.Name, workspace.User.GetValueOrDefault(), now, file.Id);
+                var document = Document.Create(DocumentId.New(ids), dataset.TenantId, dataset.Id, blob, file.Name, workspace.User ?? string.Empty, now, file.Id);
                 if (document.IsFailure)
                 {
                     failures.Add(new ItemFailure(file.Id, document.Error.Code, document.Error.Message));
@@ -461,15 +462,15 @@ internal sealed class FileManager(
         var found = await (from file in context.Files.AsNoTracking()
                            join blob in context.Blobs on file.BlobId equals blob.Id
                            where file.Id == id
-                           select new { file.Name, file.WorkspaceId, blob.StorageKey, blob.MediaType, blob.SizeBytes, blob.Sha256 })
+                           select new { file.Name, file.TenantId, blob.StorageKey, blob.MediaType, blob.SizeBytes, blob.Sha256 })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? FileNotFound : new FileContent(BlobKey.Parse(found.StorageKey), found.MediaType, found.Name, found.SizeBytes, found.Sha256, found.WorkspaceId);
+        return found is null ? FileNotFound : new FileContent(BlobKey.Parse(found.StorageKey), found.MediaType, found.Name, found.SizeBytes, found.Sha256, found.TenantId);
     }
 
     /// <summary>Deletes a blob an operation wrote and did not keep.</summary>
     public Task DeleteBlobAsync(BlobKey key, CancellationToken cancellationToken) => blobs.DeleteAsync(key, cancellationToken);
 
-    private static ResourceRef Ref(Dataset dataset) => new(dataset.WorkspaceId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerUserId, dataset.SharingScope);
+    private static ResourceRef Ref(Dataset dataset) => new(dataset.TenantId, DatasetRefResolver.Kind, dataset.Id.ToString(), dataset.OwnerSubject, dataset.SharingScope);
 
     private static Error NameTaken(string name) => Error.Conflict(FileErrorCodes.NameTaken, $"The folder has an item named {name} already.");
 
@@ -507,7 +508,7 @@ internal sealed class FileManager(
             return existing;
         }
 
-        var created = Folder.Create(ids.NewGuid(), Workspace, parent, name, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow());
+        var created = Folder.Create(ids.NewGuid(), Workspace, parent, name, workspace.User ?? string.Empty, timeProvider.GetUtcNow());
         if (created.IsFailure)
         {
             return created.Error;

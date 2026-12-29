@@ -3,14 +3,14 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Queue.Postgres;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:queue.postgres</c> and the <c>Options</c>
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:queue.postgres</c> and the <c>Options</c>
 /// of the job queue, event bus and lease ports.
 /// </summary>
 public sealed class QueuePostgresOptions
 {
     /// <summary>
     /// The database: the platform's own, whose migrator created the plugin's tables. The login needs only to read
-    /// and write rows, as the application role <c>prismrag_app</c> can.
+    /// and write rows, as the application role <c>prism_rag_app</c> can.
     /// </summary>
     [Required]
     public string ConnectionString { get; set; } = string.Empty;

@@ -94,7 +94,7 @@ public sealed class LegacyOfficeParser(IBlobStore blobs, IEnumerable<IOfficeConv
         {
             var guidance = exception.IsEncrypted
                 ? string.Empty
-                : $" Save it as .{OpenXmlFormat(format)} and upload it again, or configure the office converter (PrismRag:Plugins:Catalogue:{ParsingOfficePlugin.PluginId}:ConverterEndpoint).";
+                : $" Save it as .{OpenXmlFormat(format)} and upload it again, or configure the office converter (Prism:Rag:Plugins:Catalogue:{ParsingOfficePlugin.PluginId}:ConverterEndpoint).";
             throw new PermanentPortException(exception.Message + guidance, exception);
         }
 

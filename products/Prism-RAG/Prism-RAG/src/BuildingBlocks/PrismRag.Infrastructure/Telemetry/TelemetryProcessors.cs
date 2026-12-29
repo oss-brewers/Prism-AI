@@ -5,7 +5,6 @@ using OpenTelemetry;
 using OpenTelemetry.Logs;
 using PrismRag.Infrastructure.Security;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Infrastructure.Telemetry;
 
@@ -13,7 +12,7 @@ namespace PrismRag.Infrastructure.Telemetry;
 public static class TelemetryAttributes
 {
     /// <summary>The workspace the work belongs to, on every span and log record made inside a workspace scope.</summary>
-    public const string Workspace = "prismrag.workspace.id";
+    public const string Workspace = "prism.tenant.id";
 
     /// <summary>The attribute that makes a span a generative-AI span (an operation such as <c>chat</c> or <c>embeddings</c>).</summary>
     public const string GenAiOperation = "gen_ai.operation.name";
@@ -92,31 +91,6 @@ public sealed class LogEnrichmentProcessor : BaseProcessor<LogRecord>
 }
 
 /// <summary>
-/// Forwards each generative-AI span of a workspace that registered its own OTLP endpoint (FR-ADM-009, design document 07,
-/// section 7.3) to that endpoint, and nothing else: no other workspace's span, and no span that is not a model, agent or
-/// tool operation. It hands the span to the workspace's batch and returns; an endpoint that is slow or down never holds
-/// up the work that made the span.
-/// </summary>
-/// <param name="registry">The workspaces' exporters.</param>
-public sealed class WorkspaceTraceExportProcessor(WorkspaceTraceExportRegistry registry) : BaseProcessor<Activity>
-{
-    /// <inheritdoc />
-    public override void OnEnd(Activity data)
-    {
-        ArgumentNullException.ThrowIfNull(data);
-        if (registry.IsEmpty
-            || data.GetTagItem(TelemetryAttributes.GenAiOperation) is null
-            || data.GetTagItem(TelemetryAttributes.Workspace) is not string named
-            || !WorkspaceId.TryParse(named, out var workspace))
-        {
-            return;
-        }
-
-        registry.Forward(workspace, data, ParentProvider);
-    }
-}
-
-/// <summary>
 /// The resources of a host as gauges (meter <c>PrismRag.Host</c>): its working set and the memory it may use, which the
 /// memory alert compares, and the free and total space of the disk its temporary files go to, which the disk alert
 /// compares.
@@ -130,10 +104,10 @@ public sealed class HostResourceMetrics : IDisposable
     {
         var temp = Path.GetTempPath();
         var path = new KeyValuePair<string, object?>("path", "temp");
-        _meter.CreateObservableGauge("prismrag.host.memory.used", () => Environment.WorkingSet, "By", "The host process's working set.");
-        _meter.CreateObservableGauge("prismrag.host.memory.limit", () => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, "By", "The memory the process may use.");
-        _meter.CreateObservableGauge("prismrag.host.disk.available", () => Disk(temp, drive => drive.AvailableFreeSpace, path), "By", "The free space of the disk of the temporary files.");
-        _meter.CreateObservableGauge("prismrag.host.disk.capacity", () => Disk(temp, drive => drive.TotalSize, path), "By", "The size of the disk of the temporary files.");
+        _meter.CreateObservableGauge("prism.rag.host.memory.used", () => Environment.WorkingSet, "By", "The host process's working set.");
+        _meter.CreateObservableGauge("prism.rag.host.memory.limit", () => GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, "By", "The memory the process may use.");
+        _meter.CreateObservableGauge("prism.rag.host.disk.available", () => Disk(temp, drive => drive.AvailableFreeSpace, path), "By", "The free space of the disk of the temporary files.");
+        _meter.CreateObservableGauge("prism.rag.host.disk.capacity", () => Disk(temp, drive => drive.TotalSize, path), "By", "The size of the disk of the temporary files.");
     }
 
     /// <inheritdoc />

@@ -82,7 +82,7 @@ public sealed class SsrfFixtureTests(PostgresFixture server)
 
         foreach (var url in new[] { "http://169.254.169.254/latest/meta-data/", "http://[::ffff:169.254.169.254]/latest/meta-data/", "http://metadata.google.internal/computeMetadata/v1/", "http://127.0.0.1:5432/", "http://2130706433/", "http://[::1]/" })
         {
-            using var response = await owner.SendAsync(HttpMethod.Post, "/api/v1/files:import", new ImportUrlRequest(new Uri(url)), workspace);
+            using var response = await owner.SendAsync(HttpMethod.Post, "/rag/v1/files:import", new ImportUrlRequest(new Uri(url)), workspace);
 
             response.IsSuccessStatusCode.Should().BeFalse(url);
             (await SecurityHost.CodeOfAsync(response)).Should().BeOneOf([FileErrorCodes.ImportRefused, FileErrorCodes.ImportFailed], url);

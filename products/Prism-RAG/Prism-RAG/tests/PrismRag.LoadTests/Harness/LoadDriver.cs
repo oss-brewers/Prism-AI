@@ -147,8 +147,8 @@ public sealed class OperationStats
 public sealed class LoadRecorder(TimeProvider timeProvider)
 {
     private static readonly Meter _meter = new("PrismRag.LoadTests");
-    private static readonly Histogram<double> _duration = _meter.CreateHistogram<double>("prismrag.load.operation.duration", "ms", "The time of a load run's successful operations.");
-    private static readonly Counter<long> _operations = _meter.CreateCounter<long>("prismrag.load.operations", "{operation}", "A load run's operations by outcome.");
+    private static readonly Histogram<double> _duration = _meter.CreateHistogram<double>("prism.rag.load.operation.duration", "ms", "The time of a load run's successful operations.");
+    private static readonly Counter<long> _operations = _meter.CreateCounter<long>("prism.rag.load.operations", "{operation}", "A load run's operations by outcome.");
     private readonly ConcurrentDictionary<string, OperationStats> _stats = new(StringComparer.Ordinal);
 
     /// <summary>The clock.</summary>

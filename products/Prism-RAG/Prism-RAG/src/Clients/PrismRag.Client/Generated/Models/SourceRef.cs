@@ -71,6 +71,14 @@ namespace PrismRag.Client.Generated.Models
 #else
         public UntypedNode Positions { get; set; }
 #endif
+        /// <summary>The passage&apos;s signed handle, for a passage retrieval gave.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Ref { get; set; }
+#nullable restore
+#else
+        public string Ref { get; set; }
+#endif
         /// <summary>Its relevance when it was retrieved.</summary>
         public double? Score { get; set; }
         /// <summary>Where it came from.</summary>
@@ -115,6 +123,7 @@ namespace PrismRag.Client.Generated.Models
                 { "kind", n => { Kind = n.GetStringValue(); } },
                 { "pages", n => { Pages = n.GetCollectionOfPrimitiveValues<int?>()?.AsList(); } },
                 { "positions", n => { Positions = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
+                { "ref", n => { Ref = n.GetStringValue(); } },
                 { "score", n => { Score = n.GetDoubleValue(); } },
                 { "sourceUrl", n => { SourceUrl = n.GetStringValue(); } },
                 { "text", n => { Text = n.GetStringValue(); } },
@@ -135,6 +144,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("kind", Kind);
             writer.WriteCollectionOfPrimitiveValues<int?>("pages", Pages);
             writer.WriteObjectValue<UntypedNode>("positions", Positions);
+            writer.WriteStringValue("ref", Ref);
             writer.WriteDoubleValue("score", Score);
             writer.WriteStringValue("sourceUrl", SourceUrl);
             writer.WriteStringValue("text", Text);

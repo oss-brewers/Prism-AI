@@ -1,7 +1,7 @@
 {
   "name": "prism-agents-webui-operator",
   "private": true,
-  "version": "1.0.0-alpha.1",
+  "version": "1.0.0",
   "description": "The operator console of Prism-Agents: the approval queue, questions to the user, runs and their live events, and tenant administration over the server package's routes.",
   "license": "Apache-2.0",
   "type": "module",

@@ -254,7 +254,7 @@ public sealed class NatsQueueTests(NatsServer server) : IClassFixture<NatsServer
 
         var jetStream = await broker.JetStreamAsync(Cancellation);
         (await jetStream.PublishAsync(broker.EventsSubject, "not json"u8.ToArray(), cancellationToken: Cancellation)).EnsureSuccess();
-        await bus.PublishAsync(new IntegrationEvent { Id = "after", Type = "t", OccurredAt = DateTimeOffset.UnixEpoch, Payload = "{}", Workspace = WorkspaceId.New(), TraceParent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" }, Cancellation);
+        await bus.PublishAsync(new IntegrationEvent { Id = "after", Type = "t", OccurredAt = DateTimeOffset.UnixEpoch, Payload = "{}", Workspace = TenantId.New(), TraceParent = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01" }, Cancellation);
 
         await Eventually(() => Task.FromResult(received.Contains("after")));
     }
@@ -295,7 +295,7 @@ public sealed class NatsQueueTests(NatsServer server) : IClassFixture<NatsServer
         await using var first = cutOff.Subscribe("shared", (received, _) =>
         {
             heldByTheCutOffHost.Add(received.Id);
-            if (received.Id.StartsWith('e'))
+            if (received.Id.StartsWith('e', StringComparison.Ordinal))
             {
                 partition.Cut();
             }
@@ -309,7 +309,7 @@ public sealed class NatsQueueTests(NatsServer server) : IClassFixture<NatsServer
             await bus.PublishAsync(Event(id), Cancellation);
         }
 
-        await Eventually(() => Task.FromResult(heldByTheCutOffHost.Any(id => id.StartsWith('e'))));
+        await Eventually(() => Task.FromResult(heldByTheCutOffHost.Any(id => id.StartsWith('e', StringComparison.Ordinal))));
         var started = TimeProvider.System.GetTimestamp();
         await using var second = bus.Subscribe("shared", (received, _) =>
         {
@@ -403,7 +403,7 @@ public sealed class BrokerSharedTests
     [Fact]
     public void An_event__survives_its_trip_through_a_broker()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var sent = new IntegrationEvent { Id = "e1", Type = "knowledge.document_added", OccurredAt = new DateTimeOffset(2026, 12, 5, 9, 0, 0, TimeSpan.Zero), Payload = """{"a":1}""", Workspace = workspace, TraceParent = "00-abc-def-01" };
 
         var received = BrokerEvents.Decode(BrokerEvents.Encode(sent));

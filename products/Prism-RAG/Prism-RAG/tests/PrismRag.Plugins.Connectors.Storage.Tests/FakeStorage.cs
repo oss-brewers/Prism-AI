@@ -214,7 +214,7 @@ public sealed class FakeStorage : HttpMessageHandler
         }
 
         XNamespace d = "DAV:";
-        var folder = relative.Length == 0 || relative.EndsWith('/') ? relative : relative + "/";
+        var folder = relative.Length == 0 || relative.EndsWith('/', StringComparison.Ordinal) ? relative : relative + "/";
         var children = new SortedSet<string>(StringComparer.Ordinal);
         var files = new List<KeyValuePair<string, (string Content, int Generation, DateTimeOffset Modified)>>();
         foreach (var entry in _objects.Where(entry => entry.Key.StartsWith(folder, StringComparison.Ordinal)))
@@ -262,7 +262,7 @@ public abstract class StorageFixture : Conformance.ConnectorFixture
         var credential = method is { } auth && secret is not null
             ? new ConnectorCredential(auth, Secrets.StoreAsync(SecretScope.Platform, "connector", secret, CancellationToken.None).GetAwaiter().GetResult())
             : null;
-        Config = new ConnectorConfig(JsonDocument.Parse(settings).RootElement.Clone()) { Credential = credential };
+        Config = new ConnectorConfig(JsonElement.Parse(settings).Clone()) { Credential = credential };
     }
 
     public FakeStorage Store { get; }

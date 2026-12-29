@@ -1,0 +1,9 @@
+template: prism.rag/1.0
+kind: retrieval
+name: builtin/agentic
+description: Retrieval by an agent of the host.
+strategy: agentic
+settings: { topN: 10 }
+agentic: { effort: medium }
+answer:
+  citations: { markers: true }

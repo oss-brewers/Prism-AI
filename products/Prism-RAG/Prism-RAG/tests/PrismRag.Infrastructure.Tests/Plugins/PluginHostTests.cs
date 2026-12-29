@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Storage;
@@ -42,7 +41,7 @@ public sealed class PluginHostTests
 
         var exception = act.Should().Throw<PluginLoadException>().Which;
         exception.PluginId.Should().Be("test.missing");
-        exception.Setting.Should().Be("PrismRag:Plugins:Load:Enabled");
+        exception.Setting.Should().Be("Prism:Rag:Plugins:Load:Enabled");
         exception.Message.Should().Contain("'test.missing'").And.Contain("test.blob");
     }
 
@@ -56,7 +55,8 @@ public sealed class PluginHostTests
 
     [Theory]
     [InlineData("2.0", "1.0")]
-    [InlineData("1.0", "2.0")]
+    [InlineData("3.0", "2.0")]
+    [InlineData("1.0", "3.0")]
     public void Load__a_plugin_of_another_major_contract_version__is_rejected(string pluginVersion, string hostVersion)
     {
         var manifest = TestPlugins.Manifest("test.fusion", PortId.FusionStrategy) with { ContractVersion = pluginVersion };
@@ -110,12 +110,12 @@ public sealed class PluginHostTests
     {
         var act = () => Load(
             [OptionsPlugin()],
-            [.. TestPlugins.Enable("test.blob"), ("PrismRag:Plugins:BlobStore:Options:Parallelism", "500")]);
+            [.. TestPlugins.Enable("test.blob"), ("Prism:Rag:Plugins:BlobStore:Options:Parallelism", "500")]);
 
         var exception = act.Should().Throw<PluginLoadException>().Which;
         exception.PluginId.Should().Be("test.blob");
-        exception.Setting.Should().StartWith("PrismRag:Plugins:BlobStore:Options:");
-        exception.Message.Should().Contain("PrismRag:Plugins:BlobStore:Options:Root").And.Contain("PrismRag:Plugins:BlobStore:Options:Parallelism");
+        exception.Setting.Should().StartWith("Prism:Rag:Plugins:BlobStore:Options:");
+        exception.Message.Should().Contain("Prism:Rag:Plugins:BlobStore:Options:Root").And.Contain("Prism:Rag:Plugins:BlobStore:Options:Parallelism");
     }
 
     [Fact]
@@ -123,10 +123,10 @@ public sealed class PluginHostTests
     {
         var act = () => Load(
             [OptionsPlugin()],
-            [.. TestPlugins.Enable("test.blob"), ("PrismRag:Plugins:BlobStore:Options:Parallelism", "many")]);
+            [.. TestPlugins.Enable("test.blob"), ("Prism:Rag:Plugins:BlobStore:Options:Parallelism", "many")]);
 
         var exception = act.Should().Throw<PluginLoadException>().Which;
-        exception.Setting.Should().Be("PrismRag:Plugins:BlobStore:Options");
+        exception.Setting.Should().Be("Prism:Rag:Plugins:BlobStore:Options");
         exception.Message.Should().Contain("Parallelism");
     }
 
@@ -137,10 +137,10 @@ public sealed class PluginHostTests
             [OptionsPlugin()],
             [
                 .. TestPlugins.Enable("test.blob"),
-                ("PrismRag:Plugins:Catalogue:test.blob:Region", "eu"),
-                ("PrismRag:Plugins:Catalogue:test.blob:Root", "/overridden"),
-                ("PrismRag:Plugins:BlobStore:Options:Root", "/var/blobs"),
-                ("PrismRag:Plugins:BlobStore:Options:Parallelism", "8"),
+                ("Prism:Rag:Plugins:Catalogue:test.blob:Region", "eu"),
+                ("Prism:Rag:Plugins:Catalogue:test.blob:Root", "/overridden"),
+                ("Prism:Rag:Plugins:BlobStore:Options:Root", "/var/blobs"),
+                ("Prism:Rag:Plugins:BlobStore:Options:Parallelism", "8"),
             ]);
 
         using var provider = _services.BuildServiceProvider();
@@ -156,13 +156,13 @@ public sealed class PluginHostTests
         string?[] seen = [];
         var plugin = TestPlugins.Candidate(TestPlugins.Manifest("test.fusion", PortId.FusionStrategy), builder =>
         {
-            seen = [builder.Configuration["Weight"], builder.Configuration["PrismRag:Plugins:BlobStore:Options:Root"], builder.Environment.EnvironmentName];
+            seen = [builder.Configuration["Weight"], builder.Configuration["Prism:Rag:Plugins:BlobStore:Options:Root"], builder.Environment.EnvironmentName];
             builder.AddFusionStrategy<FakeFusion>();
         });
 
         Load(
             [plugin],
-            [.. TestPlugins.Enable("test.fusion"), ("PrismRag:Plugins:Catalogue:test.fusion:Weight", "3"), ("PrismRag:Plugins:BlobStore:Options:Root", "/var/blobs")]);
+            [.. TestPlugins.Enable("test.fusion"), ("Prism:Rag:Plugins:Catalogue:test.fusion:Weight", "3"), ("Prism:Rag:Plugins:BlobStore:Options:Root", "/var/blobs")]);
 
         seen.Should().Equal("3", null, "Test");
     }
@@ -252,29 +252,29 @@ public sealed class PluginHostTests
     }
 
     [Fact]
-    public void Load__an_agent_port_registered_through_the_service_collection__is_recorded()
+    public void Load__a_port_registered_through_the_service_collection__is_recorded()
     {
         var plugin = TestPlugins.Candidate(
-            TestPlugins.Manifest("test.tools", PortId.AgentTool),
-            builder => builder.Services.AddSingleton<PrismRag.Abstractions.Agents.IAgentToolProvider, FakeToolProvider>());
+            TestPlugins.Manifest("test.scanner", PortId.ContentScanner),
+            builder => builder.Services.AddSingleton<PrismRag.Abstractions.Security.IContentScanner, FakeScanner>());
 
-        var registry = Load([plugin], TestPlugins.Enable("test.tools"));
+        var registry = Load([plugin], TestPlugins.Enable("test.scanner"));
 
-        registry.Registrations.Should().ContainSingle().Which.Should().Be(new PortRegistration(PortId.AgentTool, null, "test.tools", typeof(FakeToolProvider)));
+        registry.Registrations.Should().ContainSingle().Which.Should().Be(new PortRegistration(PortId.ContentScanner, null, "test.scanner", typeof(FakeScanner)));
     }
 
     [Fact]
-    public void Load__an_agent_port_the_manifest_does_not_declare__is_rejected()
+    public void Load__a_service_port_the_manifest_does_not_declare__is_rejected()
     {
         var plugin = TestPlugins.Candidate(TestPlugins.Manifest("test.fusion", PortId.FusionStrategy), builder =>
         {
             builder.AddFusionStrategy<FakeFusion>();
-            builder.Services.AddSingleton<PrismRag.Abstractions.Agents.IAgentToolProvider>(new FakeToolProvider());
+            builder.Services.AddSingleton<PrismRag.Abstractions.Security.IContentScanner>(new FakeScanner());
         });
 
         var act = () => Load([plugin], TestPlugins.Enable("test.fusion"));
 
-        act.Should().Throw<PluginLoadException>().WithMessage("*AgentTool*does not declare*");
+        act.Should().Throw<PluginLoadException>().WithMessage("*ContentScanner*does not declare*");
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public sealed class PluginHostTests
 
         var act = () => Load([plugin], TestPlugins.Enable("test.fusion", "Not An Id"));
 
-        act.Should().Throw<PluginLoadException>().Which.Setting.Should().Be("PrismRag:Plugins:Load:Enabled");
+        act.Should().Throw<PluginLoadException>().Which.Setting.Should().Be("Prism:Rag:Plugins:Load:Enabled");
         touched.Should().BeFalse();
     }
 
@@ -299,18 +299,14 @@ public sealed class PluginHostTests
             .AddEventBus<FakeEventBus>("fake")
             .AddLeaseProvider<FakeLeaseProvider>("fake")
             .AddSecretStore<FakeSecretStore>("fake")
-            .AddCodeSandbox<FakeSandbox>("fake")
             .AddUsageSink<FakeUsageSink>("fake")
-            .AddWorkflowHost<FakeWorkflowHost>("fake")
             .AddProvider<Microsoft.Extensions.Caching.Distributed.IDistributedCache, Microsoft.Extensions.Caching.Distributed.MemoryDistributedCache>(PortId.Cache, "fake")
-            .AddModelProvider<FakeModelProvider>()
             .AddDocumentParser<FakeParser>()
             .AddLayoutAnalyzer<FakeLayoutAnalyzer>()
             .AddChunker<FakeChunker>()
             .AddEnricher<FakeEnricher>()
             .AddKnowledgeCompiler<FakeCompiler>()
             .AddConnector<FakeConnector>()
-            .AddChannel<FakeChannel>()
             .AddWebSearch<FakeWebSearch>()
             .AddTextAnalyzer<FakeAnalyzer>()
             .AddRetrievalStep<FakeRetrievalStep>()
@@ -330,14 +326,14 @@ public sealed class PluginHostTests
     [Fact]
     public void SettingsPathOf__points_to_the_port_options_or_to_the_catalogue_section()
     {
-        PluginHost.SettingsPathOf(TestPlugins.Manifest("test.queue", PortId.FusionStrategy, PortId.JobQueue, PortId.EventBus)).Should().Be("PrismRag:Plugins:JobQueue:Options");
-        PluginHost.SettingsPathOf(TestPlugins.Manifest("test.fusion", PortId.FusionStrategy)).Should().Be("PrismRag:Plugins:Catalogue:test.fusion");
+        PluginHost.SettingsPathOf(TestPlugins.Manifest("test.queue", PortId.FusionStrategy, PortId.JobQueue, PortId.EventBus)).Should().Be("Prism:Rag:Plugins:JobQueue:Options");
+        PluginHost.SettingsPathOf(TestPlugins.Manifest("test.fusion", PortId.FusionStrategy)).Should().Be("Prism:Rag:Plugins:Catalogue:test.fusion");
     }
 
     private static PortId[] CataloguePorts() =>
     [
-        PortId.ModelProvider, PortId.DocumentParser, PortId.LayoutAnalyzer, PortId.Chunker, PortId.Enricher, PortId.KnowledgeCompiler,
-        PortId.Connector, PortId.Channel, PortId.WebSearch, PortId.TextAnalyzer, PortId.RetrievalStep, PortId.FusionStrategy,
+        PortId.DocumentParser, PortId.LayoutAnalyzer, PortId.Chunker, PortId.Enricher, PortId.KnowledgeCompiler,
+        PortId.Connector, PortId.WebSearch, PortId.TextAnalyzer, PortId.RetrievalStep, PortId.FusionStrategy,
     ];
 
     private static PluginCandidate OptionsPlugin() => TestPlugins.Candidate(
@@ -356,12 +352,9 @@ public sealed class PluginHostTests
             hostContractVersion);
     }
 
-    private sealed class FakeToolProvider : PrismRag.Abstractions.Agents.IAgentToolProvider
+    private sealed class FakeScanner : PrismRag.Abstractions.Security.IContentScanner
     {
-        public IReadOnlyList<PrismRag.Abstractions.Agents.ToolDescriptor> Describe() => [];
-
-        public ValueTask<IReadOnlyList<Microsoft.Extensions.AI.AITool>> CreateToolsAsync(
-            PrismRag.Abstractions.Agents.ToolActivationContext context,
-            CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<Microsoft.Extensions.AI.AITool>>([]);
+        public Task<PrismRag.Abstractions.Security.ScanVerdict> ScanAsync(Stream content, PrismRag.Abstractions.Security.ScanContext context, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

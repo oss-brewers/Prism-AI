@@ -64,14 +64,14 @@ public sealed class OutboxInterceptorTests(PostgresFixture server)
     public async Task Save__in_a_workspace_and_a_trace__rows_carry_both()
     {
         var scenario = await OutboxScenario.CreateAsync(server);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         using var activity = new Activity("change").Start();
         using var scope = WorkspaceScope.Begin(workspace);
 
         await scenario.RenamedAsync("b");
 
         var row = (await scenario.RowsAsync()).Single();
-        row.WorkspaceId.Should().Be(workspace);
+        row.TenantId.Should().Be(workspace);
         row.TraceParent.Should().Be(activity.Id);
     }
 
@@ -121,7 +121,7 @@ public sealed class OutboxInterceptorTests(PostgresFixture server)
     public async Task Schedule__job__is_written_with_the_change_and_keeps_its_options()
     {
         var scenario = await OutboxScenario.CreateAsync(server);
-        var job = new JobEnvelope { JobId = "job-1", Queue = "ingestion", JobType = "parse", Workspace = WorkspaceId.New() };
+        var job = new JobEnvelope { JobId = "job-1", Queue = "ingestion", JobType = "parse", Workspace = TenantId.New() };
         var options = new EnqueueOptions { Priority = 3, DeduplicationKey = "doc-1" };
 
         await using (var context = scenario.Context())
@@ -135,7 +135,7 @@ public sealed class OutboxInterceptorTests(PostgresFixture server)
         row.Type.Should().Be("parse");
         row.Destination.Should().Be("ingestion");
         row.OrderingKey.Should().Be("job:job-1");
-        row.WorkspaceId.Should().Be(job.Workspace);
+        row.TenantId.Should().Be(job.Workspace);
         var scheduled = JsonSerializer.Deserialize<ScheduledJob>(row.Payload, OutboxJson.Options)!;
         scheduled.Job.Should().BeEquivalentTo(job);
         scheduled.Options.Should().Be(options);
@@ -206,8 +206,8 @@ public sealed class OutboxDispatcherTests(PostgresFixture server)
 
         await DrainAsync(scenario.Dispatcher(bus));
 
-        bus.Names.Where(name => name.StartsWith('a')).Should().Equal("a1", "a2", "a3");
-        bus.Names.Where(name => name.StartsWith('b')).Should().Equal("b1", "b2");
+        bus.Names.Where(name => name.StartsWith('a', StringComparison.Ordinal)).Should().Equal("a1", "a2", "a3");
+        bus.Names.Where(name => name.StartsWith('b', StringComparison.Ordinal)).Should().Equal("b1", "b2");
         (await scenario.CountAsync(Waiting)).Should().Be(0);
     }
 
@@ -215,7 +215,7 @@ public sealed class OutboxDispatcherTests(PostgresFixture server)
     public async Task Dispatch__event__is_published_with_the_rows_id_type_time_workspace_and_trace()
     {
         var scenario = await OutboxScenario.CreateAsync(server);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         using (new Activity("change").Start())
         using (WorkspaceScope.Begin(workspace))
         {
@@ -542,7 +542,7 @@ public sealed class InboxGuardTests(PostgresFixture server)
 /// <summary>What the test consumer saw.</summary>
 public sealed class ConsumerProbe
 {
-    public ConcurrentQueue<WorkspaceId?> Workspaces { get; } = new();
+    public ConcurrentQueue<TenantId?> Workspaces { get; } = new();
 
     public int FailuresLeft { get; set; }
 
@@ -610,7 +610,7 @@ public sealed class EventSubscriptionHostTests(PostgresFixture server)
         var bus = new InMemoryEventBus();
         await using var consumers = Consumers.Build(scenario.Database, bus);
         await consumers.Host.StartAsync(Cancellation);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
 
         await bus.PublishAsync(Renamed("m-1", "b", workspace), Cancellation);
 
@@ -715,7 +715,7 @@ public sealed class EventSubscriptionHostTests(PostgresFixture server)
         consumers.Probe.Workspaces.Should().BeEmpty();
     }
 
-    private static IntegrationEvent Renamed(string id, string name, WorkspaceId? workspace = null) => new()
+    private static IntegrationEvent Renamed(string id, string name, TenantId? workspace = null) => new()
     {
         Id = id,
         Type = WidgetWasRenamed.EventType,

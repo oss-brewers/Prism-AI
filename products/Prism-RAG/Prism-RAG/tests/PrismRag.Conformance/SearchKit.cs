@@ -22,7 +22,7 @@ public sealed class RequiresCapabilityAttribute(object capability) : Attribute, 
 /// <param name="Document">The document the records of the main dataset belong to.</param>
 /// <param name="OtherWorkspace">Another workspace, which holds a record that must never be seen from the first.</param>
 /// <param name="OtherDataset">The dataset of that record.</param>
-public sealed record SearchKitCorpus(WorkspaceId Workspace, DatasetId Main, DatasetId Invoices, DocumentId Document, WorkspaceId OtherWorkspace, DatasetId OtherDataset)
+public sealed record SearchKitCorpus(TenantId Workspace, DatasetId Main, DatasetId Invoices, DocumentId Document, TenantId OtherWorkspace, DatasetId OtherDataset)
 {
     /// <summary>The scope of the ranking fixtures.</summary>
     public IndexScope Scope => new(Workspace, Main);
@@ -52,6 +52,12 @@ public static class SearchKit
 
     /// <summary>The collection the kit uses.</summary>
     public static CollectionName Collection { get; } = CollectionName.Chunks(Dimensions);
+
+    /// <summary>
+    /// The collection of the cases about the chunk schema of L03, section 2.1 (C7.2): every field of
+    /// <see cref="ChunkCollection.Spec"/>, under a name of its own so that the corpus keeps its narrower schema.
+    /// </summary>
+    public static CollectionSpec ChunkSpec { get; } = new(new CollectionName($"tck_schema_d{Dimensions}"), ChunkCollection.Spec(Dimensions).Fields);
 
     /// <summary>The vector the dense cases search with.</summary>
     public static ReadOnlyMemory<float> QueryVector { get; } = new float[] { 1, 0, 0, 0 };
@@ -83,7 +89,7 @@ public static class SearchKit
     {
         ArgumentNullException.ThrowIfNull(provider);
 
-        var corpus = new SearchKitCorpus(WorkspaceId.New(), DatasetId.New(), DatasetId.New(), DocumentId.New(), WorkspaceId.New(), DatasetId.New());
+        var corpus = new SearchKitCorpus(TenantId.New(), DatasetId.New(), DatasetId.New(), DocumentId.New(), TenantId.New(), DatasetId.New());
         await provider.EnsureCollectionAsync(Spec, cancellationToken).ConfigureAwait(false);
         await provider.GetIndex(Collection).UpsertAsync(Records(corpus), cancellationToken).ConfigureAwait(false);
         return corpus;
@@ -163,7 +169,7 @@ public static class SearchKit
             Main("c5", 4, "installation guide", "Solar handbook", [0, 0, 1, 0], fields =>
             {
                 fields[IndexFields.Kind] = "table";
-                fields[IndexFields.ImageRef] = "ws/img/c5.png";
+                fields[IndexFields.ImageRef] = "t/img/c5.png";
                 fields[IndexFields.Pages] = new[] { 4, 5 };
             }),
 

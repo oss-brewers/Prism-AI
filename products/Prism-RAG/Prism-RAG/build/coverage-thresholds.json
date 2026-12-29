@@ -1,77 +1,54 @@
 {
-  "default": { "line": 85, "branch": 75 },
-  "changedLines": { "line": 90 },
+  "default": {
+    "line": 85,
+    "branch": 75
+  },
+  "changedLines": {
+    "line": 90
+  },
   "groups": {
     "core": {
       "line": 95,
       "branch": 90,
       "assemblies": [
         "PrismRag.SharedKernel",
-        "PrismRag.AI",
-        "PrismRag.Identity",
-        "PrismRag.Models",
         "PrismRag.Knowledge",
         "PrismRag.Ingestion",
         "PrismRag.Compilation",
         "PrismRag.Retrieval",
-        "PrismRag.Conversations",
-        "PrismRag.Agents",
         "PrismRag.Memory",
         "PrismRag.Connectors",
-        "PrismRag.Channels",
         "PrismRag.Platform",
         "PrismRag.Plugins.Chunking",
-        "PrismRag.Plugins.Analysis.Standard",
-        "PrismRag.Plugins.Nodes"
+        "PrismRag.Plugins.Analysis.Standard"
       ],
       "excludeNamespaces": ["*.Infrastructure.Migrations*", "*.Endpoints"]
     },
     "contracts": {
       "line": 95,
       "branch": 90,
-      "assemblies": ["PrismRag.Abstractions", "PrismRag.Abstractions.Agents"]
+      "assemblies": ["PrismRag.Abstractions"]
     },
     "plugins": {
       "line": 80,
       "branch": 70,
       "assemblies": ["PrismRag.Plugins.*"]
     },
-    "adapters": {
-      "line": 80,
-      "branch": 70,
-      "assemblies": ["PrismRag.Adapters.*"]
-    },
     "web": {
       "line": 80,
       "branch": 70,
-      "paths": ["src/Web/prismrag-web/src/**", "src/Clients/prismrag-client-ts/src/**"],
-      "excludeFiles": [
-        "**/src/test/**",
-        "**/*.d.ts",
-        "**/schema.d.ts",
-        "**/main.tsx",
-        "**/*.test.ts",
-        "**/*.test.tsx",
-        "**/*.json"
-      ]
+      "paths": ["src/Clients/prismrag-client-ts/src/**"],
+      "excludeFiles": ["**/src/test/**", "**/*.d.ts", "**/schema.d.ts", "**/*.test.ts", "**/*.json"]
     }
   },
   "exclude": {
-    "assemblies": [
-      "*.Tests",
-      "PrismRag.ArchitectureTests",
-      "PrismRag.FrameworkProbe",
-      "PrismRag.UI.E2E",
-      "PrismRag.Testing.ApiHost",
-      "PrismRag.Fixtures.*"
-    ],
+    "assemblies": ["*.Tests", "PrismRag.ArchitectureTests", "PrismRag.Testing.ApiHost", "PrismRag.Fixtures.*"],
     "files": [
       "**/Migrations/**",
       "**/*.g.cs",
       "**/*.generated.cs",
       "**/obj/**",
       "**/Program.cs",
-      "**/AppHost.cs",
       "src/Clients/PrismRag.Client/Generated/**"
     ],
     "attributes": [

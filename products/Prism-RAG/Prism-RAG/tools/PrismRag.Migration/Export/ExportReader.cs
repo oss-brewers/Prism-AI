@@ -21,7 +21,7 @@ internal static class ExportReader
     public const string ManifestFile = "manifest.json";
 
     /// <summary>The value of the manifest's <c>format</c>.</summary>
-    public const string ManifestFormat = "prismrag.migration.export";
+    public const string ManifestFormat = "prism.rag.migration.export";
 
     /// <summary>The folder of the tables.</summary>
     public const string TablesFolder = "tables";

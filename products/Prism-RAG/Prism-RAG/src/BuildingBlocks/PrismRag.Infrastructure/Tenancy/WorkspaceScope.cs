@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -16,10 +16,17 @@ public static class WorkspaceScope
     private static readonly AsyncLocal<Frame?> _current = new();
 
     /// <summary>The current workspace, or null outside a scope.</summary>
-    public static WorkspaceId? CurrentWorkspace => _current.Value?.Workspace;
+    public static TenantId? CurrentWorkspace => _current.Value?.Workspace;
 
-    /// <summary>The current user, or null.</summary>
-    public static UserId? CurrentUser => _current.Value?.User;
+    /// <summary>
+    /// The tenant the current work's rows belong to: the workspace scope's, or the tenant of the knowledge scope that
+    /// in-process work opens alone (C6.6, <c>KnowledgeScope.Begin</c>). The query filter, the stamp on save and the
+    /// database session all read it, so the three agree.
+    /// </summary>
+    public static TenantId? CurrentTenant => CurrentWorkspace ?? KnowledgeScope.Current?.Tenant;
+
+    /// <summary>The current subject, or null.</summary>
+    public static string? CurrentUser => _current.Value?.User;
 
     /// <summary>The current user's role, or null.</summary>
     public static WorkspaceRole? CurrentRole => _current.Value?.Role;
@@ -36,7 +43,7 @@ public static class WorkspaceScope
     /// narrows the work to the workspace.
     /// </summary>
     /// <exception cref="InvalidOperationException">A scope of another workspace is open.</exception>
-    public static IDisposable Begin(WorkspaceId workspace, UserId? user = null, WorkspaceRole? role = null)
+    public static IDisposable Begin(TenantId workspace, string? user = null, WorkspaceRole? role = null)
     {
         if (workspace.IsEmpty)
         {
@@ -67,7 +74,7 @@ public static class WorkspaceScope
         return new Scope(frame);
     }
 
-    private sealed record Frame(WorkspaceId? Workspace, UserId? User, WorkspaceRole? Role, string? SystemReason, Frame? Parent);
+    private sealed record Frame(TenantId? Workspace, string? User, WorkspaceRole? Role, string? SystemReason, Frame? Parent);
 
     private sealed class Scope(Frame frame) : IDisposable
     {
@@ -91,27 +98,48 @@ public static class WorkspaceScope
     }
 }
 
-/// <summary>The workspace context of the current work, read from the ambient <see cref="WorkspaceScope"/>.</summary>
-public sealed class WorkspaceContext : IWorkspaceContext
+/// <summary>
+/// The context of the current work, read from the ambient <see cref="WorkspaceScope"/>, and from the ambient
+/// <see cref="KnowledgeScope"/> of in-process work: the knowledge side's <see cref="IKnowledgeContext"/> (C1.1), and the
+/// platform's workspace context, which the modules that leave read until the Identity module takes it over (C1.3).
+/// </summary>
+public sealed class WorkspaceContext : IKnowledgeContext, PrismRag.Abstractions.Access.IWorkspaceContext
 {
-    /// <inheritdoc />
-    public WorkspaceId? Current => WorkspaceScope.CurrentWorkspace;
+    /// <inheritdoc cref="IKnowledgeContext.Current" />
+    public TenantId? Current => WorkspaceScope.CurrentTenant;
+
+    /// <inheritdoc cref="IKnowledgeContext.User" />
+    public string? User => WorkspaceScope.CurrentUser ?? (KnowledgeScope.Current is { Kind: not PrincipalKind.System } principal ? principal.Subject : null);
+
+    /// <summary>
+    /// The caller's role in the current tenant: the request's, or for in-process work that opened only a knowledge scope
+    /// (C6.6, <c>KnowledgeScope.Begin</c>), the role its principal's permissions give, as the principal middleware gives it.
+    /// </summary>
+    public WorkspaceRole? Role => WorkspaceScope.CurrentRole
+        ?? (KnowledgeScope.Current is { Kind: not PrincipalKind.System } principal ? RagPermissions.RoleOf(principal.Permissions) : null);
+
+    /// <inheritdoc cref="IKnowledgeContext.IsSystem" />
+    public bool IsSystem => WorkspaceScope.IsSystem || KnowledgeScope.SystemReason is not null;
 
     /// <inheritdoc />
-    public UserId? User => WorkspaceScope.CurrentUser;
-
-    /// <inheritdoc />
-    public WorkspaceRole? Role => WorkspaceScope.CurrentRole;
-
-    /// <inheritdoc />
-    public bool IsSystem => WorkspaceScope.IsSystem;
+    /// <remarks>
+    /// The innermost knowledge scope's principal: the request's, which the Access module opens from the credential (C6.2),
+    /// or a job's. A system scope of the workspace opened inside a request's knowledge scope acts as the system.
+    /// </remarks>
+    public KnowledgePrincipal? Principal =>
+        WorkspaceScope.IsSystem && KnowledgeScope.SystemReason is null && Current is { } systemTenant
+            ? KnowledgePrincipal.System(systemTenant, WorkspaceScope.SystemReason ?? "system")
+            : KnowledgeScope.Current
+              ?? (Current is { } tenant
+                  ? new KnowledgePrincipal(tenant, IsSystem ? "system" : User ?? "anonymous", IsSystem ? PrincipalKind.System : PrincipalKind.User)
+                  : null);
 }
 
 /// <summary>Records that a system scope was opened. The Platform module writes it to the audit log (WP-1.11).</summary>
 public interface ISystemScopeAuditor
 {
     /// <summary>Records the opening of a system scope and its reason.</summary>
-    void Opened(string reason, WorkspaceId? workspace, UserId? user, DateTimeOffset at);
+    void Opened(string reason, TenantId? workspace, string? user, DateTimeOffset at);
 }
 
 /// <summary>Writes the opening of a system scope to the log, until the audit log exists.</summary>
@@ -119,10 +147,10 @@ public interface ISystemScopeAuditor
 public sealed partial class LoggingSystemScopeAuditor(ILogger<LoggingSystemScopeAuditor> logger) : ISystemScopeAuditor
 {
     /// <inheritdoc />
-    public void Opened(string reason, WorkspaceId? workspace, UserId? user, DateTimeOffset at) => LogOpened(logger, reason, workspace, user, at);
+    public void Opened(string reason, TenantId? workspace, string? user, DateTimeOffset at) => LogOpened(logger, reason, workspace, user, at);
 
     [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "System scope opened: {Reason} (inside workspace {Workspace}, user {User}, at {At})")]
-    private static partial void LogOpened(ILogger logger, string reason, WorkspaceId? workspace, UserId? user, DateTimeOffset at);
+    private static partial void LogOpened(ILogger logger, string reason, TenantId? workspace, string? user, DateTimeOffset at);
 }
 
 /// <summary>

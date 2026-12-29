@@ -1,12 +1,10 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Knowledge.Tests;
 
@@ -28,7 +26,7 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
     public const string Instance = "main";
 
     /// <summary>The team's default embedding model.</summary>
-    public static string EmbeddingModel => $"{ScriptedModelProvider.EmbeddingModel}@{Instance}@{ScriptedModelProvider.ProviderId}";
+    public static string EmbeddingModel => $"{Instance}/{ScriptedModelProvider.EmbeddingModel}";
 
     /// <summary>The largest file the tests' host accepts.</summary>
     public const long MaxFileBytes = 256 * 1024;
@@ -47,16 +45,16 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
             // A small largest file, so that the tests of the limit send little; and the text analyser retrieval reads chunks with.
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Knowledge:Uploads:MaxFileBytes"] = MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office",
+                ["Prism:Rag:Knowledge:Uploads:MaxFileBytes"] = MaxFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "parsing.web",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "parsing.office",
 
                 // The scripted server of the import tests, on the loopback address an import may otherwise not reach.
                 // The import's time limit is the product's default of a minute: at thirty seconds the scripted server, which answers
                 // at once, missed it now and then on a loaded machine (D-R1-21).
-                ["PrismRag:Knowledge:UrlImport:AllowedHosts:0"] = "localhost",
-                ["PrismRag:Knowledge:UrlImport:Timeout"] = "00:01:00",
+                ["Prism:Rag:Knowledge:UrlImport:AllowedHosts:0"] = "localhost",
+                ["Prism:Rag:Knowledge:UrlImport:Timeout"] = "00:01:00",
             },
             Plugins =
             [
@@ -65,17 +63,11 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
                 typeof(PrismRag.Plugins.Parsing.Office.ParsingOfficePlugin).Assembly,
             ],
         }, TestContext.Current.CancellationToken);
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
         using var owner = await SignedInAsync(Email);
-        var team = await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Knowledge team" }, cancellationToken: TestContext.Current.CancellationToken);
-        Team = team!.Id!;
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
-        await SendAsync<JsonElement>(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = Instance, apiKey = ScriptedModelProvider.ValidKey }, HttpStatusCode.Created);
-        await SendAsync<JsonElement>(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = EmbeddingModel });
     }
 
     public async ValueTask DisposeAsync()
@@ -88,33 +80,25 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> SignedInAsync(string email, string? workspace = null)
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> SignedInAsync(string email, string? workspace = null)
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(email);
         client.Workspace = workspace;
-        return client;
+        return Task.FromResult(client);
     }
 
     /// <summary>The owner, acting in the team workspace.</summary>
     public Task<PrismRagClient> OwnerAsync() => SignedInAsync(Email, Team);
 
     /// <summary>A user who joins the team workspace in the role given.</summary>
-    public async Task<PrismRagClient> MemberAsync(string role)
+    public Task<PrismRagClient> MemberAsync(string role)
     {
         var email = $"member-{IdFactory.System.NewGuid():N}@example.com";
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Register.PostAsync(new Generated.RegisterRequest { Email = email, Password = ApiTestHost.Password, DisplayName = "Member" }, cancellationToken: TestContext.Current.CancellationToken);
-        }
-
-        using var owner = await OwnerAsync();
-        var invitation = await owner.V1.Workspaces[Team].Invitations.PostAsync(new Generated.InviteMemberRequest { Email = email, Role = role }, cancellationToken: TestContext.Current.CancellationToken);
-        var token = Uri.UnescapeDataString(invitation!.Link!.Split("token=")[1]);
-        var member = await SignedInAsync(email);
-        await member.V1.Invitations[token].Accept.PostAsync(cancellationToken: TestContext.Current.CancellationToken);
-        member.Workspace = Team;
-        return member;
+        Host.Identities.Join(Host.Identities.Register(email), Team, role);
+        return SignedInAsync(email, Team);
     }
 
     /// <summary>A name no other test uses.</summary>
@@ -126,7 +110,7 @@ public sealed class KnowledgeHost(PostgresFixture server) : IAsyncLifetime
         using var response = await SendRawAsync(client, HttpMethod.Post, "api/v1/datasets", request);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return (JsonDocument.Parse(text).RootElement.Clone(), response.Headers.ETag!.Tag);
+        return (JsonElement.Parse(text).Clone(), response.Headers.ETag!.Tag);
     }
 
     /// <summary>Uploads files to a dataset as a multipart body, and answers the response.</summary>

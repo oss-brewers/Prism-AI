@@ -1,10 +1,10 @@
 # Contributing to Prism-RAG
 
-**Level:** Beginner → Advanced · **Status:** Available now — the build, the quality gates, the pipeline and the work-package process are in use
+**Level:** Beginner → Advanced · **Status:** Available now — the build, the quality gates, the pipeline and the work-package process of the context-layer plan are in use
 
 ## In short
 
-This section is for people who change Prism-RAG itself: its code, its tests, its specifications or this documentation. Prism-RAG is built from a written plan, one work package at a time, with the tests written first and every check automated, so contributing mostly means picking up a work package, following its definition, and keeping the plan and the tracker in step with what you build. If you want to add a provider or a tool without changing the core, [Extending](../extending/README.md) is the better starting point.
+This section is for people who change Prism-RAG itself: its code, its tests, its design or these guides. Prism-RAG is changed from a written plan, one work package at a time, with the tests written first and every check automated, so contributing mostly means picking up a work package, following its definition, and keeping the plan and its status file in step with what you build. If you want to add a provider without changing the core, [Extending](../extending/README.md) is the better starting point.
 
 ## Who this is for
 
@@ -15,36 +15,35 @@ This section is for people who change Prism-RAG itself: its code, its tests, its
 | Understand what fails the build and why | [Quality gates](quality-gates.md) |
 | Pick up or finish a work package | [Specifications and work packages](specifications-and-work-packages.md) |
 | Write code that fits | [Coding conventions](coding-conventions.md) |
-| Translate the interface, or add a language | [Adding a language](adding-a-language.md) |
+| Translate the problem titles, or add a language | [Adding a language](adding-a-language.md) |
 | Write or fix a documentation page | [Writing docs](writing-docs.md) |
 
 ## The workflow at a glance
 
-![The workflow at a glance](images/workflow-at-glance.svg)
-
-1. Work on `master`; there are no work-package branches and no pull requests unless a review is asked for.
-2. Set the work package to *In progress* in `implementation/STATUS.md`. Write its tests first, then the code.
-3. When the work differs from the plan, add a row to the deviations log and correct the plan document in the same commit.
-4. Before committing: `./build.ps1 verify` and `./build.ps1 test-unit` green, and the record in `STATUS.md` written. Name the work package in the commit subject.
-5. Set the row to *Done* with the commit as evidence, commit and push. Never force-push. Check that the `ci` workflow is green.
+1. Take a work package whose dependencies are done; set it to *In progress* in [`STATUS.md`](../../../design/implementation/STATUS.md).
+2. Write its tests first, failing; then the code, until they pass.
+3. Run the tiers the package names, then `./build.ps1 verify` and `./build.ps1 arch`.
+4. When the work differs from the plan or the design, add a row to the deviations log and correct the plan or the design in the same change.
+5. Set the row to *Done* with the commit as evidence. Name the work package in the commit subject. Never force-push.
 6. Keep `STATUS.md` current while working, not only at the end.
 
 ## Where the project stands
 
-Implementation started on 2026-11-24. Phase 0 (foundations) is done or in review, and Phase 1 (platform core: persistence, tenancy, identity, authorization, outbox, job queue, blob and secret stores, API conventions, clients, CLI and web shell) is complete and awaiting review. Nothing from Phase 2 (the model gateway) onwards exists in code yet. The tracker is [`implementation/STATUS.md`](../../../implementation/STATUS.md); a summary is in [Current status](../current-status.md).
+The context-layer plan has eight phases. Phases C0 to C6 are done: Prism-RAG builds as nine modules with no agent framework, every model comes from Prism Gateway, templates, skills, functions and ontologies configure ingestion and retrieval, four strategies drive one retrieval pipeline, access is by the identity provider's subjects and groups, and the API is published under `/rag/v1`. Phase C7 (one migration baseline, the index schema on every provider, the deployment assets, the requirement suites, these documents and the release) is under way. `STATUS.md` says where each package stands, and the [phase records](../../../design/implementation/records) which tiers ran at each phase's end.
 
 ## Pages
 
-| Page | What it covers | Status |
-|---|---|---|
-| [Repository layout](repository-layout.md) | The repository and solution layout; every project and what it is for, and which exist | Partly available |
-| [Building and testing](building-and-testing.md) | Prerequisites, every build target, test tiers and traits, single tests, coverage, mutation, pitfalls | Available now |
-| [Quality gates](quality-gates.md) | Analyzers, banned APIs, architecture tests, baselines, coverage, mutation, scans, pipelines, definition of done | Partly available |
-| [Specifications and work packages](specifications-and-work-packages.md) | How `product/`, `design/` and `implementation/` relate; how to execute a work package | Available now |
-| [Coding conventions](coding-conventions.md) | Module structure, results and errors, ids and time, endpoints, tenancy, logging, web client rules | Available now |
-| [Writing docs](writing-docs.md) | The conventions of this wiki, reserved paths, link checking | Available now |
+| Page | What it covers |
+|---|---|
+| [Repository layout](repository-layout.md) | The monorepo, the product folder and the solution; every project and what it is for |
+| [Building and testing](building-and-testing.md) | Prerequisites, every build target, test tiers and traits, single tests, coverage, mutation, the pipeline, pitfalls |
+| [Quality gates](quality-gates.md) | Analyzers, banned APIs, architecture and target rules, baselines, coverage, mutation, scans, parity, evaluation, definition of done |
+| [Specifications and work packages](specifications-and-work-packages.md) | The design set, the phases C0 to C7, the status file, how to execute a work package |
+| [Coding conventions](coding-conventions.md) | Module structure, results and errors, ids and time, endpoints, tenancy, logging, the TypeScript client |
+| [Adding a language](adding-a-language.md) | The localised problem titles |
+| [Writing docs](writing-docs.md) | The conventions of these guides, generated pages, link checking |
 
 ## Related
 
 - [Run it locally](../getting-started/run-locally.md) · [Architecture](../architecture/README.md) · [Extending](../extending/README.md) · [Operating](../operate/README.md)
-- [Implementation plan](../../../implementation/README.md) · [Design](../../../design/README.md) · [Product specification](../../../product/README.md)
+- [Implementation plan](../../../design/implementation/README.md) · [Design set](../../../design/README.md)

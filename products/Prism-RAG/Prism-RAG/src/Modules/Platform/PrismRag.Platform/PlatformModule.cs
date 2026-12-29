@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Jobs;
@@ -9,10 +10,8 @@ using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Platform.Administration;
 using PrismRag.Platform.Application;
-using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Endpoints;
 using PrismRag.Platform.Infrastructure;
-using PrismRag.Platform.Maintenance;
 
 namespace PrismRag.Platform;
 
@@ -38,16 +37,6 @@ public static class PlatformModule
         services.AddSingleton<ISettings>(provider => provider.GetRequiredService<SettingsService>());
         services.AddSingleton<SettingsChangeListener>();
         services.AddHostedService(provider => provider.GetRequiredService<SettingsChangeListener>());
-        if (services.Any(descriptor => descriptor.ServiceType == typeof(PersistenceOptions)))
-        {
-            services.AddSingleton<IAuditLog, AuditLogWriter>();
-
-            // The audit log is kept whole; its partitions are made ahead and never dropped.
-            services.AddPartitionedTable(AuditTables.Events, monthsAhead: 3, retentionMonths: null);
-            services.AddSingleton<PartitionMaintenance>();
-            services.AddHostedService<PartitionMaintenanceJob>();
-        }
-
         // The administration of WP-9.2: the settings catalogue, the log level every host applies, the hosts' heartbeats,
         // the system status and the plugin inventory.
         services.AddSingleton<RuntimeSettingsCatalog>();
@@ -65,7 +54,6 @@ public static class PlatformModule
             services.Replace(ServiceDescriptor.Singleton<IHostHeartbeatWriter, PostgresHostHeartbeatWriter>());
         }
 
-        services.AddScoped<AuditLogReader>();
         services.AddScoped<OperationTracker>();
         services.AddScoped<IOperationTracker>(provider => provider.GetRequiredService<OperationTracker>());
         services.AddPrismRagEndpointSecurity();
@@ -80,23 +68,10 @@ public static class PlatformModule
         services.AddIntegrationEventHandler<FailedDocument, DocumentFailedWebhooks, PlatformDbContext>(DocumentFailedWebhooks.Consumer);
         services.AddIntegrationEventHandler<DeletedDataset, DatasetDeletedWebhooks, PlatformDbContext>(DatasetDeletedWebhooks.Consumer);
         services.AddIntegrationEventHandler<EndedSync, SyncWebhooks, PlatformDbContext>(SyncWebhooks.Consumer);
-        services.AddIntegrationEventHandler<EndedRun, RunWebhooks, PlatformDbContext>(RunWebhooks.Consumer);
-        services.AddIntegrationEventHandler<SuspendedRun, RunSuspendedWebhooks, PlatformDbContext>(RunSuspendedWebhooks.Consumer);
-        services.AddIntegrationEventHandler<GivenFeedback, FeedbackWebhooks, PlatformDbContext>(FeedbackWebhooks.Consumer);
         services.AddEndpointModule<WebhookEndpointModule>();
-
-        // The code sandbox's configuration (WP-6.10).
-        services.AddSingleton<SandboxAdministration>();
-        services.AddEndpointModule<SandboxEndpointModule>();
 
         // Usage, quotas and data retention (WP-9.3).
         services.AddDataLifecycle();
-
-        // The workspaces' own trace export endpoints (WP-9.8): the routes, and their loading on every host.
-        services.AddScoped<TraceExportService>();
-        services.AddSingleton<TraceExportLoader>();
-        services.AddHostedService(provider => provider.GetRequiredService<TraceExportLoader>());
-        services.AddEndpointModule<TraceExportEndpointModule>();
         return services;
     }
 }

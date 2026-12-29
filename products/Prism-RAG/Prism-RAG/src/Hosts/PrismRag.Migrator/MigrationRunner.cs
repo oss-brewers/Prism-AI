@@ -3,16 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging;
-using MySqlConnector;
 using Npgsql;
-using PrismRag.Infrastructure.Migrations.MySql;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Plugins.Queue.Postgres;
 using PrismRag.Plugins.Sdk;
 using PrismRag.Plugins.Search.Postgres;
 using PrismRag.Plugins.Secrets.DataProtection;
-using PrismRag.Plugins.WorkflowHost.PrismWorkflow.Stores;
 
 namespace PrismRag.Migrator;
 
@@ -46,7 +43,7 @@ internal interface ISeed
     int Order { get; }
 
     /// <summary>Applies the seed. Applying it again changes nothing.</summary>
-    /// <param name="connection">An open connection to the database: PostgreSQL's or, with the relational tier 2, MySQL's.</param>
+    /// <param name="connection">An open connection to the database: PostgreSQL's.</param>
     /// <param name="cancellationToken">Cancels the seed.</param>
     Task ApplyAsync(DbConnection connection, CancellationToken cancellationToken);
 }
@@ -82,8 +79,7 @@ internal sealed record MigrationReport(IReadOnlyList<ModuleOutcome> Modules, IRe
 /// section 10). Running it again when nothing is pending applies nothing. A database a newer release migrated is never
 /// lowered (WP-9.12, FR-ADM-011): one at a newer major version is refused before anything is read or changed, and one at
 /// a newer minor version of this release's major version keeps its version, since it already holds every migration this
-/// release knows. On MySQL (the relational tier 2, WP-10.3) the same steps run with MySQL's statements; there are no
-/// plugin scripts and no history tables to take back from the application role, whose rights are granted on the database.
+/// release knows.
 /// </summary>
 internal sealed partial class MigrationRunner(
     string connectionString,
@@ -108,6 +104,12 @@ internal sealed partial class MigrationRunner(
         if (options.TargetModule is { } scripted && _targets.Single(target => target.Module == scripted).Scripts is not null)
         {
             throw new ArgumentException($"'{scripted}' is the schema of a plugin. Its scripts are applied in order and cannot be moved to a chosen step.", nameof(options));
+        }
+
+        if (provider == RelationalProvider.Postgres && await MadeBeforeTheBaselineAsync(cancellationToken).ConfigureAwait(false))
+        {
+            throw new SchemaVersionMismatchException(
+                "The database was made before the migration baseline of Prism-RAG 1.0: its history holds migrations this release no longer has. A database of that form is not upgraded in place. Recreate it (drop and create it, then run the migrator), and load its content again through the API: make the datasets and upload the original documents.");
         }
 
         var found = await SchemaReaders.For(provider, connectionString).ReadAsync(RelationalSchema.Component, cancellationToken).ConfigureAwait(false);
@@ -280,6 +282,24 @@ internal sealed partial class MigrationRunner(
         }
     }
 
+    // Whether the infrastructure context's history holds a migration older than the baseline (C7.1).
+    private async Task<bool> MadeBeforeTheBaselineAsync(CancellationToken cancellationToken)
+    {
+        var history = MigrationsHistory.TableFor(InfrastructureModule.Name);
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var exists = new NpgsqlCommand("SELECT to_regclass(@table) IS NOT NULL", connection);
+        exists.Parameters.AddWithValue("table", $"\"{history}\"");
+        if (await exists.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not true)
+        {
+            return false;
+        }
+
+        await using var older = new NpgsqlCommand($"SELECT EXISTS (SELECT FROM \"{history}\" WHERE migration_id < @baseline)", connection);
+        older.Parameters.AddWithValue("baseline", MigrationsAssembly.Baseline);
+        return await older.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
+    }
+
     private static async Task ExecuteAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, string sql, CancellationToken cancellationToken)
     {
         var command = new NpgsqlCommand(sql, connection, transaction);
@@ -289,22 +309,14 @@ internal sealed partial class MigrationRunner(
         }
     }
 
-    private DbConnection OpenConnection() => provider == RelationalProvider.MySql
-        ? new MySqlConnection(MySqlRelational.ConnectionString(connectionString))
-        : new NpgsqlConnection(connectionString);
+    private NpgsqlConnection OpenConnection() => new(connectionString);
 
     private async Task RecordVersionAsync(DbConnection connection, CancellationToken cancellationToken)
     {
         var command = connection.CreateCommand();
         await using (command.ConfigureAwait(false))
         {
-            // MySQL keeps no row version of its own: the row's is raised here as the application raises it (MySqlRowVersionInterceptor).
-            command.CommandText = provider == RelationalProvider.MySql
-                ? """
-                  INSERT INTO schema_info (component, version, applied_at, row_version) VALUES (@component, @version, @applied_at, 1)
-                  ON DUPLICATE KEY UPDATE version = VALUES(version), applied_at = VALUES(applied_at), row_version = row_version + 1
-                  """
-                : """
+            command.CommandText = """
                   INSERT INTO schema_info (component, version, applied_at) VALUES (@component, @version, @applied_at)
                   ON CONFLICT (component) DO UPDATE SET version = EXCLUDED.version, applied_at = EXCLUDED.applied_at
                   """;
@@ -382,39 +394,22 @@ internal static class MigrationTargets
     public static IReadOnlyList<MigrationTarget> All(string connectionString) =>
     [
         new(InfrastructureModule.Name, 0, () => new InfrastructureDbContext(OptionsFor<InfrastructureDbContext>(connectionString))),
-        new(ModuleContexts.IdentityModule, 10, () => ModuleContexts.Identity(connectionString)),
+        new(ModuleContexts.AccessModule, 10, () => ModuleContexts.Access(connectionString)),
         new(ModuleContexts.PlatformModule, 20, () => ModuleContexts.Platform(connectionString)),
-        new(ModuleContexts.ModelsModule, 30, () => ModuleContexts.Models(connectionString)),
+        new(ModuleContexts.TemplatesModule, 30, () => ModuleContexts.Templates(connectionString)),
         new(ModuleContexts.KnowledgeModule, 40, () => ModuleContexts.Knowledge(connectionString)),
-        new(ModuleContexts.AiRuntimeModule, 50, () => ModuleContexts.AiRuntime(connectionString)),
         new(ModuleContexts.IngestionModule, 60, () => ModuleContexts.Ingestion(connectionString)),
-        new(ModuleContexts.ConversationsModule, 70, () => ModuleContexts.Conversations(connectionString)),
-        new(ModuleContexts.AgentsModule, 80, () => ModuleContexts.Agents(connectionString)),
         new(ModuleContexts.CompilationModule, 90, () => ModuleContexts.Compilation(connectionString)),
         new(ModuleContexts.MemoryModule, 95, () => ModuleContexts.Memory(connectionString)),
         new(ModuleContexts.RetrievalModule, 97, () => ModuleContexts.Retrieval(connectionString)),
         new(ModuleContexts.ConnectorsModule, 98, () => ModuleContexts.Connectors(connectionString)),
-        new(ModuleContexts.ChannelsModule, 99, () => ModuleContexts.Channels(connectionString)),
         MigrationTarget.ForPlugin(QueuePostgresSchema.Schema, 100),
         MigrationTarget.ForPlugin(SecretsSchema.Schema, 110),
         MigrationTarget.ForPlugin(SearchPostgresSchema.Schema, 120),
-        MigrationTarget.ForPlugin(PrismWorkflowSchema.Schema, 130),
     ];
 
-    /// <summary>
-    /// Every module on MySQL (the relational tier 2, WP-10.3), with the MySQL migrations assembly, in the same order. The
-    /// plugins' scripts are PostgreSQL's: a MySQL deployment keeps the job queue, the secret store and the search index in
-    /// plugins that bring their own store (design document 02, section 10).
-    /// </summary>
-    public static IReadOnlyList<MigrationTarget> MySql(string connectionString)
-    {
-        var orders = All(connectionString).ToDictionary(target => target.Module, target => target.Order, StringComparer.Ordinal);
-        return [.. MySqlModuleContexts.All.Select(module => new MigrationTarget(module.Module, orders[module.Module], () => module.Create(connectionString)))];
-    }
-
-    /// <summary>The targets of a provider.</summary>
-    public static IReadOnlyList<MigrationTarget> For(RelationalProvider provider, string connectionString) =>
-        provider == RelationalProvider.MySql ? MySql(connectionString) : All(connectionString);
+    /// <summary>The targets of a provider: PostgreSQL's, the only one.</summary>
+    public static IReadOnlyList<MigrationTarget> For(RelationalProvider provider, string connectionString) => All(connectionString);
 
     private static DbContextOptions<TContext> OptionsFor<TContext>(string connectionString)
         where TContext : PrismRagDbContext =>
@@ -427,7 +422,6 @@ internal static class MigrationTargets
 internal static class SchemaReaders
 {
     /// <summary>The reader of a provider's database.</summary>
-    public static ISchemaInfoReader For(RelationalProvider provider, string connectionString) => provider == RelationalProvider.MySql
-        ? new MySqlSchemaInfoReader(connectionString)
-        : new PostgresSchemaInfoReader(new PersistenceOptions { ConnectionString = connectionString });
+    public static ISchemaInfoReader For(RelationalProvider provider, string connectionString) =>
+        new PostgresSchemaInfoReader(new PersistenceOptions { ConnectionString = connectionString });
 }

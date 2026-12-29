@@ -254,7 +254,7 @@ public abstract class GraphDriveConnector(IGuardedHttpClientFactory clients, ISe
         JsonElement key;
         try
         {
-            key = JsonDocument.Parse(secret).RootElement.Clone();
+            key = JsonElement.Parse(secret).Clone();
         }
         catch (JsonException)
         {

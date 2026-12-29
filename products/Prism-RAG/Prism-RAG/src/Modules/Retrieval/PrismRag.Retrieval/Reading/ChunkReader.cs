@@ -1,9 +1,10 @@
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
@@ -12,7 +13,7 @@ using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Retrieval.Reading;
 
-/// <summary>The limits of the direct reads of chunks (design document 06, section 14.1), under <c>PrismRag:Retrieval:Reading</c>.</summary>
+/// <summary>The limits of the direct reads of chunks (design document 06, section 14.1), under <c>Prism:Rag:Retrieval:Reading</c>.</summary>
 internal sealed class ChunkReadingOptions
 {
     /// <summary>The most records a regular-expression search reads when the store cannot match a pattern itself.</summary>
@@ -41,7 +42,7 @@ internal sealed class ChunkReader(
     ISearchIndexProvider search,
     IDatasetCatalog catalog,
     ITransitionSetProvider transitions,
-    IWorkspaceContext workspace,
+    IKnowledgeContext workspace,
     IQueryAnalyzer analyzer,
     QueryEmbeddingCache embeddings,
     IModelResolver models,
@@ -49,7 +50,7 @@ internal sealed class ChunkReader(
     DocumentAccessFilter access) : IChunkReader
 {
     /// <summary>The feature that the reader's embedding calls are counted against.</summary>
-    public const string Feature = "retrieval.read";
+    public const string Feature = ModelFeatures.RetrievalEmbed;
 
     public ChunkSearchModes Modes =>
         (search.Capabilities.HasFlag(SearchCapabilities.Lexical) ? ChunkSearchModes.Keyword : ChunkSearchModes.None)
@@ -150,7 +151,7 @@ internal sealed class ChunkReader(
         }
 
         var read = resolved.Value;
-        if (!search.Capabilities.HasFlag(SearchCapabilities.Dense) || string.IsNullOrWhiteSpace(query) || !ModelRef.TryParse(read.EmbeddingModel, out var model))
+        if (!search.Capabilities.HasFlag(SearchCapabilities.Dense) || string.IsNullOrWhiteSpace(query) || read.EmbeddingModel is not { } model || !ModelTarget.IsValid(model))
         {
             return Array.Empty<ChunkHit>();
         }
@@ -158,7 +159,7 @@ internal sealed class ChunkReader(
         var text = query.Trim();
         var vector = await embeddings.GetAsync(read.EmbeddingModel, text, async token =>
         {
-            var generator = await models.GetEmbeddingGeneratorAsync(model, new ModelUse(Feature), token).ConfigureAwait(false);
+            var generator = await models.EmbeddingAsync(new ModelUse(Feature), model, token).ConfigureAwait(false);
             return await generator.GenerateVectorAsync(text, cancellationToken: token).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
         var take = Math.Clamp(limit, 1, 100);
@@ -371,12 +372,12 @@ internal sealed class ChunkReader(
 
         var start = Math.Max(0, at - radius);
         var end = Math.Min(text.Length, at + radius);
-        if (start > 0 && text.IndexOf(' ', start) is var space and >= 0 && space < at)
+        if (start > 0 && text.IndexOf(' ', start, StringComparison.Ordinal) is var space and >= 0 && space < at)
         {
             start = space + 1;
         }
 
-        if (end < text.Length && text.LastIndexOf(' ', end - 1) is var last and > 0 && last > at)
+        if (end < text.Length && text.LastIndexOf(' ', end - 1, StringComparison.Ordinal) is var last and > 0 && last > at)
         {
             end = last;
         }

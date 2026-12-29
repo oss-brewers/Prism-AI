@@ -12,6 +12,7 @@ public sealed class GateTests
         [
             "NFR-PERF-001", "NFR-PERF-002", "NFR-PERF-003", "NFR-PERF-004", "NFR-PERF-005", "NFR-PERF-010",
             "NFR-SCALE-001", "NFR-SCALE-002", "NFR-SCALE-006", "NFR-SCALE-008", "NFR-SCALE-009", "Soak",
+            "RAG-PERF-6", "RAG-PERF-7",
         ]);
         Gates.All.Select(gate => gate.Name).Should().OnlyHaveUniqueItems();
     }

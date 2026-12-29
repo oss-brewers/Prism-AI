@@ -30,7 +30,7 @@ public sealed class SearchPerformanceTests
         var spec = ChunkCollection.Spec(Dimensions);
         await provider.Store.EnsureCollectionAsync(spec, cancellation);
         var index = provider.Store.GetIndex(spec.Name);
-        var scope = new IndexScope(WorkspaceId.New(), DatasetId.New());
+        var scope = new IndexScope(TenantId.New(), DatasetId.New());
         var document = DocumentId.New();
 
         foreach (var batch in Enumerable.Range(0, Records).Chunk(5_000))

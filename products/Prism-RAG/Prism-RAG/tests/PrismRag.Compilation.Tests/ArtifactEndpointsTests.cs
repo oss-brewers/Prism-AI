@@ -51,9 +51,9 @@ public sealed class ArtifactEndpointsTests(CompilationApiHost host) : IClassFixt
         return (owner, id.ToString(), document);
     }
 
-    private async Task StoreAsync(DatasetId dataset, Func<ArtifactStore, CompilationDbContext, WorkspaceId, Task> work)
+    private async Task StoreAsync(DatasetId dataset, Func<ArtifactStore, CompilationDbContext, TenantId, Task> work)
     {
-        var workspace = WorkspaceId.Parse(host.Team);
+        var workspace = TenantId.Parse(host.Team);
         using (WorkspaceScope.Begin(workspace))
         {
             await using var scope = host.Host.App.Services.CreateAsyncScope();

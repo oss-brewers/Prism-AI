@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.studio/schemas/canvas/2.0",
+  "title": "A design document of Prism AI Studio, schema 2.0 (design 03, section 1)",
+  "description": "The structure only: unique ids, the id and key patterns, secrets, sizes and each kind's settings are the validator's rules CNV-103 to CNV-107. Members the schema does not name are kept.",
+  "type": "object",
+  "required": ["schemaVersion", "kind", "nodes", "edges"],
+  "properties": {
+    "schemaVersion": { "type": "string", "description": "2.0; another version is CNV-102, not a fault of this schema." },
+    "kind": { "enum": ["agent", "team", "flow", "context"] },
+    "settings": { "type": "object" },
+    "variables": {
+      "type": "object",
+      "properties": {
+        "conversation": { "type": "array", "items": { "$ref": "#/$defs/conversationVariable" } },
+        "environment": { "type": "array", "items": { "$ref": "#/$defs/environmentEntry" } }
+      }
+    },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "layout": { "type": "object" }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "type": "string", "minLength": 1 },
+        "name": { "type": "string" },
+        "config": { "type": "object" },
+        "body": { "$ref": "#/$defs/graph" }
+      }
+    },
+    "graph": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "port": { "type": "string", "minLength": 1 }
+      }
+    },
+    "conversationVariable": {
+      "type": "object",
+      "required": ["key"],
+      "properties": {
+        "key": { "type": "string" },
+        "type": { "enum": ["string", "number", "boolean", "object", "array", "file", "any"] }
+      }
+    },
+    "environmentEntry": {
+      "type": "object",
+      "required": ["key"],
+      "properties": {
+        "key": { "type": "string" },
+        "secret": { "type": "boolean" },
+        "credential": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    }
+  }
+}

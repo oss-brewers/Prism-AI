@@ -15,7 +15,6 @@ using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Memory.Application;
 using PrismRag.Memory.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -129,9 +128,9 @@ internal sealed class MemoryHarness : IAsyncDisposable
 
     public ServiceProvider Provider { get; private set; } = null!;
 
-    public WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public TenantId Workspace { get; } = TenantId.New();
 
-    public UserId Owner { get; } = UserId.New();
+    public string Owner { get; } = TestSubjects.New();
 
     public InMemorySearchIndexProvider Search { get; } = new();
 
@@ -157,15 +156,16 @@ internal sealed class MemoryHarness : IAsyncDisposable
         services.AddPrismRagTenancy();
         services.AddPrismRagPersistence(configuration, checkSchemaVersion: false);
         services.AddSingleton<Abstractions.Search.ISearchIndexProvider>(harness.Search);
-        services.AddSingleton<IModelResolver>(new Models(harness));
-        services.AddSingleton(Substitute.For<Identity.Contracts.IPermissionService>());
+        services.AddSingleton<IScriptedModelResolver>(new Models(harness));
+        services.AddSingleton<PrismRag.Abstractions.Models.IModelResolver>(provider => provider.GetRequiredService<IScriptedModelResolver>());
+        services.AddSingleton(Substitute.For<PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer>());
         services.AddMemoryModule(configuration);
         harness.Provider = services.BuildServiceProvider();
         return harness;
     }
 
     /// <summary>Runs work in the harness's workspace, as its owner, in a scope of its own.</summary>
-    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work, WorkspaceId? workspace = null)
+    public async Task<T> InAsync<T>(Func<IServiceProvider, Task<T>> work, TenantId? workspace = null)
     {
         ArgumentNullException.ThrowIfNull(work);
         using (WorkspaceScope.Begin(workspace ?? Workspace, Owner, WorkspaceRole.Owner))
@@ -175,7 +175,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
         }
     }
 
-    public Task InAsync(Func<IServiceProvider, Task> work, WorkspaceId? workspace = null) =>
+    public Task InAsync(Func<IServiceProvider, Task> work, TenantId? workspace = null) =>
         InAsync(async services =>
         {
             await work(services);
@@ -210,7 +210,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
         });
 
     /// <summary>Searches memories, as an agent would.</summary>
-    public Task<Result<IReadOnlyList<MemoryHit>>> SearchAsync(MemoryQuery query, WorkspaceId? workspace = null) =>
+    public Task<Result<IReadOnlyList<MemoryHit>>> SearchAsync(MemoryQuery query, TenantId? workspace = null) =>
         InAsync(services => services.GetRequiredService<IMemoryService>().SearchAsync(query, TestContext.Current.CancellationToken), workspace);
 
     /// <summary>A value of the database, read as its owner, past row-level security.</summary>
@@ -230,7 +230,7 @@ internal sealed class MemoryHarness : IAsyncDisposable
     }
 
     /// <summary>The models of the harness: two embedding models (64 and 32 dimensions), the extracting chat model as the default.</summary>
-    private sealed class Models(MemoryHarness harness) : IModelResolver
+    private sealed class Models(MemoryHarness harness) : IScriptedModelResolver
     {
         public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => ValueTask.FromResult<IChatClient>(harness.Chat);
 
@@ -255,8 +255,6 @@ internal sealed class MemoryHarness : IAsyncDisposable
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) =>
             ValueTask.FromResult(ModelRef.Parse(capability == ModelCapabilities.Embedding ? EmbeddingModel : "chat@main@scripted"));
-
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
 
         private static ModelResolutionException None() => new("No such model in the harness.");
     }

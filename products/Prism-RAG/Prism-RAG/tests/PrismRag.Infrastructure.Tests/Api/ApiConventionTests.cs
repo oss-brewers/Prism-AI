@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -13,12 +12,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Infrastructure.Tests.Persistence;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
@@ -60,14 +59,14 @@ internal static class ConventionHost
     }
 
     public static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetProperty("code").GetString();
+        JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).GetProperty("code").GetString();
 
     /// <summary>Signs the request in as the user its header names, if any.</summary>
     private sealed class HeaderUser(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
         protected override Task<AuthenticateResult> HandleAuthenticateAsync() =>
             Task.FromResult(Request.Headers[UserHeader].ToString() is { Length: > 0 } user
-                ? AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.UserId, user)], "test")), "test"))
+                ? AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim(PrismRagClaimTypes.Subject, user)], "test")), "test"))
                 : AuthenticateResult.NoResult());
     }
 }
@@ -115,7 +114,7 @@ public sealed class ProblemDetailsMapperTests
 
     [Fact]
     public void Codes__of_the_product__are_catalogued_for_the_api_description() =>
-        ErrorCodeCatalog.All().Should().Contain([PermissionErrorCodes.Forbidden, WorkspaceErrorCodes.NotFound, ApiErrorCodes.IdempotencyKeyReused, ApiErrorCodes.RateLimitExceeded]).And.OnlyHaveUniqueItems();
+        ErrorCodeCatalog.All().Should().Contain([PermissionErrorCodes.Forbidden, ApiErrorCodes.IdempotencyKeyReused, ApiErrorCodes.RateLimitExceeded]).And.OnlyHaveUniqueItems();
 }
 
 [Trait("Category", "Component")]
@@ -132,7 +131,7 @@ public sealed class ValidationFilterTests
         var valid = await app.GetTestClient().PostAsJsonAsync("/api/v1/things", new Thing("box", 3), TestContext.Current.CancellationToken);
 
         invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        JsonDocument.Parse(await invalid.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetProperty("errors").EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(["name", "size"]);
+        JsonElement.Parse(await invalid.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).GetProperty("errors").EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(["name", "size"]);
         valid.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
@@ -315,15 +314,16 @@ public sealed class RateLimitingTests
         await using var app = await ConventionHost.StartAsync(
             routes =>
             {
-                routes.MapPost("/api/v1/auth/sign-in", () => Results.NoContent());
+                // A route outside the management class declares its class; none is inferred from its path.
+                routes.MapPost("/rag/v1/sign-in", () => Results.NoContent()).InClass(EndpointClass.Authentication);
                 routes.MapGet("/health", () => Results.Ok());
                 routes.MapGet("/api/v1/public/thing", () => Results.Ok()).InClass(EndpointClass.PublicEmbed);
             },
             services => services.AddSingleton<ISettings>(settings));
         var client = app.GetTestClient();
 
-        var first = await client.PostAsync(new Uri("/api/v1/auth/sign-in", UriKind.Relative), null, Cancellation);
-        var second = await client.PostAsync(new Uri("/api/v1/auth/sign-in", UriKind.Relative), null, Cancellation);
+        var first = await client.PostAsync(new Uri("/rag/v1/sign-in", UriKind.Relative), null, Cancellation);
+        var second = await client.PostAsync(new Uri("/rag/v1/sign-in", UriKind.Relative), null, Cancellation);
         var health = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => client.GetAsync(new Uri("/health", UriKind.Relative), Cancellation)));
         var embed = await client.GetAsync(new Uri("/api/v1/public/thing", UriKind.Relative), Cancellation);
 
@@ -361,7 +361,7 @@ public sealed class RateLimitingTests
     private static async Task<HttpResponseMessage> GetAsync(HttpClient client, string user)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/thing");
-        request.Headers.Add(ConventionHost.UserHeader, UserId.New().ToString().Length > 0 ? user : user);
+        request.Headers.Add(ConventionHost.UserHeader, TestSubjects.New().ToString().Length > 0 ? user : user);
         return await client.SendAsync(request, Cancellation);
     }
 
@@ -370,10 +370,10 @@ public sealed class RateLimitingTests
     {
         private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
 
-        public Task<T> GetAsync<T>(SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) =>
+        public Task<T> GetAsync<T>(SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken) =>
             Task.FromResult(_values.TryGetValue(key.Name, out var value) ? (T)value! : key.Default);
 
-        public Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken)
+        public Task<Result> SetAsync<T>(SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken)
         {
             _values[key.Name] = value;
             return Task.FromResult(Result.Success());

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Memory.Application;
 using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Endpoints;
@@ -24,6 +25,7 @@ public static class MemoryModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IQuotaMeasure, MemoryQuotaMeasure>());
         services.AddModuleDbContext<MemoryDbContext>();
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<IResourceRefResolver, MemoryRefResolver>();
@@ -32,10 +34,15 @@ public static class MemoryModule
             .ValidateOnStart();
 
         services.AddScoped<MemoryIndex>();
-        services.AddScoped<PrismRag.Identity.Contracts.IWorkspaceDataEraser, MemoryIndexEraser>();
+        // A tenant's lifecycle (C6.5): its memories' index records and rows erased, probed and exported.
+        services.AddScoped<PrismRag.Abstractions.Operations.ITenantDataEraser, MemoryIndexEraser>();
+        services.AddTenantRowEraser("memory", "memory_items", "memory_messages", "memories");
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IDeletionProbe, MemoryDeletionProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.ITenantExportContributor, MemoryExportContributor>());
         services.AddScoped<ForgettingPolicy>();
         services.TryAddScoped<IMemoryService, MemoryService>();
         services.AddScoped<Memories>();
+        services.AddScoped<UserForgetting>();
         services.AddJobHandler<MemoryExtractionJob, MemoryExtractionJobHandler>();
         services.AddEndpointModule<MemoryEndpointModule>();
         return services;

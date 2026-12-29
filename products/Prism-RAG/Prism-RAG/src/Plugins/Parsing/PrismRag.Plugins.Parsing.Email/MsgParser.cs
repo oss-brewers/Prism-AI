@@ -194,7 +194,7 @@ public sealed class MsgParser(IServiceProvider services, IBlobStore blobs) : Ema
     }
 
     // An Exchange address (X.500, "/O=…/CN=…") names a mailbox inside one organisation, not an address: the name is kept instead.
-    private static string? Address(string? name, string? email) => (string.IsNullOrWhiteSpace(name), string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal) || email.TrimStart().StartsWith('/')) switch
+    private static string? Address(string? name, string? email) => (string.IsNullOrWhiteSpace(name), string.IsNullOrWhiteSpace(email) || !email.Contains('@', StringComparison.Ordinal) || email.TrimStart().StartsWith('/', StringComparison.Ordinal)) switch
     {
         (true, true) => null,
         (false, true) => name!.Trim(),

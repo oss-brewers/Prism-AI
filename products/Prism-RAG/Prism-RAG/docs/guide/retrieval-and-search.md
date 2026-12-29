@@ -1,10 +1,12 @@
 # Retrieval and search
 
-**Level:** Beginner → Advanced · **Status:** Built — hybrid retrieval, ranking, reciprocal rank fusion, dataset priority, the retrieval API and the retrieval-test page (WP-4.1 to WP-4.4, release R1); rerank, metadata filters, cross-language, keyword analysis, multi-turn rewriting and parent expansion (WP-5.10, R2), in the API, the retrieval-test page and the assistant settings. Designed — web search as a tool with WP-6.8 (R3); agentic retrieval, structure and graph expansion, regex search, SQL question answering, saved tests, evaluation sets and search apps with Phase 7 (R4).
+**Level:** Beginner → Advanced · **Status:** Built: the hybrid pipeline, ranking, fusion, dataset priority, rerank, metadata filters, cross-language search, keyword analysis, multi-turn rewriting, parent, structure and graph expansion, saved queries and evaluation sets; template-driven retrieval and the strategies since phase C5. Component tests that need PostgreSQL wait for Docker
 
 ## In short
 
-**Retrieval** is how Prism-RAG finds the passages that answer a question. It looks for them in two ways at once: by the **words** they contain, and by their **meaning**. It combines both scores, keeps the best passages, and hands them to a chat model that writes an answer and cites them. You can tune how it does this, try queries on a test page and see every score, and build search pages for people who just want to find documents.
+**Retrieval** is how Prism-RAG finds the passages that answer a question. It looks for them in two ways at once: by the **words** they contain, and by their **meaning**. It combines both scores and returns the best passages, each with its document, pages, positions, scores and a handle to cite it by. `POST /rag/v1/retrieval` returns those passages; `POST /rag/v1/answers` hands them to a chat model that writes an answer and cites them ([Answers and citations](answers-and-citations.md)). Every setting can be tuned, every step traced, and the effect of a change measured on an evaluation set.
+
+This page describes the pipeline and its settings, which is what the `hybrid` strategy is. The other strategies (`corrective`, `graph`, `agentic`, `sql`) use the same pipeline: see [Retrieval strategies](retrieval-strategies.md).
 
 ## Key ideas
 
@@ -18,61 +20,62 @@
 | **Rerank** | A second, more careful scoring of the best candidates by a rerank model. |
 | **Top N** | How many passages are returned or handed to the model. |
 | **Citation** | A link from a sentence of the answer to the chunk that supports it. |
-| **Agentic retrieval** | A retrieval agent that searches and reads in several steps before answering, for questions one search cannot answer. |
+| **Strategy** | How the pipeline is used for one question: `hybrid` (this page), `corrective`, `graph`, `agentic` or `sql`. |
+| **Retrieval template** | A versioned document that fixes the strategy, the datasets and the settings; a request that names it may only narrow it. |
 
 ## How a question is answered
 
 ![How a question is answered](images/how-question-answered.svg)
 
-1. **Scope.** Only datasets you can read are searched, and they must share one embedding model; a mixed selection is refused with a clear message (FR-IDX-007). Disabled documents and chunks are left out.
-2. **Rewrite and expand** (optional, R2): rewrite a follow-up like "and the second one?" into a self-contained question, add model-extracted key terms, translate into other languages.
-3. **Filter** by metadata (optional, R2).
+1. **Scope and access.** Only datasets the caller can read are searched, and they must share one embedding model; a mixed selection is refused with `retrieval.mixed_embedding_models`. Disabled documents and chunks are left out, and so is every document whose access list does not name the caller. This step, and the guard that reads only active index generations, run whatever the strategy.
+2. **Rewrite and expand** (optional): rewrite a follow-up like "and the second one?" into a self-contained question, add model-extracted key terms, translate into other languages.
+3. **Filter** by metadata (optional).
 4. **Analyse** the query: normalise it, split it into terms, weight each term, add synonyms and phrases.
-5. **Recall** candidates from the keyword index and the vector index. If nothing at all is found, a relaxed second pass runs with lower floors (FR-RET-008).
+5. **Recall** candidates from the keyword index and the vector index. If nothing at all is found, a relaxed second pass runs with lower floors.
 6. **Rank** each candidate: `relevance = keyword weight × keyword similarity + (1 − keyword weight) × vector similarity + features`. With a rerank model, its score replaces vector similarity.
 7. **Threshold and Top N**: drop results below the similarity threshold, sort, return the Top N.
 8. **Expand**: replace child chunks by their parents, and optionally widen to sections or follow a knowledge graph.
 
-The same pipeline serves chat, agent nodes, tools, the MCP server, the external retrieval API and the test page.
+The same pipeline serves retrieval, answers, every strategy, the tools, the MCP server, the external retrieval route and evaluation runs.
 
 ## The knobs
 
-| Setting | Default | Range | What it does | Release |
-|---|---|---|---|---|
-| **Keyword similarity weight** (`keywordWeight`) | 0.7 | 0–1 | Share of keyword similarity in relevance; vector weight is 1 − this. 1.0 ranks purely by keywords (FR-RET-002) | R1 |
-| **Similarity threshold** (`similarityThreshold`) | 0.2 | 0–1 | Results below it are discarded. Raising it never adds results (FR-RET-003) | R1 |
-| **Rerank candidates** (`rerankCandidates`) | 64 | 1–1,024 | How many candidates are scored in ranking (FR-RET-004) | R1 |
-| **Top N** (`topN`) | 8 | 1 – rerank candidates | How many results are returned or given to the model | R1 |
-| **Fusion** (`fusion`) | `weighted-sum` | `weighted-sum`, `rrf`, plugin ids | How the two candidate lists are merged (FR-RET-006) | R1 |
-| **Rerank model** (`rerankModel`) | none | an enabled rerank model | Its score replaces vector similarity (FR-RET-005) | R2 |
-| **Metadata filter** (`metadataFilter`) | none | manual, automatic, semi-automatic | See [Metadata filters](#metadata-filters) (FR-RET-010) | R2 |
-| **Multi-turn optimisation** (`multiTurn`) | off | — | Rewrites the latest question using the conversation (FR-CHAT-006) | R2 |
-| **Keyword analysis** (`keywordAnalysis`) | off | — | A model extracts up to 8 key terms to strengthen the keyword query (FR-RET-013) | R2 |
-| **Cross-language** (`crossLanguages`) | none | list of languages | The query is translated and every variant searched (FR-RET-012) | R2 |
-| **Parent expansion** (`expandParents`) | on | — | Child hits are replaced by their parent, de-duplicated (FR-RET-014) | R2 |
-| **Structure expansion** (`expandStructure`, `structureBudget`) | off, 1,024 tokens | 64–8,192 tokens | A hit in a document with a compiled page index is widened to its enclosing section, nearest neighbours first, never beyond the budget; the result says `via: structure` (FR-RET-015) | R4 |
-| **Graph expansion** (`expandGraph`) | off | — | The entities of the compiled graph the question names bring in their neighbours' source chunks, at most a quarter of Top N, each marked `via: graph` | R4 |
-| **Kinds** (`kinds`) | `chunk`, `child`, `table`, `figure`, `summary`, `wiki`, `claim` | subset | Which kinds of record are searched | R1 (R4 for compiled kinds) |
-| **Highlight** (`highlight`) | on | — | Marks the matched words in results | R1 |
-| **Documents** | all | list of document ids | Restrict retrieval to given documents (FR-RET-011) | R1 |
-| **Dataset retrieval priority** | 0 | 0–100, per dataset | Added to relevance, so a preferred dataset wins ties (FR-DS-005) | R1 |
+| Setting | Default | Range | What it does |
+|---|---|---|---|
+| **Keyword similarity weight** (`keywordWeight`) | 0.7 | 0–1 | Share of keyword similarity in relevance; vector weight is 1 − this. 1.0 ranks purely by keywords |
+| **Similarity threshold** (`similarityThreshold`) | 0.2 | 0–1 | Results below it are discarded. Raising it never adds results |
+| **Rerank candidates** (`rerankCandidates`) | 64 | 1–1,024 | How many candidates are scored in ranking |
+| **Top N** (`topN`) | 8 | 1 – rerank candidates | How many results are returned or given to the model |
+| **Fusion** (`fusion`) | `weighted-sum` | `weighted-sum`, `rrf`, plugin ids | How the two candidate lists are merged |
+| **Rerank model** (`rerankModel`) | none | a rerank model target | Its score replaces vector similarity |
+| **Metadata filter** (`metadataFilter`) | none | manual, automatic, semi-automatic | See [Metadata filters](#metadata-filters) |
+| **Multi-turn optimisation** (`multiTurn`) | off | — | Rewrites the latest question using the `history` the request sends |
+| **Keyword analysis** (`keywordAnalysis`) | off | — | A model extracts up to 8 key terms to strengthen the keyword query |
+| **Cross-language** (`crossLanguages`) | none | list of languages | The query is translated and every variant searched |
+| **Parent expansion** (`expandParents`) | on | — | Child hits are replaced by their parent, de-duplicated |
+| **Structure expansion** (`expandStructure`, `structureBudget`) | off, 1,024 tokens | 64–8,192 tokens | A hit in a document with a compiled page index is widened to its enclosing section, nearest neighbours first, never beyond the budget; the result says `via: structure` |
+| **Graph expansion** (`expandGraph`) | off | — | The entities of the compiled graph the question names bring in their neighbours' source chunks, at most a quarter of Top N, each marked `via: graph` |
+| **Kinds** (`kinds`) | `chunk`, `child`, `table`, `figure`, `summary`, `wiki`, `claim` | subset | Which kinds of record are searched |
+| **Highlight** (`highlight`) | on | — | Marks the matched words in results |
+| **Documents** | all | list of document ids | Restrict retrieval to given documents |
+| **Dataset retrieval priority** | 0 | 0–100, per dataset | Added to relevance, so a preferred dataset wins ties |
 
 ### Choosing values
 
 - **Too many irrelevant passages?** Raise the similarity threshold, lower Top N, or add a rerank model.
 - **Missing exact codes, names or error numbers?** Raise the keyword weight.
 - **Missing paraphrased content?** Lower the keyword weight, or turn on auto-questions in [enrichment](enrichment-and-knowledge-compilation.md).
-- **Follow-up questions fail in chat?** Turn on multi-turn optimisation.
+- **Follow-up questions fail?** Send the turns before as `history` and turn on multi-turn optimisation.
 - **Documents in several languages?** Use cross-language retrieval.
 - **Long documents where the matching sentence lacks context?** Use [parent-child chunks](parsing-and-chunking.md#parent-child-chunks).
 
-Measure the effect of each change on the [retrieval test page](#testing-retrieval) rather than guessing.
+Measure the effect of each change with an [evaluation set](#evaluation) rather than guessing.
 
 ## Languages and keyword matching
 
 The keyword leg matches the *terms* of the question against the terms of each chunk. A dataset's `language` (an ISO code such as `en`, `de` or `zh`) chooses how text becomes terms: words are folded (case and accents), stop words dropped and words stemmed for the languages the search store knows. Each chunk records the language it was analysed in, so a query is analysed the same way.
 
-**Chinese, Japanese and Korean** have no spaces between words, so terms must be found another way (FR-IDX-006). *Available — WP-5.14 (R2):* the plugin `analysis.cjk` serves `zh`, `ja` and `ko`:
+**Chinese, Japanese and Korean** have no spaces between words, so terms must be found another way. The plugin `analysis.cjk` serves `zh`, `ja` and `ko`:
 
 | Language | Terms |
 |---|---|
@@ -84,7 +87,6 @@ A Compose profile enables it ([Deployment profiles](../operate/deployment-profil
 
 ## Metadata filters
 
-*Built — WP-5.10 (R2).*
 
 | Mode | How it works |
 |---|---|
@@ -94,108 +96,54 @@ A Compose profile enables it ([Deployment profiles](../operate/deployment-profil
 
 Operators: equals, not equals, contains, not contains, starts with, ends with, in, not in, greater than, greater than or equal, less than, less than or equal, is empty, is not empty. Comparison follows the field's type (text, number, date, boolean, list). Example: a manual filter `year ≥ 2024` excludes older documents, and an automatic filter extracts the same condition from "reports since 2024".
 
-The fields are those the dataset's [metadata enrichment](enrichment-and-knowledge-compilation.md) generates, with their types, and the built-in fields it fills (`update_time` is a date). On the retrieval-test page and in an assistant's settings, write one condition a line as *key operator value*: `year ≥ 2024`, `department in ["Finance","Legal"]`, `topics is not empty`. A value that reads as JSON (a number, `true`, a list in brackets) is taken as one; anything else is text. A manual condition on a field the datasets do not have is refused; a model's condition on one means no filter, and the trace says why. When the search store cannot filter by metadata in its query, the filter is applied to the candidates instead, with the same results.
+The fields are those the dataset's [metadata enrichment](enrichment-and-knowledge-compilation.md) generates, with their types, and the built-in fields it fills (`update_time` is a date). In a request, the filter is `settings.metadataFilter` with its mode, its conditions and their logic; the MCP tools take `metadataConditions` and `metadataLogic`. A manual condition on a field the datasets do not have is refused; a model's condition on one means no filter, and the trace says why. When the search store cannot filter by metadata in its query, the filter is applied to the candidates instead, with the same results.
 
-## Testing retrieval
+## Testing and evaluation
 
-*Built — WP-4.4 (R1), with the settings of WP-5.10 (R2); saved tests, comparison and evaluation sets WP-7.11 (R4).*
+`POST /rag/v1/retrieval` with `"includeTrace": true` answers what each step did: the rewritten query, the filters, the analysed terms, the candidate counts of each leg, the strategy's rounds and the time of each step. From a terminal, `prism-rag retrieve` searches with every setting as an option and shows the ranked chunks with their scores. A retrieval template is tried on a question before it is published with `POST /rag/v1/templates:test` ([Templates and skills](templates-and-skills.md#the-life-cycle)).
 
-Each dataset has a **Retrieval testing** page (FR-RET-020): type a query, adjust every setting, and see the ranked chunks with their three scores, highlights, document and page. A trace panel shows what each step did: the rewritten query, the filters, the analysed terms, the candidate counts per leg and the timing per step. Changing a setting re-runs the query. From the terminal: `prismrag retrieve`, with every setting as an option.
+- **Saved queries**: a query is saved with its settings (`POST /rag/v1/datasets/{id}/saved-queries`) and loaded again. `POST /rag/v1/retrieval/comparison` retrieves one question with two settings and gives each chunk's rank with each and the places it moved.
 
-Below the results:
+### Evaluation
 
-- **Saved queries** (FR-RET-021): a test query is saved with the page's settings (`POST /datasets/{id}/saved-queries`) and loaded again. `POST /retrieval/comparison` retrieves one question with two settings and gives each chunk's rank with each and the places it moved.
-- **Evaluation sets** (FR-RET-022): a set holds up to 200 questions, each with the documents or passages retrieval should find (on the page, one a line: the question, a bar, the passage). A run, with the page's settings and a depth *k* (10 unless given), retrieves every question and computes recall@k, MRR and nDCG@k; a result matches a case by document id, or by holding at least half of an expected passage's words. Each run is kept as the set's history, with each case's rank and results; unchanged data and settings measure the same. Two runs are compared case by case, with the places each case's first relevant result rose. Journey J2 uses five saved questions to raise recall@10 from 0.6 to 0.9.
+An **evaluation set** (`/rag/v1/datasets/{id}/evaluation-sets`) holds up to 200 questions, each with the documents or passages retrieval should find, and optionally the expected answer or statements. A run, with a template or a strategy and settings and a depth *k* (10 unless given), retrieves every question and computes recall@k, MRR and nDCG@k; a result matches a case by document id, or by holding at least half of an expected passage's words. With `answers: true` every case is also answered, and the run measures groundedness, citation precision and citation coverage, with a grader model (feature `evaluation.grade`) or a lexical grader. Each run keeps the strategy and template it used and its cost (tokens and time), so two strategies are compared on quality and cost together; `…/comparison` sets two runs side by side, case by case.
 
 Whoever reads the dataset reads its sets, runs and saved queries; running or changing them is editing it, as a run is kept.
 
 ## What a result contains
 
-Per chunk (FR-RET-016): chunk id, kind, text, highlighted text, document id and name, dataset id, pages and positions, image reference, heading path, metadata, source URL, and the scores `relevance`, `keywordSimilarity`, `semanticSimilarity` and `featureBoost`. The response also carries per-document aggregates (document, hit count, best score) and, on request, the full trace. Paging over results is stable within the candidate window: page 2 never repeats page 1 (FR-RET-017).
+Per chunk: chunk id, kind, text, highlighted text, document id and name, dataset id, pages and positions, image reference, heading path, metadata, source URL, and the scores `relevance`, `keywordSimilarity`, `semanticSimilarity` and `featureBoost`. The response also carries per-document aggregates (document, hit count, best score) and, on request, the full trace. Paging over results is stable within the candidate window: page 2 never repeats page 1.
 
 ## Citations
 
-*Designed — WP-4.5 (R1).* When a chat assistant answers, the passages it was given are numbered; the model is told to cite them with markers, and Prism-RAG then:
+A passage carries `ref`, a signed handle valid for an hour. An answer cites its passages by number, as spans of its text ([Answers and citations](answers-and-citations.md)); a caller that writes its own answer attributes it with `POST /rag/v1/citations:attribute` and the handles.
 
-1. **Validates** every marker: one pointing at a passage that was not supplied is dropped.
-2. **Attributes** factual sentences left without a citation by similarity to the supplied passages, when above a confidence floor.
-3. Allows at most **4 citations per sentence**.
+## Beyond `hybrid`
 
-The answer text is stored without markers, with citations as a separate structure of sentence spans and sources (chunk, document, page, positions, score, source URL). Hovering a citation shows the passage; clicking opens the source at the right page. See [Chat assistants](chat-assistants.md#citations) for the settings and the exact procedure.
+| Need | Use |
+|---|---|
+| Grade what was found and search again when it is not enough; optionally search the web | The `corrective` strategy |
+| Questions about entities and their relations, or about a whole corpus | The `graph` strategy, over a compiled graph and its communities |
+| A question that needs a plan and several searches | The `agentic` strategy, in a host that supplies an agentic retriever |
+| Questions over tables | The `sql` strategy, over a table dataset |
+| Precise operations for an agent: grep, keyword-only or meaning-only search, reading chunks in order, metadata search, navigation, graph neighbours | The [toolset and the MCP server](tools-and-mcp.md) |
 
-## Structured and web retrieval
-
-| Feature | Behaviour as designed | Arrives with |
-|---|---|---|
-| **SQL question answering** (FR-RET-040) | For Table-template datasets, the question is translated into one read-only `SELECT` over the dataset's rows, validated, run with a 5-second timeout and a 200-row cap, and answered as a table with row citations; any failure falls back to hybrid retrieval | Built — WP-7.10 (R4), in chat; see below |
-| **Web search augmentation** (FR-RET-041) | Results from a configurable web-search plugin (at least two providers, one needing no key) become sources of kind `web`, numbered after corpus sources and cited separately | WP-6.8 (tool, R3), WP-7.11 (in chat, R4) |
-| **Regular-expression search** (FR-RET-018) | A pattern over chunk text within a scope, in document and reading order, capped (default 30 hits) | WP-7.1 (R4) |
-
-### SQL question answering
-
-*Built — WP-7.10 (R4), for chat assistants.*
-
-When an assistant's datasets include Table-template ones, a question is first tried as a query over their rows:
-
-1. **Describe.** The rows of the documents' active versions are a relation called `rows`, with a column for each field typed by its values (`numeric`, `boolean`, `timestamptz`, or `text`) and two more, `_document` and `_row`, that say where a row comes from. The query model (the assistant's `queryModel`, or the workspace's default chat model) is shown each dataset's columns with up to three sample values, and the question.
-2. **Translate.** It answers with the dataset, one `SELECT`, and, when the result does not keep `_document` and `_row` (a count or a sum), an *evidence* statement that selects the rows the result is computed from.
-3. **Check.** The statement must be one `SELECT` that reads only `rows` (or a subquery of it): no comment, dollar quoting or escape string, no second statement, no data-modifying or locking clause, no function of the system's (such as `pg_…`, `current_setting`, `set_config`, `dblink`, `nextval`) and no schema-qualified name. A row limit is put around it.
-4. **Run.** In a read-only transaction that stops after 5 seconds, at most 200 rows, under the workspace's row-level security.
-5. **Answer.** The model is given the result as a table and the rows it was read from (at most 20) as numbered sources, so its answer cites rows of the documents. The `retrieval.completed` event carries the result as `table` (`statement`, `columns`, `rows`).
-6. **Fall back.** A translation the model does not give, a statement the check refuses, or a run that fails or times out falls back to hybrid retrieval; `retrieval.completed` then carries the reason as `note`.
-
-## Agentic retrieval
-
-*Available — WP-7.1 and WP-7.2, and the navigation tools of WP-7.7 (`navigate_tree`, `navigate_structure`, offered when the assistant's datasets have compiled artifacts); web search in chat arrives with WP-7.11.*
-
-For questions that need investigation — "How did the warranty terms change between the 2023 and 2025 contracts?" — choose **Agentic** mode in chat (FR-CHAT-011). A retrieval agent plans, searches, reads and only then answers (FR-RET-050). Progress lines appear as it works ("searching", "reading the 2023 contract"), without internal identifiers (FR-RET-053). Every corpus- or web-backed statement is cited; when evidence is missing, the answer says so and reports what was searched (FR-RET-054).
-
-**Effort levels** bound the work (FR-RET-051):
-
-| Level | Model iterations | Tool calls | Input tokens | Wall time |
-|---|---|---|---|---|
-| Low | 4 | 6 | 40 k | 45 s |
-| Medium | 8 | 16 | 120 k | 2 min |
-| High | 16 | 40 | 400 k | 6 min |
-| Ultra | 32 | 100 | 1.2 M | 15 min |
-
-Reaching a limit makes the agent answer from what it has rather than fail: its last call goes without tools and with the instruction to answer now. An assistant has a default effort level (its settings, **Agentic mode**), and a question may name another.
-
-The agent's instructions are editable per assistant and can be reset to the shipped template (FR-RET-052): in the assistant's settings, or through `GET`, `PUT` and `DELETE /api/v1/assistants/{id}/agentic-template`. An assistant may also name its own model for the agentic mode (`agentic.model`); its chat model is used otherwise.
-
-The answer arrives once the investigation is over, after the progress lines; text the model writes between its searches is not part of it. Its citations are the markers it wrote, checked against the passages its tools returned: a marker of anything else is dropped. The agentic mode needs an assistant with datasets.
-
-Its tools: pattern search over chunks, keyword-only search, semantic-only search, metadata search, deep read of chunks with their neighbours, navigation over compiled trees and document structure with claims, optional web search, a planning scratchpad, a to-do list, and a sandboxed script tool with no corpus or network access.
-
-## Search apps
-
-*Built — WP-7.9 (in review, release R4).*
-
-A **search app** is a search page over chosen datasets for people who want documents rather than a chat (FR-SRCH-001…004). From **Search apps** in the navigation, or `/api/v1/search-apps`:
-
-- **Configure**: datasets (1 to 32), and every retrieval setting: metadata filter, similarity threshold, keyword weight, rerank candidates and rerank model, results per page (`topN`) and the rest; a sharing scope (private or workspace, as for memories and datasets).
-- **Results** are grouped by document, the document of the best result first, each result with its matches highlighted; a filter of the documents (every document that matched, with its number of matches), a preview of a result with its pages and a link to the document's chunks, and pages of results.
-- Optional generated features, each switched separately, with the app's chat model (required when any is on) and temperature (0.2 by default): an **AI summary** of the top eight results, streamed as it is written and cited through the same pipeline as chat answers (a marker that names no result given is dropped); **related searches**, five at most, none the query itself; and a **mind map** of the query and the headings of the results, three levels deep at most. They are written for the first page only, one after another; a feature that fails is reported (`section.failed`) and the next goes on. A search may ask for fewer features than the app has, never more.
-- **Public**: an app opened to the public gets embed tokens (`POST /search-apps/{id}/embed-tokens`), which open `/public/search-apps/{id}?token=…` and `POST /api/v1/public/search-apps/{id}/search`, from the token's origins only, for that one app.
-
-A search answers with server-sent events, one section after another: `results` (the page's documents with their results, every matching document for the filter, the total and the page), `summary.delta` and `summary.completed` (the text with `[n]` markers, its cited spans and its sources), `related`, `mindmap`, `section.failed` and `done`. A request that is out of range (no query, a page before the first, more than 50 results to a page, a feature the app does not have) is answered `400 search_app.invalid` before the stream begins. Members read and search the apps they can see; editors and above create them; a key needs `chat:use`.
+See [Retrieval strategies](retrieval-strategies.md).
 
 ## Reference
 
-### Designed API
+### API
 
-| Route | Purpose | Work package |
-|---|---|---|
-| `POST /retrieval` | Retrieve: question, dataset ids, document ids, settings, `includeTrace`; key scope `datasets:read` | WP-4.4 |
-| `/search-apps` (CRUD), `POST /search-apps/{id}/search` (SSE sections), `/search-apps/{id}/publishing`, `…/embed-tokens`; `/public/search-apps/{id}`, `…/search` | Search apps | WP-7.9 (built) |
-| `/datasets/{id}/evaluation-sets` | Evaluation sets, runs, results | WP-7.11 |
-
-Designed request (shape from design 06 §1.1; the exact schema arrives with the API description):
+| Route | Purpose |
+|---|---|
+| `POST /rag/v1/retrieval` | Retrieve: `question`, `datasets`, `documents`, `template` or `strategy` and `strategySettings`, `settings`, `history`, `offset`, `includeTrace`, `deadline`; key scope `datasets:read` |
+| `/rag/v1/datasets/{id}/evaluation-sets`, `…/runs`, `…/comparison` | Evaluation sets, runs, comparisons |
+| `/rag/v1/datasets/{id}/saved-queries`; `POST /rag/v1/retrieval/comparison` | Saved queries; comparing two settings |
 
 ```json
 {
   "question": "What is the warranty period?",
-  "datasetIds": ["…"],
+  "datasets": ["0195…"],
   "settings": { "similarityThreshold": 0.2, "keywordWeight": 0.7, "rerankCandidates": 64, "topN": 8, "fusion": "weighted-sum" },
   "includeTrace": true
 }
@@ -227,13 +175,11 @@ keywordSim(q, c) = Σ_{t ∈ T_q ∩ T_c} w_q(t) / Σ_{t ∈ T_q} w_q(t)
 
 **Graph expansion** adds at most 25 % of Top N. Query rewriting and expansion results are cached for 10 minutes; multi-turn rewriting looks at the last 6 turns.
 
-### Designed metrics
+### Telemetry
 
-`prismrag.retrieval.duration` (by step), `prismrag.retrieval.candidates`, `prismrag.retrieval.results`, `prismrag.retrieval.empty`.
+Each retrieval is a span `rag.retrieve`, with one `rag.pipeline` for each run of the pipeline and `rag.pipeline.step` for each step; the question appears only as a hash. See [Telemetry](../operate/telemetry.md).
 
 ## Related
 
-- [Chat assistants](chat-assistants.md) · [Enrichment and knowledge compilation](enrichment-and-knowledge-compilation.md) · [Parsing and chunking](parsing-and-chunking.md) · [Retrieval pipeline](../architecture/retrieval-pipeline.md) · [APIs, SDKs and the CLI](apis-sdks-and-cli.md)
-- Requirements: [FR-RET](../../../product/02-functional-requirements.md#12-retrieval-fr-ret), [FR-SRCH](../../../product/02-functional-requirements.md#14-search-apps-fr-srch), [FR-IDX](../../../product/02-functional-requirements.md#9-indexing-fr-idx)
-- Design: [retrieval and RAG](../../../design/06-retrieval-and-rag.md)
-- Work packages: WP-4.1 to 4.5 in [Phase 4](../../../implementation/05-phase-4-retrieval-and-chat.md); WP-5.10 in [Phase 5](../../../implementation/06-phase-5-document-intelligence.md); WP-7.1, 7.2, 7.9 to 7.11 in [Phase 7](../../../implementation/08-phase-7-knowledge-depth.md)
+- [Retrieval strategies](retrieval-strategies.md) · [Answers and citations](answers-and-citations.md) · [Tools and the MCP server](tools-and-mcp.md) · [Enrichment and knowledge compilation](enrichment-and-knowledge-compilation.md) · [Parsing and chunking](parsing-and-chunking.md) · [Retrieval pipeline](../architecture/retrieval-pipeline.md)
+- Low-level design: [L08](../../../design/low-level-design/L08-retrieval-strategies-and-answers.md). The pipeline's steps, ranking and citation stages are the platform's: its design document `docs/design/06-retrieval-and-rag.md`, at the tag `prism-rag-platform-fixed-point`

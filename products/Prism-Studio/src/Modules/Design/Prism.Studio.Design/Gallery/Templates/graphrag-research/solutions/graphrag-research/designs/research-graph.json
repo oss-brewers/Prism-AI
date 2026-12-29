@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "context",
+  "settings": {
+    "binding": "main"
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "ds",
+      "type": "dataset",
+      "config": {
+        "dataset": "research"
+      }
+    },
+    {
+      "id": "all",
+      "type": "route"
+    },
+    {
+      "id": "parse",
+      "type": "parse"
+    },
+    {
+      "id": "chunk",
+      "type": "chunk",
+      "config": {
+        "chunker": "token"
+      }
+    },
+    {
+      "id": "graph",
+      "type": "compile",
+      "config": {
+        "compiler": "compilation.graph"
+      }
+    },
+    {
+      "id": "embed",
+      "type": "embed"
+    },
+    {
+      "id": "index",
+      "type": "index"
+    },
+    {
+      "id": "search",
+      "type": "strategy",
+      "config": {
+        "strategy": "graph",
+        "topK": 8
+      }
+    },
+    {
+      "id": "answer",
+      "type": "answer-settings",
+      "config": {
+        "citations": "inline"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "ds",
+      "to": "all"
+    },
+    {
+      "from": "all",
+      "to": "parse"
+    },
+    {
+      "from": "parse",
+      "to": "chunk"
+    },
+    {
+      "from": "chunk",
+      "to": "graph"
+    },
+    {
+      "from": "graph",
+      "to": "embed"
+    },
+    {
+      "from": "embed",
+      "to": "index"
+    },
+    {
+      "from": "search",
+      "to": "answer"
+    }
+  ],
+  "layout": {}
+}

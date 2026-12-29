@@ -6,10 +6,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Ranking;
 using PrismRag.SharedKernel;
@@ -69,15 +69,24 @@ internal sealed class QueryModelCalls(IModelResolver models, QueryModelCache cac
     /// <summary>The prefix of the features the gateway meters the query steps under.</summary>
     public const string FeaturePrefix = "retrieval.";
 
+    /// <summary>The model feature of a query step (C1.2): the rewrite, the metadata filter, the translation into SQL, and expansion for the others.</summary>
+    public static string StepFeature(string step) => step switch
+    {
+        "rewrite" => ModelFeatures.RetrievalRewrite,
+        "metadata-filter" => ModelFeatures.RetrievalFilter,
+        Sql.SqlAnswerService.Step => ModelFeatures.RetrievalSql,
+        _ => ModelFeatures.RetrievalExpand,
+    };
+
     /// <summary>The JSON object the step's model answers the prompt with, or null when it gives none.</summary>
-    /// <exception cref="ModelResolutionException">No chat model can be used.</exception>
+    /// <exception cref="ModelUnavailableException">No chat model can be used.</exception>
     public async Task<JsonElement?> AskAsync(string step, RetrievalSettings settings, string prompt, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ModelRef? model = settings.QueryModel is { Length: > 0 } text && ModelRef.TryParse(text, out var parsed) ? parsed : null;
+        string? model = settings.QueryModel is { Length: > 0 } text && ModelTarget.IsValid(text) ? text : null;
         return await cache.GetAsync(model?.ToString() ?? "default", prompt, async token =>
         {
-            var chat = await models.GetChatClientAsync(model, new ModelUse(FeaturePrefix + step), token).ConfigureAwait(false);
+            var chat = await models.ChatAsync(new ModelUse(StepFeature(step)), model, token).ConfigureAwait(false);
             var response = await chat.GetResponseAsync([new ChatMessage(ChatRole.User, prompt)], new ChatOptions { ResponseFormat = ChatResponseFormat.Json, Temperature = 0 }, token).ConfigureAwait(false);
             return Parse(response.Text);
         }, cancellationToken).ConfigureAwait(false);
@@ -92,7 +101,7 @@ internal sealed class QueryModelCalls(IModelResolver models, QueryModelCache cac
         }
 
         var start = text.IndexOf('{', StringComparison.Ordinal);
-        var end = text.LastIndexOf('}');
+        var end = text.LastIndexOf('}', StringComparison.Ordinal);
         if (start < 0 || end <= start)
         {
             return null;
@@ -110,7 +119,7 @@ internal sealed class QueryModelCalls(IModelResolver models, QueryModelCache cac
     }
 
     /// <summary>Whether a failure of a model call is one the step passes over, noting it.</summary>
-    public static bool IsSkippable(Exception exception) => exception is ModelResolutionException or PortException or HttpRequestException or JsonException or InvalidOperationException or TimeoutException;
+    public static bool IsSkippable(Exception exception) => exception is ModelUnavailableException or PortException or HttpRequestException or JsonException or InvalidOperationException or TimeoutException;
 }
 
 /// <summary>
@@ -421,10 +430,10 @@ internal static class FilterEvaluator
     private static IEnumerable<JsonElement> Values(IndexRecord record, string field)
     {
         JsonElement? value;
-        if (field is IndexFields.DatasetId or IndexFields.DocumentId or IndexFields.WorkspaceId)
+        if (field is IndexFields.DatasetId or IndexFields.DocumentId or IndexFields.TenantId)
         {
             // The scope fields are the record's own, not among its fields.
-            var scope = field == IndexFields.DatasetId ? record.Dataset.ToString() : field == IndexFields.WorkspaceId ? record.Workspace.ToString() : record.Document?.ToString();
+            var scope = field == IndexFields.DatasetId ? record.Dataset.ToString() : field == IndexFields.TenantId ? record.Workspace.ToString() : record.Document?.ToString();
             return scope is null ? [] : [JsonSerializer.SerializeToElement(scope)];
         }
 

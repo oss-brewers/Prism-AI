@@ -442,7 +442,7 @@ public sealed record ParserHostLaunch(string FileName, IReadOnlyList<string> Arg
 
     // The child inherits the worker's environment but for the settings and secrets of the platform, which it does not need
     // and must not see; the settings it needs are given to it explicitly.
-    private static readonly string[] _withheldPrefixes = ["PrismRag__", "PRISMRAG_", "ConnectionStrings__", "OTEL_"];
+    private static readonly string[] _withheldPrefixes = ["Prism__Rag__", "PRISM_RAG_", "ConnectionStrings__", "OTEL_"];
 
     /// <summary>The folder the child runs in, or null for the worker's.</summary>
     public string? WorkingDirectory { get; init; }

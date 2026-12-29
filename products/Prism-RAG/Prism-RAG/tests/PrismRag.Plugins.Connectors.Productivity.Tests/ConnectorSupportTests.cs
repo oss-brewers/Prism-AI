@@ -10,7 +10,7 @@ namespace PrismRag.Plugins.Connectors.Productivity.Tests;
 [Trait("Category", "Unit")]
 public sealed class ConnectorSupportTests
 {
-    private static ConnectorSettings Settings(string json) => new(JsonDocument.Parse(json).RootElement.Clone());
+    private static ConnectorSettings Settings(string json) => new(JsonElement.Parse(json).Clone());
 
     [Fact]
     public void Settings__are_read_as_text__flags__numbers__addresses__and_the_link_s_scope()
@@ -33,7 +33,7 @@ public sealed class ConnectorSupportTests
         var store = new InMemorySecretStore();
         var cancellation = TestContext.Current.CancellationToken;
         var reference = await store.StoreAsync(Abstractions.Security.SecretScope.Platform, "c", "value", cancellation);
-        var settings = JsonDocument.Parse("{}").RootElement.Clone();
+        var settings = JsonElement.Parse("{}").Clone();
 
         (await ConnectorSupport.SecretAsync(new ConnectorConfig(settings) { Credential = new ConnectorCredential(ConnectorAuthMethod.ApiKey, reference) }, store, cancellation)).Should().Be("value");
         (await ConnectorSupport.SecretAsync(new ConnectorConfig(settings), store, cancellation)).Should().BeNull();

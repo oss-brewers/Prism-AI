@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.AI.Evaluation" />
+    <!-- The live judge reaches an OpenAI-compatible endpoint through Prism Gateway's provider (C2.3). -->
+    <PackageReference Include="PrismAI.Gateway.Providers.OpenAI" />
     <!-- The corpus generator writes the Office and PDF documents of the corpus. -->
     <PackageReference Include="DocumentFormat.OpenXml" />
     <PackageReference Include="PdfPig" />
@@ -29,7 +31,6 @@
     <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
     <ProjectReference Include="../../src/Plugins/Analysis/PrismRag.Plugins.Analysis.Standard/PrismRag.Plugins.Analysis.Standard.csproj" />
     <!-- The models of a run that records, behind an OpenAI-compatible endpoint. -->
-    <ProjectReference Include="../../src/Plugins/Models/PrismRag.Plugins.Models.OpenAICompatible/PrismRag.Plugins.Models.OpenAICompatible.csproj" />
     <!-- The Qdrant search store, for a run on it (WP-5.13). -->
     <ProjectReference Include="../../src/Plugins/Search/PrismRag.Plugins.Search.Qdrant/PrismRag.Plugins.Search.Qdrant.csproj" />
     <!-- The CJK analyser, for the Chinese suite (WP-5.14). -->

@@ -89,7 +89,7 @@ public sealed class FakeWeb : HttpMessageHandler
                 "/sitemap-2.xml" => Sitemap(1),
                 "/feed.xml" => Feed(),
                 "/api/items" => Api(request.RequestUri!),
-                _ when path.StartsWith("/pages/", StringComparison.Ordinal) || path.StartsWith("/articles/", StringComparison.Ordinal) => Page(path[(path.IndexOf('/', 1) + 1)..]),
+                _ when path.StartsWith("/pages/", StringComparison.Ordinal) || path.StartsWith("/articles/", StringComparison.Ordinal) => Page(path[(path.IndexOf('/', 1, StringComparison.Ordinal) + 1)..]),
                 _ when path.StartsWith("/api/items/", StringComparison.Ordinal) => Page(path["/api/items/".Length..]),
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             });
@@ -174,7 +174,7 @@ public abstract class WebFixture : Conformance.ConnectorFixture
         var credential = method is { } auth && secret is not null
             ? new ConnectorCredential(auth, Secrets.StoreAsync(SecretScope.Platform, "connector", secret, CancellationToken.None).GetAwaiter().GetResult())
             : null;
-        Config = new ConnectorConfig(JsonDocument.Parse(settings).RootElement.Clone()) { Credential = credential };
+        Config = new ConnectorConfig(JsonElement.Parse(settings).Clone()) { Credential = credential };
     }
 
     public FakeWeb Web { get; } = new();

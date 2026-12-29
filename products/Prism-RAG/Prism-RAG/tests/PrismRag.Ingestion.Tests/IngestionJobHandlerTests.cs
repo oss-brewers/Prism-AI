@@ -28,7 +28,7 @@ public sealed class IngestionJobHandlerTests
         done.Status.Should().Be(IngestionRunStatus.Succeeded);
         done.Progress.Should().Be(100);
         done.Attempt.Should().Be(1);
-        done.WorkflowRunId.Should().NotBeNull();
+        done.JobId.Should().NotBeNullOrEmpty("the run records the job that ran it");
         done.Stages.Select(stage => (stage.Stage, stage.Status)).Should().Equal(("begin", StageRunStatus.Succeeded), ("parse", StageRunStatus.Succeeded), ("chunk", StageRunStatus.Succeeded), ("index", StageRunStatus.Succeeded));
         harness.Documents.Changes.Select(change => change.Status).Should().Equal(DocumentIngestionStatus.Queued, DocumentIngestionStatus.Running, DocumentIngestionStatus.Succeeded);
         (await harness.OutboxAsync(DocumentIngested.EventType)).Should().Be(1);
@@ -129,7 +129,7 @@ public sealed class IngestionJobHandlerTests
         await act.Should().ThrowAsync<OperationCanceledException>("the worker gives the job back when its host stops (WP-9.12)");
         var left = await harness.RunAsync(run);
         left.Status.Should().Be(IngestionRunStatus.Running, "the run is neither failed nor cancelled by a host that stops");
-        left.WorkflowRunId.Should().NotBeNull("the next worker carries the workflow run on");
+        left.JobId.Should().NotBeNullOrEmpty("the run records the job that ran it");
         harness.Documents.StatusOf(left.DocumentId).Should().Be(DocumentIngestionStatus.Running);
     }
 
@@ -161,7 +161,7 @@ public sealed class IngestionJobHandlerTests
 
         outcome.Should().Be(JobOutcome.Completed);
         failed.Status.Should().Be(IngestionRunStatus.Failed);
-        failed.Error.Should().Contain("no definition");
+        failed.Error.Should().Contain("no stages");
     }
 
     [Fact]
@@ -169,9 +169,9 @@ public sealed class IngestionJobHandlerTests
     {
         await using var harness = await IngestionHarness.CreateAsync(new Dictionary<string, string?>
         {
-            ["PrismRag:Host:Roles"] = "ingestion",
-            ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "1",
-            ["PrismRag:Jobs:Queues:ingestion:VisibilityTimeout"] = "00:00:01.500",
+            ["Prism:Rag:Host:Roles"] = "ingestion",
+            ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "1",
+            ["Prism:Rag:Jobs:Queues:ingestion:VisibilityTimeout"] = "00:00:01.500",
         });
         var queue = harness.Provider.GetRequiredService<IJobQueue>();
         var worker = harness.Provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<JobWorker>().Single();
@@ -193,8 +193,9 @@ public sealed class IngestionJobHandlerTests
 public sealed class IngestionResumeTests
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
     [Fact]
-    public async Task A_run_whose_worker_was_lost__goes_on_with_its_workflow_run()
+    public async Task A_run_whose_worker_was_lost__runs_its_stages_again_as_a_new_attempt()
     {
         await using var harness = await IngestionHarness.CreateAsync();
         var run = (await harness.StartAsync("ok")).Single();
@@ -206,8 +207,8 @@ public sealed class IngestionResumeTests
 
         outcome.Should().Be(JobOutcome.Completed);
         again.Status.Should().Be(IngestionRunStatus.Succeeded);
-        again.Attempt.Should().Be(1, "the workflow run it had was followed to its end, not started again");
-        harness.Log.Count("parse").Should().Be(1);
+        again.Attempt.Should().Be(2, "the stages run again; those whose results are stored find them (ResumeTests)");
+        harness.Log.Count("parse").Should().Be(2);
     }
 
     [Fact]

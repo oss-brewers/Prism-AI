@@ -21,6 +21,7 @@ products/Prism-Studio/
     Server/           Prism.Studio.Server
     Web/              prism-studio-web
     Clients/          Prism.Studio.Client, prism-studio-client-ts
+    Testing/          Prism.Studio.Testing, Prism.Studio.Extensions.Testing
   hosts/              Prism.Studio.Host, Prism.Studio.Migrator, Prism.Studio.Cli
   tests/
   build/, deploy/, docs/
@@ -34,7 +35,7 @@ Namespaces are `Prism.Studio.*` and packages `PrismAI.Studio.*`, as in Prism-Age
 |---|---|---|---|
 | `Prism.Studio.Kernel` | in `PrismAI.Studio` | Results, errors, identifiers, the base types of the domain | Forked from `PrismRag.SharedKernel` at Prism-RAG's fixed point. Prism-RAG keeps its own |
 | `Prism.Studio.Infrastructure` | in `PrismAI.Studio` | Persistence conventions, the tenancy interceptor, dispatching, the outbox and inbox, jobs and leases, API conventions, idempotency, hosting roles, localisation, redaction, telemetry | Forked from the parts of `PrismRag.Infrastructure` that the moved modules use. Prism-RAG keeps its own |
-| `Prism.Studio.Abstractions` | `PrismAI.Studio.Abstractions` | The canvas document types, the artefact contracts (`AgentPlan`, `FlowPlan`, `ContextPlan`), the plane interfaces, the extension points (`IWorkflowNodeFactory`, `IChatChannel`, `IToolSource`, `IGuardrailFactory`) | Moved in part: the node and channel ports of `PrismRag.Abstractions` and `PrismRag.Abstractions.Agents` |
+| `Prism.Studio.Abstractions` | `PrismAI.Studio.Abstractions` | The canvas document types, the canonical form (`Canonical`), the artefact contracts (`AgentPlan`, `FlowPlan`, `ContextPlan`) with their schemas' validator (`PlanSchema`), the plane interfaces and `NullContextPlane`, the extension points (`IWorkflowNodeFactory`, `IChatChannel`, `IToolSource`, `IGuardrailFactory`) | Moved in part: the node and channel ports of `PrismRag.Abstractions` and `PrismRag.Abstractions.Agents` |
 | `Prism.Studio.Canvas` | `PrismAI.Studio.Canvas` | The serializer, the node catalogue model, references, the expression language, the validator, the four compilers. No I/O and no component reference | Moved: `PrismRag.AI/Canvas`, without its executors |
 | `Prism.Studio.Identity` + `.Contracts` | in `PrismAI.Studio` | Accounts, sign-in, second factors, passkeys, external login, provisioning, keys, embed tokens | Moved: module Identity, without workspaces |
 | `Prism.Studio.Workspaces` + `.Contracts` | in `PrismAI.Studio` | Workspaces, members, invitations, roles, grants, policy, provisioning of tenants in the components, offboarding | Moved from Identity and Platform; the provisioning is new |
@@ -52,6 +53,7 @@ Namespaces are `Prism.Studio.*` and packages `PrismAI.Studio.*`, as in Prism-Age
 | `Prism.Studio.Planes.Context` | `PrismAI.Studio.Planes.Context` | The context plane | New |
 | `Prism.Studio.Stores.PostgreSql` | `PrismAI.Studio.Stores.PostgreSql` | Contexts, migrations, row-level security, the artefact store | Adapted from the moved modules' stores |
 | `Prism.Studio.Server` | `PrismAI.Studio.Server` | Route groups, the event streams, problem mapping | New, on the API conventions of `Prism.Studio.Infrastructure` |
+| `Prism.Studio.Testing` | `PrismAI.Studio.Testing` | Fakes of the planes for the modules' and plugins' tests, which pass the planes' contract suite, and the fixture canvases and plans; a test project of its own | New |
 | `prism-studio-web` | `PrismAI.Studio.WebUI` | The web client | Moved: `prismrag-web` |
 | `Prism.Studio.Host` | image `prism-studio` | The role-selectable host | Adapted: `PrismRag.Api` and `PrismRag.Worker` |
 | `Prism.Studio.Cli` | `PrismAI.Studio.Cli` | The tool `prism-studio` | Moved in part: the non-knowledge commands of `PrismRag.Cli` |
@@ -67,11 +69,14 @@ Held by architecture tests, as Prism-RAG's are.
 | 3 | `Canvas` references `Abstractions` only. It does no I/O: no database, no HTTP, no clock but one it is given |
 | 4 | No module references a component's package. A module reaches a component through a plane interface of `Abstractions` |
 | 5 | Only `Runtime`, `Nodes` and `Planes.InProcess` reference `PrismAI.Agents*`, `PrismAI.Workflow*` and `PrismAI.Gateway*` |
-| 6 | Only `Nodes.Context` and `Planes.Context` reference `PrismAI.RAG.*`. Only the host references those two |
+| 6 | Only `Nodes.Context` and `Planes.Context` reference `PrismAI.RAG.*`. Only the host references those two, besides their own tests and the documents' tests (`Prism.Studio.Docs.Tests`), which read the context plane's options to document them and run nothing of it |
 | 7 | No project of Studio defines a type that implements `IChatClient`, constructs a provider's client, calls a search index, or implements a workflow or agent run loop. This is requirement STU-PLT-1 |
 | 8 | `Runtime` does not reference a module. It reads artefacts through `IPublishedArtifactReader`, and keeps two small tables of its own, the effect ledger and the timers of the `delay` node |
 | 9 | Domain types reference neither Entity Framework, ASP.NET Core nor a component |
 | 10 | The web client calls only the public API. A test fails on a request to any other path |
+| 11 | Only tests reference `Prism.Studio.Testing`, and it references `Abstractions` alone, so that a module's tests never depend on a component through its fakes |
+
+Rule 2 is why the canonical form and the plans' schema validator are in `Abstractions`: the runtime, which references no canvas, versions and reads plans with them, and `PlanSchema` interprets the JSON Schema keywords the embedded schemas use rather than take a validation package. `NullContextPlane` is there too, so that a host without any context package can register it.
 
 ![Project references. Dotted arrows leave the product](images/project-references.svg)
 
@@ -101,7 +106,7 @@ Cross-module effects travel as integration events through the outbox, unless a s
 | Topic | Convention |
 |---|---|
 | Results | A handler returns `Result<T>` with a typed `Error`. Exceptions are for defects. A port that fails for a reason that may pass throws a transient exception that says so |
-| Errors over HTTP | Problem details with a stable code (`studio.<area>.<reason>`), field errors, a trace identifier and `retryable`. A component's code passes through unchanged (`model.*`, `quota.*`, `gateway.*`, an agent's, a workflow's) |
+| Errors over HTTP | Problem details with a stable code (`studio.<area>.<reason>`), field errors, a trace identifier and `retryable`. The title is the code's own, in the caller's language, from the problem texts of section 8; a code without texts has its kind's. A component's code passes through unchanged (`model.*`, `quota.*`, `gateway.*`, an agent's, a workflow's) |
 | Identifiers | Time-ordered, opaque. A name that a person gives has a slug beside it: lower-case letters, digits and single hyphens, starting with a letter. The slug is what the components see, and it never changes. [Document 02](02-domain-and-data-design.md), section 3.2, gives the lengths |
 | Time | UTC, RFC 3339. A clock is injected |
 | Tenancy | The workspace is ambient. No repository method takes it from its caller. It is enforced by a query filter and again by row-level security |
@@ -128,7 +133,26 @@ Cross-module effects travel as integration events through the outbox, unless a s
 
 The components keep their own roots (`Prism:Gateway:`, `Prism:Agents:`, `Prism:Workflow:`, `Prism:Rag:`). Studio's host binds them and does not copy them.
 
-## 8. Versions pinned
+## 8. Documents
+
+The product's documents are in `products/Prism-Studio/docs`, beside its code, so that a change and its documentation travel in one commit.
+
+| Document | For | Holds |
+|---|---|---|
+| `builders/` | People who make solutions | A first agent, a team, a flow, a context layer, trying and evaluating, publishing and apps, a delivery pipeline; the gallery's six templates are its worked examples |
+| `administrators/` | Workspace administrators | Members and roles, groups and grants, policy, the catalogue, keys and embed tokens, quotas, retention, privacy and the audit trail |
+| `operators/` | Those who run a deployment | The three profiles, roles and planes, configuration, health, telemetry and the dashboards, upgrade, backup, the deployment's policy |
+| `extensions/` | Extension authors | Node types, tool sources, guardrails, channels and templates, the conformance kit and the sample extension |
+| `reference/` | Everyone | The API, events of a run, error codes, validation codes, node types, plan schemas, configuration and telemetry |
+| `interim-measures.md`, `changes-from-moved-code.md`, `migrating-from-prism-rag.md` | Operators and Prism-RAG's pre-release users | The interim measures and the condition that ends each (from STATUS, section 4); every behaviour of the moved code that changed, with its reason; what moved from Prism-RAG's pre-release and what to do |
+
+**The reference is written from the product.** Each page but one is generated by the documents' tests: the API from `openapi/v1.json`, error codes from the problem texts and `StudioErrors`, validation codes with their message and fix from `RuleCatalogue`, node types from the catalogue's descriptors, plan schemas from the embedded schemas, configuration from the options classes and their XML documentation, telemetry from `deploy/telemetry.json`. Events of a run are written by hand from L09, section 4. Keys that the host reads by hand rather than through an options class, and the host's own keys, which carry no XML documentation, are documented in the operators' guide, not generated.
+
+**Checked in the build.** `./build.ps1 docs` runs `Prism.Studio.Docs.Tests`, and `./build.ps1 docs -Fix` writes the generated parts again; the same tests run in `test-unit`, so a stale document fails the pipeline. They fail when a generated part differs from the product, when a link does not resolve, when an option, error code, validation code, node type or instrument exists and is not documented or is documented and does not exist, and when a code sample is not part of a compiled source, does not parse, names a route the API does not have or a command the command line does not accept. Samples are checked statically in this way; the builders' delivery pipeline alone is run against the end-to-end host (`DocsSamplesTests`).
+
+**Problem texts.** Every problem code has a title that says what happened, the pattern of its detail and the next step, in `Localization/problems.{language}.json` of `Prism.Studio.Infrastructure`, read through `ProblemTexts`. A problem's title is its code's (section 6), and the error reference is written from the English file. The web client keeps its own sentence and next step for each code (`lib/problemMessages.ts`). `ErrorMessageReviewTests` fails on a code the product can answer with that lacks a title, a detail or a next step in any language, on words for a code that does not exist, on a code the web client cannot word, and on a validation rule without a message and a fix.
+
+## 9. Versions pinned
 
 | | Version | Rule |
 |---|---|---|

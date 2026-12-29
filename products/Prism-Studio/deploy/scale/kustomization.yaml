@@ -1,0 +1,41 @@
+# The Scale profile of Prism AI Studio on Kubernetes (T12.4; L11, section 7.3): each role its own deployment (design, apps, runtime, scheduler,
+# channels), the migrator as a job, Prism Gateway's host inside runtime as the single point of egress, and the scaling signals of L11: apps on
+# open streams and request rate, runtime on the age of the oldest pending workflow instance (KEDA), design on CPU. PostgreSQL and Prism-RAG are
+# the cluster's own: settings.yaml says where they are.
+#
+#   ./deploy/secrets.ps1 -Path ./secrets                          # or make the five files by hand (deploy/README.md)
+#   kubectl create namespace prism-studio
+#   kubectl -n prism-studio create secret generic prism-studio-secrets --from-file=secrets/pgpass --from-file=secrets/key_ring_key \
+#     --from-file=secrets/app_password --from-file=secrets/management_password
+#   kubectl -n prism-studio create secret generic prism-studio-keda --from-literal=connection='host=... dbname=prism user=prism_owner password=...'
+#   kubectl apply -k deploy/scale
+#
+# The cluster needs a metrics server (design's autoscaler), the Prometheus adapter with the host's OTLP metrics in Prometheus (apps'), KEDA
+# (runtime's), and an ingress controller that does not buffer event streams (the annotations below are ingress-nginx's).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: prism-studio
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: prism-studio
+    includeTemplates: true
+
+resources:
+  - serviceaccount.yaml
+  - settings.yaml
+  - migrator.yaml
+  - design.yaml
+  - apps.yaml
+  - runtime.yaml
+  - scheduler.yaml
+  - channels.yaml
+  - ingress.yaml
+
+# The release of the two images; an overlay sets the registry and the tag it deploys.
+images:
+  - name: ghcr.io/oss-brewers/prism-studio
+    newTag: 1.0.0
+  - name: ghcr.io/oss-brewers/prism-studio-migrator
+    newTag: 1.0.0

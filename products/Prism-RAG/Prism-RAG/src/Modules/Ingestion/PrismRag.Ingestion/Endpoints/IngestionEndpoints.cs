@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Contracts;
@@ -34,6 +34,8 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         var datasets = endpoints.MapApiGroup("datasets", "Ingestion").Protected();
         datasets.MapPost("/{datasetId}/documents:parse", ParseAsync).WithName("ParseDocuments").Produces<IReadOnlyList<IngestionRunDto>>(StatusCodes.Status202Accepted)
             .RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset);
+        datasets.MapPost("/{datasetId}/documents:reapply", ReapplyAsync).WithName("ReapplyDocuments").WithSummary("Ingests again the documents whose configuration changed since their last run; with dryRun, only counts them.")
+            .Produces<ReapplyResponse>().RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset).Audited("document.reapply", KnowledgeResources.Dataset, "datasetId");
         datasets.MapPost("/{datasetId}/documents:cancel", CancelAsync).WithName("CancelDocumentIngestion").Produces<IngestionCancelResponse>()
             .RequirePermission(Permission.Edit, WriteScope, KnowledgeResources.Dataset);
         datasets.MapPost("/{datasetId}/documents:retry", RetryAsync).WithName("RetryDocumentIngestion").Produces<IReadOnlyList<IngestionRunDto>>(StatusCodes.Status202Accepted)
@@ -71,6 +73,9 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         (await ingestion.StartAsync(Dataset(datasetId), request, IngestionTriggers.Manual, context.RequestAborted).ConfigureAwait(false))
             .Match(started => Results.Accepted(value: started), error => error.ToProblem());
 
+    private static async Task<IResult> ReapplyAsync(string datasetId, ReapplyRequest request, IIngestionService ingestion, HttpContext context) =>
+        (await ingestion.ReapplyAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
     private static async Task<IResult> CancelAsync(string datasetId, IngestionDocumentsRequest request, IIngestionService ingestion, HttpContext context) =>
         (await ingestion.CancelAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
@@ -94,7 +99,7 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         Accepted(await starter.RebuildAsync(request, context.RequestAborted).ConfigureAwait(false));
 
     private static IResult Accepted(PrismRag.SharedKernel.Result<SearchOperationAccepted> result) =>
-        result.Match(started => Results.Accepted($"/api/v1/operations/{started.OperationId}", started), error => error.ToProblem());
+        result.Match(started => Results.Accepted($"/rag/v1/operations/{started.OperationId}", started), error => error.ToProblem());
 
     private static async Task<IResult> ListDatasetRunsAsync(string datasetId, PageRequest page, string? status, DateTimeOffset? from, DateTimeOffset? to, IngestionQueries queries, HttpContext context) =>
         (await queries.ListAsync(Dataset(datasetId), status, from, to, activeOnly: false, page, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -107,7 +112,7 @@ internal sealed class IngestionEndpointModule : IEndpointModule
         (await queries.GetAsync(Guid.TryParse(runId, out var id) ? id : Guid.Empty, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
     // The runs of the dataset that changed after the client's last event, then each change as it happens.
-    private static async Task<IResult> StreamAsync(string datasetId, IngestionQueries queries, IngestionProgressHub hub, IWorkspaceContext workspace, HttpContext context)
+    private static async Task<IResult> StreamAsync(string datasetId, IngestionQueries queries, IngestionProgressHub hub, IKnowledgeContext workspace, HttpContext context)
     {
         var dataset = Dataset(datasetId);
         var aborted = context.RequestAborted;

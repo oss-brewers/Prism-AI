@@ -5,14 +5,14 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Infrastructure;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using PageRequest = PrismRag.Infrastructure.Api.PageRequest;
@@ -37,7 +37,8 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     {
         var datasets = endpoints.MapApiGroup("datasets", "Knowledge").Protected();
         datasets.MapGet("/", ListAsync).WithName("ListDatasets").Produces<Page<DatasetDto>>().RequirePermission(Permission.Read, ReadScope);
-        datasets.MapPost("/", CreateAsync).WithName("CreateDataset").Produces<DatasetDto>(StatusCodes.Status201Created).RequirePermission(Permission.Create, WriteScope);
+        datasets.MapPost("/", CreateAsync).WithName("CreateDataset").Produces<DatasetDto>(StatusCodes.Status201Created).RequirePermission(Permission.Create, WriteScope)
+            .RequireQuota(QuotaAdmissionPoint.DatasetCreate);
         datasets.MapGet("/{datasetId}", GetAsync).WithName("GetDataset").Produces<DatasetDto>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
         // The permission comes before the entity tag, so that a caller who may not see the dataset learns nothing of it.
         datasets.MapPatch("/{datasetId}", UpdateAsync).WithName("UpdateDataset").Produces<DatasetDto>()
@@ -134,12 +135,13 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
             .RequirePermission(Permission.Edit, WriteScope, DocumentRefResolver.Kind);
         documents.MapDelete("/{documentId}", DeleteDocumentByIdAsync).WithName("DeleteDocumentById").Produces(StatusCodes.Status204NoContent)
             .RequirePermission(Permission.Edit, WriteScope, DocumentRefResolver.Kind).Audited("document.delete", "document", DocumentRefResolver.RouteValue);
+        // A dataset's ingestion template pins (C4.4): read by its readers, set by those who may change it.
+        datasets.MapGet("/{datasetId}/templates", GetTemplatesAsync).WithName("GetDatasetTemplates").WithSummary("The dataset's ingestion template pins, in the order they are tried.")
+            .Produces<DatasetTemplatesResponse>().RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
+        datasets.MapPut("/{datasetId}/templates", SetTemplatesAsync).WithName("SetDatasetTemplates").WithSummary("Pins the dataset's ingestion templates, and says how many documents' configuration that changes.")
+            .Produces<DatasetTemplatesResponse>().RequirePermission(Permission.Edit, WriteScope, DatasetRefResolver.Kind).Audited("dataset.templates", DatasetRefResolver.Kind, DatasetRefResolver.RouteValue);
         var catalog = endpoints.MapApiGroup("catalog", "Knowledge").Protected();
         catalog.MapGet("/parsers", ParsersAsync).WithName("ListParsers").Produces<IReadOnlyList<ParserCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
-        catalog.MapGet("/templates", () => Results.Ok(Domain.ParsingModeDefaults.Catalog)).WithName("ListTemplates").Produces<IReadOnlyList<TemplateCatalogItem>>().RequirePermission(Permission.Read, ReadScope);
-        var embedded = endpoints.MapApiGroup("public", "Knowledge").Protected();
-        embedded.MapGet("/documents/{documentId}/images/{imageId}", EmbeddedImageAsync).WithName("GetEmbeddedDocumentImage").Produces(StatusCodes.Status200OK, contentType: "image/png")
-            .AllowAnonymousBecause("An embed token opens it; the handler serves only the images of the datasets of the resource the token opens.");
         datasets.MapGet("/{datasetId}/documents/{documentId}/content", DownloadAsync).WithName("DownloadDocument").Produces(StatusCodes.Status200OK, contentType: "application/octet-stream")
             .RequirePermission(Permission.Read, ReadScope, DatasetRefResolver.Kind);
 
@@ -148,6 +150,16 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         uploads.MapGet("/quarantine", QuarantineAsync).WithName("ListQuarantinedUploads").Produces<IReadOnlyList<QuarantinedUploadDto>>()
             .RequirePermission(Permission.ViewUsage);
     }
+
+    private static async Task<IResult> GetTemplatesAsync(string datasetId, DatasetTemplates templates, HttpContext context) =>
+        DatasetId.TryParse(datasetId, out var id)
+            ? (await templates.GetAsync(id, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : Results.NotFound();
+
+    private static async Task<IResult> SetTemplatesAsync(string datasetId, SetDatasetTemplatesRequest request, DatasetTemplates templates, HttpContext context) =>
+        DatasetId.TryParse(datasetId, out var id)
+            ? (await templates.SetAsync(id, request.Templates, context.RequestAborted).ConfigureAwait(false)).ToHttpResult()
+            : Results.NotFound();
 
     private static async Task<IResult> QuarantineAsync(QuarantineQueries queries, HttpContext context) =>
         Results.Ok(await queries.ListAsync(context.RequestAborted).ConfigureAwait(false));
@@ -169,7 +181,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> AddChunkAsync(string datasetId, string documentId, AddChunkRequest request, ChunkEditor editor, HttpContext context) =>
         (await editor.AddAsync(Dataset(datasetId), Document(documentId), request, context.RequestAborted).ConfigureAwait(false))
-            .Match(chunk => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunk.Id}", UriKind.Relative), chunk), error => error.ToProblem());
+            .Match(chunk => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunk.Id}", UriKind.Relative), chunk), error => error.ToProblem());
 
     private static async Task<IResult> BatchChunksAsync(string datasetId, string documentId, ChunkBatchRequest request, ChunkEditor editor, HttpContext context) =>
         (await editor.BatchAsync(Dataset(datasetId), Document(documentId), request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -198,7 +210,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> AddMetadataFieldAsync(string datasetId, MetadataFieldDefinition request, MetadataCatalog catalog, HttpContext context) =>
         (await catalog.AddFieldAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false))
-            .Match(field => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/metadata/fields/{field.Name}", UriKind.Relative), field), error => error.ToProblem());
+            .Match(field => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/metadata/fields/{field.Name}", UriKind.Relative), field), error => error.ToProblem());
 
     private static async Task<IResult> UpdateMetadataFieldAsync(string datasetId, string name, MetadataFieldUpdate request, MetadataCatalog catalog, HttpContext context) =>
         (await catalog.UpdateFieldAsync(Dataset(datasetId), name, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -220,7 +232,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
         }
 
         var result = await uploader.UploadAsync(Dataset(datasetId), FilesOfAsync(new MultipartReader(boundary, context.Request.Body), context.RequestAborted), autoParse ?? false, expectedSha256: null, context.RequestAborted).ConfigureAwait(false);
-        return result.Match(documents => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents", UriKind.Relative), documents), error => error.ToProblem());
+        return result.Match(documents => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/documents", UriKind.Relative), documents), error => error.ToProblem());
     }
 
     // Each file part as it arrives, read once and in order; the other parts are skipped.
@@ -271,7 +283,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> CreateUploadAsync(string datasetId, CreateUploadRequest request, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.CreateAsync(Dataset(datasetId), request, context.RequestAborted).ConfigureAwait(false))
-            .Match(session => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/uploads/{session.Id}", UriKind.Relative), session), error => error.ToProblem());
+            .Match(session => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/uploads/{session.Id}", UriKind.Relative), session), error => error.ToProblem());
 
     private static async Task<IResult> GetUploadAsync(string datasetId, Guid uploadId, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.GetAsync(Dataset(datasetId), uploadId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -281,7 +293,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
     private static async Task<IResult> CompleteUploadAsync(string datasetId, Guid uploadId, CompleteUploadRequest request, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.CompleteAsync(Dataset(datasetId), uploadId, request, context.RequestAborted).ConfigureAwait(false))
-            .Match(document => Results.Created(new Uri($"/api/v1/datasets/{datasetId}/documents/{document.Id}", UriKind.Relative), document), error => error.ToProblem());
+            .Match(document => Results.Created(new Uri($"/rag/v1/datasets/{datasetId}/documents/{document.Id}", UriKind.Relative), document), error => error.ToProblem());
 
     private static async Task<IResult> AbortUploadAsync(string datasetId, Guid uploadId, ResumableUploadService uploads, HttpContext context) =>
         (await uploads.AbortAsync(Dataset(datasetId), uploadId, context.RequestAborted).ConfigureAwait(false)).Match(_ => Results.NoContent(), error => error.ToProblem());
@@ -319,29 +331,6 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     private static async Task<IResult> ImageAsync(string datasetId, string documentId, string imageId, IDispatcher dispatcher, IBlobStore blobs, HttpContext context)
     {
         var image = await dispatcher.QueryAsync(new GetDocumentImageQuery(Dataset(datasetId), Document(documentId), imageId), context.RequestAborted).ConfigureAwait(false);
-        return image.IsFailure ? image.Error.ToProblem() : await StreamImageAsync(image.Value, blobs, context).ConfigureAwait(false);
-    }
-
-    private static async Task<IResult> EmbeddedImageAsync(string documentId, string imageId, IDispatcher dispatcher, IBlobStore blobs, IEnumerable<IEmbedResourceDatasets> resources, HttpContext context)
-    {
-        // Only an embed token reads here, and only the images of the documents its resource answers from.
-        if (EmbedGrant.Of(context.User) is not { } grant || !DocumentId.TryParse(documentId, out var document))
-        {
-            return Documents.NotFound.ToProblem();
-        }
-
-        var datasets = new List<DatasetId>();
-        foreach (var resource in resources.Where(resource => string.Equals(resource.ResourceKind, grant.ResourceKind, StringComparison.Ordinal)))
-        {
-            datasets.AddRange(await resource.DatasetsAsync(grant.ResourceId, context.RequestAborted).ConfigureAwait(false));
-        }
-
-        if (datasets.Count == 0)
-        {
-            return Documents.NotFound.ToProblem();
-        }
-
-        var image = await dispatcher.QueryAsync(new GetDocumentImageQuery(null, document, imageId, datasets), context.RequestAborted).ConfigureAwait(false);
         return image.IsFailure ? image.Error.ToProblem() : await StreamImageAsync(image.Value, blobs, context).ConfigureAwait(false);
     }
 
@@ -394,7 +383,7 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
     }
 
     // The permission filter has resolved the workspace, and the dataset where the route names one, before a handler runs.
-    private static WorkspaceId Workspace(IWorkspaceContext workspace) => workspace.Current.GetValueOrDefault();
+    private static TenantId Workspace(IKnowledgeContext workspace) => workspace.Current.GetValueOrDefault();
 
     private static DatasetId Dataset(string datasetId) => DatasetId.Parse(datasetId);
 
@@ -407,32 +396,32 @@ internal sealed class KnowledgeEndpointModule : IEndpointModule
 
         EntityTags.Set(context.Response, result.Value.Version);
         return status == StatusCodes.Status201Created
-            ? Results.Created(new Uri($"/api/v1/datasets/{result.Value.Dataset.Id}", UriKind.Relative), result.Value.Dataset)
+            ? Results.Created(new Uri($"/rag/v1/datasets/{result.Value.Dataset.Id}", UriKind.Relative), result.Value.Dataset)
             : Results.Ok(result.Value.Dataset);
     }
 
-    private static async Task<IResult> ListAsync(PageRequest page, string? search, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+    private static async Task<IResult> ListAsync(PageRequest page, string? search, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context) =>
         (await dispatcher.QueryAsync(new ListDatasetsQuery(Workspace(workspace), search, page), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
-    private static async Task<IResult> CreateAsync(CreateDatasetRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+    private static async Task<IResult> CreateAsync(CreateDatasetRequest request, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context) =>
         Versioned(await dispatcher.SendAsync(new CreateDatasetCommand(Workspace(workspace), request), context.RequestAborted).ConfigureAwait(false), context, StatusCodes.Status201Created);
 
-    private static async Task<IResult> GetAsync(string datasetId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+    private static async Task<IResult> GetAsync(string datasetId, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context) =>
         Versioned(await dispatcher.QueryAsync(new GetDatasetQuery(Workspace(workspace), Dataset(datasetId)), context.RequestAborted).ConfigureAwait(false), context);
 
-    private static async Task<IResult> UpdateAsync(string datasetId, UpdateDatasetRequest request, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    private static async Task<IResult> UpdateAsync(string datasetId, UpdateDatasetRequest request, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context)
     {
         // The If-Match filter has checked that the header names a tag.
         var ifMatch = EntityTags.IfMatch(context.Request).GetValueOrDefault();
         return Versioned(await dispatcher.SendAsync(new UpdateDatasetCommand(Workspace(workspace), Dataset(datasetId), request, ifMatch), context.RequestAborted).ConfigureAwait(false), context);
     }
 
-    private static async Task<IResult> DeleteAsync(string datasetId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context)
+    private static async Task<IResult> DeleteAsync(string datasetId, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context)
     {
         var result = await dispatcher.SendAsync(new DeleteDatasetCommand(Workspace(workspace), Dataset(datasetId)), context.RequestAborted).ConfigureAwait(false);
         return result.Match(_ => Results.NoContent(), error => error.ToProblem());
     }
 
-    private static async Task<IResult> StatsAsync(string datasetId, IDispatcher dispatcher, IWorkspaceContext workspace, HttpContext context) =>
+    private static async Task<IResult> StatsAsync(string datasetId, IDispatcher dispatcher, IKnowledgeContext workspace, HttpContext context) =>
         (await dispatcher.QueryAsync(new GetDatasetStatsQuery(Workspace(workspace), Dataset(datasetId)), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 }

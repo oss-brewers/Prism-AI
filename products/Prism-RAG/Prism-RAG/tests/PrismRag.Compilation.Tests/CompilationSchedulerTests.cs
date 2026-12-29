@@ -139,7 +139,7 @@ public sealed class CompilationSchedulerTests
     }
 
     [Fact]
-    public async Task A_template_group_without_the_kind__fails_the_run()
+    public async Task A_compilation_template_without_the_kind__fails_the_run()
     {
         await using var harness = await CompilationHarness.CreateAsync();
         var group = await harness.GroupAsync(null, ArtifactKinds.PageIndex);
@@ -153,7 +153,7 @@ public sealed class CompilationSchedulerTests
         harness.DatasetCompiler.Plans.Should().BeEmpty();
         var run = await harness.InAsync(services => services.GetRequiredService<CompilationDbContext>().Runs.AsNoTracking().SingleAsync(TestContext.Current.CancellationToken));
         run.Status.Should().Be("failed");
-        run.Error.Should().Contain("no wiki template");
+        run.Error.Should().Contain("no wiki compiler", "the template names no compiler of the kind the run was for (C7.1)");
     }
 
     [Fact]
@@ -211,13 +211,8 @@ public sealed class CompilationSchedulerTests
     public async Task A_kind_no_compiler_makes__fails_the_run()
     {
         await using var harness = await CompilationHarness.CreateAsync(withDatasetCompiler: false);
-        var group = await harness.GroupAsync(null, ArtifactKinds.PageIndex);
-        await harness.InAsync(async services =>
-        {
-            var context = services.GetRequiredService<CompilationDbContext>();
-            context.Templates.Add(new Template { Id = SharedKernel.Ids.IdFactory.System.NewGuid(), WorkspaceId = harness.Workspace, GroupId = group, Kind = ArtifactKinds.Wiki });
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        });
+        // A template that names a wiki compiler this host does not have.
+        var group = await harness.GroupAsync(null, ArtifactKinds.PageIndex, ArtifactKinds.Wiki);
         await harness.EnqueueAsync(group, harness.IndexedDocument("Solar", "Panels."));
         harness.Clock.Advance(_quiet);
         var scheduler = Scheduler(harness);
@@ -225,7 +220,7 @@ public sealed class CompilationSchedulerTests
         (await StartAsync(scheduler)).Should().BeTrue();
         await scheduler.IdleAsync(TestContext.Current.CancellationToken);
 
-        (await harness.CountAsync("SELECT count(*) FROM compile_runs WHERE status = 'failed' AND error LIKE 'No compiler of wiki%'")).Should().Be(1);
+        (await harness.CountAsync("SELECT count(*) FROM compile_runs WHERE status = 'failed' AND error LIKE 'The compilation template has no wiki compiler%'")).Should().Be(1);
     }
 
     [Fact]

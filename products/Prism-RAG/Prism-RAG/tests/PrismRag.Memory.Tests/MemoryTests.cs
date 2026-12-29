@@ -3,6 +3,7 @@ using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Domain;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 
 namespace PrismRag.Memory.Tests;
@@ -18,7 +19,7 @@ public sealed class MemoryTests
     private static readonly DateTimeOffset _now = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
     private static Result<MemoryAggregate> Create(MemoryRequest request, long largest = Largest) =>
-        MemoryAggregate.Create(IdFactory.System.NewGuid(), WorkspaceId.New(), UserId.New(), request, _embedding, largest, _now);
+        MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), request, _embedding, null, largest, _now);
 
     private static IReadOnlyList<string> Fields(Error error) => [.. ((ValidationError)error).Errors.Keys];
 
@@ -54,12 +55,12 @@ public sealed class MemoryTests
     public void The_embedding_model_and_the_types__are_fixed_once_it_holds_messages__the_chat_model_is_not()
     {
         var memory = Create(new MemoryRequest("M")).Value;
-        memory.Replace(new MemoryRequest("M") { Types = MemoryTypes.All }, ("embed-large@main@scripted", 32), Largest, _now).IsSuccess.Should().BeTrue("nothing is fixed before the first message");
+        memory.Replace(new MemoryRequest("M") { Types = MemoryTypes.All }, ("embed-large@main@scripted", 32), null, Largest, _now).IsSuccess.Should().BeTrue("nothing is fixed before the first message");
         memory.Append(2, _now).Should().Be(1);
 
-        var types = memory.Replace(new MemoryRequest("M") { Types = [MemoryTypes.Raw] }, ("embed-large@main@scripted", 32), Largest, _now);
-        var model = memory.Replace(new MemoryRequest("M") { Types = MemoryTypes.All }, _embedding, Largest, _now);
-        var chat = memory.Replace(new MemoryRequest("Renamed") { Types = MemoryTypes.All, ChatModel = "gpt-4o@main@openai" }, ("embed-large@main@scripted", 32), Largest, _now);
+        var types = memory.Replace(new MemoryRequest("M") { Types = [MemoryTypes.Raw] }, ("embed-large@main@scripted", 32), null, Largest, _now);
+        var model = memory.Replace(new MemoryRequest("M") { Types = MemoryTypes.All }, _embedding, null, Largest, _now);
+        var chat = memory.Replace(new MemoryRequest("Renamed") { Types = MemoryTypes.All, ChatModel = "gpt-4o@main@openai" }, ("embed-large@main@scripted", 32), null, Largest, _now);
 
         memory.Locked.Should().BeTrue();
         memory.Append(1, _now).Should().Be(3, "the places of messages follow one another");
@@ -115,32 +116,17 @@ public sealed class MemoryTests
         (new MemoryOptions { MaximumSizeLimitBytes = largest, ExtractionBatch = batch, DuplicateSimilarity = similarity }.Problem() is null).Should().Be(valid);
 
     [Fact]
-    public void The_extraction_settings__keep_a_temperature_from_0_to_1_and_the_prompts_of_kept_types()
+    public void A_memory_names_its_extraction_template_version__and_shows_it_as_pinned()
     {
-        var memory = Create(new MemoryRequest("M")
-        {
-            Types = [MemoryTypes.Raw, MemoryTypes.Semantic],
-            Extraction = new MemoryExtractionRequest
-            {
-                Temperature = 0.4,
-                Prompts = new Dictionary<string, MemoryPromptRequest>
-                {
-                    [MemoryTypes.Semantic] = new("Keep only what the user likes."),
-                    [MemoryTypes.Episodic] = new("Ignored: the memory does not keep episodes."),
-                },
-            },
-        }).Value;
-        var hot = Create(new MemoryRequest("M") { Extraction = new MemoryExtractionRequest { Temperature = 1.5 } });
-        var raw = Create(new MemoryRequest("M") { Extraction = new MemoryExtractionRequest { Prompts = new Dictionary<string, MemoryPromptRequest> { [MemoryTypes.Raw] = new("No.") } } });
-        var huge = Create(new MemoryRequest("M") { Extraction = new MemoryExtractionRequest { Prompts = new Dictionary<string, MemoryPromptRequest> { [MemoryTypes.Semantic] = new(new string('x', 8001)) } } });
+        var version = IdFactory.System.NewGuid();
+        var pinned = MemoryAggregate.Create(IdFactory.System.NewGuid(), TenantId.New(), TestSubjects.New(), new MemoryRequest("M"), _embedding, version, Largest, _now).Value;
+        var builtIn = Create(new MemoryRequest("M")).Value;
 
-        var dto = memory.ToDto(0, 0, ExtractionPrompts.Defaults);
-        dto.Extraction.Temperature.Should().Be(0.4);
-        dto.Extraction.Prompts.Keys.Should().Equal(MemoryTypes.Semantic);
-        dto.Extraction.Prompts[MemoryTypes.Semantic].Should().Be(new MemoryPromptDto("Keep only what the user likes.", ExtractionPrompts.Defaults(MemoryTypes.Semantic).User, true));
-        Fields(hot.Error).Should().Equal("extraction.temperature");
-        Fields(raw.Error).Should().Equal("extraction.prompts.raw");
-        Fields(huge.Error).Should().Equal("extraction.prompts.semantic");
+        pinned.ExtractionTemplateVersionId.Should().Be(version);
+        builtIn.ExtractionTemplateVersionId.Should().BeNull("a memory without one runs builtin/memory-items");
+        pinned.ToDto(0, 0, "preferences@2").ExtractionTemplate.Should().Be("preferences@2");
+        pinned.Replace(new MemoryRequest("M"), _embedding, null, Largest, _now).IsSuccess.Should().BeTrue();
+        pinned.ExtractionTemplateVersionId.Should().BeNull("a replacement without one goes back to the built-in");
     }
 
     [Fact]
@@ -151,7 +137,7 @@ public sealed class MemoryTests
 
         Fields(failed.Error).Should().BeEquivalentTo("name", "description", "isolation", "sharingScope", "chatModel");
         (shared.Isolation, shared.SharingScope, shared.Description).Should().Be((MemoryIsolations.PerUser, SharingScope.Workspace, "For tea."));
-        shared.Replace(new MemoryRequest("M"), _embedding, Largest, _now).IsSuccess.Should().BeTrue();
+        shared.Replace(new MemoryRequest("M"), _embedding, null, Largest, _now).IsSuccess.Should().BeTrue();
         shared.SharingScope.Should().Be(SharingScope.Workspace, "a scope left out keeps the memory's own");
     }
 

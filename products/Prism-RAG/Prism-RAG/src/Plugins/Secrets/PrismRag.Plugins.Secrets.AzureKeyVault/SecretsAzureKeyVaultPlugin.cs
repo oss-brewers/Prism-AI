@@ -23,10 +23,10 @@ namespace PrismRag.Plugins.Secrets.AzureKeyVault;
 /// <summary>The secret store on Azure Key Vault, under the provider key <c>azure-key-vault</c>.</summary>
 public sealed class SecretsAzureKeyVaultPlugin() : PrismRagPluginBase(PluginId, "Azure Key Vault secret store", PortId.SecretStore)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "secrets.azure-key-vault";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SecretStore:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SecretStore:Provider</c>.</summary>
     public const string ProviderKey = "azure-key-vault";
 
     /// <inheritdoc />
@@ -47,8 +47,8 @@ public sealed class SecretsAzureKeyVaultPlugin() : PrismRagPluginBase(PluginId, 
 }
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:secrets.azure-key-vault</c> and
-/// <c>PrismRag:Plugins:SecretStore:Options</c>. The host signs in with its Azure identity (a managed identity, workload
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:secrets.azure-key-vault</c> and
+/// <c>Prism:Rag:Plugins:SecretStore:Options</c>. The host signs in with its Azure identity (a managed identity, workload
 /// identity or the environment's credentials); it needs to get, create and wrap and unwrap with the key, and to get, set,
 /// list and delete secrets.
 /// </summary>

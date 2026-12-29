@@ -60,7 +60,7 @@ public static class DatabaseKeyRing
     /// <param name="settings">How the key ring is encrypted.</param>
     /// <param name="isProduction">Whether the host runs in production, which refuses an unencrypted key ring.</param>
     /// <param name="ring">What the key ring protects, for the message of a refusal, such as <c>The secret store's key ring</c>.</param>
-    /// <param name="settingPrefix">What the names of the settings start with in messages, such as <c>PrismRag:Identity:DataProtection:</c>; may be empty.</param>
+    /// <param name="settingPrefix">What the names of the settings start with in messages, such as <c>Prism:Rag:Identity:DataProtection:</c>; may be empty.</param>
     /// <exception cref="InvalidOperationException">The key-encryption settings are missing or wrong, or production has none.</exception>
     public static IDataProtectionBuilder PersistKeysToDatabase(
         this IDataProtectionBuilder builder,

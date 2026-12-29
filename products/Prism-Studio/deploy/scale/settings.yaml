@@ -1,0 +1,28 @@
+# The settings every role shares (L11, section 1). Edit the public address, where PostgreSQL is, and Prism-RAG's address; secrets are in the
+# secret prism-studio-secrets, mounted at /run/secrets, never here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prism-studio-settings
+data:
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_HTTP_PORTS: '8080'
+  Prism__Studio__Host__PublicAddress: https://studio.example
+  Prism__Studio__Stores__PostgreSql__ConnectionString: Host=postgres;Database=prism;Username=prism_app;Passfile=/run/secrets/pgpass;SSL Mode=VerifyFull
+  Prism__Studio__Host__KeyRing__KeyFile: /run/secrets/key_ring_key
+  Prism__Studio__Planes__Context__Enabled: 'false'
+  Prism__Studio__Planes__Context__AllowedEndpoints__0: https://prism-rag.example
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+---
+# The planes of the roles that run apart from runtime: over HTTP to the runtime service (L11, section 7.3).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prism-studio-planes
+data:
+  Prism__Studio__Planes__Model__Binding: Http
+  Prism__Studio__Planes__Model__Address: http://prism-studio-runtime:8080
+  Prism__Studio__Planes__Agent__Binding: Http
+  Prism__Studio__Planes__Agent__Address: http://prism-studio-runtime:8080
+  Prism__Studio__Planes__Run__Binding: Http
+  Prism__Studio__Planes__Run__Address: http://prism-studio-runtime:8080

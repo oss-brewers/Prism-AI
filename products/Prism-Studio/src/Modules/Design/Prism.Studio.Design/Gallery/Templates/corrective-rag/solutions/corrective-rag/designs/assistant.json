@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "name": "Assistant",
+      "config": {
+        "instructions": "Answer the question only from the passages you are given, which were graded for relevance. Cite each passage you use, and say plainly when they do not answer the question.",
+        "model": "default"
+      }
+    },
+    {
+      "id": "knowledge",
+      "type": "knowledge",
+      "config": {
+        "layer": "checked-documents",
+        "mode": "provider"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "knowledge",
+      "to": "agent",
+      "port": "context"
+    }
+  ],
+  "layout": {}
+}

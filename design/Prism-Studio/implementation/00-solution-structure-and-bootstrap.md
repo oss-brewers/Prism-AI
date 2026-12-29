@@ -38,7 +38,9 @@ products/Prism-Studio/
 | `Prism.Studio.Planes.InProcess` | New | T1.6 | T11.4 |
 | `Prism.Studio.Runtime` | New | T1.3 | T8.4 |
 | `Prism.Studio.Apps` + `.Contracts` | New in T3; the moved Conversations module and the session, schedule and webhook parts of Agents join in T9 | T3.1 | T9.6 |
-| `Prism.Studio.Server`, `Prism.Studio.Host`, `Prism.Studio.Migrator` | New, on the forked API conventions | T0.4 | T12.4 |
+| `Prism.Studio.Host`, `Prism.Studio.Migrator` | New | T0.4 | T12.4 |
+| `Prism.Studio.Server` | New, on the forked API conventions: the endpoint modules and the problem mapping are forked into `Prism.Studio.Infrastructure/Api` with the run routes (T3.5); paging, entity tags, request protection and web security with the packages that first need them | T3.5 | T12.4 |
+| `Prism.Studio.Testing` | New: the planes' fakes, for tests only (rule 11 of design 01) | T1.7 | T12.1 |
 | `Prism.Studio.Identity` + `.Contracts` | Moved (module Identity) | T4.1 | T4.7 |
 | `Prism.Studio.Workspaces` + `.Contracts` | New, around moved workspace code | T1.4 | T4.8 |
 | `Prism.Studio.Design`, `.Publishing` + contracts | New, around the authoring parts of the moved Agents module | T5.6 | T6.6 |
@@ -57,7 +59,7 @@ The reference rules of [design 01](../design/01-solution-structure-and-conventio
 
 | Name | What it is | Needed by | State on 2026-12-24 |
 |---|---|---|---|
-| `GW` | Prism Gateway's packages in a local feed: abstractions, engine, PostgreSQL store, `PrismAI.Gateway.Testing` | T0.4 | Built as 1.0.0-alpha.1 |
+| `GW` | Prism Gateway's packages in a local feed: abstractions, engine, PostgreSQL store, `PrismAI.Gateway.Testing` | T0.4 | Built as 1.0.0 (2026-12-29) |
 | `PW` | Prism AI Workflow's packages in a local feed, with its PostgreSQL stores and messaging | T0.4 | Built for 1.0.0, not released |
 | `AG` | Prism-Agents' packages in a local feed: abstractions, runtime, PostgreSQL stores, `PrismAI.Agents.PrismWorkflow`, `.Tools`, `.Mcp`, `.Testing` | T0.4 | Built, in review |
 | `RAG-TAG` | Prism-RAG's fixed-point tag (its work package C0.2) | T0.6 | Not started |
@@ -92,16 +94,18 @@ From `products/Prism-Studio`. `./build.ps1` with no arguments lists every target
 | `test-load` | The performance requirements | T12.5 |
 | `arch` | Architecture tests | T0.3 |
 | `openapi-check` | The generated description against the committed one | T3.5 |
-| `coverage`, `coverage-gate`, `mutation` | As in the other components | T0.2 |
+| `coverage`, `coverage-gate`, `mutation` | As in the other components, but the merge takes a tier's report only while the binaries it measured were built from the sources as they are (below) | T0.2 |
 | `scan`, `notices`, `deps-check` | Vulnerabilities, licences, secrets; third-party notices; no pre-release package outside a short list | T0.2 |
 | `status` | Regenerates the matrix and checks the plan (`tools/prism-studio-plan.py` at the monorepo's root) | T0.2 |
 | `pack`, `images`, `release-check` | Packages, images, the release criteria | T12 |
+
+A test target builds first; with `-NoBuild` it runs what the last build left, and refuses to when a source has changed since: each assembly's portable PDB names the sources it was compiled from, each with a checksum of the file's bytes, and a run over an assembly whose sources no longer have those checksums is stopped before it starts, naming the changed files (`Assert-CurrentBinaries` in `build/scripts/Gates.psm1`). Beside each coverage report, `<project>.<tier>.cobertura.xml`, the run records in `<project>.<tier>.sources.json` the sources, with their checksums, of the assemblies the report measured and of the test project itself, read from the PDBs it loaded before it started: those in the test project's output and in the output of each of the product's programs it starts as a process (the end-to-end tier's host, migrator and command line). `coverage` merges a report only while every source so recorded still has its checksum, and lists each report it leaves out with the change that put it out. A report of a tier whose sources did not change is kept however old it is, so a phase end reruns only the tiers a change reached; and a report written after a change by a run over binaries built before it is left out, since its PDBs carry the older checksums. File times play no part, so a commit that changes no source changes nothing, and generated sources (under `obj/`) are left out of the record: the commit in each assembly's attributes rewrites them on every build. The build's own tests hold this (`tests/build/Coverage.Tests.ps1`).
 
 ## 5. Gates
 
 | Gate | Threshold |
 |---|---|
-| Build | Warnings as errors; analyzers in `All` mode; a suppression only in `.editorconfig` with its reason |
+| Build | Warnings as errors; analyzers at `latest-recommended`, as Prism-Agents and Prism Gateway run them, with code style left to `dotnet format` in `verify` (the owner's decision of 2026-12-29); a suppression only in `.editorconfig` with its reason |
 | Coverage | 85 % lines and 75 % branches overall; 95 % and 90 % for `Abstractions`, `Canvas` and `Runtime`; 80 % and 70 % for plugins and the web client. Moved projects keep the thresholds they had |
 | Mutation | 70 % for `Canvas` and `Runtime` |
 | Architecture | The ten reference rules of design 01, and `StudioRunsNothingTests` |

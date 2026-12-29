@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.SharedKernel;
@@ -37,6 +38,14 @@ public sealed class EndpointSecurityTests
         described.Single(route => route.Pattern == "/api/v1/workspaces/{workspaceId}/thing").Security.Should().Be(new PermissionEndpoint(Permission.ManageMembers, "admin", ResourceRef.WorkspaceKind));
     }
 
+    [Fact]
+    public async Task Rule__finds_a_route_of_the_rest_api_under_rag_that_declares_nothing()
+    {
+        await using var app = await StartAsync(PermissionDecision.Allow, map: endpoints => endpoints.MapGet("/rag/v1/forgotten", () => "nothing declared"));
+
+        EndpointSecurityMetadata.Undeclared(((IEndpointRouteBuilder)app).DataSources).Should().ContainSingle().Which.Should().Contain("GET /rag/v1/forgotten");
+    }
+
     [Theory]
     [InlineData(PermissionDecision.Allow, HttpStatusCode.OK, null)]
     [InlineData(PermissionDecision.DenyForbidden, HttpStatusCode.Forbidden, PermissionErrorCodes.Forbidden)]
@@ -45,7 +54,7 @@ public sealed class EndpointSecurityTests
     {
         await using var app = await StartAsync(decision);
 
-        var response = await app.GetTestClient().GetAsync(new Uri($"/api/v1/workspaces/{WorkspaceId.New()}/thing", UriKind.Relative), Cancellation);
+        var response = await app.GetTestClient().GetAsync(new Uri($"/api/v1/workspaces/{TenantId.New()}/thing", UriKind.Relative), Cancellation);
 
         response.StatusCode.Should().Be(status);
         if (code is not null)
@@ -59,7 +68,7 @@ public sealed class EndpointSecurityTests
     {
         var service = new Decisions(PermissionDecision.Allow);
         await using var app = await StartAsync(service);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
 
         await app.GetTestClient().GetAsync(new Uri($"/api/v1/workspaces/{workspace}/thing", UriKind.Relative), Cancellation);
 
@@ -72,7 +81,7 @@ public sealed class EndpointSecurityTests
         var service = new Decisions(PermissionDecision.Allow);
         await using var app = await StartAsync(service);
 
-        var response = await app.GetTestClient().GetAsync(new Uri("/api/v1/workspaces/not-an-id/thing", UriKind.Relative), Cancellation);
+        var response = await app.GetTestClient().GetAsync(new Uri("/api/v1/workspaces/not%20an%20id!/thing", UriKind.Relative), Cancellation);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         service.Asked.Should().BeEmpty();
@@ -82,7 +91,7 @@ public sealed class EndpointSecurityTests
     public async Task Resolver__without_a_route_value__takes_the_workspace_the_request_acts_in__or_none()
     {
         var resolver = new WorkspaceResourceResolver();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddPrismRagTenancy().AddLogging().BuildServiceProvider() };
 
         var none = await resolver.ResolveAsync(context, Cancellation);
@@ -132,7 +141,7 @@ public sealed class EndpointSecurityTests
         builder.Services.AddProblemDetails();
         builder.Services.AddPrismRagTenancy();
         builder.Services.AddPrismRagEndpointSecurity();
-        builder.Services.AddSingleton<IPermissionService>(service);
+        builder.Services.AddSingleton<IKnowledgeAuthorizer>(service);
         builder.Services.AddAuthentication("test").AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AlwaysSignedIn>("test", null);
         builder.Services.AddAuthorization();
         var app = builder.Build();
@@ -147,9 +156,9 @@ public sealed class EndpointSecurityTests
     }
 
     private static async Task<string?> CodeOfAsync(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync(Cancellation)).RootElement.GetProperty("code").GetString();
+        JsonElement.Parse(await response.Content.ReadAsStringAsync(Cancellation)).GetProperty("code").GetString();
 
-    private sealed class Decisions(PermissionDecision decision) : IPermissionService
+    private sealed class Decisions(PermissionDecision decision) : IKnowledgeAuthorizer
     {
         public List<(Permission, ResourceRef, string?)> Asked { get; } = [];
 

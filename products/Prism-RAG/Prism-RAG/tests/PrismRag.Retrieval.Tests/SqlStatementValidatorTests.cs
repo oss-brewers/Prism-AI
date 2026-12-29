@@ -118,7 +118,7 @@ public sealed class SqlStatementInjectionTests
     [InlineData("SELECT r.a FROM rows AS pg_catalog, rows r WHERE pg_catalog.lo_unlink(1) = 1", "function of a schema")]
     [InlineData("SELECT public.evil() FROM rows", "function of a schema")]
     [InlineData("SELECT pg_catalog.pg_authid.rolpassword FROM rows", "another relation or schema")]
-    [InlineData("SELECT 1 FROM rows -- AND workspace_id = x", "comment")]
+    [InlineData("SELECT 1 FROM rows -- AND tenant_id = x", "comment")]
     [InlineData("SELECT 1 FROM rows /* x */", "comment")]
     [InlineData("SELECT $$x$$ FROM rows", "dollar quoting")]
     [InlineData("SELECT 'unclosed FROM rows", "unclosed")]

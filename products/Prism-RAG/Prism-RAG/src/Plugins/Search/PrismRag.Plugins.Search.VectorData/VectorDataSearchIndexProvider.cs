@@ -22,7 +22,7 @@ internal sealed partial class VectorDataSearchIndexProvider : ISearchIndexProvid
     /// <summary>What the store can do. The lexical leg, highlighting, fusion, regular expressions and sparse vectors are left to the platform.</summary>
     public const SearchCapabilities AllCapabilities =
         SearchCapabilities.Dense | SearchCapabilities.FilterPushdown | SearchCapabilities.RankFeatures | SearchCapabilities.Facets
-        | SearchCapabilities.OrderedScan | SearchCapabilities.PartialUpdate;
+        | SearchCapabilities.OrderedScan | SearchCapabilities.PartialUpdate | SearchCapabilities.AddFields;
 
     private readonly ConcurrentDictionary<CollectionName, (int Dimensions, VectorMetric Metric)> _shapes = new();
     private readonly ConcurrentDictionary<CollectionName, VectorStoreCollection<string, BridgeRecord>> _collections = new();
@@ -83,6 +83,24 @@ internal sealed partial class VectorDataSearchIndexProvider : ISearchIndexProvid
 
     /// <inheritdoc />
     public ISearchIndex GetIndex(CollectionName name) => new VectorDataSearchIndex(this, name);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<CollectionName>> ListCollectionsAsync(CancellationToken cancellationToken)
+    {
+        // The connector's collections of this store's prefix, whose rest is a name the platform gives.
+        var names = new List<CollectionName>();
+        await CallAsync(async () =>
+        {
+            await foreach (var stored in Store.ListCollectionNamesAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (stored.StartsWith(Options.CollectionPrefix, StringComparison.Ordinal) && CollectionName.TryCreate(stored[Options.CollectionPrefix.Length..], out var name))
+                {
+                    names.Add(name);
+                }
+            }
+        }, cancellationToken).ConfigureAwait(false);
+        return [.. names.OrderBy(name => name.Value, StringComparer.Ordinal)];
+    }
 
     /// <inheritdoc />
     public async Task<CollectionStats> GetStatsAsync(CollectionName name, CancellationToken cancellationToken)

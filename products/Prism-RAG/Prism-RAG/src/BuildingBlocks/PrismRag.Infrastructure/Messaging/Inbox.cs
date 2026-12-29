@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Messaging;
@@ -43,7 +44,7 @@ public static class InboxGuard
 /// <param name="MessageId">The event's id.</param>
 /// <param name="OccurredAt">When it happened.</param>
 /// <param name="Workspace">The workspace it happened in, which is also the scope the handler runs in.</param>
-public sealed record IntegrationEventContext(string MessageId, DateTimeOffset OccurredAt, WorkspaceId? Workspace);
+public sealed record IntegrationEventContext(string MessageId, DateTimeOffset OccurredAt, TenantId? Workspace);
 
 /// <summary>Reacts to an integration event of another module.</summary>
 /// <typeparam name="TEvent">The event's payload.</typeparam>
@@ -96,7 +97,7 @@ public sealed class IntegrationEventHandlingException : Exception
 public sealed partial class EventSubscriptionHost : IHostedService
 {
     /// <summary>The name of the source of the consumer activities, for listeners.</summary>
-    public const string SourceName = "PrismRag.Messaging";
+    public const string SourceName = "Prism.Rag.Messaging";
 
     /// <summary>The source of the consumer activities.</summary>
     public static readonly ActivitySource Source = new(SourceName);
@@ -218,6 +219,19 @@ public static class MessagingServiceCollectionExtensions
         }
 
         services.AddSingleton(options ?? new OutboxOptions());
+
+        // Audit records (L09, section 8): to the outbox where there is a database, straight to the sink where there is
+        // none; the log is the sink unless the host registers its own.
+        services.TryAddSingleton<PrismRag.Abstractions.Hosting.IKnowledgeAuditSink, LoggingAuditSink>();
+        if (services.Any(descriptor => descriptor.ServiceType == typeof(Persistence.PersistenceOptions)))
+        {
+            services.TryAddSingleton<PrismRag.Abstractions.Hosting.IAuditRecorder, OutboxAuditRecorder>();
+        }
+        else
+        {
+            services.TryAddSingleton<PrismRag.Abstractions.Hosting.IAuditRecorder, DirectAuditRecorder>();
+        }
+
         if (services.Any(descriptor => descriptor.ServiceType == typeof(Persistence.PersistenceOptions)))
         {
             services.AddSingleton<IHostedService>(provider => Selected<IEventBus>(provider) is { } bus && Selected<IJobQueue>(provider) is { } queue

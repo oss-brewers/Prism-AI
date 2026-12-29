@@ -1,13 +1,12 @@
 {
   "name": "prismrag",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Prism-RAG web workspaces: the React web client and the TypeScript API client.",
+  "description": "Prism-RAG npm workspace: the TypeScript API client.",
   "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
-    "src/Clients/prismrag-client-ts",
-    "src/Web/prismrag-web"
+    "src/Clients/prismrag-client-ts"
   ],
   "engines": {
     "node": "^22.22.2 || >=24.15.0",
@@ -17,24 +16,18 @@
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces",
-    "build": "npm run build --workspace prismrag-web",
     "format": "prettier --write --ignore-unknown .",
     "format:check": "prettier --check --ignore-unknown ."
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "eslint": "10.15.0",
-    "eslint-plugin-jsx-a11y": "6.10.2",
-    "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0"
   },
   "overrides": {
-    "eslint-plugin-jsx-a11y": {
-      "eslint": "$eslint"
-    },
     "openapi-typescript": {
       "typescript": "$typescript"
     }

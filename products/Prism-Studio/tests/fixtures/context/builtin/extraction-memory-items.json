@@ -1,0 +1,61 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "extraction",
+  "name": "builtin/memory-items",
+  "description": "Extracts what a long-term memory keeps from a conversation.",
+  "scope": "message",
+  "skill": "builtin/memory-items",
+  "output": {
+    "target": "memory",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string",
+                "description": "The item, written to stand on its own"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "semantic",
+                  "episodic",
+                  "procedural"
+                ]
+              },
+              "valid_from": {
+                "type": "string",
+                "description": "From when it holds, as ISO 8601, if the messages say"
+              },
+              "valid_to": {
+                "type": "string",
+                "description": "Until when it holds, as ISO 8601, if the messages say"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ]
+                },
+                "description": "The identifiers of the messages it comes from, or their numbers"
+              }
+            },
+            "required": [
+              "content"
+            ]
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    }
+  },
+  "onInvalid": "repair-once"
+}

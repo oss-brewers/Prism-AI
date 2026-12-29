@@ -209,14 +209,14 @@ Each screen lists its purpose, its parts, the API it uses (L09; routes marked �
 | Waiting for me | The first five inbox items assigned to me, each decidable from here |
 | Recent | The designs and apps I opened, as cards with their kind, state and last change |
 | My apps | The apps I use most |
-| Gallery | Templates by kind (support agent, research team, document Q&A, approval flow), each with "Use template" |
+| Gallery | Templates by kind (support agent, research team, document Q&A, approval flow), each with "Use template". A template is a solution package, shown by its entry design's kind and document (L01, section 8); `GET /gallery?kind=` filters by kind |
 
 ### 6.3 Solutions and designs
 
 | Screen | Content | Actions |
 |---|---|---|
 | Solutions | A grid of cards (name, description, counts of designs by kind, last change) with a list view | New solution, From template, Import |
-| A solution | Tabs: Designs (grouped by kind, each with its state: draft, published version n, live in n apps), Apps, Releases, Settings | New design of a kind, Publish several (a release), Export |
+| A solution | Tabs: Designs (grouped by kind, each with its state: draft, published version n, live in n apps), Apps, Releases, Settings. No route lists a solution's releases, so the Releases tab explains what a release is and offers Publish several | New design of a kind, Publish several (a release), Export |
 | A design | Opens its canvas (6.4). Versions and their differences are a panel of the canvas | — |
 
 API: `/solutions`†, `…/designs`†, `…/draft`†, `…/versions`†, `/gallery`†.

@@ -1,475 +1,341 @@
-# APIs, SDKs and the CLI
+# APIs, clients and the CLI
 
-**Level:** Beginner → Advanced · **Status:** Partly available — the REST API conventions, the API description, the .NET, TypeScript and Python client libraries with their helpers, and the `prismrag` CLI with every command area and shell completion are available now (WP-1.11, WP-1.12 and WP-9.4, awaiting review). The OpenAI-compatible API arrives with WP-4.9 (release R1) and WP-6.12 (R3); embed widgets with WP-6.11 and WP-6.14 (R3); the MCP server, the external retrieval API and outbound webhooks are available (WP-8.8 and WP-8.9)
+**Level:** Beginner → Advanced · **Status:** Built: the REST API under `/rag/v1` (C6.6), its OpenAPI description (183 paths), the .NET and TypeScript clients generated from it, the Python client's generator, the MCP server and the `prism-rag` command-line tool. The Python client is built by `./build.ps1 python-client`, which needs Docker; the client contract tests against a host need PostgreSQL
 
 ## In short
 
-Everything Prism-RAG does is reachable through one web API, the same one its own web client uses. You can call it directly over HTTP, through ready-made client libraries for .NET and TypeScript, or from the terminal with the `prismrag` command-line tool. Later releases add an API that existing OpenAI client libraries can talk to unchanged, an MCP server for AI tools, and small widgets that put an assistant on any web page.
-
-## Key ideas
-
-| Idea | What it means |
-|---|---|
-| **REST API** | The main interface, under `/api/v1`. "REST" means you act on resources (workspaces, keys, later datasets and assistants) with the HTTP verbs `GET`, `POST`, `PATCH`, `PUT` and `DELETE`. |
-| **OpenAPI description** | A machine-readable description of every route, its inputs and outputs. The client libraries are generated from it. It is served at `/openapi/v1.json` and committed as [`openapi/v1.json`](../../openapi/v1.json). |
-| **Problem details** | The single shape every error takes (RFC 9457), with a stable `code` you can test for in your program. |
-| **Credential** | How a request proves who sent it: a browser **session** cookie, an **API key**, or (for public pages, later) an **embed token**. See [Workspaces and accounts](workspaces-and-accounts.md). |
-| **Workspace header** | `X-Workspace-Id` names the workspace a request acts in; API keys carry their own. |
-| **Server-sent events (SSE)** | A way for the server to push a stream of events over one HTTP response, used for live progress and streamed answers. |
-| **Long-running operation** | Work that outlives a request answers `202 Accepted`; you follow it at `/api/v1/operations/{id}`. |
-| **OpenAI-compatible API** | A second API, under `/openai/v1`, shaped like OpenAI's, so that software written for OpenAI can use Prism-RAG assistants (designed). |
-| **MCP** | The Model Context Protocol, an open standard by which AI applications discover and call tools. Prism-RAG exposes its datasets and retrieval as MCP tools at `/mcp`. |
+Prism-RAG is a backend: everything it does is an HTTP call to one API under `/rag/v1`, described by an OpenAPI document from which the clients are generated. Call it directly, through the .NET client `PrismAI.RAG.Client`, the TypeScript client `@prismrag/client` or the Python client `prismrag-client`, from an MCP client at `/mcp`, or from a terminal with `prism-rag`. A host can also carry Prism-RAG in process and call its contracts without HTTP ([Embedding Prism-RAG in a host](embedding-in-a-host.md)).
 
 ## The surfaces
 
-| Surface | Base | Purpose | Credential | Status |
-|---|---|---|---|---|
-| Management and inference REST API | `/api/v1` | Everything the product does | Session cookie, API key; OAuth access token (designed) | Available now for identity, workspaces, keys, operations and administration; each later feature adds its routes |
-| API description | `/openapi/v1.json` | Developers and generators | None | Available now; the interactive reference at `/docs` is designed |
-| Health | `/health/live`, `/health/ready` | Orchestrators | None | Available now (see [Administration](administration.md#health)) |
-| OpenAI-compatible API | `/openai/v1` | Existing OpenAI client libraries | API key | Designed — WP-4.9 (R1), WP-6.12 (R3) |
-| Public embed API | `/api/v1/public` | Shared assistants, agents and search apps | Embed token | Designed — WP-6.11, WP-6.14 (R3), WP-7.9 (R4) |
-| Agent webhooks | `/api/v1/hooks/agents/{agentId}/{path}` | External systems start agents | Per webhook | Designed — WP-6.11 (R3); see [Agents and workflows](agents-and-workflows.md) |
-| Channel webhooks | `/api/v1/hooks/channels/{channelId}` | Messaging platforms | Platform signature | Designed — WP-8.6 (R4); see [Data sources and channels](data-sources-and-channels.md) |
-| MCP server | `/mcp` | MCP clients | API key with `datasets:read` | Available — WP-8.8 |
-| External retrieval API | `/api/v1/external/retrieval` | Third-party LLM application platforms | API key with `datasets:read` | Available — WP-8.9 |
+| Surface | Base | For | Credential |
+|---|---|---|---|
+| REST API | `/rag/v1` | Everything: knowledge, ingestion, templates, skills, retrieval, answers, tools, memory, sources, access, administration | Bearer token of a trusted issuer, or a `prk_` API key |
+| Older root | `/api/v1` | Callers of the platform's releases; the reference API host only, rewritten to `/rag/v1` | The same |
+| OpenAPI description and reference pages | `/openapi/v1.json`, `/scalar` | Developers and generators | None |
+| MCP server | `/mcp` | MCP clients | The same, with the key scope `datasets:read` |
+| External retrieval | `/rag/v1/external/retrieval` | Third-party AI application platforms that query an external knowledge base | The same |
+| Health | `/health/live`, `/health/ready` | Orchestrators | None |
 
-## REST API conventions
+Every route is listed in the [API and MCP reference](../reference/api.md), generated from the description.
 
-*Available now.* These rules hold for every route; the routes of later features follow them as they arrive.
+## Conventions
 
-### Authentication and workspace
+### Authentication
 
-- **Programs** send `Authorization: Bearer prismrag_<prefix>_<secret>`. A key belongs to one workspace; no other header is needed.
-- **Browsers and session scripts** send the session cookie (`__Host-prismrag_session`, or `prismrag_session` where the deployment allows plain HTTP), and on every state-changing request (anything but `GET` and `HEAD`) the anti-forgery token from `GET /api/v1/auth/antiforgery` in the `X-CSRF-TOKEN` header. See [Signing in from a script](workspaces-and-accounts.md#signing-in-from-a-script).
-- **Workspace**: a session caller names the workspace with `X-Workspace-Id`; without it, the personal workspace is used.
-- **HTTPS** is required for every credential outside a development environment.
+Send `Authorization: Bearer <token or key>`. A token of the deployment's identity provider names the tenant, the subject, the groups and the permissions; an API key acts as the subject that made it, in its tenant. HTTPS is required for every credential outside a development environment, unless the deployment allows plain HTTP for a machine-local quick start. See [Access and API keys](access-and-api-keys.md).
 
 ### Errors
 
-Every error is `application/problem+json`:
+Every error is an RFC 9457 problem document (`application/problem+json`):
 
 ```json
-{
-  "type": "…",
-  "title": "…",
-  "status": 400,
-  "detail": "…",
-  "code": "validation.failed",
-  "errors": { "name": ["Enter a name of 1 to 100 characters."] },
-  "traceId": "…"
-}
+{ "type": "https://prism.example/errors/retrieval.template_widened", "title": "The request widens its template.", "status": 422,
+  "code": "retrieval.template_widened", "detail": "'topN' may be at most 8 under the template 'contracts-kb'.",
+  "retryable": false, "traceId": "4bf9…", "errors": [ { "field": "settings.topN", "code": "max", "message": "…" } ] }
 ```
 
-(Abridged: `type`, `title` and `detail` are the standard RFC 9457 members.)
-
-- `code` is stable: test for it, not for the text. Every code is listed in the API description.
-- `errors` (validation only) holds the messages by field.
-- `traceId` is what an operator searches for in the logs. An unexpected failure says nothing more than `internal.error` and the trace id.
+- `code` is stable: decide by it, and by `retryable`, never by the text. `title` is in the request's language; `code` is the same in every language.
+- `retryable` is on every problem: `true` for 408, 429, 502, 503 and 504, unless the error states its own (Prism Gateway's codes do).
+- `traceId` is what an operator searches for. An unexpected failure says nothing more than `internal` and the trace id.
+- A body with a property the request does not have is refused, not silently ignored.
 
 | Status | Meaning |
 |---|---|
-| 400 | Validation failed, or a malformed header |
-| 401 | Not authenticated, or the credential is invalid, revoked or expired |
-| 403 | Authenticated, but the role or the key's scope does not allow it |
-| 404 | Not found, **or** you may not know it exists (Prism-RAG prefers 404 to 403 so that ids reveal nothing) |
-| 409 | Conflict with the current state |
+| 400, 422 | Not valid (`request.invalid` for a body with a property the request does not have, or a value of the wrong type), or understood but not possible (also a reused idempotency key) |
+| 401 | No credential, or one that is not valid (`access.unauthenticated`, `access.tenant_missing`) |
+| 403 | Authenticated, but not allowed (`access.forbidden`, `access.tenant_suspended`) |
+| 404 | Not found, **or** not readable by the caller: Prism-RAG prefers `404` to `403` so that ids reveal nothing |
+| 409 | Conflict with the current state (`template.draft_changed`, `document.run_in_progress`, `strategy.unavailable`, `quota.exceeded`) |
+| 410 | The tenant is being erased |
 | 412 / 428 | `If-Match` stale / missing |
 | 413 | Body too large |
-| 422 | Understood but cannot be processed (also a reused idempotency key) |
-| 429 | Rate limit; wait for `Retry-After` seconds |
-| 501 | Not implemented |
-| 503 / 504 | A dependency failed / timed out |
+| 429 | Rate limit; wait for `Retry-After` |
+| 503 | A dependency (`dependency.unavailable`, `database.unavailable`) |
 
-### Lists and paging
+The full catalogue of codes is in the low-level design, [L10, section 7](../../../design/low-level-design/L10-api-contracts.md).
 
-List routes take `limit` (1 to 200), `cursor` (opaque, from the previous page's `nextCursor`), `sort` (comma-separated fields, `-` for descending, such as `sort=name,-createdAt`), `filter[field]=value`, and `includeTotal=true` when you want a total count. A malformed value answers 400.
+### Paging, writes and long work
 
-The default page size differs between the documents: the product specification and design 07 say **30**, while the code (`PageRequest.DefaultLimit`) uses **50**. Pass `limit` explicitly if it matters to you. The lists available today (workspaces, members, invitations, keys, settings) return short arrays without paging; the audit log pages with `before` and `limit` (see [Administration](administration.md#audit-log)).
-
-### Idempotency
-
-Send an `Idempotency-Key` header (up to 200 characters) on a `POST` to make a retry safe:
-
-| Situation | Answer |
+| Topic | Rule |
 |---|---|
-| First request with the key | Runs; the answer is kept for **24 hours** |
-| Same key, same request | The kept answer, without running again |
-| Same key, different request | `422`, `idempotency.key_reused` |
-| Same key while the first is still running | `409`, `idempotency.in_progress` |
-| The first request failed | The key is given back; retry freely |
+| Lists | `?cursor=&limit=`; the answer is `{ "items": […], "nextCursor": "…" }`. Many lists also take `sort` (`-` for descending) and `includeTotal` |
+| Creation | An `Idempotency-Key` header (up to 200 characters) makes a retry safe for 24 hours: the same request answers what the first did; a different request with the key answers `422 idempotency.key_reused`; one still running `409 idempotency.in_progress` |
+| Updates | Configuration resources carry an `ETag`; an update sends it in `If-Match` (`428` without it, `412` when stale) |
+| Actions | A verb that is not a standard method is `POST /{resource}:{verb}` (`:publish`, `:apply-profile`, `:reapply`, `:erase`) |
+| Long work | `202 Accepted` with `Location: /rag/v1/operations/{id}`; the operation has a `status`, a `progress` and, when done, a `result` or an error |
+| JSON | Camel case; enumerations as strings; RFC 3339 times in UTC; ISO 8601 durations |
+| YAML | A template may be sent and read as `application/yaml` |
+| Tracing | `traceparent` is continued and every answer carries `X-Trace-Id`. A caller with a run of its own sends `X-Prism-Run-Id` and `X-Prism-Session-Id`, which Prism-RAG puts on its spans and passes to Prism Gateway |
+| Deprecation | A deprecated route answers with `Deprecation` and `Sunset` headers and a `Link` to its successor for at least 12 months ([the compatibility policy](../deploy/upgrade.md)) |
 
-Today `POST /api/v1/workspaces` accepts it; creation routes of later features declare it as they arrive.
+### Streams
 
-### Concurrency with entity tags
-
-Single resources carry an `ETag`. Updates of configuration resources must send it back in `If-Match`; a missing tag answers `428` (`precondition.required`), a stale one `412` (`precondition.failed`). The mechanism is built; no route available today requires it yet.
-
-### Streaming
-
-Streaming routes answer `text/event-stream`. Each event has an `id` (increasing within the stream), an `event` name and JSON `data` carrying `schemaVersion`. A comment heartbeat arrives every **15 seconds**. A client that reconnects with `Last-Event-ID` receives only later events. The client libraries implement reconnection. The first streaming routes arrive with ingestion progress (WP-3.13) and chat (WP-4.8); the event contracts are in [product 05 §4](../../../product/05-api-and-integration-surface.md#4-streaming-event-contract).
-
-### Long-running operations
-
-Work that outlives a request answers `202 Accepted` with `Location: /operations/{id}`. `GET /api/v1/operations/{operationId}` (any member of the workspace) returns:
-
-| Field | Meaning |
-|---|---|
-| `id`, `kind` | The operation and what it does |
-| `status` | `running`, `succeeded` or `failed` |
-| `progress` | 0 to 100, with an optional `message` |
-| `resource` | What it is about |
-| `result` | JSON text, when it succeeded |
-| `errorCode`, `errorMessage` | When it failed |
-| `createdAt`, `updatedAt` | Times |
-
-The tracker is built; the first features that start operations arrive in later phases (workspace deletion answers `202` today without an operation).
+Ingestion progress (`GET /rag/v1/datasets/{id}/events`) and answers (`POST /rag/v1/answers` with `"stream": true`) are server-sent events: an `id`, an `event` name and JSON `data`, with a comment heartbeat every 15 seconds. Ingestion's stream is resumed with `Last-Event-ID`; an answer's is not, since nothing of it is stored: ask again. The events of an answer are in [Answers and citations](answers-and-citations.md#streaming).
 
 ### Rate and size limits
 
-| Route class | Limit | Partition | Setting |
+| Class | Limit | Partition | Setting |
 |---|---|---|---|
-| Authentication (`/api/v1/auth/*`) | 10 a minute | Client address | `ratelimit.authentication_per_minute` |
-| Management API (everything else under `/api`) | 600 a minute | Credential | `ratelimit.management_per_minute` |
-| Public embed (`/api/v1/public/*`) | 30 a minute | Embed token and address | `ratelimit.public_embed_per_minute` |
-| Request body, management API | 1 MiB | — | `requests.management_body_bytes` (1 KiB to 100 MiB) |
-| Request body, authentication routes | 64 KiB | — | Fixed |
+| Management routes | 600 a minute | Credential | `ratelimit.management_per_minute` |
+| Inference routes (retrieval, answers, tools, MCP) | 60 a minute | Credential and tenant | `ratelimit.inference_per_minute` |
+| Inference in flight | 20 | Tenant | `ratelimit.inference_concurrency_per_workspace` |
+| Uploads in flight | 8 | Tenant | `ratelimit.upload_concurrency_per_workspace` |
+| Request body of a management route | 1 MiB | — | `requests.management_body_bytes` |
 
-A refused request gets `429` with `Retry-After`, or `413` for a body too large. Designed limits for inference (60 a minute per credential, 20 concurrent per workspace), uploads (8 concurrent per workspace) and webhooks (120 a minute) arrive with those features (design 07 §6). The `RateLimit-*` headers of product 05 §3 are not sent yet.
-
-### Other conventions
-
-- JSON is camelCase; enums are strings; timestamps are RFC 3339 in UTC; ids are time-ordered opaque strings.
-- The major version is in the path; additive changes do not raise it. A deprecated operation stays for at least 12 months: it answers with the `Deprecation` and `Sunset` headers and a `Link` to its successor, and is marked `deprecated` in the API description (WP-9.12; [the compatibility policy](../deploy/upgrade.md)).
-- Uploads (designed, WP-3.2): multipart for small files, a resumable chunked protocol for large ones.
+A refused request answers `429` with `Retry-After`, or `413`. The settings are runtime settings ([Administration](administration.md#runtime-settings)). **Open defect:** the rate and body limits still select requests by the platform's prefixes (`/api`, `/mcp`), so since the routes moved to `/rag/v1` in C6.6 they apply only to `/mcp`; the fix is to key them on `/rag/v1` (reported for the phase's end, and noted in [Security hardening](../operate/security-hardening.md)).
 
 ## Client libraries
 
-*Available now* (WP-1.12; completed by WP-9.4, awaiting review). The release pipeline publishes them for each release tag: `PrismAI.RAG.Client` to NuGet, `@prismrag/client` to npm and `prismrag-client` to PyPI, each by trusted publishing; until the first release, build them with `./build.ps1 pack` and `./build.ps1 python-client`. A quick start of at most 30 lines in each language, which uploads a document, waits for its ingestion and asks an assistant about it, is in [`docs/samples`](../samples/README.md).
+The release pipeline publishes them for each release tag: `PrismAI.RAG.Client` to NuGet, `@prismrag/client` to npm and `prismrag-client` to PyPI. Until the first release, `./build.ps1 pack` builds the .NET and npm packages into `artifacts/packages`, and `./build.ps1 python-client` the Python wheel. The [quick-start samples](../samples/README.md) show each in under 30 lines.
 
-### .NET: `PrismRag.Client`
+### .NET: `PrismAI.RAG.Client`
 
-A client generated with Kiota from `openapi/v1.json`, wrapped by `PrismRagClient`, which adds authentication, the workspace header, the anti-forgery token for sessions, retries, and a convenience layer for the common tasks. The `prismrag` CLI is built on it. It targets .NET 10.
+A client generated with Kiota from `openapi/v1.json` (`client.V1`, one request builder for each route), wrapped by `PrismRagClient`, which adds the credential, retries and a few helpers. The `prism-rag` tool is built on it.
 
 ```csharp
+using Microsoft.Kiota.Abstractions.Serialization;
 using PrismRag.Client;
+using PrismRag.Client.Generated.Models;
 
 using var client = PrismRagClient.Create(new PrismRagClientOptions
 {
-    BaseAddress = new Uri("https://rag.example.com"),
-    ApiKey = Environment.GetEnvironmentVariable("MY_APP_API_KEY"), // <your-api-key>
+    BaseAddress = new Uri("https://rag.example.org"),
+    ApiKey = Environment.GetEnvironmentVariable("PRISM_RAG_API_KEY"),
 });
 
-var me = await client.V1.Me.GetAsync();
-Console.WriteLine($"{me?.DisplayName} <{me?.Email}>");
+var datasets = new UntypedArray([new UntypedString(datasetId)]);
+var found = await client.V1.Retrieval.PostAsync(new RetrievalRequest { Question = "How long is annual leave?", Datasets = datasets });
+var answer = await client.V1.Answers.PostAsync(new AnswerHttpRequest { Question = "How long is annual leave?", Datasets = datasets });
+Console.WriteLine(answer?.Text);
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `BaseAddress` | required | The deployment |
-| `ApiKey` | — | Sent as a bearer token; without it the client acts as a session through `Cookies` |
-| `Cookies` | new container | Session cookies; keep it to resume the session |
-| `Workspace` | personal | Sent as `X-Workspace-Id` (also settable on the client) |
-| `MaxRetries` | `3` | Retries of a request refused with 429, 503 or 504, after the time the server asks for |
-| `Transport`, `Timeout` | — | Custom handler; request timeout |
+| `ApiKey` | — | A key or a token, sent as a bearer token |
+| `MaxRetries` | 3 | Retries of a request refused with 429, 503 or 504, after the time the server asks for |
+| `Transport`, `Timeout` | — | A handler of your own; the request timeout |
 
-Errors surface as the generated `Problem` exception with the stable code; `Problems.Describe` formats one for people. `StreamEventsAsync` follows an event stream with reconnection; `PostEventsAsync` posts a request whose answer is an event stream, without retrying or resuming it; `client.Http` is the underlying `HttpClient` with the same credential, for anything the generated API does not cover.
-
-The convenience layer (WP-9.4):
-
-| Member | What it does |
+| Member | Does |
 |---|---|
-| `client.Datasets.UploadAsync(dataset, stream, fileName, options)`, `UploadFileAsync(dataset, path, options)` | Sends a file in parts through a resumable upload session (8 MiB parts by default). A part that fails is sent again after the session says whether it arrived, up to `MaxAttempts`; the parts that arrived are never sent twice. When a part cannot be sent, `UploadInterruptedException` names the session: upload the same file again with `UploadOptions.UploadId` and only the missing parts go. `AutoParse` parses the document at once |
-| `client.Documents.WaitForIngestionAsync(dataset, document, options)` | Polls the document until its ingestion ends: answers it on success; throws `IngestionFailedException` with the failed run's stage and error on failure or cancellation, and `TimeoutException` after `Timeout` |
-| `client.Assistants.AskAsync(assistant, question)`, `CompleteAsync(assistant, request)` | Streams an answer as `AssistantEvent`s, typed by `AssistantEventKind` (`Started`, `Retrieval`, `Progress`, `Reasoning`, `Content`, `Citations`, `Usage`, `Completed`, `Error`), with `Text`, `Conversation`, `FinishReason`, `Code` and the event's JSON `Data` |
-| `client.Agents.RunAsync(agent, query)`, `StartRunAsync(agent, request)` | Streams a run as `AgentRunEvent`s, typed by `AgentRunEventKind` (run, node, content, reasoning, tool, input and approval requests, suspension, completion, failure, cancellation), with `RunId`, `NodeId`, `Text`, `IsFinal` and the event's `Data` |
+| `client.V1` | The generated API. A refusal surfaces as the generated `Problem`, whose `Describe()` gives its detail, code and trace id |
+| `client.Datasets.UploadAsync(dataset, stream, fileName, options)`, `UploadFileAsync(dataset, path, options)` | Sends a file in parts through a resumable upload session (8 MiB parts by default); a part that fails is sent again after the session says whether it arrived; `UploadInterruptedException` names the session to resume with `UploadOptions.UploadId`; `AutoParse` parses at once |
+| `client.Documents.WaitForIngestionAsync(dataset, document, options)` | Polls until the ingestion ends: the document on success; `IngestionFailedException` with the failed run's stage and error otherwise; `TimeoutException` after `Timeout` |
+| `client.PostEventsAsync(path, body)` | Posts a request whose answer is an event stream, such as `/rag/v1/answers` with `Stream = true`, and yields its `ServerEvent`s (`Event`, `Data` as JSON text). Not retried or resumed |
+| `client.StreamEventsAsync(path, lastEventId)` | Follows a stream such as a dataset's progress, reconnecting with `Last-Event-ID` |
+| `client.Http` | The `HttpClient` underneath, with the same credential and retries |
 
 ```csharp
-var uploaded = await client.Datasets.UploadFileAsync(datasetId, "handbook.pdf", new UploadOptions { AutoParse = true });
-var document = await client.Documents.WaitForIngestionAsync(datasetId, uploaded.Id!);
-await foreach (var item in client.Assistants.AskAsync(assistantId, "How long is annual leave?"))
+var ask = new AnswerHttpRequest { Question = "How long is annual leave?", Datasets = datasets, Stream = true };
+await foreach (var item in client.PostEventsAsync("/rag/v1/answers", ask))
 {
-    if (item.Kind == AssistantEventKind.Content) Console.Write(item.Text);
+    if (item.Event == "content.delta") Console.Write(JsonDocument.Parse(item.Data).RootElement.GetProperty("text").GetString());
 }
 ```
+
+`datasets` and `documents` are JSON arrays without an item type in the description, which Kiota gives as `UntypedNode`: build them as `UntypedArray` of `UntypedString`.
 
 ### TypeScript: `@prismrag/client`
 
-The web client itself is built on it. It runs in browsers and in Node.js 22 or later, and exports the generated types (`paths`, `components`, `operations`), `createPrismRagClient` (a typed fetch client), `streamEvents`, and `createPrismRag`, the typed client with the same helpers as the .NET client.
+For browsers and Node.js 22 or later: the generated types (`paths`, `components`, `operations`), a typed fetch client, a reader of server-sent events, and helpers.
 
 ```ts
-import { createPrismRag, ApiError } from '@prismrag/client';
+import { ApiError, createPrismRag } from '@prismrag/client';
 
-const prism = createPrismRag({ baseUrl: 'https://rag.example.com', apiKey: process.env.MY_APP_API_KEY });
+const prism = createPrismRag({ baseUrl: 'https://rag.example.org', apiKey: process.env.PRISM_RAG_API_KEY });
 try {
-  const { data } = await prism.api.GET('/api/v1/workspaces');
-  console.log(data);
-} catch (e) {
-  if (e instanceof ApiError) console.error(e.code, e.traceId);
+  const { data } = await prism.api.POST('/rag/v1/retrieval', { body: { question: 'How long is annual leave?', datasets: [datasetId] } });
+  console.log(data?.chunks.map((chunk) => chunk.documentName));
+} catch (error) {
+  if (error instanceof ApiError) console.error(error.code, error.traceId);
 }
 ```
 
-| Option | Meaning |
+| Member | Does |
 |---|---|
-| `baseUrl` | The API's origin; the page's own origin when empty |
-| `apiKey` | Sent as a bearer token; without it the session cookie is sent |
-| `workspace` | A function returning the workspace id for `X-Workspace-Id` |
-| `antiforgeryToken` | A function returning the session's token; fetched when first needed |
-| `fetch` | A custom fetch |
+| `prism.api` | The typed client of every route (`openapi-fetch`); a problem throws an `ApiError` with `status`, `code`, `errors` and `traceId` (`network.failed` with status 0 when no answer came). `createPrismRagClient` makes it alone |
+| `prism.datasets.upload(dataset, blob, fileName, options)` | The resumable upload in parts; `UploadInterruptedError` names the session to resume with `uploadId` |
+| `prism.documents.waitForIngestion(dataset, document, options)` | Resolves with the document on success; rejects with `IngestionFailedError` on failure and a `TimeoutError` after `timeout` |
+| `prism.answers.ask(question \| request, signal?)` | Asks `POST /rag/v1/answers` with `stream: true` and yields the answer's events; comparing `event.event` narrows `event.data` (`AnswerEventDataMap`) |
+| `streamEvents(request, options)` | Reads any other stream, such as a dataset's progress, reconnecting with `Last-Event-ID` |
 
-Every problem document becomes an `ApiError` with `status`, `code`, `errors` and `traceId` (`network.failed` with status 0 when no answer came). `streamEvents` yields typed events, skips heartbeats and reconnects with `Last-Event-ID` (3 retries by default).
-
-| Helper | What it does |
-|---|---|
-| `prism.datasets.upload(dataset, blob, fileName, options)` | The resumable upload in parts, as in .NET; `UploadInterruptedError` names the session to resume with `uploadId` |
-| `prism.documents.waitForIngestion(dataset, document, options)` | Resolves with the document on success; rejects with `IngestionFailedError` (with the run's stage and error) on failure, and with a `TimeoutError` after `timeout` |
-| `prism.assistants.ask(assistant, question \| request)` | An async iterator of the answer's events, typed by name (`AssistantEvent`) |
-| `prism.agents.run(agent, query \| request)` | An async iterator of the run's events (`AgentRunEvent`) |
+```ts
+for await (const event of prism.answers.ask({ question: 'How long is annual leave?', datasets: [datasetId] })) {
+  if (event.event === 'content.delta') process.stdout.write(event.data.text);
+  else if (event.event === 'answer.completed') console.log(event.data.citations, event.data.sources);
+}
+```
 
 ### Python: `prismrag-client`
 
-Generated from the description with OpenAPI Generator for each release (FR-API-031, P2), for Python 3.9 or later; it depends on `urllib3`, `pydantic`, `python-dateutil` and `typing-extensions`. Every route is a method of an API class (`KnowledgeApi`, `ConversationsApi`, `AgentsApi`, …). A stream is read with the `*_without_preload_content` method and `prismrag_client.events.stream_events`:
+Generated from the description with OpenAPI Generator, for Python 3.9 or later. Every route is a method of an API class named after its area (`KnowledgeApi`, `RetrievalApi`, `AnswersApi`, `TemplatesApi`, …); a stream is read with the `*_without_preload_content` method and `prismrag_client.events.stream_events`:
 
 ```python
 import os
 import prismrag_client as prism
 from prismrag_client.events import stream_events
 
-configuration = prism.Configuration(host=os.environ["PRISMRAG_URL"], access_token=os.environ["PRISMRAG_API_KEY"])
+configuration = prism.Configuration(host=os.environ["PRISM_RAG_URL"], access_token=os.environ["PRISM_RAG_API_KEY"])
 with prism.ApiClient(configuration) as client:
-    print([dataset.name for dataset in prism.KnowledgeApi(client).list_datasets().items])
-    request = prism.CompletionRequest(question="How long is annual leave?", stream=True)
-    answer = prism.ConversationsApi(client).create_completion_without_preload_content("<assistant-id>", request)
-    for event in stream_events(answer):
+    found = prism.RetrievalApi(client).retrieve(prism.RetrievalRequest(question="How long is annual leave?", datasets=[dataset_id]))
+    request = prism.AnswerHttpRequest(question="How long is annual leave?", datasets=[dataset_id], stream=True)
+    for event in stream_events(prism.AnswersApi(client).answer_without_preload_content(request)):
         if event.event == "content.delta":
             print(event.data.get("text") or "", end="")
 ```
 
-## The `prismrag` CLI
+## The `prism-rag` command-line tool
 
-*Available now* (WP-1.12, the feature work packages and WP-9.4, awaiting review). Install it as a .NET tool (`dotnet tool install -g PrismAI.RAG.Cli`, which needs the .NET 10 runtime), or take the self-contained binary of your platform from a release (`prismrag-<version>-<runtime>.zip` or `.tar.gz`, for `linux-x64`, `linux-arm64`, `win-x64`, `osx-x64` and `osx-arm64`; the macOS binaries are not signed). `./build.ps1 pack` makes both locally into `artifacts/packages`. From the source tree, `dotnet run --project src/Hosts/PrismRag.Cli --` runs it.
+Install it as a .NET tool (`dotnet tool install -g PrismAI.RAG.Cli`), or take a self-contained binary from a release; `./build.ps1 pack` makes both into `artifacts/packages`, and `dotnet run --project src/Hosts/PrismRag.Cli --` runs it from the source.
 
-### Commands
+Sign in once with a key or a token read from standard input; the connection is kept as a **profile**:
 
-Every command takes `--output json` (`-o json`) and then writes one JSON document to standard output; a streamed answer or run is written as one document when it ends. Global options: `--profile <name>` and `--output table|json`. Results go to standard output, guidance and progress to standard error. A dataset, assistant, agent or pipeline is named by its id or its name; a user by its id or address.
+```sh
+echo "$PRISM_RAG_API_KEY" | prism-rag auth login --server https://rag.example.org --api-key-stdin
+prism-rag dataset list
+```
 
 | Area | Commands |
 |---|---|
-| `auth` | `login --server <url> [--email <e>] [--password-stdin \| --api-key-stdin] [--code <c>]`, `logout`, `status` (an account with a second factor is asked for its code, or a recovery code, unless `--code` gives it) |
-| `workspace` | `list`, `use <id-or-name \| personal>`, `members list`, `members invite --email <e> [--role <r>]`, `members remove <user-or-email> [--yes]` |
-| `key` | `list`, `create --name <n> --scope <s>… [--expires <date>]` (its secret is shown once; needs a session), `revoke <id> [--yes]` |
-| `provider` | `catalog`, `instance list\|add\|check\|remove`, `models list\|enable\|disable\|add\|remove`, `default get\|set\|reset`; see [Model providers](model-providers.md#the-cli-available-wp-29) |
-| `model` | `chat`, `embed`, `rerank --query <q> <text>…`, `transcribe <audio-file>`, `speak <text>… --out <file.mp3\|.wav\|.ogg>`: the playground from the terminal |
-| `source` | `list`, `add`, `test`, `remove`, `link add\|sync\|logs`: data sources; see [Data sources and channels](data-sources-and-channels.md) |
-| `dataset` | `list`, `create --name <n>`, `get`, `update`, `delete`, `stats`, `reembed --model <ref>` |
-| `document` | `list`, `upload <dataset> <file>… [--parse \| --wait]`, `parse`, `cancel`, `status`, `delete`, `download --out <file>` |
-| `chunk` | `list`, `get`, `update [--text] [--available] [--keyword]… [--question]… [--tag]…`, `delete` |
-| `retrieve` | `<question> --dataset <d>… [--top-n] [--threshold] [--keyword-weight] [--candidates] [--fusion] [--offset] [--trace]` |
-| `assistant` | `list`, `get`, `create --name <n> [--dataset <d>]…`, `delete`, `ask <assistant> <question…> [--conversation] [--mode]` (streams the answer, then its citations) |
-| `agent` | `list`, `get`, `create --name <n> [--template]`, `delete`, `export [--out <file>]`, `import <file>`, `publish [--notes]`, `run <agent> [query…] [--input name=value]… [--session] [--test]` (streams the run), `runs list\|get\|cancel` |
-| `pipeline` | `list`, `get`, `delete`, `export [--version] [--out <file>]`, `import <file>`, `publish [--notes]`, `test <pipeline> <sample-file>` |
-| `admin` | `bootstrap`, `migrate`, `status`, `config explain`, `compose init`; `users list\|create\|activate\|deactivate\|grant-admin\|revoke-admin\|delete`; `workspaces list\|delete`; `settings list\|get\|set\|reset`; `plugins list`; `jobs list\|redrive\|discard`; `secrets rotate`; `diagnostics [--out <zip>] [--directory <host-folder>]`; `models install\|list\|verify`; `search migrate\|verify\|rebuild`; `storage migrate`; see [Administration](administration.md#the-cli) |
+| `auth` | `login --server <url> [--api-key-stdin \| --token-stdin]`, `logout`, `status` |
+| `key` | `list`, `create --name <n> [--scope <s>]… [--expires <date>]` (the secret is shown once), `revoke <id> [--yes]` |
+| `dataset` | `list`, `create`, `get`, `update`, `delete`, `stats`, `reembed <dataset> --model <target> [--wait]`, `templates show\|set` (a dataset's ingestion templates), `reapply <dataset> [--dry-run]` (ingest again the documents whose configuration changed) |
+| `retrieve` | `<question> --dataset <d>… [--top-n] [--threshold] [--keyword-weight] [--candidates] [--fusion] [--offset] [--trace]`: the ranked chunks with their scores |
+| `document` | `list`, `upload <dataset> <file>… [--parse \| --wait]`, `parse`, `cancel`, `status`, `delete`, `download` |
+| `chunk` | `list`, `get`, `update`, `delete` (a change by hand survives a new parse) |
+| `template` | `list [--kind]`, `validate <file>`, `test <file or reference> --sample <file> [--stop-after] [--include]`, `publish <file> [--notes]`, `retire`, `diff`, `export`, `import` |
+| `skill` | `list`, `push <folder> [--label]`, `show <name> [--version]`, `pull <name> [--version] --out <folder>` |
+| `source` | `list`, `add`, `test`, `remove`, `link add\|sync\|logs` ([Data sources](data-sources.md)) |
+| `admin` | `bootstrap --tenant <t>`, `migrate`, `status`, `config explain`, `compose init`, `settings`, `plugins`, `jobs`, `secrets rotate`, `diagnostics`, `models install\|list\|verify` (the layout model pack), `search migrate\|verify\|rebuild`, `storage migrate` ([Administration](administration.md#the-command-line-tool)) |
 | `completion` | `bash`, `zsh`, `fish` or `pwsh`: the shell's completion script |
 
-Deleting, revoking, removing, discarding and rotating ask first; `--yes` is required when nobody is at the terminal. `admin status` shows the version, environment, host roles and plugins, and to a platform administrator also the health of the dependencies, hosts and queues. `admin diagnostics` writes a zip for support: the system information, status, plugins, runtime settings and dead letters (the recent errors), and with `--directory` a host's configuration with its secrets masked.
-
-### Shell completion
-
-`prismrag completion <shell>` prints a script that asks the installed tool for its completions (the `[suggest]` directive), so they always match its version:
-
-```sh
-prismrag completion bash >> ~/.bashrc                                    # bash
-prismrag completion zsh >> ~/.zshrc                                      # zsh
-prismrag completion fish > ~/.config/fish/completions/prismrag.fish      # fish
-prismrag completion pwsh >> $PROFILE                                     # PowerShell
-```
-
-### Profiles
-
-A **profile** is a stored connection: server, workspace and credential (API key or session cookies). Profiles live in `profiles.json` in the user configuration folder (`%APPDATA%\prismrag` on Windows, the equivalent on Linux and macOS), readable by its owner only. The profile used is `--profile`, else `PRISMRAG_PROFILE`, else the one signed in last, else `default`. There is no global `--workspace` option: `workspace use` sets the profile's.
+Every command takes `--output json` (`-o json`) and `--profile <name>`. Results go to standard output; guidance and progress to standard error. Deleting, revoking, removing, discarding and rotating ask first; `--yes` is required when nobody is at the terminal.
 
 | Variable | Meaning |
 |---|---|
-| `PRISMRAG_CONFIG_DIR` | Folder of `profiles.json` |
-| `PRISMRAG_PROFILE` | Profile to use when `--profile` is not given |
-| `PRISMRAG_MIGRATOR` | The migrator executable for `admin migrate` |
+| `PRISM_RAG_CONFIG_DIR` | The folder of `profiles.json` (the user configuration folder by default; readable by its owner only) |
+| `PRISM_RAG_PROFILE` | The profile to use when `--profile` is not given; otherwise the one signed in last, else `default` |
+| `PRISM_RAG_MIGRATOR` | The migrator executable for `admin migrate` and `admin bootstrap` |
+| `PRISM_RAG_MODELS_DIR` | Where `admin models` installs the layout model pack |
 
-### Exit codes
-
-| Code | Meaning |
+| Exit code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | The deployment refused the request or could not be reached, or a streamed answer, run or wait ended in failure |
+| 1 | The deployment refused the request or could not be reached, or a wait ended in failure |
 | 2 | The command line was wrong |
-| 3 | No profile, or not signed in (the message says how to sign in) |
+| 3 | No profile, or not signed in |
 
-### Non-interactive use
+## Building a UI over Prism-RAG
 
-```powershell
-# CI: sign in with a key from a secret store, then act.
-$env:CI_API_KEY | prismrag auth login --server https://rag.example.com --api-key-stdin --profile ci
-prismrag document upload Handbook ./handbook.pdf --wait --profile ci --output json
-prismrag assistant ask Support "How long is the warranty?" --profile ci --output json
-```
+Prism-RAG has no screens. A user interface over it, such as Prism AI Studio's context designer or a portal of your own, is built from the same routes as everything else, and keeps no knowledge configuration of its own: templates, skills, ontologies and profiles live in Prism-RAG, and the UI reads the catalogue to know what it may offer. The design names this surface as the whole of what Studio's context designer needs (design 04, section 12). The groups below are in the order a designer usually meets them; each route is in the [API reference](../reference/api.md) with its request and answer.
 
-## OpenAI-compatible API
+### Authentication for a host
 
-*Designed — arrives with WP-4.9 (release R1) for assistants and the model list, and WP-6.12 (R3) for agents, raw models and embeddings.*
+A UI calls with the user's **token of the identity provider** the deployment trusts (Prism AI Studio, or the organisation's own provider, issues it), sent as `Authorization: Bearer <token>`. The token names the tenant (claim `tenant_id` by default), the subject (`sub`), the groups and the permissions (`prism_permission`, or `roles` through the role map), so Prism-RAG applies that user's grants and document access lists on every path; a token without a tenant is refused with `401 access.tenant_missing`. A back end with no user, such as a scheduled job of the host, uses an API key (`prk_…`) instead. See [Access and API keys](access-and-api-keys.md).
 
-Point an official OpenAI client library at `https://rag.example.com/openai/v1` with a Prism-RAG API key, and it works unchanged.
+The tenant always comes from the credential. `X-Workspace-Id` may be sent as well (the .NET client's `Workspace` option and the TypeScript client's `workspace` option send it on every request), but it can only repeat the credential's tenant: another tenant is refused with `403 workspace.mismatch`, and a value that is not a tenant id with `400 workspace.invalid`. `GET /rag/v1/whoami` tells a UI who the credential is and what it may do (`tenant`, `subject`, `groups`, `permissions`, `datasetScope`), which is enough to hide the actions it may not take.
 
-| Endpoint | Behaviour as designed |
+A UI usually calls Prism-RAG from its own server. A page that calls it straight from the browser needs its origin listed in `Prism:Rag:Security:Cors:AllowedOrigins`; such a request may send `Authorization`, `X-Workspace-Id`, `Idempotency-Key`, `If-Match`, `If-None-Match` and `Last-Event-ID`, but never the browser's own credentials ([Security hardening](../operate/security-hardening.md)). A host that carries Prism-RAG in its own process can call the same contracts without HTTP: see [Embedding Prism-RAG in a host](embedding-in-a-host.md).
+
+### The catalogue: what may be offered
+
+| Route | Gives |
 |---|---|
-| `GET /openai/v1/models` | Configured chat and embedding models, plus `assistant/{id}` and `agent/{id}` entries the key can use |
-| `POST /openai/v1/chat/completions` | `model` selects an assistant (`assistant/{id}`), a published agent (`agent/{id}`) or a configured model (`model@instance@provider`). Supports `stream`, `messages`, `temperature`, `top_p`, `max_tokens`, `presence_penalty`, `frequency_penalty`, `response_format`, and `tools` (raw models only) |
-| `POST /openai/v1/embeddings` | Embeds with a configured embedding model |
+| `GET /rag/v1/catalog/profiles` | The built-in RAG profiles, each with its parameters' JSON Schema (render it as a form; `x-prism-ref` says which picker a field needs), `requires`, and `available` or the reason it is `unavailable` |
+| `GET /rag/v1/catalog/strategies` | The retrieval strategies, the schema of each one's settings, what it requires, and why it is unavailable |
+| `GET /rag/v1/catalog/ontologies` | The built-in ontologies and the tenant's, with their entity and relation types |
+| `GET /rag/v1/catalog/templates` | The template kinds with their JSON Schemas, and the built-in templates |
+| `GET /rag/v1/catalog/functions`, `/chunkers`, `/enrichers`, `/compilers`, `/parsers` | The functions and plugins a template may name, each with the schema of its options |
+| `GET /rag/v1/catalog/capabilities` | The strategies, the functions and what the host supplies: a runner for skill scripts, an agentic retriever, web search |
+| `GET /rag/v1/templates?kind=&search=`, `GET /rag/v1/skills` | The tenant's templates and skills, with the built-in ones |
+| `GET /rag/v1/system/info` | The version, roles and plugins of the deployment |
 
-A key with a resource scope (`resourceScope`, such as `["assistant:<id>"]`) lists and answers as the assistants of its scope only; any other is `model_not_found`. The last user message is the question; earlier messages are ad-hoc history unless `conversation_id` is given. Streams end with `[DONE]`; reasoning arrives in `delta.reasoning_content`. Errors use OpenAI's error object with the HTTP status preserved. An agent run that pauses for input returns a final message describing the pending input, with `finish_reason: "stop"` and an extension field carrying the request id.
+The catalogue answers other than `/ontologies` and `/parsers` carry an `ETag` that changes with what is loaded; send it back in `If-None-Match` and an unchanged catalogue answers `304`.
 
-Extension fields (request, under `extra_body` in OpenAI clients):
+### Templates and skills: editing and trying
 
-| Field | Meaning |
+| Route | Does |
 |---|---|
-| `conversation_id` | Continue a stored conversation instead of sending history |
-| `reference` | `true` to return citations |
-| `reference_metadata` | `{ include: true, fields: [...] }` to attach document metadata to citations |
-| `metadata_condition` | `{ logic: "and" \| "or", conditions: [{ key, operator, value }] }`; accepted from R1, applied from Phase 5 |
-| `mode`, `effort` | `naive` or `agentic`; effort level |
-| `variables` | Values for the assistant's prompt variables |
+| `GET /rag/v1/templates/{kind}/{name}`, `GET /rag/v1/templates/{kind}/builtin/{name}` | A template with its draft and versions; a built-in one |
+| `GET /rag/v1/templates/{kind}/{name}/versions/{number}` (`?form=source` for the document as written) | One version, resolved |
+| `POST /rag/v1/templates:validate` | Findings for a document as the user types, without saving it; each points at the member with a JSON Pointer |
+| `PUT /rag/v1/templates/{kind}/{name}/draft` | Saves the draft; `{ "baseHash" }` guards against a draft changed meanwhile (`409 template.draft_changed`) |
+| `POST /rag/v1/templates/{kind}/{name}:publish`, `:retire`, `:restore`, `:set-current` | The life cycle of versions |
+| `GET /rag/v1/templates/{kind}/{name}/usage` | What pins each version, before retiring one |
+| `POST /rag/v1/templates:test` | Runs a template on a sample without touching a dataset, and gives each stage's status, counters, warnings and, if asked, its output: the "try it" button |
+| `POST /rag/v1/templates:export`, `:import` | Archives, to move configuration between deployments |
+| `PUT /rag/v1/skills/{name}/versions`; `GET /rag/v1/skills/{name}/versions/{version}`, `…/files/{path}`, `…/prompt` | Skills: put a version, read it, and preview the prompt a template would get |
 
-Unknown extension fields are rejected with a list of valid ones. The response carries `reference` on the final message or final stream chunk, with the citation structure of [product 05 §4.1](../../../product/05-api-and-integration-surface.md#41-chat-completion-events).
+Templates may be sent and read as `application/yaml`, which suits a code editor; a form editor sends JSON. How each kind is written is in [Templates and skills](templates-and-skills.md).
 
-Designed shape, with the official OpenAI Python library:
+### Setting a dataset up
 
-```python
-from openai import OpenAI
-client = OpenAI(base_url="https://rag.example.com/openai/v1", api_key="prismrag_…")
-stream = client.chat.completions.create(
-    model="assistant/<assistant-id>",
-    messages=[{"role": "user", "content": "What is our refund policy?"}],
-    stream=True,
-    extra_body={"reference": True},
-)
-```
-
-A **Responses-style** endpoint for agents (FR-API-011, `POST /openai/v1/responses`, on when `PrismRag:Adapters:Responses:Enabled` is true), the Agent-to-Agent protocol (FR-API-021) and AG-UI are optional adapters delivered by WP-10.6 (R5): see [Protocol adapters](../extending/protocol-adapters.md).
-
-## Embedding widgets
-
-*Designed — arrives with WP-6.14 for assistants and WP-6.11 for agents (release R3); search apps with WP-7.9 (R4, its public page and routes built).*
-
-A widget is a script tag plus a container element, or an iframe. The loader script is designed to be served at `/embed/v1.js`; it mounts an iframe to a public page and reads its token, theme, locale and initial values from data attributes. It supports theme tokens (colours, radius, font), locale, initial input values, a welcome message, attachment upload where the assistant allows it, citations with source preview, and an allowed-origin list. It authenticates only with an [embed token](workspaces-and-accounts.md#embed-tokens), which works only from the origins listed on it. Public conversations are keyed by an anonymous visitor id, so visitors do not see each other's conversations.
-
-Public routes as designed: `/api/v1/public/assistants/{id}` (information), `…/completions` (SSE), `…/conversations`; `/api/v1/public/agents/{id}`, `…/runs` (SSE), `…/runs/{id}/responses`, `…/attachments`; `/api/v1/public/search-apps/{id}` (information), `…/search` (SSE).
-
-## MCP server, external retrieval and outbound webhooks
-
-*Available — WP-8.8 and WP-8.9.*
-
-### MCP server
-
-`/mcp` speaks Streamable HTTP. Each request stands alone, so any MCP client that sends an API key works; the key needs the scope `datasets:read`, and a tool reads only what the key's user may read in the key's workspace. A dataset or document the caller may not read is answered as one that does not exist.
-
-| Tool | Input | Output |
-|---|---|---|
-| `list_datasets` | `name` (part of it), `cursor`, `limit` (1–100) | The datasets, newest first, with their counts, and the next page's cursor |
-| `list_documents` | `datasetId`, `name`, `status`, `cursor`, `limit` | The documents with their status and chunk count |
-| `retrieve` | `question`, `datasetIds`, `documentIds`, `topN` (1–50), `similarityThreshold`, `keywordWeight`, `rerankModel`, `metadataConditions` (`key`, `operator`, `value`), `metadataLogic`, `crossLanguages` | Passages, best first, each with its document, dataset, pages, headings, source address and score |
-| `read_chunks` | `documentId`, and `chunkIds` or a range (`offset`, `count`), `neighbours` (0–5) | The chunks in reading order with their positions, and the document's total |
-| `search_metadata` | `datasetIds`, `conditions`, `logic` | The documents whose metadata matches, with how many of their chunks do |
-
-A connection from an MCP client configuration:
-
-```json
-{
-  "servers": {
-    "prismrag": {
-      "type": "http",
-      "url": "https://rag.example.com/mcp",
-      "headers": { "Authorization": "Bearer prismrag_…" }
-    }
-  }
-}
-```
-
-The server can be turned off with `PrismRag:Mcp:Enabled=false`. Its tools' input schemas are published in `tests/PrismRag.Api.Tests/Mcp/tools.snapshot.json`.
-
-### External retrieval API
-
-`POST /api/v1/external/retrieval` takes the request third-party LLM application platforms send to an external knowledge base, with an API key with `datasets:read` as a bearer token:
-
-```json
-{
-  "knowledge_id": "ds_…",
-  "query": "How many days of annual leave?",
-  "retrieval_setting": { "top_k": 5, "score_threshold": 0.5 },
-  "metadata_condition": {
-    "logical_operator": "and",
-    "conditions": [ { "name": ["department"], "comparison_operator": "is", "value": "HR" } ]
-  }
-}
-```
-
-It answers `{ "records": [ { "content", "score", "title", "metadata" } ] }`, best first: the passage, its score from 0 to 1, its document's name, and its document, dataset, chunk, pages and source address with the document's own metadata. `knowledge_id` is a dataset's id. The comparison operators are `contains`, `not contains`, `start with`, `end with`, `is`, `is not`, `empty`, `not empty`, `=`, `≠`, `>`, `<`, `≥`, `≤`, `before`, `after`, `in` and `not in`. Errors are `{ "error_code", "error_msg" }`: `1002` for a key that may not retrieve (403), `2001` for a knowledge id that does not exist or that the key may not read (404), `1003` for a request that is not valid (400). A request without a key is refused with `401` before it reaches the route. `GET /api/v1/external/retrieval/health` answers a key that may retrieve.
-
-### Outbound webhooks
-
-Owners and admins subscribe an address to events at `/api/v1/webhook-subscriptions`: a name, an `https` address, and the events. The answer to the creation carries the signing secret, shown that once.
-
-| Event | When |
+| Route | Does |
 |---|---|
-| `document.ingested`, `document.failed` | A document's ingestion succeeded or failed (with the stage and error) |
-| `dataset.deleted` | A dataset was deleted |
-| `sync.completed`, `sync.failed` | A sync or rebuild of a data source's link succeeded or failed (with its counters) |
-| `run.completed`, `run.failed`, `run.suspended` | A run of an agent or pipeline succeeded, failed, or waits for input or an approval |
-| `message.feedback` | Feedback was given on an assistant's answer (rating and comment) |
+| `POST /rag/v1/datasets/{datasetId}:apply-profile` | Applies a profile with the user's parameter values; `dryRun: true` shows the plan first. The answer names the retrieval template to ask with, which the UI keeps for the dataset ([Profiles and RAG architectures](templates-and-skills.md#profiles-and-rag-architectures)) |
+| `GET`, `PUT /rag/v1/datasets/{datasetId}/templates` | The dataset's ingestion pins, for an advanced editor |
+| `POST /rag/v1/datasets/{datasetId}/documents:reapply` | Ingests again the documents a change of pins affects; `dryRun` counts them for a confirmation dialogue |
 
-A delivery is a `POST` of `{ "id", "type", "timestamp", "workspaceId", "data" }`. The headers carry `X-PrismRag-Event`, `X-PrismRag-Event-Id` (the same for every attempt) and `X-PrismRag-Delivery`, and the signature, `X-PrismRag-Signature: t=<seconds>,v1=<hex>`, where `v1` is the HMAC-SHA256 of `<seconds>.<body>` under the secret. To verify one: recompute the HMAC from the header's `t` and the body as received, compare in constant time, and refuse a `t` more than a few minutes old.
+### Datasets, documents and ingestion progress
 
-An answer of 2xx delivers it. 5xx, 408, 429 or no answer is tried again after 1, 2, 4… minutes, at most an hour apart, for 24 hours; any other answer fails it at once. `GET …/{id}/deliveries` lists a subscription's deliveries with their attempts, last status and error; `POST …/{id}/deliveries/{deliveryId}:redeliver` delivers one again, for another 24 hours. The address must not be on a private network; deliveries go through the same guard as every outbound call.
-
-## Reference
-
-### Routes available now
-
-| Tag | Routes |
+| Route | Does |
 |---|---|
-| System | `GET /api/v1/system/info` (anonymous); `GET /api/v1/system/providers` (platform administrators) |
-| Authentication | `GET /api/v1/auth/antiforgery`; `POST /api/v1/auth/sign-in`, `sign-out`, `register`, `password/reset-request`, `password/reset`, `email/confirm`, `bootstrap` |
-| Profile | `GET`, `PATCH /api/v1/me`; `POST /api/v1/me/password` |
-| Workspaces | `/api/v1/workspaces` and its members, invitations, transfer and leave; `/api/v1/invitations/{token}/accept`, `/decline` |
-| API keys | `GET`, `POST /api/v1/api-keys`; `DELETE /api/v1/api-keys/{keyId}` |
-| Operations | `GET /api/v1/operations/{operationId}` |
-| Administration | `GET /api/v1/admin/settings`; `PUT /api/v1/admin/settings/{name}`; `GET /api/v1/admin/audit`, `/export`, `/verify` |
-| Webhooks | `/api/v1/webhook-subscriptions` (CRUD); `GET …/{id}/deliveries`; `POST …/{id}/deliveries/{deliveryId}:redeliver` |
-| MCP and external retrieval | `/mcp`; `POST /api/v1/external/retrieval`, `GET /api/v1/external/retrieval/health` |
+| `GET`, `POST /rag/v1/datasets`; `GET`, `PATCH`, `DELETE /rag/v1/datasets/{datasetId}`; `GET …/stats` | Datasets and their overview |
+| `POST /rag/v1/datasets/{datasetId}/uploads`, `PUT …/uploads/{uploadId}/parts/{number}`, `POST …/uploads/{uploadId}/complete` | Resumable uploads in parts (the clients' upload helpers use them) |
+| `GET`, `POST /rag/v1/datasets/{datasetId}/documents`; `POST …/documents:parse`, `:cancel`, `:retry` | Documents and their ingestion |
+| `GET /rag/v1/datasets/{datasetId}/events` | Ingestion progress as server-sent events, resumed with `Last-Event-ID`: the live progress bar |
+| `GET /rag/v1/datasets/{datasetId}/ingestion-runs`, `GET /rag/v1/ingestion-runs/{runId}` | Runs, with each stage's outcome |
+| `GET /rag/v1/datasets/{datasetId}/documents/{documentId}/chunks`, `…/parsed`, `…/content`, `…/thumbnail` | What a document became: its chunks (editable), its parsed form, the original, a preview |
 
-Details: [Workspaces and accounts](workspaces-and-accounts.md#endpoints-available-now), [Administration](administration.md#reference).
+### Asking: retrieval and cited answers
 
-### Convention error codes
-
-| Code | Status |
+| Route | Does |
 |---|---|
-| `validation.failed` | 400 |
-| `precondition.required` | 428 |
-| `precondition.failed` | 412 |
-| `idempotency.key_invalid` | 400 |
-| `idempotency.key_reused` | 422 |
-| `idempotency.in_progress` | 409 |
-| `rate_limit.exceeded` | 429 |
-| `request.too_large` | 413 |
-| `internal.error` | 500 |
+| `POST /rag/v1/answers` with `"stream": true` | A cited answer as server-sent events (`content.delta`, then `answer.completed` with citations and sources); `template` names the retrieval template a profile answered |
+| `POST /rag/v1/retrieval` | The ranked passages, with `includeTrace` for a "why these results" panel |
+| `POST /rag/v1/retrieval/comparison` | One question under two settings, with each passage's movement |
+| `POST /rag/v1/citations:attribute` | Markers for a text the host wrote itself |
 
-Design 07 §1.3 gives some example codes in another form (`rate.limited`, `concurrency.stale`); the codes the code answers with are the ones above and in `openapi/v1.json`.
+The events of an answer are in [Answers and citations](answers-and-citations.md#streaming).
 
-### How the description is kept honest
+### Compiled knowledge and the graph
 
-`openapi/v1.json` is generated from the running host and committed. `./build.ps1 verify` regenerates it and fails on a difference or on a breaking change, and regenerates both clients and fails when they drift from it. See [Quality gates](../contributing/quality-gates.md).
+| Route | Does |
+|---|---|
+| `GET /rag/v1/datasets/{datasetId}/compilation/status`; `POST …/artifacts:regenerate` | Whether dataset compilation is waiting or running; compile again |
+| `GET /rag/v1/datasets/{datasetId}/artifacts`, `…/artifacts/{artifactId}` (`PUT` to edit a wiki page or summary, `DELETE`) | Trees, page indexes, timelines, wiki pages |
+| `GET /rag/v1/datasets/{datasetId}/graph/entities`, `…/graph/neighbours`, `…/graph/communities`, `…/graph/community`; `GET …/artifacts/graph` | The graph explorer: entities a query names, their relations to depth 1 or 2, communities with their reports, as the caller may see them |
+| `GET /rag/v1/datasets/{datasetId}/navigation`, `…/navigation/{nodeId}/children` | A browsable tree of the dataset's compiled structure |
+| `GET /rag/v1/datasets/{datasetId}/documents/{documentId}/structure`, `…/claims` | A document's outline and the claims its passages make |
+
+### Evaluation
+
+| Route | Does |
+|---|---|
+| `GET`, `POST /rag/v1/datasets/{datasetId}/evaluation-sets`; `GET`, `PUT`, `DELETE …/evaluation-sets/{setId}` | Sets of questions with what should be found |
+| `POST`, `GET …/evaluation-sets/{setId}/runs`; `GET …/runs/{runId}` | Runs with a template or a strategy: recall, MRR, nDCG and, with answers, groundedness and citation measures, with their cost |
+| `GET …/evaluation-sets/{setId}/comparison` | Two runs side by side, case by case: the screen for choosing between two profiles |
+| `GET`, `POST /rag/v1/datasets/{datasetId}/saved-queries`; `DELETE …/saved-queries/{queryId}` | Saved test queries |
+
+### Access, grants and keys
+
+| Route | Does |
+|---|---|
+| `GET /rag/v1/whoami` | Who the credential is and what it may do |
+| `GET`, `POST /rag/v1/datasets/{datasetId}/grants`; `DELETE …/grants/{grantId}` | Who may read, edit or own a dataset (`reader`, `editor`, `owner`; a subject or a group) |
+| `GET`, `POST /rag/v1/memories/{memoryId}/grants`; `DELETE …/grants/{grantId}` | The same for a memory |
+| `PUT`, `DELETE /rag/v1/grants` | A grant on any resource by kind and id |
+| `GET`, `POST /rag/v1/api-keys`; `DELETE /rag/v1/api-keys/{keyId}` | API keys; the secret is in the answer to `POST` only |
+
+Data sources (`/rag/v1/data-sources`, [Data sources](data-sources.md)), memories (`/rag/v1/memories`, [Memory](memory.md)) and tenant administration (`/rag/v1/admin/…`, [Administration](administration.md)) complete the surface for a UI that offers them.
+
+## How the description is kept honest
+
+`openapi/v1.json` is generated from the host and committed. `./build.ps1 openapi-check` regenerates it and fails on a difference or a breaking change, and regenerates the .NET client and fails when it drifts; `./build.ps1 web-client-check` does the same for the TypeScript types; `./build.ps1 api-reference -Check` fails when [the reference page](../reference/api.md) is stale. A minor release may only add routes, optional request fields, response fields and tolerated enumeration values; the MCP tool list may grow, and a tool's name and required parameters do not change.
 
 ## Related
 
-- [Workspaces and accounts](workspaces-and-accounts.md) · [Administration](administration.md) · [Chat assistants](chat-assistants.md) · [Retrieval and search](retrieval-and-search.md) · [Run it locally](../getting-started/run-locally.md)
-- Requirements: [FR-API](../../../product/02-functional-requirements.md#20-apis-and-developer-surface-fr-api); [API and integration surface](../../../product/05-api-and-integration-surface.md)
-- Design: [API design](../../../design/07-api-security-operations.md#1-api-design), [rate limiting](../../../design/07-api-security-operations.md#6-rate-limiting-and-quotas)
-- Work packages: WP-1.11 and WP-1.12 in [Phase 1](../../../implementation/02-phase-1-platform-core.md); WP-4.9 in [Phase 4](../../../implementation/05-phase-4-retrieval-and-chat.md); WP-6.11, 6.12, 6.14 in [Phase 6](../../../implementation/07-phase-6-agents-and-workflows.md); WP-8.8, 8.9 in [Phase 8](../../../implementation/09-phase-8-reach.md); WP-9.4 in [Phase 9](../../../implementation/10-phase-9-general-availability.md)
-- Code: [API conventions](../../src/BuildingBlocks/PrismRag.Infrastructure/Api/), [.NET client](../../src/Clients/PrismRag.Client/), [TypeScript client](../../src/Clients/prismrag-client-ts/), [CLI](../../src/Hosts/PrismRag.Cli/)
+- [Quick start](../quickstart.md) · [API and MCP reference](../reference/api.md) · [Access and API keys](access-and-api-keys.md) · [Answers and citations](answers-and-citations.md) · [Tools and the MCP server](tools-and-mcp.md) · [Embedding Prism-RAG in a host](embedding-in-a-host.md)
+- Low-level design: [L10, API contracts](../../../design/low-level-design/L10-api-contracts.md)
+- Code: [.NET client](../../src/Clients/PrismRag.Client/), [TypeScript client](../../src/Clients/prismrag-client-ts/), [CLI](../../src/Hosts/PrismRag.Cli/), [server](../../src/Server/PrismRag.Server/)

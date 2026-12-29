@@ -8,8 +8,8 @@ namespace PrismRag.E2E.Tests;
 /// of the deployment internal but the proxy's, the <c>layout</c> profile installing the layout model pack from an offline
 /// bundle with no network at all. The bundle is made once on this (connected) machine, as an operator would make it before
 /// carrying it in, under <c>artifacts/model-bundle</c>. The local model endpoint is the scripted one of this machine, reached
-/// through a forwarder that joins the backend network as a site's model server would; the tests reach the API through the
-/// proxy over TLS.
+/// through a forwarder that joins the backend network as a site's model server would, and given to Prism Gateway as the
+/// deployment's connection; the tests reach the API through the proxy over TLS.
 /// </summary>
 public sealed class AirGappedComposeFixture : ComposeFixture
 {
@@ -36,8 +36,8 @@ public sealed class AirGappedComposeFixture : ComposeFixture
     protected override IEnumerable<(string Image, string Project)> Images =>
     [
         .. base.Images,
-        ("worker", "src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj"),
-        ("cli", "src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj"),
+        ("prism-rag-parser", "src/Hosts/PrismRag.Worker/PrismRag.Worker.csproj"),
+        ("prism-rag-cli", "src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj"),
     ];
 
     protected override IReadOnlyList<string> ProfileFiles => ["Caddyfile"];
@@ -47,18 +47,18 @@ public sealed class AirGappedComposeFixture : ComposeFixture
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
         ["COMPOSE_PROFILES"] = "layout",
-        ["PRISMRAG_MODEL_BUNDLE"] = Bundle,
-        ["PRISMRAG_MODEL_PACK"] = Pack,
-        ["PRISMRAG_HTTPS_PORT"] = HttpsPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["PRISMRAG_PROXY_HTTP_PORT"] = _proxyHttpPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["PRISMRAG_EDGE_SUBNET"] = "172.31.245.0/24",
-        ["PRISMRAG_FRONT_SUBNET"] = "172.31.246.0/24",
+        ["PRISM_RAG_MODEL_BUNDLE"] = Bundle,
+        ["PRISM_RAG_MODEL_PACK"] = Pack,
+        ["PRISM_RAG_HTTPS_PORT"] = HttpsPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["PRISM_RAG_PROXY_HTTP_PORT"] = _proxyHttpPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["PRISM_RAG_EDGE_SUBNET"] = "172.31.245.0/24",
+        ["PRISM_RAG_FRONT_SUBNET"] = "172.31.246.0/24",
         ["SCRIPTED_ENDPOINT"] = $"host.docker.internal:{Endpoint.Port}",
     };
 
     // The site's model server: a forwarder on the backend network and on a network of its own with a route to this
     // machine, where the scripted endpoint listens. Caddy's image, which the proxy uses already.
-    protected override string TestOverride => """
+    protected override string TestOverride => $$"""
         services:
           model-endpoint:
             image: ${CADDY_IMAGE:-caddy:2.11-alpine}
@@ -74,10 +74,10 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             depends_on:
               model-endpoint: { condition: service_healthy }
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: model-endpoint
+        {{ModelSettings}}
           worker:
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: model-endpoint
+        {{ModelSettings}}
         networks:
           models:
         """;
@@ -112,7 +112,7 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             File.SetUnixFileMode(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute);
         }
 
-        if ((await DockerAsync(["image", "inspect", $"prismrag/cli:{Version}"])).ExitCode != 0)
+        if ((await DockerAsync(["image", "inspect", $"{ImagePrefix}/prism-rag-cli:{Version}"])).ExitCode != 0)
         {
             var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
             foreach (var argument in new[] { "publish", "src/Hosts/PrismRag.Cli/PrismRag.Cli.csproj", "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}" })
@@ -125,9 +125,10 @@ public sealed class AirGappedComposeFixture : ComposeFixture
             var output = await publish.StandardOutput.ReadToEndAsync() + await error;
             await publish.WaitForExitAsync();
             publish.ExitCode.Should().Be(0, output);
+            (await DockerAsync(["image", "tag", $"prism-rag-cli:{Version}", $"{ImagePrefix}/prism-rag-cli:{Version}"])).ExitCode.Should().Be(0);
         }
 
-        var made = await DockerAsync(["run", "--rm", "-v", $"{root}:/bundle", $"prismrag/cli:{Version}", "admin", "models", "install", Pack, "--dir", "/bundle"], within: TimeSpan.FromHours(1));
+        var made = await DockerAsync(["run", "--rm", "-v", $"{root}:/bundle", $"{ImagePrefix}/prism-rag-cli:{Version}", "admin", "models", "install", Pack, "--dir", "/bundle"], within: TimeSpan.FromHours(1));
         made.ExitCode.Should().Be(0, made.Output);
         await File.WriteAllTextAsync(complete, made.Output);
     }
@@ -153,7 +154,7 @@ public sealed class AirGappedDeploymentTests(AirGappedComposeFixture fixture)
     {
         var services = await fixture.ComposeAsync("ps", "--format", "json");
         var routed = new List<string>();
-        foreach (var line in services.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(line => line.StartsWith('{')))
+        foreach (var line in services.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(line => line.StartsWith('{', StringComparison.Ordinal)))
         {
             using var service = JsonDocument.Parse(line);
             var name = service.RootElement.GetProperty("Service").GetString()!;
@@ -194,14 +195,12 @@ public sealed class AirGappedDeploymentTests(AirGappedComposeFixture fixture)
     public async Task A_document__is_ingested_and_a_question_answered__against_the_local_model_endpoint()
     {
         var client = await Journey.AdministratorAsync(fixture);
-        await Journey.ModelsAsync(client, fixture);
         var dataset = await Journey.DatasetAsync(client, "Site manual", "pumps.txt", "The cooling pumps are inspected every Tuesday.");
-        var assistant = (await Journey.SendAsync(client, HttpMethod.Post, "api/v1/assistants", new { name = "Site helper", datasets = new[] { dataset } })).GetProperty("id").GetString();
 
-        var answered = await Journey.SendAsync(client, HttpMethod.Post, $"api/v1/assistants/{assistant}/completions", new { question = "When are the cooling pumps inspected?", stream = false });
+        var answered = await Journey.AnswerAsync(client, "When are the cooling pumps inspected?", dataset);
 
-        answered.GetProperty("answer").GetProperty("content").GetString().Should().Be("The cooling pumps are inspected every Tuesday.");
-        answered.GetProperty("answer").GetProperty("citations").GetArrayLength().Should().BeGreaterThan(0);
-        fixture.Endpoint.ChatRequests.Should().BeGreaterThan(0, "the answer came from the local model endpoint");
+        answered.GetProperty("text").GetString().Should().Be("The cooling pumps are inspected every Tuesday.");
+        answered.GetProperty("citations").GetArrayLength().Should().BeGreaterThan(0);
+        fixture.Endpoint.ChatRequests.Should().BeGreaterThan(0, "the answer came through Prism Gateway from the local model endpoint");
     }
 }

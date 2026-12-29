@@ -56,7 +56,7 @@ internal sealed class OAuthFlowService(ConnectorsDbContext context, ConnectorCat
 
         var state = Random(32);
         var verifier = Random(64);
-        var redirect = new Uri(callbackBase, $"api/v1/oauth/callback/{Uri.EscapeDataString(source.ConnectorId)}");
+        var redirect = new Uri(callbackBase, $"rag/v1/oauth/callback/{Uri.EscapeDataString(source.ConnectorId)}");
         var query = new List<KeyValuePair<string, string>>
         {
             new("response_type", "code"),
@@ -108,7 +108,7 @@ internal sealed class OAuthFlowService(ConnectorsDbContext context, ConnectorCat
             return _invalid;
         }
 
-        using (WorkspaceScope.Begin(found.WorkspaceId))
+        using (WorkspaceScope.Begin(found.TenantId))
         {
             var source = await context.DataSources.FirstAsync(candidate => candidate.Id == found.Id, cancellationToken).ConfigureAwait(false);
             var back = flow.ReturnUrl ?? new Uri($"/settings/data-sources/{source.Id}", UriKind.Relative);
@@ -205,7 +205,7 @@ internal sealed class OAuthFlowService(ConnectorsDbContext context, ConnectorCat
     {
         ArgumentNullException.ThrowIfNull(returnUrl);
         var text = returnUrl.OriginalString;
-        return text.StartsWith('/') && !text.StartsWith("//", StringComparison.Ordinal) && !text.StartsWith("/\\", StringComparison.Ordinal) && !text.Contains(':', StringComparison.Ordinal)
+        return text.StartsWith('/', StringComparison.Ordinal) && !text.StartsWith("//", StringComparison.Ordinal) && !text.StartsWith("/\\", StringComparison.Ordinal) && !text.Contains(':', StringComparison.Ordinal)
             ? new Uri(text, UriKind.Relative)
             : null;
     }

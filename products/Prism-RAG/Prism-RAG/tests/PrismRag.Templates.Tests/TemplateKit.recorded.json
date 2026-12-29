@@ -1,0 +1,311 @@
+{
+  "builtin/audio": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      }
+    ]
+  },
+  "builtin/book": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 1
+        }
+      }
+    ]
+  },
+  "builtin/email": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 2
+        }
+      }
+    ]
+  },
+  "builtin/enriched": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 1
+        }
+      }
+    ]
+  },
+  "builtin/general": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 1
+        }
+      }
+    ]
+  },
+  "builtin/laws": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 2
+        }
+      }
+    ]
+  },
+  "builtin/manual": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 1
+        }
+      }
+    ]
+  },
+  "builtin/one": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 1
+        }
+      }
+    ]
+  },
+  "builtin/paper": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 2
+        }
+      }
+    ]
+  },
+  "builtin/picture": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      }
+    ]
+  },
+  "builtin/presentation": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 2
+        }
+      }
+    ]
+  },
+  "builtin/qa": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5,
+          "chunks": 2
+        }
+      }
+    ]
+  },
+  "builtin/table": {
+    "stages": [
+      {
+        "stage": "begin",
+        "status": "succeeded",
+        "counters": {}
+      },
+      {
+        "stage": "parse",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      },
+      {
+        "stage": "chunk",
+        "status": "succeeded",
+        "counters": {
+          "blocks": 5
+        }
+      }
+    ]
+  }
+}

@@ -61,11 +61,12 @@ public sealed class LoadProfileTests
 
             foreach (var gate in Gates.All)
             {
-                var speed = gate.Requirement.StartsWith("NFR-PERF-", StringComparison.Ordinal);
+                var speed = gate.Requirement.StartsWith("NFR-PERF-", StringComparison.Ordinal) || gate.Requirement.StartsWith("RAG-PERF-", StringComparison.Ordinal);
                 shared.Enforces(gate).Should().Be(!speed && profile.Enforces(gate), "{0} {1}", gate.Requirement, gate.Name);
             }
 
             shared.Enforces(Gates.RetrievalP50).Should().BeFalse();
+            shared.Enforces(Gates.AnswerFirstTokenP95).Should().BeFalse("RAG-PERF-6 is a speed target as well");
             shared.Enforces(Gates.BurstServerErrors).Should().BeTrue();
         }
     }

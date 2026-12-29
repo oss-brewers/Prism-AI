@@ -27,13 +27,13 @@ public sealed class CjkRetrievalTests
     [InlineData("qdrant")]
     public async Task A_Chinese_query_without_spaces__matches_Chinese_content(string store)
     {
-        var settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:9"] = "analysis.cjk" };
+        var settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:9"] = "analysis.cjk" };
         if (store == "qdrant")
         {
-            settings["PrismRag:Plugins:Load:Enabled:7"] = "search.qdrant";
-            settings["PrismRag:Plugins:SearchIndex:Provider"] = "qdrant";
-            settings["PrismRag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString();
-            settings["PrismRag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00";
+            settings["Prism:Rag:Plugins:Load:Enabled:7"] = "search.qdrant";
+            settings["Prism:Rag:Plugins:SearchIndex:Provider"] = "qdrant";
+            settings["Prism:Rag:Plugins:Catalogue:search.qdrant:Endpoint"] = (await QdrantTestServer.EndpointAsync()).ToString();
+            settings["Prism:Rag:Plugins:Catalogue:search.qdrant:Timeout"] = "00:03:00";
         }
 
         await using var host = await IngestionApiHost.StartAsync(
@@ -56,7 +56,7 @@ public sealed class CjkRetrievalTests
         var analyzer = host.Host.App.Services.GetRequiredService<AnalyzerRegistry>().For("zh");
         var terms = analyzer.Analyze("太阳能发电", AnalysisMode.Query).Select(token => new WeightedTerm(token.Text)).ToList();
         var found = await search.GetIndex(CollectionName.Chunks(64)).SearchAsync(
-            new SearchRequest(new IndexScope(WorkspaceId.Parse(host.Team), DatasetId.Parse(dataset))) { Lexical = new LexicalQuery { Terms = terms } }, Cancellation);
+            new SearchRequest(new IndexScope(TenantId.Parse(host.Team), DatasetId.Parse(dataset))) { Lexical = new LexicalQuery { Terms = terms } }, Cancellation);
 
         status.Should().Be(HttpStatusCode.OK, answer.ToString());
         search.Key.Should().Be(store);

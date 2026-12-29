@@ -19,13 +19,13 @@ internal sealed class IngestionPersistence : IPersistenceModule
 
 /// <summary>A message of a run for people to read (table <c>ingestion_messages</c>, partitioned by month). Written once.</summary>
 [AppendOnlyRow]
-internal sealed class IngestionMessage : IWorkspaceOwned
+internal sealed class IngestionMessage : ITenantOwned
 {
     public Guid RunId { get; set; }
 
     public long Sequence { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DateTimeOffset At { get; set; }
 
@@ -50,10 +50,6 @@ internal sealed class IngestionDbContext(DbContextOptions<IngestionDbContext> op
     public DbSet<StageRun> StageRuns => Set<StageRun>();
 
     public DbSet<IngestionMessage> Messages => Set<IngestionMessage>();
-
-    public DbSet<IngestionPipeline> Pipelines => Set<IngestionPipeline>();
-
-    public DbSet<IngestionPipelineVersion> PipelineVersions => Set<IngestionPipelineVersion>();
 
     /// <summary>The next version of a run's change.</summary>
     public async Task<long> NextVersionAsync(CancellationToken cancellationToken) =>
@@ -80,6 +76,7 @@ internal sealed class IngestionRunConfiguration : IEntityTypeConfiguration<Inges
         builder.Ignore(run => run.IsTerminal);
         builder.Property(run => run.Trigger).HasMaxLength(20);
         builder.Property(run => run.PipelineRef).HasMaxLength(200);
+        builder.Property(run => run.JobId).HasMaxLength(64);
         builder.Property(run => run.ConfigHash).HasMaxLength(64);
         builder.Property(run => run.Status).HasConversion(status => IngestionTransitions.Name(status), text => Parse(text)).HasMaxLength(20);
         builder.Property(run => run.Stage).HasMaxLength(50);
@@ -90,8 +87,8 @@ internal sealed class IngestionRunConfiguration : IEntityTypeConfiguration<Inges
 
         // At most one run of a document has not ended (design document 05, section 2.1).
         builder.HasIndex(run => run.DocumentId).IsUnique().HasFilter("status IN ('queued', 'running')").HasDatabaseName("ix_ingestion_runs_active_document");
-        builder.HasIndex(run => new { run.WorkspaceId, run.DatasetId, run.CreatedAt });
-        builder.HasIndex(run => new { run.WorkspaceId, run.Status });
+        builder.HasIndex(run => new { run.TenantId, run.DatasetId, run.CreatedAt });
+        builder.HasIndex(run => new { run.TenantId, run.Status });
         builder.HasIndex(run => new { run.DatasetId, run.Version });
     }
 
@@ -107,10 +104,11 @@ internal sealed class StageRunConfiguration : IEntityTypeConfiguration<StageRun>
         builder.ToTable("ingestion_stage_runs");
         builder.HasKey(stage => new { stage.RunId, stage.Position });
         builder.Property(stage => stage.Stage).HasMaxLength(50);
-        builder.Property(stage => stage.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(stage => stage.Status).HasMaxLength(20);
         builder.Property(stage => stage.Counters).HasColumnType("jsonb");
         builder.Property(stage => stage.Warnings).HasColumnType("jsonb");
         builder.Property(stage => stage.ResultBlob).HasMaxLength(1024);
+        builder.Property(stage => stage.StageKey).HasMaxLength(64);
         builder.Property(stage => stage.Error).HasMaxLength(4000);
     }
 }
@@ -151,7 +149,7 @@ internal sealed class IngestionEventMapper : IIntegrationEventMapper
 internal sealed record CancellationOptions
 {
     /// <summary>The configuration section these options are read from.</summary>
-    public const string Section = "PrismRag:Ingestion:Cancellation";
+    public const string Section = "Prism:Rag:Ingestion:Cancellation";
 
     /// <summary>How often a worker running an ingestion run looks whether a cancel was asked for.</summary>
     public TimeSpan CheckInterval { get; init; } = TimeSpan.FromSeconds(5);
@@ -164,7 +162,7 @@ internal sealed record CancellationOptions
 internal sealed class CancellationRegistry(IServiceScopeFactory scopes, CancellationOptions options, TimeProvider clock)
 {
     /// <summary>Calls <paramref name="cancel"/> once when a cancel is asked for, until the token ends.</summary>
-    public async Task WatchAsync(Guid run, WorkspaceId workspace, Func<Task> cancel, CancellationToken cancellationToken)
+    public async Task WatchAsync(Guid run, TenantId workspace, Func<Task> cancel, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(cancel);
         try
@@ -186,13 +184,29 @@ internal sealed class CancellationRegistry(IServiceScopeFactory scopes, Cancella
     }
 
     /// <summary>Whether a cancel was asked for the run.</summary>
-    public async Task<bool> IsRequestedAsync(Guid run, WorkspaceId workspace, CancellationToken cancellationToken)
+    public async Task<bool> IsRequestedAsync(Guid run, TenantId workspace, CancellationToken cancellationToken)
     {
         using (WorkspaceScope.Begin(workspace))
         {
             await using var scope = scopes.CreateAsyncScope();
             var context = scope.ServiceProvider.GetRequiredService<IngestionDbContext>();
             return await context.Runs.AsNoTracking().Where(candidate => candidate.Id == run).Select(candidate => candidate.CancelRequested).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+}
+
+/// <summary>Measures a tenant's ingestion runs queued or running, for its limit of concurrent ingestion (FR-ADM-007; C3.5).</summary>
+internal sealed class IngestionQuotaMeasure(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes) : PrismRag.Abstractions.Operations.IQuotaMeasure
+{
+    public IReadOnlyCollection<PrismRag.Abstractions.Operations.QuotaKind> Kinds { get; } = [PrismRag.Abstractions.Operations.QuotaKind.ConcurrentIngestion];
+
+    public async Task<long> MeasureAsync(PrismRag.SharedKernel.Ids.TenantId workspace, PrismRag.Abstractions.Operations.QuotaKind kind, CancellationToken cancellationToken)
+    {
+        using (PrismRag.Infrastructure.Tenancy.WorkspaceScope.Begin(workspace))
+        {
+            await using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateAsyncScope(scopes);
+            return await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IngestionDbContext>(scope.ServiceProvider)
+                .Runs.LongCountAsync(run => run.Status == Domain.IngestionRunStatus.Queued || run.Status == Domain.IngestionRunStatus.Running, cancellationToken).ConfigureAwait(false);
         }
     }
 }

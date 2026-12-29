@@ -24,7 +24,7 @@ internal static class Compiling
     };
 
     public static KitCompilationContext Context(IReadOnlyList<Chunk> chunks, IChatClient? chat, object? settings = null, IEmbeddingGenerator<string, Embedding<float>>? embeddings = null) =>
-        new(WorkspaceId.New(), DatasetId.New(), Document, settings is null ? null : JsonSerializer.SerializeToElement(settings), chat, chunks, null) { Embeddings = embeddings };
+        new(TenantId.New(), DatasetId.New(), Document, settings is null ? null : JsonSerializer.SerializeToElement(settings), chat, chunks, null) { Embeddings = embeddings };
 
     public static IReadOnlyList<Chunk> Energy() =>
     [
@@ -293,7 +293,7 @@ public sealed class PageIndexCompilerTests
 [Trait("Category", "Unit")]
 public sealed class MindMapCompilerTests
 {
-    private static JsonElement Map(KitCompilationContext context) => JsonDocument.Parse(context.Written.Single().Body).RootElement;
+    private static JsonElement Map(KitCompilationContext context) => JsonElement.Parse(context.Written.Single().Body);
 
     private static IEnumerable<string> Labels(JsonElement topic) => topic.GetProperty("children").EnumerateArray().Select(child => child.GetProperty("label").GetString()!);
 

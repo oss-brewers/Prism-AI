@@ -16,7 +16,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Connectors.Application;
 
 /// <summary>A sync, rebuild or resumed sync of a link, which a worker of the <c>connectors</c> queue runs; one waits at a time per link.</summary>
-internal sealed record SyncJob(WorkspaceId Workspace, Guid Link, string Kind) : IJobPayload<SyncJob>
+internal sealed record SyncJob(TenantId Workspace, Guid Link, string Kind) : IJobPayload<SyncJob>
 {
     /// <summary>The queue the job runs in, which the workers serve.</summary>
     public const string Queue = "connectors";
@@ -51,8 +51,8 @@ internal sealed record SyncJob(WorkspaceId Workspace, Guid Link, string Kind) : 
             JobId = ids.NewGuid().ToString("N"),
             Queue = Queue,
             JobType = JobType,
-            Workspace = link.WorkspaceId,
-            FairShareKey = link.WorkspaceId.ToString(),
+            Workspace = link.TenantId,
+            FairShareKey = link.TenantId.ToString(),
             Routing = new Dictionary<string, string>(StringComparer.Ordinal) { [LinkKey] = link.Id.ToString(), [KindKey] = kind },
         }, new EnqueueOptions { DeduplicationKey = sequel ? $"{DeduplicationKey(link.Id)}:after-wait" : DeduplicationKey(link.Id), Delay = delay });
         return true;
@@ -279,7 +279,8 @@ internal sealed partial class SyncJobHandler(
 
         record.Permissions = [.. item.AllowedPrincipals];
         record.UpdatedAt = clock.GetUtcNow();
-        if (set.Value)
+        counters.Unmapped += set.Value.Unmapped;
+        if (set.Value.Changed)
         {
             counters.Permissions++;
         }
@@ -339,7 +340,7 @@ internal sealed partial class SyncJobHandler(
     private SourceItemRecord NewRecord(Link link, SourceItem item) => new()
     {
         Id = IdFactory.System.NewGuid(),
-        WorkspaceId = link.WorkspaceId,
+        TenantId = link.TenantId,
         LinkId = link.Id,
         ExternalId = item.Reference.ExternalId,
         DocumentId = DocumentId.New(IdFactory.System),
@@ -465,7 +466,9 @@ internal sealed partial class SyncJobHandler(
 
         public int Permissions { get; set; }
 
-        public SyncCounters ToDto() => new(Added, Updated, Removed, Skipped, Failed, Permissions);
+        public int Unmapped { get; set; }
+
+        public SyncCounters ToDto() => new(Added, Updated, Removed, Skipped, Failed, Permissions) { Unmapped = Unmapped };
     }
 }
 

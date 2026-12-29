@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Catalogue module's contracts (design 01, section 5): what every other module may use of it. Switched on by T8.5 for the sandbox
+       ceiling that the projection reads. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Catalogue</RootNamespace>
+    <Description>The contracts of Prism AI Studio's Catalogue module.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Kernel\Prism.Studio.Kernel.csproj" />
+    <ProjectReference Include="..\..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

@@ -28,10 +28,10 @@ public sealed partial class KubernetesManifestTests
                 .SelectMany(container => Node.List(container.Container, "env").Select(variable => $"{workload.File}: {Node.Text(variable, "name")}")));
 
         var unknown = settings.Concat(variables)
-            .Where(entry => OptionsCatalogue.Current.Find(entry[(entry.IndexOf(": ", StringComparison.Ordinal) + 2)..]) is null)
+            .Where(entry => !DeploymentKeys.IsKnown(entry[(entry.IndexOf(": ", StringComparison.Ordinal) + 2)..]))
             .ToArray();
 
-        unknown.Should().BeEmpty("every setting of a Prism-RAG container must be a key a host reads (the options catalogue)");
+        unknown.Should().BeEmpty("every setting of a Prism-RAG container must be a key a host reads (the options catalogue, or Prism Gateway's options)");
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed partial class KubernetesManifestTests
                 problems.Add($"{deployment.Name}: a container without readiness and liveness probes");
             }
 
-            if (!containers.Any(container => container.Kind == "initContainers" && Image(container.Container) == "prismrag/migrator" && Node.List(container.Container, "args").Contains("--wait")))
+            if (!containers.Any(container => container.Kind == "initContainers" && Image(container.Container) == DeploymentImages.Qualified(DeploymentImages.Migrator) && Node.List(container.Container, "args").Contains("--wait")))
             {
                 problems.Add($"{deployment.Name}: does not wait for the migration (an init container running the migrator with --wait)");
             }
@@ -108,7 +108,7 @@ public sealed partial class KubernetesManifestTests
 
         var migrator = KubernetesManifests.In("base").Single(document => document.Kind == "Job");
         problems.Should().BeEmpty();
-        KubernetesManifests.Containers(migrator).Select(container => Image(container.Container)).Should().Equal("prismrag/migrator");
+        KubernetesManifests.Containers(migrator).Select(container => Image(container.Container)).Should().Equal(DeploymentImages.Qualified(DeploymentImages.Migrator));
     }
 
     [Fact]
@@ -123,6 +123,46 @@ public sealed partial class KubernetesManifestTests
         Node.Text(trigger, "metadata", "query").Should().MatchRegex(@"FROM jobs WHERE queue = 'ingestion'");
         Node.Text(trigger, "authenticationRef", "name").Should().NotBeNull();
         Node.Text(api.Content, "spec", "scaleTargetRef", "name").Should().Be("prismrag-api");
+
+        // The scaling rules of L11, section 7, kept: the ingestion workers at 20 ready jobs each, 1 to 8 replicas; the API at
+        // 70 % processor, 2 to 10 replicas.
+        Node.Text(scaler.Content, "spec", "minReplicaCount").Should().Be("1");
+        Node.Text(scaler.Content, "spec", "maxReplicaCount").Should().Be("8");
+        Node.Text(trigger, "metadata", "targetQueryValue").Should().Be("20");
+        Node.Text(api.Content, "spec", "minReplicas").Should().Be("2");
+        Node.Text(api.Content, "spec", "maxReplicas").Should().Be("10");
+        Node.List(api.Content, "spec", "metrics").Select(metric => Node.Text(metric, "resource", "target", "averageUtilization")).Should().Contain("70");
+    }
+
+    [Fact]
+    public void The_base__runs_the_API_on_prism_rag__the_workers_on_prism_rag_parser__and_no_executor()
+    {
+        // L11, section 7 (C7.3): API, ingress, migrator, network policy, settings, an ingestion worker and a background
+        // worker; the sandbox executor left with the agents.
+        var images = KubernetesManifests.In("base").Where(document => document.Kind == "Deployment")
+            .ToDictionary(document => document.Name!, document => KubernetesManifests.Containers(document).Where(container => container.Kind == "containers").Select(container => Image(container.Container)).ToArray());
+        var names = KubernetesManifests.All.Select(document => document.Name ?? string.Empty).Concat(KubernetesManifests.All.Select(document => document.File));
+
+        images.Keys.Should().BeEquivalentTo(["prismrag-api", "prismrag-worker-ingestion", "prismrag-worker-background"]);
+        images["prismrag-api"].Should().Equal(DeploymentImages.Qualified(DeploymentImages.Api));
+        images["prismrag-worker-ingestion"].Should().Equal(DeploymentImages.Qualified(DeploymentImages.Parser));
+        images["prismrag-worker-background"].Should().Equal(DeploymentImages.Qualified(DeploymentImages.Parser));
+        names.Should().NotContain(name => name.Contains("executor", StringComparison.OrdinalIgnoreCase) || name.Contains("sandbox", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Each_role_group__is_given_its_roles()
+    {
+        string? Roles(string deployment) => KubernetesManifests.Containers(KubernetesManifests.In("base").Single(document => document.Kind == "Deployment" && document.Name == deployment))
+            .Where(container => container.Kind == "containers")
+            .SelectMany(container => Node.List(container.Container, "env"))
+            .Where(variable => Node.Text(variable, "name") == "Prism__Rag__Host__Roles")
+            .Select(variable => Node.Text(variable, "value"))
+            .SingleOrDefault();
+
+        Roles("prismrag-api").Should().Be("api");
+        Roles("prismrag-worker-ingestion").Should().Be("ingestion");
+        Roles("prismrag-worker-background").Should().Be("compilation,sync,scheduler");
     }
 
     [Theory]
@@ -133,7 +173,7 @@ public sealed partial class KubernetesManifestTests
         // KEDA's operator connects with this host from its own namespace, where a bare service name does not resolve (D-R1-43).
         var database = KubernetesManifests.In(overlay).Single(document => document.Kind == "ConfigMap" && document.Name == "prismrag-database");
 
-        Node.Text(database.Content, "data", "PrismRag__Database__Host").Should().Contain(".", "a bare service name resolves only inside its own namespace");
+        Node.Text(database.Content, "data", "Prism__Rag__Database__Host").Should().Contain(".", "a bare service name resolves only inside its own namespace");
     }
 
     [Fact]
@@ -163,7 +203,7 @@ public sealed partial class KubernetesManifestTests
         // Production refuses to start a host whose key rings (the secret store's and the hosts' own, D-R1-01) would be stored
         // unencrypted, so every API and worker container reads the key's file from the secret prismrag-secrets.
         var settings = KubernetesManifests.In("base")
-            .Where(document => document.Kind == "ConfigMap" && ((Dictionary<object, object?>?)Node.Path(document.Content, "data"))?.GetValueOrDefault("PrismRag__Security__KeyEncryptionKeyFile") as string == "/run/secrets/key_encryption_key")
+            .Where(document => document.Kind == "ConfigMap" && ((Dictionary<object, object?>?)Node.Path(document.Content, "data"))?.GetValueOrDefault("Prism__Rag__Security__KeyEncryptionKeyFile") as string == "/run/secrets/key_encryption_key")
             .Select(document => document.Name)
             .ToHashSet();
         var problems = new List<string>();
@@ -177,7 +217,7 @@ public sealed partial class KubernetesManifestTests
             {
                 if (!Node.List(container, "envFrom").Any(source => settings.Contains(Node.Text(source, "configMapRef", "name"))))
                 {
-                    problems.Add($"{deployment.Name}: not given PrismRag__Security__KeyEncryptionKeyFile");
+                    problems.Add($"{deployment.Name}: not given Prism__Rag__Security__KeyEncryptionKeyFile");
                 }
 
                 if (!Node.List(container, "volumeMounts").Any(mount => secretVolumes.Contains(Node.Text(mount, "name")) && Node.Text(mount, "mountPath") == "/run/secrets"))
@@ -211,10 +251,10 @@ public sealed partial class KubernetesManifestTests
             .ToArray();
         var untagged = KubernetesManifests.All.Where(document => _workloadKinds.Contains(document.Kind))
             .SelectMany(workload => KubernetesManifests.Containers(workload).Select(container => Node.Text(container.Container, "image")).OfType<string>())
-            .Where(image => image.StartsWith("prismrag/", StringComparison.Ordinal) ? image.Contains(':', StringComparison.Ordinal) : !Regex.IsMatch(image, @":[^:/@]*\d[^:/@]*$") || image.EndsWith(":latest", StringComparison.Ordinal))
+            .Where(image => DeploymentImages.IsPrismRag(image) ? image != DeploymentImages.Qualified(DeploymentImages.NameOf(image)!) : !Regex.IsMatch(image, @":[^:/@]*\d[^:/@]*$") || image.EndsWith(":latest", StringComparison.Ordinal))
             .ToArray();
 
-        tags.Should().NotBeEmpty().And.OnlyContain(tag => tag.Name!.StartsWith("prismrag/", StringComparison.Ordinal) && tag.Tag == version, $"every Prism-RAG image is the release's ({version}), set in the kustomization");
+        tags.Should().NotBeEmpty().And.OnlyContain(tag => DeploymentImages.IsPrismRag(tag.Name) && tag.Name == DeploymentImages.Qualified(DeploymentImages.NameOf(tag.Name!)!) && tag.Tag == version, $"every Prism-RAG image is the release's ({version}), set in the kustomization");
         untagged.Should().BeEmpty("a Prism-RAG image takes its tag from the kustomization, and a third-party image is pinned by a version tag");
     }
 
@@ -237,7 +277,7 @@ public sealed partial class KubernetesManifestTests
         orphans.Should().BeEmpty("a manifest no kustomization names is never applied");
     }
 
-    private static bool IsPrismRag(Dictionary<object, object?> container) => Image(container).StartsWith("prismrag/", StringComparison.Ordinal);
+    private static bool IsPrismRag(Dictionary<object, object?> container) => DeploymentImages.IsPrismRag(Image(container));
 
     private static string Image(Dictionary<object, object?> container) => Node.Text(container, "image") ?? string.Empty;
 

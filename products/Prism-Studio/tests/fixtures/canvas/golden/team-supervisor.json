@@ -1,0 +1,87 @@
+{
+  "name": "team-supervisor",
+  "description": "A supervisor team where one member has two parents and one is out of reach.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "team",
+    "settings": {
+      "pattern": "supervisor"
+    },
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "lead",
+        "type": "lead",
+        "config": {
+          "design": "triage-agent"
+        }
+      },
+      {
+        "id": "m1",
+        "type": "member",
+        "config": {
+          "design": "a"
+        }
+      },
+      {
+        "id": "m2",
+        "type": "member",
+        "config": {
+          "design": "b"
+        }
+      },
+      {
+        "id": "m3",
+        "type": "member",
+        "config": {
+          "design": "c"
+        }
+      },
+      {
+        "id": "m4",
+        "type": "member",
+        "config": {
+          "design": "d"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "lead",
+        "to": "m1"
+      },
+      {
+        "from": "lead",
+        "to": "m2"
+      },
+      {
+        "from": "m1",
+        "to": "m3"
+      },
+      {
+        "from": "m2",
+        "to": "m3"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": [
+    {
+      "code": "CNV-220",
+      "nodeId": "m3",
+      "pointer": "/nodes/3"
+    },
+    {
+      "code": "CNV-221",
+      "nodeId": "m4",
+      "pointer": "/nodes/4"
+    }
+  ]
+}

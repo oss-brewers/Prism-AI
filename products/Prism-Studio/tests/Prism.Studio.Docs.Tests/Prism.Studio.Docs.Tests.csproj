@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- T12.6: the documents under docs/ checked against the product (DocsBuildTests), and every problem code's words (ErrorMessageReviewTests).
+       The host brings every module, option and plane; the command line parses the documents' command lines. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Host\Prism.Studio.Host.csproj" />
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Cli\Prism.Studio.Cli.csproj" />
+    <!-- The context plane, which the host carries only when built with -p:PrismStudioContext=true: its options are documented with the rest
+         (rule 6 allows this project the reference; nothing of the plane runs here). -->
+    <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.Context\Prism.Studio.Planes.Context.csproj" />
+    <ProjectReference Include="..\..\src\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
+    <ProjectReference Include="..\..\samples\Prism.Studio.Samples.Extension\Prism.Studio.Samples.Extension.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -7,21 +5,17 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using PrismRag.Identity.Contracts;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Infrastructure.Api;
 
 /// <summary>
-/// The protection every route group of the API takes: HTTPS outside development, and the anti-forgery token on
-/// every state-changing request that a browser's cookie could carry (design document 07, section 2).
+/// The protection every route group of the API takes: HTTPS outside development. Credentials travel in a header only, a
+/// token or a key, never in a cookie, so no request needs an anti-forgery token (C3.4).
 /// </summary>
 public static class RequestProtection
 {
-    /// <summary>The header a state-changing request carries the anti-forgery token in.</summary>
-    public const string AntiforgeryHeader = "X-CSRF-TOKEN";
-
-    /// <summary>Requires HTTPS outside development and the anti-forgery token on every state-changing request of the group.</summary>
+    /// <summary>Requires HTTPS outside development on every request of the group.</summary>
     public static RouteGroupBuilder Protected(this RouteGroupBuilder group)
     {
         ArgumentNullException.ThrowIfNull(group);
@@ -32,7 +26,7 @@ public static class RequestProtection
             group.WithMetadata(new ProducesResponseTypeMetadata(status, typeof(ProblemDetails), ["application/problem+json"]));
         }
 
-        return group.AddEndpointFilter(RequireHttpsAsync).AddEndpointFilter(RequireAntiforgeryAsync);
+        return group.AddEndpointFilter(RequireHttpsAsync);
     }
 
     /// <summary>
@@ -40,7 +34,7 @@ public static class RequestProtection
     /// machine only, such as the Minimal profile's quick start at <c>http://localhost:8080</c>. Never for one reached
     /// over a network: put TLS in front of it instead.
     /// </summary>
-    public const string AllowPlainHttpSetting = "PrismRag:Security:AllowPlainHttp";
+    public const string AllowPlainHttpSetting = "Prism:Rag:Security:AllowPlainHttp";
 
     /// <summary>Whether credentials may travel over plain HTTP: in development, or where <see cref="AllowPlainHttpSetting"/> says so.</summary>
     public static bool AllowsPlainHttp(IConfiguration configuration, IHostEnvironment environment)
@@ -56,32 +50,16 @@ public static class RequestProtection
         var context = invocation.HttpContext;
         if (!context.Request.IsHttps && !AllowsPlainHttp(context.RequestServices.GetRequiredService<IConfiguration>(), context.RequestServices.GetRequiredService<IHostEnvironment>()))
         {
-            return Error.Validation(IdentityErrorCodes.HttpsRequired, "Use HTTPS: credentials are not accepted over plain HTTP.").ToProblem();
+            return Error.Validation(RequestProtectionCodes.HttpsRequired, "Use HTTPS: credentials are not accepted over plain HTTP.").ToProblem();
         }
 
         return await next(invocation).ConfigureAwait(false);
     }
+}
 
-    private static async ValueTask<object?> RequireAntiforgeryAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
-    {
-        var context = invocation.HttpContext;
-
-        // Cross-site request forgery rides on cookies; a request with a key or a token in its header carries no cookie to ride on,
-        // and the public embed routes act on an embed token alone, never on a cookie's authority.
-        var credential = context.User.FindFirstValue(PrismRagClaimTypes.Credential);
-        if (credential is not (CredentialKinds.ApiKey or CredentialKinds.EmbedToken or CredentialKinds.ScimToken) && !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)
-            && !context.Request.Path.StartsWithSegments("/api/v1/public", StringComparison.OrdinalIgnoreCase))
-        {
-            try
-            {
-                await context.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(context).ConfigureAwait(false);
-            }
-            catch (AntiforgeryValidationException)
-            {
-                return Error.Validation(IdentityErrorCodes.AntiforgeryFailed, $"Send the anti-forgery token from GET /api/v1/auth/antiforgery in the {AntiforgeryHeader} header.").ToProblem();
-            }
-        }
-
-        return await next(invocation).ConfigureAwait(false);
-    }
+/// <summary>The codes the request protection answers with (the values the Identity module used before C1.3).</summary>
+public static class RequestProtectionCodes
+{
+    /// <summary>The request was not made over HTTPS.</summary>
+    public const string HttpsRequired = "auth.https_required";
 }

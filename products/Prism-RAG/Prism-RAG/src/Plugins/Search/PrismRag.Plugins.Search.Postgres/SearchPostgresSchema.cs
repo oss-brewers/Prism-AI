@@ -24,14 +24,40 @@ public static class SearchPostgresSchema
     public const string DropFunction = "prismrag_search_drop_collection";
 
     /// <summary>The scripts, oldest first.</summary>
-    public static PluginSchema Schema { get; } = new(Component, [new("20261127_initial", Initial()), new("20261130_pre_analysed", PreAnalysed())]);
+    public static PluginSchema Schema { get; } = new(
+        Component,
+        [new("20261127_initial", Initial()), new("20261130_pre_analysed", PreAnalysed()), new("20261227_tenant", Tenant())]);
 
     /// <summary>The key of a record's fields under which the plugin writes the pre-analysed tokens of its text fields.</summary>
     public const string TokensKey = "_prismrag_tokens";
 
-    /// <summary>The row-level security predicate of every collection, the same as the platform's tables have.</summary>
+    /// <summary>The setting that holds the tenant of a transaction, the same as the platform's (C6.1).</summary>
+    internal const string TenantSetting = "prism.tenant_id";
+
+    /// <summary>The setting that says a transaction runs in the system scope, the same as the platform's (C6.1).</summary>
+    internal const string ScopeSetting = "prism.system_scope";
+
+    /// <summary>
+    /// The row-level security predicate of every collection from the third script on, the same as the platform's tables
+    /// have (C6.1): the tenant is text, compared as written. A transaction that set no tenant sees no row.
+    /// </summary>
     internal const string RowLevelSecurityPredicate =
-        "(workspace_id = NULLIF(current_setting('prismrag.workspace_id', true), '')::uuid OR current_setting('prismrag.scope', true) = 'system')";
+        "(tenant_id = NULLIF(current_setting('" + TenantSetting + "', true), '') OR current_setting('" + ScopeSetting + "', true) = 'system')";
+
+    // The collections as the first two scripts made them, keyed by a workspace's uuid. A released script is never
+    // changed, so they keep this text; the third script moves the collections to the tenant.
+    private static CollectionShape WorkspaceShape => new(
+        "workspace_id",
+        "uuid",
+        "workspace_isolation",
+        "(workspace_id = NULLIF(current_setting('prismrag.workspace_id', true), '')::uuid OR current_setting('prismrag.scope', true) = 'system')");
+
+    // The collections from the third script on (C6.1), keyed by the tenant's string.
+    private static CollectionShape TenantShape => new(
+        "tenant_id",
+        "character varying(64) COLLATE \"C\"",
+        "tenant_isolation",
+        RowLevelSecurityPredicate);
 
     private static string Initial() => $$$"""
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -69,7 +95,7 @@ public static class SearchPostgresSchema
             END
         $config$;
 
-        {{{EnsureFunctionSql("CREATE FUNCTION", InitialTextColumn)}}}
+        {{{EnsureFunctionSql("CREATE FUNCTION", InitialTextColumn, WorkspaceShape)}}}
 
         CREATE FUNCTION {{{DropFunction}}}(collection text)
         RETURNS void
@@ -92,11 +118,11 @@ public static class SearchPostgresSchema
 
         DO $grants$
         BEGIN
-            IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
-                GRANT EXECUTE ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) TO prismrag_app;
-                GRANT EXECUTE ON FUNCTION {{{DropFunction}}}(text) TO prismrag_app;
-                REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE {{{CollectionsTable}}} FROM prismrag_app;
-                GRANT SELECT ON TABLE {{{CollectionsTable}}} TO prismrag_app;
+            IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'prism_rag_app') THEN
+                GRANT EXECUTE ON FUNCTION {{{EnsureFunction}}}(text, jsonb, integer, integer, integer) TO prism_rag_app;
+                GRANT EXECUTE ON FUNCTION {{{DropFunction}}}(text) TO prism_rag_app;
+                REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE {{{CollectionsTable}}} FROM prism_rag_app;
+                GRANT SELECT ON TABLE {{{CollectionsTable}}} TO prism_rag_app;
             END IF;
         END
         $grants$;
@@ -120,7 +146,7 @@ public static class SearchPostgresSchema
             SELECT coalesce(prismrag_search_text(fields -> '{{{TokensKey}}}' -> field), prismrag_search_text(fields -> field), '')
         $tokens$;
 
-        {{{EnsureFunctionSql("CREATE OR REPLACE FUNCTION", TokenTextColumn)}}}
+        {{{EnsureFunctionSql("CREATE OR REPLACE FUNCTION", TokenTextColumn, WorkspaceShape)}}}
 
         DO $columns$
         DECLARE
@@ -140,8 +166,59 @@ public static class SearchPostgresSchema
         $columns$;
         """;
 
-    // The function that makes a collection or adds fields to it, with the statement that adds a text field's column.
-    private static string EnsureFunctionSql(string create, string textColumn) => $$$"""
+    /// <summary>
+    /// The third step (C6.1): the tenant becomes a string. The function that makes collections keys them by a
+    /// <c>tenant_id</c> of text under the platform's policy and settings, and every collection still keyed by a uuid
+    /// (<c>workspace_id</c>, or a <c>tenant_id</c> of type uuid) is made again with its fields, partitions and HNSW
+    /// parameters, and its rows copied across with the uuid's text as the tenant. The tenant is the key a collection is
+    /// partitioned by, whose type PostgreSQL cannot change in place, so the table is rebuilt rather than altered. A
+    /// collection already keyed by text is left alone, so the script can run again.
+    /// </summary>
+    private static string Tenant() => $$$"""
+        {{{EnsureFunctionSql("CREATE OR REPLACE FUNCTION", TokenTextColumn, TenantShape)}}}
+
+        DO $tenant$
+        DECLARE
+            moved record;
+            table_id regclass;
+            partitions integer;
+            vector_options text[];
+            hnsw_m integer;
+            hnsw_ef_construction integer;
+            vector_column text;
+        BEGIN
+            FOR moved IN
+                SELECT c.name, c.fields, a.attname AS column_name
+                FROM {{{CollectionsTable}}} AS c
+                JOIN pg_attribute AS a ON a.attrelid = to_regclass(format('%I', c.name)) AND a.attnum > 0 AND NOT a.attisdropped
+                WHERE a.attname = 'workspace_id' OR (a.attname = 'tenant_id' AND a.atttypid = 'uuid'::regtype)
+                ORDER BY c.name
+            LOOP
+                table_id := to_regclass(format('%I', moved.name));
+                SELECT count(*) INTO partitions FROM pg_inherits WHERE inhparent = table_id;
+                SELECT i.reloptions INTO vector_options
+                FROM pg_index AS x JOIN pg_class AS i ON i.oid = x.indexrelid
+                WHERE x.indrelid = table_id AND i.relname = 'ix_' || substr(md5(moved.name || ':vector'), 1, 24);
+                hnsw_m := coalesce((SELECT split_part(o, '=', 2)::integer FROM unnest(vector_options) AS o WHERE o LIKE 'm=%'), 16);
+                hnsw_ef_construction := coalesce((SELECT split_part(o, '=', 2)::integer FROM unnest(vector_options) AS o WHERE o LIKE 'ef_construction=%'), 64);
+                vector_column := CASE WHEN EXISTS (SELECT FROM pg_attribute WHERE attrelid = table_id AND attname = 'embedding' AND NOT attisdropped) THEN ', embedding' ELSE '' END;
+
+                EXECUTE format('CREATE TEMPORARY TABLE prismrag_search_moving AS SELECT %I::text AS tenant_id, id, dataset_id, document_id, generation, fields%s FROM %I',
+                    moved.column_name, vector_column, moved.name);
+                EXECUTE format('DROP TABLE %I', moved.name);
+                DELETE FROM {{{CollectionsTable}}} AS c WHERE c.name = moved.name;
+                PERFORM {{{EnsureFunction}}}(moved.name, moved.fields, greatest(partitions, 1), hnsw_m, hnsw_ef_construction);
+                EXECUTE format('INSERT INTO %I (tenant_id, id, dataset_id, document_id, generation, fields%s) SELECT tenant_id, id, dataset_id, document_id, generation, fields%s FROM prismrag_search_moving',
+                    moved.name, vector_column, vector_column);
+                DROP TABLE prismrag_search_moving;
+            END LOOP;
+        END
+        $tenant$;
+        """;
+
+    // The function that makes a collection or adds fields to it, with the statement that adds a text field's column and
+    // the shape of the collections it makes.
+    private static string EnsureFunctionSql(string create, string textColumn, CollectionShape shape) => $$$"""
         {{{create}}} {{{EnsureFunction}}}(collection text, spec jsonb, partitions integer, hnsw_m integer, hnsw_ef_construction integer)
         RETURNS void
         LANGUAGE plpgsql
@@ -149,8 +226,8 @@ public static class SearchPostgresSchema
         SET search_path = public, pg_temp
         AS $ensure$
         DECLARE
-            predicate constant text := $predicate${{{RowLevelSecurityPredicate}}}$predicate$;
-            application_role boolean := EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app');
+            predicate constant text := $predicate${{{shape.Predicate}}}$predicate$;
+            application_role boolean := EXISTS (SELECT FROM pg_roles WHERE rolname = 'prism_rag_app');
             registered jsonb;
             field jsonb;
             known jsonb;
@@ -196,7 +273,7 @@ public static class SearchPostgresSchema
 
                 EXECUTE format($ddl$
                     CREATE TABLE %I (
-                        workspace_id uuid NOT NULL,
+                        {{{shape.Column}}} {{{shape.Type}}} NOT NULL,
                         id text COLLATE "C" NOT NULL,
                         dataset_id uuid NOT NULL,
                         document_id uuid NULL,
@@ -204,27 +281,27 @@ public static class SearchPostgresSchema
                         fields jsonb NOT NULL,
                         available boolean GENERATED ALWAYS AS (fields -> 'available' IS DISTINCT FROM 'false'::jsonb) STORED,
                         ts_config regconfig GENERATED ALWAYS AS (prismrag_search_config(fields ->> 'lang')) STORED,
-                        PRIMARY KEY (workspace_id, id)
-                    ) PARTITION BY HASH (workspace_id)
+                        PRIMARY KEY ({{{shape.Column}}}, id)
+                    ) PARTITION BY HASH ({{{shape.Column}}})
                     $ddl$, collection);
                 EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', collection);
-                EXECUTE format('CREATE POLICY workspace_isolation ON %I USING %s WITH CHECK %s', collection, predicate, predicate);
+                EXECUTE format('CREATE POLICY {{{shape.Policy}}} ON %I USING %s WITH CHECK %s', collection, predicate, predicate);
 
                 -- A partition read directly is under the same policy as the table.
                 FOR i IN 0 .. partitions - 1 LOOP
                     partition_name := collection || '_p' || i;
                     EXECUTE format('CREATE TABLE %I PARTITION OF %I FOR VALUES WITH (MODULUS %s, REMAINDER %s)', partition_name, collection, partitions, i);
                     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', partition_name);
-                    EXECUTE format('CREATE POLICY workspace_isolation ON %I USING %s WITH CHECK %s', partition_name, predicate, predicate);
+                    EXECUTE format('CREATE POLICY {{{shape.Policy}}} ON %I USING %s WITH CHECK %s', partition_name, predicate, predicate);
                     IF application_role THEN
-                        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prismrag_app', partition_name);
+                        EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prism_rag_app', partition_name);
                     END IF;
                 END LOOP;
 
-                EXECUTE format('CREATE INDEX %I ON %I (workspace_id, dataset_id, document_id)', 'ix_' || substr(md5(collection || ':scope'), 1, 24), collection);
+                EXECUTE format('CREATE INDEX %I ON %I ({{{shape.Column}}}, dataset_id, document_id)', 'ix_' || substr(md5(collection || ':scope'), 1, 24), collection);
                 EXECUTE format('CREATE INDEX %I ON %I USING gin (fields jsonb_path_ops)', 'ix_' || substr(md5(collection || ':fields'), 1, 24), collection);
                 IF application_role THEN
-                    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prismrag_app', collection);
+                    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I TO prism_rag_app', collection);
                 END IF;
 
                 registered := '[]'::jsonb;
@@ -263,4 +340,7 @@ public static class SearchPostgresSchema
         END
         $ensure$;
         """;
+
+    // The tenant column of the collections a version of the function makes, its type, their policy and its predicate.
+    private sealed record CollectionShape(string Column, string Type, string Policy, string Predicate);
 }

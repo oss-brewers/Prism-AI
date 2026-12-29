@@ -1,0 +1,645 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "sessions": [
+    {
+      "session": "whole-dataset",
+      "documents": null,
+      "calls": [
+        {
+          "tool": "think",
+          "arguments": {
+            "thought": "Find how long the pairing button is held, then the warranty."
+          },
+          "output": "Noted."
+        },
+        {
+          "tool": "think",
+          "arguments": {
+            "thought": ""
+          },
+          "output": "Write down what you think."
+        },
+        {
+          "tool": "grep_chunks",
+          "arguments": {
+            "pattern": "pairing button for \\d+ seconds"
+          },
+          "output": "20 passages:\n[ref=1] arden-field-recorder-user-guide.docx · doc d1 · chunk 1\n…Recorder. Read the safety notes before first use.\nTo pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Arden Field Recorder,…\n\n[ref=2] bexley-air-purifier-user-guide.pdf · doc d2 · p. 1 · chunk 1\n…Purifier. Read the safety notes before first use.\nTo pair the Bexley Air Purifier with the Bexley Home app, hold the pairing button for 4 seconds until the light flashes blue.\nTo restore the factory settings of the Bexley Air Purifier,…\n\n[ref=3] calder-smart-thermostat-user-guide.docx · doc d3 · chunk 1\n…Read the safety notes before first use.\nTo pair the Calder Smart Thermostat with the Calder Home app, hold the pairing button for 5 seconds until the light flashes blue.\nTo restore the factory settings of the Calder Smart…\n\n[ref=4] dunmore-cargo-bike-user-guide.pdf · doc d4 · p. 1 · chunk 1\n…Cargo Bike. Read the safety notes before first use.\nTo pair the Dunmore Cargo Bike with the Dunmore Home app, hold the pairing button for 6 seconds until the light flashes blue.\nTo restore the factory settings of the Dunmore Cargo Bike,…\n\n[ref=5] elstow-coffee-grinder-user-guide.docx · doc d5 · chunk 1\n…Grinder. Read the safety notes before first use.\nTo pair the Elstow Coffee Grinder with the Elstow Home app, hold the pairing button for 7 seconds until the light flashes blue.\nTo restore the factory settings of the Elstow Coffee…\n\n[ref=6] fenwick-label-printer-user-guide.pdf · doc d6 · p. 1 · chunk 1\n…Printer. Read the safety notes before first use.\nTo pair the Fenwick Label Printer with the Fenwick Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Fenwick Label…\n\n[ref=7] garston-pressure-washer-user-guide.docx · doc d7 · chunk 1\n…Read the safety notes before first use.\nTo pair the Garston Pressure Washer with the Garston Home app, hold the pairing button for 4 seconds until the light flashes blue.\nTo restore the factory settings of the Garston Pressure…\n\n[ref=8] hatherley-baby-monitor-user-guide.pdf · doc d8 · p. 1 · chunk 1\n…Read the safety notes before first use.\nTo pair the Hatherley Baby Monitor with the Hatherley Home app, hold the pairing button for 5 seconds until the light flashes blue.\nTo restore the factory settings of the Hatherley Baby…\n\n[ref=9] ivinghoe-desk-lamp-user-guide.docx · doc d9 · chunk 1\n…Desk Lamp. Read the safety notes before first use.\nTo pair the Ivinghoe Desk Lamp with the Ivinghoe Home app, hold the pairing button for 6 seconds until the light flashes blue.\nTo restore the factory settings of the Ivinghoe Desk Lamp,…\n\n[ref=10] jesmond-robot-vacuum-user-guide.pdf · doc d10 · p. 1 · chunk 1\n…Vacuum. Read the safety notes before first use.\nTo pair the Jesmond Robot Vacuum with the Jesmond Home app, hold the pairing button for 7 seconds until the light flashes blue.\nTo restore the factory settings of the Jesmond Robot Vacuum,…\n\n[ref=11] kelsall-water-filter-user-guide.docx · doc d11 · chunk 1\n…Filter. Read the safety notes before first use.\nTo pair the Kelsall Water Filter with the Kelsall Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Kelsall Water Filter,…\n\n[ref=12] lydney-solar-charger-user-guide.pdf · doc d12 · p. 1 · chunk 1\n…Charger. Read the safety notes before first use.\nTo pair the Lydney Solar Charger with the Lydney Home app, hold the pairing button for 4 seconds until the light flashes blue.\nTo restore the factory settings of the Lydney Solar Charger,…\n\n[ref=13] marlow-dehumidifier-user-guide.docx · doc d13 · chunk 1\n…Read the safety notes before first use.\nTo pair the Marlow Dehumidifier with the Marlow Home app, hold the pairing button for 5 seconds until the light flashes blue.\nTo restore the factory settings of the Marlow Dehumidifier,…\n\n[ref=14] nantwich-survey-drone-user-guide.pdf · doc d14 · p. 1 · chunk 1\n…Drone. Read the safety notes before first use.\nTo pair the Nantwich Survey Drone with the Nantwich Home app, hold the pairing button for 6 seconds until the light flashes blue.\nTo restore the factory settings of the Nantwich Survey…\n\n[ref=15] oakham-smart-lock-user-guide.docx · doc d15 · chunk 1\n…Smart Lock. Read the safety notes before first use.\nTo pair the Oakham Smart Lock with the Oakham Home app, hold the pairing button for 7 seconds until the light flashes blue.\nTo restore the factory settings of the Oakham Smart Lock,…\n\n[ref=16] penrith-weather-station-user-guide.pdf · doc d16 · p. 1 · chunk 1\n…Read the safety notes before first use.\nTo pair the Penrith Weather Station with the Penrith Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Penrith Weather…\n\n[ref=17] quorn-sous-vide-cooker-user-guide.docx · doc d17 · chunk 1\n…Cooker. Read the safety notes before first use.\nTo pair the Quorn Sous Vide Cooker with the Quorn Home app, hold the pairing button for 4 seconds until the light flashes blue.\nTo restore the factory settings of the Quorn Sous Vide…\n\n[ref=18] rydal-pocket-projector-user-guide.pdf · doc d18 · p. 1 · chunk 1\n…Read the safety notes before first use.\nTo pair the Rydal Pocket Projector with the Rydal Home app, hold the pairing button for 5 seconds until the light flashes blue.\nTo restore the factory settings of the Rydal Pocket…\n\n[ref=19] selsey-heated-jacket-user-guide.docx · doc d19 · chunk 1\n…Jacket. Read the safety notes before first use.\nTo pair the Selsey Heated Jacket with the Selsey Home app, hold the pairing button for 6 seconds until the light flashes blue.\nTo restore the factory settings of the Selsey Heated Jacket,…\n\n[ref=20] tenbury-bread-maker-user-guide.pdf · doc d20 · p. 1 · chunk 1\n…Maker. Read the safety notes before first use.\nTo pair the Tenbury Bread Maker with the Tenbury Home app, hold the pairing button for 7 seconds until the light flashes blue.\nTo restore the factory settings of the Tenbury Bread Maker,…"
+        },
+        {
+          "tool": "grep_chunks",
+          "arguments": {
+            "pattern": "warrant(y|ies)",
+            "doc_scope": [
+              "d1"
+            ]
+          },
+          "output": "No passage matches the pattern."
+        },
+        {
+          "tool": "grep_chunks",
+          "arguments": {
+            "pattern": "("
+          },
+          "output": "The pattern is not a regular expression: Invalid pattern '(' at offset 1. Not enough )'s. Write a valid regular expression, escaping characters such as ( [ . with a backslash."
+        },
+        {
+          "tool": "grep_chunks",
+          "arguments": {
+            "pattern": ""
+          },
+          "output": "Give a regular expression to search for."
+        },
+        {
+          "tool": "grep_chunks",
+          "arguments": {
+            "pattern": "warranty",
+            "doc_scope": [
+              "d42"
+            ]
+          },
+          "output": "There is no document d42: use document handles (d1, d2…) a search returned."
+        },
+        {
+          "tool": "search_keyword_chunks",
+          "arguments": {
+            "queries": [
+              "warranty years",
+              "pairing button seconds"
+            ]
+          },
+          "output": "16 passages:\n[ref=21] marlow-dehumidifier-warranty.md · doc d21 · chunk 1\nMarlow Dehumidifier warranty\nThe Marlow Dehumidifier is covered by a 1-year warranty from the date of purchase. Register the Marlow…\n\n[ref=22] kelsall-water-filter-warranty.md · doc d22 · chunk 1\nKelsall Water Filter warranty\nThe Kelsall Water Filter is covered by a 3-year warranty from the date of purchase. Register the Kelsall Water…\n\n[ref=23] oakham-smart-lock-warranty.md · doc d23 · chunk 1\nOakham Smart Lock warranty\nThe Oakham Smart Lock is covered by a 3-year warranty from the date of purchase. Register the Oakham Smart…\n\n[ref=24] jesmond-robot-vacuum-warranty.md · doc d24 · chunk 1\nJesmond Robot Vacuum warranty\nThe Jesmond Robot Vacuum is covered by a 2-year warranty from the date of purchase. Register the Jesmond Robot…\n\n[ref=25] selsey-heated-jacket-warranty.md · doc d25 · chunk 1\nSelsey Heated Jacket warranty\nThe Selsey Heated Jacket is covered by a 3-year warranty from the date of purchase. Register the Selsey Heated…\n\n[ref=26] lydney-solar-charger-warranty.md · doc d26 · chunk 1\nLydney Solar Charger warranty\nThe Lydney Solar Charger is covered by a 4-year warranty from the date of purchase. Register the Lydney Solar…\n\n[ref=27] nantwich-survey-drone-warranty.md · doc d27 · chunk 1\nNantwich Survey Drone warranty\nThe Nantwich Survey Drone is covered by a 2-year warranty from the date of purchase. Register the Nantwich…\n\n[ref=28] penrith-weather-station-warranty.md · doc d28 · chunk 1\nPenrith Weather Station warranty\nThe Penrith Weather Station is covered by a 4-year warranty from the date of purchase. Register the Penrith…\n\n[ref=13] marlow-dehumidifier-user-guide.docx · doc d13 · chunk 1\n…Dehumidifier user guide\nThank you for choosing the Marlow Dehumidifier. Read the safety notes before first use.\nTo pair the Marlow Dehumidifier with the Marlow Home app, hold the pairing button for 5 seconds until the light flashes…\n\n[ref=10] jesmond-robot-vacuum-user-guide.pdf · doc d10 · p. 1 · chunk 1\n…Robot Vacuum user guide\nThank you for choosing the Jesmond Robot Vacuum. Read the safety notes before first use.\nTo pair the Jesmond Robot Vacuum with the Jesmond Home app, hold the pairing button for 7 seconds until the light flashes…\n\n[ref=11] kelsall-water-filter-user-guide.docx · doc d11 · chunk 1\n…Water Filter user guide\nThank you for choosing the Kelsall Water Filter. Read the safety notes before first use.\nTo pair the Kelsall Water Filter with the Kelsall Home app, hold the pairing button for 3 seconds until the light flashes…\n\n[ref=1] arden-field-recorder-user-guide.docx · doc d1 · chunk 1\n…Field Recorder user guide\nThank you for choosing the Arden Field Recorder. Read the safety notes before first use.\nTo pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes…\n\n[ref=14] nantwich-survey-drone-user-guide.pdf · doc d14 · p. 1 · chunk 1\n…Survey Drone user guide\nThank you for choosing the Nantwich Survey Drone. Read the safety notes before first use.\nTo pair the Nantwich Survey Drone with the Nantwich Home app, hold the pairing button for 6 seconds until the light…\n\n[ref=2] bexley-air-purifier-user-guide.pdf · doc d2 · p. 1 · chunk 1\n…Air Purifier user guide\nThank you for choosing the Bexley Air Purifier. Read the safety notes before first use.\nTo pair the Bexley Air Purifier with the Bexley Home app, hold the pairing button for 4 seconds until the light flashes…\n\n[ref=7] garston-pressure-washer-user-guide.docx · doc d7 · chunk 1\n…Washer user guide\nThank you for choosing the Garston Pressure Washer. Read the safety notes before first use.\nTo pair the Garston Pressure Washer with the Garston Home app, hold the pairing button for 4 seconds until the light…\n\n[ref=16] penrith-weather-station-user-guide.pdf · doc d16 · p. 1 · chunk 1\n…Station user guide\nThank you for choosing the Penrith Weather Station. Read the safety notes before first use.\nTo pair the Penrith Weather Station with the Penrith Home app, hold the pairing button for 3 seconds until the light…"
+        },
+        {
+          "tool": "search_keyword_chunks",
+          "arguments": {
+            "queries": [
+              "filter cartridge"
+            ],
+            "doc_scope": [
+              "d2"
+            ]
+          },
+          "output": "No passage matches."
+        },
+        {
+          "tool": "search_keyword_chunks",
+          "arguments": {
+            "queries": []
+          },
+          "output": "Give one to 5 queries."
+        },
+        {
+          "tool": "search_semantic_chunks",
+          "arguments": {
+            "queries": [
+              "how heavy is the device",
+              "battery life"
+            ]
+          },
+          "output": "16 passages:\n[ref=29] garston-pressure-washer-specifications.xlsx · doc d29 · chunk 2\nAttribute\tValue\nProduct\tGarston Pressure Washer\nModel code\tGPW-1222\nWeight\t910 grams\nBattery life\t5 hours\nPower draw\t75 watts\nColours\tforest green and chalk white\n\n[ref=30] fenwick-label-printer-warranty.md · doc d30 · chunk 1\nFenwick Label Printer warranty\nThe Fenwick Label Printer is covered by a 2-year warranty from the date of purchase.…\n\n[ref=28] penrith-weather-station-warranty.md · doc d28 · chunk 1\nPenrith Weather Station warranty\nThe Penrith Weather Station is covered by a 4-year warranty from the date of purchase.…\n\n[ref=31] dunmore-cargo-bike-warranty.md · doc d31 · chunk 1\nDunmore Cargo Bike warranty\nThe Dunmore Cargo Bike is covered by a 4-year warranty from the date of purchase. Register…\n\n[ref=24] jesmond-robot-vacuum-warranty.md · doc d24 · chunk 1\nJesmond Robot Vacuum warranty\nThe Jesmond Robot Vacuum is covered by a 2-year warranty from the date of purchase.…\n\n[ref=32] rydal-pocket-projector-warranty.md · doc d32 · chunk 1\nRydal Pocket Projector warranty\nThe Rydal Pocket Projector is covered by a 2-year warranty from the date of purchase.…\n\n[ref=33] jesmond-robot-vacuum-specifications.csv · doc d33 · chunk 1\nAttribute\tValue\nProduct\tJesmond Robot Vacuum\nModel code\tJRV-1333\nWeight\t1165 grams\nBattery life\t14 hours\nPower draw\t15 watts\nColours\tcopper red and forest green\n\n[ref=22] kelsall-water-filter-warranty.md · doc d22 · chunk 1\nKelsall Water Filter warranty\nThe Kelsall Water Filter is covered by a 3-year warranty from the date of purchase.…\n\n[ref=26] lydney-solar-charger-warranty.md · doc d26 · chunk 1\nLydney Solar Charger warranty\nThe Lydney Solar Charger is covered by a 4-year warranty from the date of purchase.…\n\n[ref=27] nantwich-survey-drone-warranty.md · doc d27 · chunk 1\nNantwich Survey Drone warranty\nThe Nantwich Survey Drone is covered by a 2-year warranty from the date of purchase.…\n\n[ref=34] ivinghoe-desk-lamp-specifications.xlsx · doc d34 · chunk 2\nAttribute\tValue\nProduct\tIvinghoe Desk Lamp\nModel code\tIDL-1296\nWeight\t1080 grams\nBattery life\t11 hours\nPower draw\t95 watts\nColours\tchalk white and slate grey\n\n[ref=35] penrith-weather-station-specifications.csv · doc d35 · chunk 1\nAttribute\tValue\nProduct\tPenrith Weather Station\nModel code\tPWS-1555\nWeight\t1675 grams\nBattery life\t15 hours\nPower draw\t75 watts\nColours\tslate grey and harbour blue\n\n[ref=36] quorn-sous-vide-cooker-specifications.xlsx · doc d36 · chunk 2\nAttribute\tValue\nProduct\tQuorn Sous Vide Cooker\nModel code\tQSVC-1592\nWeight\t1760 grams\nBattery life\t18 hours\nPower draw\t85 watts\nColours\tforest green and chalk white\n\n[ref=37] elstow-coffee-grinder-specifications.xlsx · doc d37 · chunk 2\nAttribute\tValue\nProduct\tElstow Coffee Grinder\nModel code\tECG-1148\nWeight\t740 grams\nBattery life\t16 hours\nPower draw\t55 watts\nColours\tcopper red and forest green\n\n[ref=38] nantwich-survey-drone-specifications.csv · doc d38 · chunk 1\nAttribute\tValue\nProduct\tNantwich Survey Drone\nModel code\tNSD-1481\nWeight\t1505 grams\nBattery life\t9 hours\nPower draw\t55 watts\nColours\tchalk white and slate grey\n\n[ref=39] marlow-dehumidifier-specifications.xlsx · doc d39 · chunk 2\nAttribute\tValue\nProduct\tMarlow Dehumidifier\nModel code\tMD-1444\nWeight\t1420 grams\nBattery life\t6 hours\nPower draw\t45 watts\nColours\tharbour blue and copper red"
+        },
+        {
+          "tool": "search_metadata",
+          "arguments": {
+            "conditions": [
+              {
+                "key": "doc_kind",
+                "operator": "=",
+                "value": "warranty"
+              },
+              {
+                "key": "product",
+                "operator": "contains",
+                "value": "air"
+              }
+            ],
+            "logic": "and"
+          },
+          "output": "1 document match; pass their handles as doc_scope or doc_id:\ndoc d40: bexley-air-purifier-warranty.md"
+        },
+        {
+          "tool": "search_metadata",
+          "arguments": {
+            "conditions": [
+              {
+                "key": "product",
+                "operator": "=",
+                "value": "kelsall-water-filter"
+              },
+              {
+                "key": "product",
+                "operator": "=",
+                "value": "oakham-smart-lock"
+              }
+            ],
+            "logic": "or"
+          },
+          "output": "8 documents match; pass their handles as doc_scope or doc_id:\ndoc d41: kelsall-water-filter-release-notes.html\ndoc d42: kelsall-water-filter-specifications.xlsx\ndoc d11: kelsall-water-filter-user-guide.docx\ndoc d22: kelsall-water-filter-warranty.md\ndoc d43: oakham-smart-lock-release-notes.html\ndoc d44: oakham-smart-lock-specifications.xlsx\ndoc d15: oakham-smart-lock-user-guide.docx\ndoc d23: oakham-smart-lock-warranty.md"
+        },
+        {
+          "tool": "search_metadata",
+          "arguments": {
+            "conditions": [
+              {
+                "key": "doc_kind",
+                "operator": "contains"
+              }
+            ]
+          },
+          "output": "The read failed: conditions: doc_kind contains is not a condition a text field takes with that value."
+        },
+        {
+          "tool": "search_metadata",
+          "arguments": {
+            "conditions": []
+          },
+          "output": "Give at least one condition, each with a key and an operator."
+        },
+        {
+          "tool": "list_chunks",
+          "arguments": {
+            "doc_id": "d1",
+            "chunk_ids": [
+              "1"
+            ],
+            "neighbours": 1
+          },
+          "output": "arden-field-recorder-user-guide.docx (doc d1): doc_chunks_total 1; 1 shown in reading order.\n\n[ref=1] arden-field-recorder-user-guide.docx · doc d1 · chunk 1\nArden Field Recorder user guide\nThank you for choosing the Arden Field Recorder. Read the safety notes before first use.\nTo pair the Arden Field Recorder with the Arden Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Arden Field Recorder, hold the reset button for 10 seconds.\nUp to 2 people can share the Arden Field Recorder in the Arden Home app.\nClean the Arden Field Recorder with a dry cloth and keep it away from water."
+        },
+        {
+          "tool": "list_chunks",
+          "arguments": {
+            "doc_id": "d1",
+            "chunk_ids": [
+              "[ref=2]",
+              "ref=999"
+            ],
+            "neighbours": 0
+          },
+          "output": "Ref 2 is a passage of another document. No passage has ref ref=999. Give refs of passages of this document."
+        },
+        {
+          "tool": "list_chunks",
+          "arguments": {
+            "doc_id": "d99",
+            "chunk_ids": [
+              "1"
+            ]
+          },
+          "output": "There is no document d99: use a document handle (d1, d2…) a search returned."
+        },
+        {
+          "tool": "list_chunks",
+          "arguments": {
+            "doc_id": "d1",
+            "chunk_ids": []
+          },
+          "output": "Give one to 20 ref numbers."
+        },
+        {
+          "tool": "search_datasets",
+          "arguments": {
+            "query": "How long is the warranty on the Calder Smart Thermostat?"
+          },
+          "output": "[{\"id\":40,\"document\":\"calder-smart-thermostat-warranty.md\",\"pages\":[],\"text\":\"Calder Smart Thermostat warranty\\nThe Calder Smart Thermostat is covered by a 3-year warranty from the date of purchase. Register the Calder Smart Thermostat within 60 days of purchase to activate the warranty.\\nReturns\\nYou may return the Calder Smart Thermostat within 28 days for a full refund.\\nClaims\\nWarranty claims for the Calder Smart Thermostat go to support.calder-smart-thermostat@example.com. Keep the receipt as proof of purchase.\"},{\"id\":3,\"document\":\"calder-smart-thermostat-user-guide.docx\",\"pages\":[],\"text\":\"Calder Smart Thermostat user guide\\nThank you for choosing the Calder Smart Thermostat. Read the safety notes before first use.\\nTo pair the Calder Smart Thermostat with the Calder Home app, hold the pairing button for 5 seconds until the light flashes blue.\\nTo restore the factory settings of the Calder Smart Thermostat, hold the reset button for 12 seconds.\\nUp to 4 people can share the Calder Smart Thermostat in the Calder Home app.\\nClean the Calder Smart Thermostat with a dry cloth and keep it away from water.\"},{\"id\":41,\"document\":\"calder-smart-thermostat-release-notes.html\",\"pages\":[],\"text\":\"Calder Smart Thermostat release notes\\nFirmware 4.2.1 for the Calder Smart Thermostat was released in March 2026.\\nThe update fixes pairing with older phones and adds voice prompts in Welsh.\\nInstall updates from the Calder Home app.\"}]"
+        },
+        {
+          "tool": "search_datasets",
+          "arguments": {
+            "query": ""
+          },
+          "output": "Give a question to search for."
+        }
+      ],
+      "sources": [
+        {
+          "id": 1,
+          "chunkId": "acp6rmmqhgisyaa4ueezfahihi",
+          "document": "arden-field-recorder-user-guide.docx",
+          "pages": [],
+          "textSha256": "007217fb6c92003068ada772d13b1d3b9455e87f931ac372d298460610397343",
+          "score": 0
+        },
+        {
+          "id": 2,
+          "chunkId": "hnrslduyxvgeb37bbujesutqnl",
+          "document": "bexley-air-purifier-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "5e77dcf1f925036c3cc40d55511c4e090f5c094edf3e29173b70923c93df01f2",
+          "score": 0
+        },
+        {
+          "id": 3,
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "pages": [],
+          "textSha256": "e197696806792f2439034100af3ab05780981a0a63f39975812f20de239d36ff",
+          "score": 0
+        },
+        {
+          "id": 4,
+          "chunkId": "nvvf2nt6xhhgwaokfetslg7a2w",
+          "document": "dunmore-cargo-bike-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "503ec534912bcc04393f332a666b9ca43a32d3353e99332e8bb241d3563cb3a1",
+          "score": 0
+        },
+        {
+          "id": 5,
+          "chunkId": "k4zclholgwk5onuaxzvw2qwbdp",
+          "document": "elstow-coffee-grinder-user-guide.docx",
+          "pages": [],
+          "textSha256": "f197c8c3d4d6a9058c473b5c73c426b1759454de02f6a1326e325061e51bba84",
+          "score": 0
+        },
+        {
+          "id": 6,
+          "chunkId": "sqbgwoaoo6rvkemyzg4sm3sr6u",
+          "document": "fenwick-label-printer-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "2f1d00dcf6d12effe632bd89d84baad47efe5aec5da7c829e71aa94331f7da45",
+          "score": 0
+        },
+        {
+          "id": 7,
+          "chunkId": "htfrcirsla3ttndhcqxns2har7",
+          "document": "garston-pressure-washer-user-guide.docx",
+          "pages": [],
+          "textSha256": "7eb1c8057286ff60310e0bf7022ab8c02b810659eea03c0b436284207a6aaa0f",
+          "score": 0
+        },
+        {
+          "id": 8,
+          "chunkId": "nqzvdbfrodcphwiymzhurenzgh",
+          "document": "hatherley-baby-monitor-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "5be2ae67e34431909fb7c6ec8c42196c92b0817ea57098f1010438a12feecb50",
+          "score": 0
+        },
+        {
+          "id": 9,
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "pages": [],
+          "textSha256": "c013a85b0e67b9d410c7e27831f955f78ef662101783c9c0fcac7a864b2e7885",
+          "score": 0
+        },
+        {
+          "id": 10,
+          "chunkId": "6cia76uqdjupspna5qaycasdsd",
+          "document": "jesmond-robot-vacuum-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "f54757833e0c5d01ee59067a0467b7144bcf34a24291daf9b76fdf6765f8cc12",
+          "score": 0
+        },
+        {
+          "id": 11,
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "pages": [],
+          "textSha256": "0e8e7475e3e1d2db8eaf5eada4a1060714c583e11e4f1d60841fe5090d000925",
+          "score": 0
+        },
+        {
+          "id": 12,
+          "chunkId": "yl33fv5bqjzpx2fb22nbl7t5ix",
+          "document": "lydney-solar-charger-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "54bb8436103566cfb6c0e3a236c6ed3be9576110f94067ec60f0e892c545ca7f",
+          "score": 0
+        },
+        {
+          "id": 13,
+          "chunkId": "3uvrdumpazs5uwuqvgvo3gmlq6",
+          "document": "marlow-dehumidifier-user-guide.docx",
+          "pages": [],
+          "textSha256": "101f1a8ab07a783c18f00b620f6ce8c861f5676f04fb79cd78cde4d6ff137a11",
+          "score": 0
+        },
+        {
+          "id": 14,
+          "chunkId": "dfempgthla2o7urjj46rwic63u",
+          "document": "nantwich-survey-drone-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "fc55b9116ffc05c7c6bdc348c9cf0e4786255b502f47dabba9a062b29d368960",
+          "score": 0
+        },
+        {
+          "id": 15,
+          "chunkId": "q57pwgzwre2ltd3n2abp7b75wz",
+          "document": "oakham-smart-lock-user-guide.docx",
+          "pages": [],
+          "textSha256": "f505dd7164b64a822b4ceaa578df9cc4c53bfa74c17647adfee9e87896059d42",
+          "score": 0
+        },
+        {
+          "id": 16,
+          "chunkId": "jqb6hho5ymac3ijn5itluplv2v",
+          "document": "penrith-weather-station-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "f82d7476e638d2f4eaa7085d8d22be3b1331085939fd6dc95b3856ef17f4baa3",
+          "score": 0
+        },
+        {
+          "id": 17,
+          "chunkId": "lv5whejngyg3yjh4uavrcgk6cr",
+          "document": "quorn-sous-vide-cooker-user-guide.docx",
+          "pages": [],
+          "textSha256": "3f74b132f43e6680f1c3ab5a23ba40829154dbfaf9fecbd69b274b09077bf778",
+          "score": 0
+        },
+        {
+          "id": 18,
+          "chunkId": "qfefthvqqmn3knpinx5nzzzda7",
+          "document": "rydal-pocket-projector-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "ea2ddcb76511ded300ae91e7ddb30529b5a08944dbbb3a3ade7d5848a9324716",
+          "score": 0
+        },
+        {
+          "id": 19,
+          "chunkId": "wfl2m54zjhavj4fzvwfvbbg37i",
+          "document": "selsey-heated-jacket-user-guide.docx",
+          "pages": [],
+          "textSha256": "b0f1018c36ff18cc68f78dbcb98bad8b0d6db2516997753fec1c635c2496996b",
+          "score": 0
+        },
+        {
+          "id": 20,
+          "chunkId": "oqwln36hwz5wquqj2h3j5fbj4o",
+          "document": "tenbury-bread-maker-user-guide.pdf",
+          "pages": [
+            1
+          ],
+          "textSha256": "59b0881149319ab853728f8a14250a261ca68a7c3bbb582eec0aae1855b1d7aa",
+          "score": 0
+        },
+        {
+          "id": 21,
+          "chunkId": "srx3sivwisufzpig6676tvqx6x",
+          "document": "marlow-dehumidifier-warranty.md",
+          "pages": [],
+          "textSha256": "7765fd000f7f1cfeebc563aabc98c99b5a0c7dfcca3bd04b956ee84f36e71a92",
+          "score": 28.753145
+        },
+        {
+          "id": 22,
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "pages": [],
+          "textSha256": "6530a8b64a0dffa5743e54c0c8a8f44412ccf549785683828c6c9242d0bdc3ae",
+          "score": 27.348287
+        },
+        {
+          "id": 23,
+          "chunkId": "ezo4xgyjkvzh2sto2bo2nm2d4x",
+          "document": "oakham-smart-lock-warranty.md",
+          "pages": [],
+          "textSha256": "f2c26971905719818073a655334ba9886b4a868be1952bd6768af3564a23c4d4",
+          "score": 27.348287
+        },
+        {
+          "id": 24,
+          "chunkId": "frl36yf3gvs2tf2wswbosawqmc",
+          "document": "jesmond-robot-vacuum-warranty.md",
+          "pages": [],
+          "textSha256": "8a134ababba16f2a1913e6201f4e6cc14c97bc5eed22fd56c8f43fb25eb9b8da",
+          "score": 27.348287
+        },
+        {
+          "id": 25,
+          "chunkId": "hkpnmmk4id6rfo35pghol7fl6h",
+          "document": "selsey-heated-jacket-warranty.md",
+          "pages": [],
+          "textSha256": "791cf80a1fbb40ed8b426e1aa8cc5c3b51e09cca07ba8942e350663b5bc01d7e",
+          "score": 27.348287
+        },
+        {
+          "id": 26,
+          "chunkId": "jvhpf3swctctzrpcd3ytrkcmoo",
+          "document": "lydney-solar-charger-warranty.md",
+          "pages": [],
+          "textSha256": "c2938b9342023042ab1efd39a3fd6a917353b8fb79cf91e3623174a291f70dd7",
+          "score": 27.348287
+        },
+        {
+          "id": 27,
+          "chunkId": "lmjqp2filatnmewbz5tv2cts6e",
+          "document": "nantwich-survey-drone-warranty.md",
+          "pages": [],
+          "textSha256": "9d8066f043c51c31c138aec1d6fb18a421b34ebdcdb51399451e2ee9398c5a81",
+          "score": 27.348287
+        },
+        {
+          "id": 28,
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "pages": [],
+          "textSha256": "d7b33b121630b6ebbe637d04445e60723b91b5ec1861d11b769fb5813ea1f194",
+          "score": 27.348287
+        },
+        {
+          "id": 29,
+          "chunkId": "4mc5vq2dhsmhjiqsy73icxw2wu",
+          "document": "garston-pressure-washer-specifications.xlsx",
+          "pages": [],
+          "textSha256": "b40e302f10678dd25bfee52d11b728d85cc6286d7291c6007847e071f97f2afd",
+          "score": 0.46291
+        },
+        {
+          "id": 30,
+          "chunkId": "o565qnolwcnlck2uxul6nl42sa",
+          "document": "fenwick-label-printer-warranty.md",
+          "pages": [],
+          "textSha256": "0f09eecbd7a33dbefc024f9ccc36586f986077b113b11d0de9c1eb8f5058e722",
+          "score": 0.46291
+        },
+        {
+          "id": 31,
+          "chunkId": "wovptgrxi5v2ex6smtqhhpsu3o",
+          "document": "dunmore-cargo-bike-warranty.md",
+          "pages": [],
+          "textSha256": "b6f8fadfb3559faa2eff499b5bb4aaf1582ccf8562d11f80fcff260cf9c7e39b",
+          "score": 0.447214
+        },
+        {
+          "id": 32,
+          "chunkId": "papwt7opv7io2bynnlzjcd4g56",
+          "document": "rydal-pocket-projector-warranty.md",
+          "pages": [],
+          "textSha256": "9c925864cbde4e47788f80b3c6d507a811703851a0b1be75629e9ce05563cd36",
+          "score": 0.427699
+        },
+        {
+          "id": 33,
+          "chunkId": "drjy5tgxsmg65uyxyoawfxo5e3",
+          "document": "jesmond-robot-vacuum-specifications.csv",
+          "pages": [],
+          "textSha256": "a3c47f7b226640164fb81b73bbf7473636798e476a6e00b0fb32923aed73e41e",
+          "score": 0.424264
+        },
+        {
+          "id": 34,
+          "chunkId": "f5fdqzxwzil62krt3j3lib7jpw",
+          "document": "ivinghoe-desk-lamp-specifications.xlsx",
+          "pages": [],
+          "textSha256": "62311ac6a84d1f8c1613c73629548ca18866acfb0eafe9bcc157eb3f2cfebd48",
+          "score": 0.392232
+        },
+        {
+          "id": 35,
+          "chunkId": "233in6ml656u7vfhlfxowopzwc",
+          "document": "penrith-weather-station-specifications.csv",
+          "pages": [],
+          "textSha256": "65ff227ce90374c409c48e1b21163cfd25b77d07d0ddacd2116aea4119c23c55",
+          "score": 0.365148
+        },
+        {
+          "id": 36,
+          "chunkId": "cadynsaiotgegx3yfctlfa3d4m",
+          "document": "quorn-sous-vide-cooker-specifications.xlsx",
+          "pages": [],
+          "textSha256": "24debfed27e5fb32b386867521672ddef99e9c667f28ebe28db67bdeeee0f09e",
+          "score": 0.353553
+        },
+        {
+          "id": 37,
+          "chunkId": "xt7elomb2hitr2bnqhfumcbbru",
+          "document": "elstow-coffee-grinder-specifications.xlsx",
+          "pages": [],
+          "textSha256": "1af0fe90023b835463ae73e1785918d5013fa0ce984634787c2a0eca64e09526",
+          "score": 0.342997
+        },
+        {
+          "id": 38,
+          "chunkId": "z7nyq65y772dab64ogiddl5yis",
+          "document": "nantwich-survey-drone-specifications.csv",
+          "pages": [],
+          "textSha256": "5d1ddabab52cf46d03ee7e684a21bec40ef28bc34fe8829514c72a7cf3bdcdfa",
+          "score": 0.342997
+        },
+        {
+          "id": 39,
+          "chunkId": "4dcptevysphymqrttwonadotyz",
+          "document": "marlow-dehumidifier-specifications.xlsx",
+          "pages": [],
+          "textSha256": "8cc3e5f10497ad5cf8b5f486fb94bc709de3ef2c9d19b5cdc9d50ccf27653e9b",
+          "score": 0.333333
+        },
+        {
+          "id": 40,
+          "chunkId": "rq7o23vawxlp4qp3mwqcux22rx",
+          "document": "calder-smart-thermostat-warranty.md",
+          "pages": [],
+          "textSha256": "65123c82860ecc59d75832064c53276ffdd1889fb87aa6c7f748b8cf57810ce8",
+          "score": 0.805193
+        },
+        {
+          "id": 41,
+          "chunkId": "qhl5hmwpowrijqghrh3tgtlurf",
+          "document": "calder-smart-thermostat-release-notes.html",
+          "pages": [],
+          "textSha256": "3e27dbac6cc2387394ac6fc30da6615f4ec590b34e2c6838f439fe5c4dcdb393",
+          "score": 0.466232
+        }
+      ]
+    },
+    {
+      "session": "two-documents",
+      "documents": [
+        "kelsall-water-filter-user-guide.docx",
+        "kelsall-water-filter-warranty.md"
+      ],
+      "calls": [
+        {
+          "tool": "grep_chunks",
+          "arguments": {
+            "pattern": "(?i)filter"
+          },
+          "output": "2 passages:\n[ref=1] kelsall-water-filter-user-guide.docx · doc d1 · chunk 1\nKelsall Water Filter user guide\nThank you for choosing the Kelsall Water Filter. Read the safety notes before first use.\nTo pair the…\n\n[ref=2] kelsall-water-filter-warranty.md · doc d2 · chunk 1\nKelsall Water Filter warranty\nThe Kelsall Water Filter is covered by a 3-year warranty from the date of purchase. Register the…"
+        },
+        {
+          "tool": "search_keyword_chunks",
+          "arguments": {
+            "queries": [
+              "warranty",
+              "reset button"
+            ]
+          },
+          "output": "2 passages:\n[ref=2] kelsall-water-filter-warranty.md · doc d2 · chunk 1\nKelsall Water Filter warranty\nThe Kelsall Water Filter is covered by a 3-year warranty from the date of purchase. Register the Kelsall Water…\n\n[ref=1] kelsall-water-filter-user-guide.docx · doc d1 · chunk 1\n…Read the safety notes before first use.\nTo pair the Kelsall Water Filter with the Kelsall Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Kelsall Water Filter, hold…"
+        },
+        {
+          "tool": "search_semantic_chunks",
+          "arguments": {
+            "queries": [
+              "how long is the warranty"
+            ]
+          },
+          "output": "2 passages:\n[ref=2] kelsall-water-filter-warranty.md · doc d2 · chunk 1\nKelsall Water Filter warranty\nThe Kelsall Water Filter is covered by a 3-year warranty from the date of purchase.…\n\n[ref=1] kelsall-water-filter-user-guide.docx · doc d1 · chunk 1\nKelsall Water Filter user guide\nThank you for choosing the Kelsall Water Filter. Read the safety notes before first…"
+        },
+        {
+          "tool": "search_metadata",
+          "arguments": {
+            "conditions": [
+              {
+                "key": "doc_kind",
+                "operator": "≠",
+                "value": "warranty"
+              }
+            ]
+          },
+          "output": "1 document match; pass their handles as doc_scope or doc_id:\ndoc d1: kelsall-water-filter-user-guide.docx"
+        },
+        {
+          "tool": "list_chunks",
+          "arguments": {
+            "doc_id": "d1",
+            "chunk_ids": [
+              "1",
+              "2"
+            ],
+            "neighbours": 2
+          },
+          "output": "kelsall-water-filter-user-guide.docx (doc d1): doc_chunks_total 1; 1 shown in reading order.\nRef 2 is a passage of another document.\n\n[ref=1] kelsall-water-filter-user-guide.docx · doc d1 · chunk 1\nKelsall Water Filter user guide\nThank you for choosing the Kelsall Water Filter. Read the safety notes before first use.\nTo pair the Kelsall Water Filter with the Kelsall Home app, hold the pairing button for 3 seconds until the light flashes blue.\nTo restore the factory settings of the Kelsall Water Filter, hold the reset button for 14 seconds.\nUp to 5 people can share the Kelsall Water Filter in the Kelsall Home app.\nClean the Kelsall Water Filter with a dry cloth and keep it away from water."
+        }
+      ],
+      "sources": [
+        {
+          "id": 1,
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "pages": [],
+          "textSha256": "0e8e7475e3e1d2db8eaf5eada4a1060714c583e11e4f1d60841fe5090d000925",
+          "score": 0
+        },
+        {
+          "id": 2,
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "pages": [],
+          "textSha256": "6530a8b64a0dffa5743e54c0c8a8f44412ccf549785683828c6c9242d0bdc3ae",
+          "score": 0
+        }
+      ]
+    }
+  ]
+}

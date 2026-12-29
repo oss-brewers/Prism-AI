@@ -104,7 +104,7 @@ function ConvertFrom-CoberturaDocument {
 }
 
 function Get-WebWorkspace([string]$File) {
-    # "src/Web/prismrag-web/src/app/App.tsx" belongs to the workspace "src/Web/prismrag-web".
+    # "src/Clients/prismrag-client-ts/src/index.ts" belongs to the workspace "src/Clients/prismrag-client-ts".
     $index = $File.IndexOf('/src/', [System.StringComparison]::Ordinal)
     if ($index -gt 0) { return $File.Substring(0, $index) }
     return $File

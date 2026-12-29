@@ -1,5 +1,4 @@
 using System.Reflection;
-using PrismRag.Abstractions.Agents;
 using PrismRag.Abstractions.Plugins;
 
 namespace PrismRag.Abstractions.Tests;
@@ -11,7 +10,7 @@ namespace PrismRag.Abstractions.Tests;
 /// </summary>
 public sealed class PublicApiTests
 {
-    public static TheoryData<string> ContractAssemblies => ["PrismRag.Abstractions", "PrismRag.Abstractions.Agents"];
+    public static TheoryData<string> ContractAssemblies => ["PrismRag.Abstractions"];
 
     [Theory]
     [MemberData(nameof(ContractAssemblies))]
@@ -46,14 +45,14 @@ public sealed class PublicApiTests
     }
 
     [Fact]
-    public void Baseline__is_committed_at_contract_version_1_0()
+    public void Baseline__is_committed_at_contract_version_2_1()
     {
-        ContractVersion.Current.Should().Be("1.0");
-        ReadBaseline("PrismRag.Abstractions").Should().Contain("const PrismRag.Abstractions.Plugins.ContractVersion.Current = \"1.0\" -> string!");
+        ContractVersion.Current.Should().Be("2.2");
+        ReadBaseline("PrismRag.Abstractions").Should().Contain("const PrismRag.Abstractions.Plugins.ContractVersion.Current = \"2.2\" -> string!");
     }
 
     private static Assembly Assembly(string name) =>
-        name == "PrismRag.Abstractions" ? typeof(IPrismRagPlugin).Assembly : typeof(IAgentToolProvider).Assembly;
+        name == "PrismRag.Abstractions" ? typeof(IPrismRagPlugin).Assembly : throw new ArgumentException($"No contract assembly {name}.", nameof(name));
 
     private static string[] ReadBaseline(string assemblyName)
     {
@@ -61,7 +60,7 @@ public sealed class PublicApiTests
         string[] files = [Path.Combine(directory, "PublicAPI.Shipped.txt"), Path.Combine(directory, "PublicAPI.Unshipped.txt")];
 
         files.Should().OnlyContain(file => File.Exists(file));
-        return [.. files.SelectMany(File.ReadAllLines).Where(line => line.Length > 0 && !line.StartsWith('#'))];
+        return [.. files.SelectMany(File.ReadAllLines).Where(line => line.Length > 0 && !line.StartsWith('#', StringComparison.Ordinal))];
     }
 
     private static string SolutionRoot()

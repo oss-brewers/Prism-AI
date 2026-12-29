@@ -6,6 +6,7 @@ using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
@@ -49,6 +50,7 @@ public static class RetrievalModule
         services.TryAddScoped<QueryTagInference>();
         services.TryAddScoped<ISqlAnswerService, Sql.SqlAnswerService>();
         services.AddModuleDbContext<Evaluation.RetrievalDbContext>();
+        services.AddTenantRowEraser("retrieval", "evaluation_runs", "evaluation_sets", "saved_queries");
         services.AddScoped<Evaluation.EvaluationSets>();
 
         // The pipeline and the service (WP-4.3). A plugin's steps are its IRetrievalStep singletons.
@@ -62,6 +64,7 @@ public static class RetrievalModule
         [
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ScopeStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, AclFilterStep>(),
+            ServiceDescriptor.Scoped<IBuiltInRetrievalStep, CompiledAccessStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MultiTurnRewriteStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, ExpansionStep>(),
             ServiceDescriptor.Scoped<IBuiltInRetrievalStep, MetadataFilterStep>(),
@@ -78,10 +81,21 @@ public static class RetrievalModule
         services.TryAddScoped<DocumentAccessFilter>();
         services.TryAddScoped<RetrievalPipeline>();
         services.TryAddScoped<IRetrievalService, RetrievalService>();
+        services.AddSingleton<PrismRag.Abstractions.Retrieval.IRetrievalStrategy, HybridStrategy>();
+        services.AddSingleton<PrismRag.Abstractions.Retrieval.IRetrievalStrategy, Sql.SqlStrategy>();
+        services.TryAddSingleton<StrategyRegistry>();
+        services.AddScoped<PrismRag.Templates.Contracts.ITemplateTrialRunner, RetrievalTrial>();
         services.TryAddSingleton(provider => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value.Reading);
         services.TryAddScoped<IChunkReader, Reading.ChunkReader>();
+        services.TryAddScoped<IRetrievalToolset, RetrievalToolset>();
+        services.TryAddScoped<IAnswerService>(provider => new Answers.AnswerService(provider.GetRequiredService<IRetrievalService>(), provider.GetRequiredService<PrismRag.Abstractions.Models.IModelResolver>(), provider.GetRequiredService<ICitationService>(), provider.GetService<PrismRag.Abstractions.Models.ITokenCounterProvider>(), provider.GetService<PrismRag.Templates.Contracts.ITemplateResolver>()));
+        services.AddDataProtection();
+        services.TryAddScoped<IPassageRefs, Reading.PassageRefService>();
         services.TryAddScoped<IDatasetDirectory, DatasetDirectory>();
         services.AddEndpointModule<Endpoints.RetrievalEndpointModule>();
+        services.AddEndpointModule<Endpoints.AnswerEndpointModule>();
+        services.AddEndpointModule<Endpoints.ToolEndpointModule>();
+        services.TryAddScoped<Endpoints.ToolCaller>();
         services.AddEndpointModule<Endpoints.EvaluationEndpointModule>();
 
         // Citations (WP-4.5).

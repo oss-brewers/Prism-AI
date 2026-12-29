@@ -3,15 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
-using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Security;
 using PrismRag.Abstractions.Storage;
@@ -29,7 +26,6 @@ internal static class InfrastructurePorts
         [typeof(IEventBus)] = PortId.EventBus,
         [typeof(ILeaseProvider)] = PortId.Leases,
         [typeof(ISecretStore)] = PortId.SecretStore,
-        [typeof(ICodeSandbox)] = PortId.Sandbox,
         [typeof(IUsageSink)] = PortId.UsageSink,
         [typeof(Microsoft.Extensions.Caching.Distributed.IDistributedCache)] = PortId.Cache,
     };
@@ -75,9 +71,6 @@ internal sealed class PluginBuilder(
     public IPluginBuilder AddSecretStore<T>(string key)
         where T : class, ISecretStore => AddKeyed<ISecretStore, T>(PortId.SecretStore, key);
 
-    public IPluginBuilder AddCodeSandbox<T>(string key)
-        where T : class, ICodeSandbox => AddKeyed<ICodeSandbox, T>(PortId.Sandbox, key);
-
     public IPluginBuilder AddUsageSink<T>(string key)
         where T : class, IUsageSink => AddKeyed<IUsageSink, T>(PortId.UsageSink, key);
 
@@ -93,8 +86,6 @@ internal sealed class PluginBuilder(
         return AddKeyed<TPort, TImplementation>(port, key);
     }
 
-    public IPluginBuilder AddModelProvider<T>()
-        where T : class, IModelProviderPlugin => AddToCatalogue<IModelProviderPlugin, T>(PortId.ModelProvider);
 
     public IPluginBuilder AddDocumentParser<T>()
         where T : class, IDocumentParser => AddToCatalogue<IDocumentParser, T>(PortId.DocumentParser);
@@ -108,14 +99,17 @@ internal sealed class PluginBuilder(
     public IPluginBuilder AddEnricher<T>()
         where T : class, IChunkEnricher => AddToCatalogue<IChunkEnricher, T>(PortId.Enricher);
 
+    public IPluginBuilder AddKnowledgeFunction<T>()
+        where T : class, PrismRag.Abstractions.Functions.IKnowledgeFunction => AddToCatalogue<PrismRag.Abstractions.Functions.IKnowledgeFunction, T>(PortId.KnowledgeFunction);
+
+    public IPluginBuilder AddRetrievalStrategy<T>()
+        where T : class, PrismRag.Abstractions.Retrieval.IRetrievalStrategy => AddToCatalogue<PrismRag.Abstractions.Retrieval.IRetrievalStrategy, T>(PortId.RetrievalStrategy);
+
     public IPluginBuilder AddKnowledgeCompiler<T>()
         where T : class, IKnowledgeCompiler => AddToCatalogue<IKnowledgeCompiler, T>(PortId.KnowledgeCompiler);
 
     public IPluginBuilder AddConnector<T>()
         where T : class, IDataSourceConnector => AddToCatalogue<IDataSourceConnector, T>(PortId.Connector);
-
-    public IPluginBuilder AddChannel<T>()
-        where T : class, IChatChannel => AddToCatalogue<IChatChannel, T>(PortId.Channel);
 
     public IPluginBuilder AddWebSearch<T>()
         where T : class, IWebSearchProvider => AddToCatalogue<IWebSearchProvider, T>(PortId.WebSearch);

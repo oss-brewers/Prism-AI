@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -8,18 +7,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Plugins.Chunking;
-using PrismRag.Plugins.Nodes;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Plugins.Queue.Postgres;
 using PrismRag.Plugins.Secrets.DataProtection;
 using PrismRag.Plugins.Storage.FileSystem;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YamlDotNet.Serialization;
@@ -30,8 +26,8 @@ namespace PrismRag.E2E.Tests.Journeys;
 /// <summary>
 /// Journey J7 (product document 04): Omar operates the platform. What a test can show of it runs here, on a deployment of
 /// this process: PostgreSQL in a container, the schema applied by the real migrator, and three hosts on that database
-/// with the roles and queues the Kubernetes manifests give the API, the ingestion workers and the background workers (run
-/// workers among them), sharing the PostgreSQL queue, search store, events and leases, a folder of files and the secret
+/// with the roles and queues the Kubernetes manifests give the API, the ingestion workers and the background workers
+/// (compilation, sync and the scheduler), sharing the PostgreSQL queue, search store, events and leases, a folder of files and the secret
 /// store. The hosts of one process share its id, which a heartbeat carries; each host's heartbeats are told apart by a
 /// suffix naming its deployment, and are otherwise written and read as the product does.
 /// <list type="number">
@@ -46,12 +42,12 @@ namespace PrismRag.E2E.Tests.Journeys;
 /// the queue's age the status reports is past the rule's threshold, and the stopped worker is shown missing within 30
 /// seconds; a worker started again drains the queue.</item>
 /// <item>The ingestion concurrency is raised at run time through the runtime settings, and the workers take it without a
-/// restart (FR-ADM-003); a workspace's document quota is set, a hard stop refuses new work, and the workspace's usage and
-/// quotas are reviewed (FR-ADM-006, FR-ADM-007).</item>
-/// <item>The upgrade (FR-ADM-011, NFR-AVAIL-004, NFR-COMP-003): with an agent run suspended for a person's input, the
+/// restart (FR-ADM-003); a tenant's document limit is set, a hard stop refuses new work, and the tenant's use and limits
+/// are reviewed (FR-ADM-006, FR-ADM-007).</item>
+/// <item>The upgrade (FR-ADM-011, NFR-AVAIL-004, NFR-COMP-003): with a document waiting in the ingestion queue, the
 /// migrator runs while the hosts serve and finds the schema up to date, then every host is replaced by a new one; the
-/// suspended run resumes on the new hosts and ends. The upgrade from the previous release's images with requests all the
-/// while is <c>UpgradeTests</c> (release tier).</item>
+/// waiting document is ingested on the new hosts, is found, and the new hosts answer. The upgrade from the previous release's images
+/// with requests all the while is <c>UpgradeTests</c> (release tier).</item>
 /// <item>A restore drill (FR-ADM-010): a backup of the database and the files, taken with the hosts stopped; data lost;
 /// the backup restored, the search index rebuilt with <c>admin search rebuild</c>, and retrieval answers exactly as before.
 /// The point-in-time drill with the operators' scripts, from the archived log, is <c>RestoreDrillTests</c> (release
@@ -76,6 +72,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
     private readonly Dictionary<string, ApiTestHost> _hosts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, string?>> _deployments = new(StringComparer.Ordinal);
     private readonly MetricRecorder _metrics = new();
+    private readonly TestIdentities _identities = new();
     private string _database = string.Empty;
     private int _generation;
 
@@ -120,12 +117,10 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         }
 
         using var omar = await SignedInAsync(bootstrap: true);
-        var team = (await omar.V1.Workspaces.PostAsync(new CreateWorkspaceRequest { Name = "Operations" }, cancellationToken: Cancellation))!.Id!;
+        var team = Api.Identities.CreateTenant(Api.Identities[Omar]);
         omar.Workspace = team;
-        await OkAsync(omar, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
-        await OkAsync(omar, HttpMethod.Put, "api/v1/default-models/embedding", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
-        await OkAsync(omar, HttpMethod.Put, "api/v1/default-models/chat", new { model = $"{ScriptedModelProvider.ChatModel}@main@{ScriptedModelProvider.ProviderId}" });
-        var runbook = (await OkAsync(omar, HttpMethod.Post, "api/v1/datasets", new { name = "Runbook" })).GetProperty("id").GetString()!;
+        // The models are the hosts' Prism Gateway connections, given in their settings (the scripted provider here).
+        var runbook = (await OkAsync(omar, HttpMethod.Post, "rag/v1/datasets", new { name = "Runbook" })).GetProperty("id").GetString()!;
         await UploadAsync(omar, runbook, [.. _runbook.Select(item => (item.File, item.Text))]);
         await IngestedAsync(omar, runbook, _runbook.Length);
 
@@ -150,7 +145,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         // Step 2: the alert on queue age reads the gauge the ingestion workers emit, and its condition holds when jobs wait.
         var (metric, threshold) = QueueAgeAlert();
         var gauge = TelemetryCatalog.Instruments.Single(instrument => instrument.PrometheusName == metric);
-        gauge.Name.Should().Be("prismrag.jobs.queue.age");
+        gauge.Name.Should().Be("prism.rag.jobs.queue.age");
         await Eventually.BecomesTrueAsync(() => _metrics.Measured(gauge.Name, "queue=ingestion"), "the ingestion workers measure the queue's age", TimeSpan.FromSeconds(30), Cancellation);
         await StopAsync("prismrag-worker-ingestion");
         await UploadAsync(omar, runbook, ("escalation.txt", "Incidents of the first severity are escalated to the duty manager at once."));
@@ -166,52 +161,57 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
 
         // Step 3: the ingestion concurrency raised at run time, taken by the running workers.
         var configured = Queues(_deployments["prismrag-worker-ingestion"])["ingestion"];
-        (await SendAsync(omar, HttpMethod.Put, "api/v1/admin/settings/jobs.concurrency", new { value = new Dictionary<string, int> { ["ingestion"] = configured + 2 } })).Status.Should().Be(HttpStatusCode.NoContent);
+        (await SendAsync(omar, HttpMethod.Put, "rag/v1/admin/settings/jobs.concurrency", new { value = new Dictionary<string, int> { ["ingestion"] = configured + 2 } })).Status.Should().Be(HttpStatusCode.NoContent);
         await StatusAsync(omar, state => IngestionWorker(state).GetProperty("queues").GetProperty("ingestion").GetInt32() == configured + 2, TimeSpan.FromSeconds(60));
 
-        // Step 3: a quota set on the workspace stops new work at its hard limit; usage and quotas reviewed.
+        // Step 3: a document limit set on the tenant stops new work at its hard limit; use and limits reviewed.
         var documents = _runbook.Length + 1;
-        var quotas = await OkAsync(omar, HttpMethod.Put, $"api/v1/admin/quotas/{team}/documents", new { softLimit = documents - 1, hardLimit = documents });
+        var quotas = await OkAsync(omar, HttpMethod.Put, $"rag/v1/admin/tenants/{team}/limits/documents", new { softLimit = documents - 1, hardLimit = documents });
         Quota(quotas, "documents").GetProperty("used").GetInt64().Should().Be(documents);
         Quota(quotas, "documents").GetProperty("state").GetString().Should().Be("exceeded");
         using (var refused = new MultipartFormDataContent { { new ByteArrayContent("One document too many."u8.ToArray()), "files", "extra.txt" } })
-        using (var answer = await omar.Http.PostAsync(new Uri($"api/v1/datasets/{runbook}/documents", UriKind.Relative), refused, Cancellation))
+        using (var answer = await omar.Http.PostAsync(new Uri($"rag/v1/datasets/{runbook}/documents", UriKind.Relative), refused, Cancellation))
         {
             var problem = await answer.Content.ReadAsStringAsync(Cancellation);
             ((int)answer.StatusCode).Should().BeInRange(400, 499, problem);
             problem.Should().Contain("quota.exceeded");
         }
 
-        var usage = await OkAsync(omar, HttpMethod.Get, $"api/v1/workspaces/{team}/usage");
-        var lines = usage.GetProperty("lines").EnumerateArray().ToList();
-        lines.Should().Contain(line => line.GetProperty("feature").GetString() == "ingestion.embed" && line.GetProperty("calls").GetInt64() > 0, "the embedding calls of the ingestion are counted: {0}", usage);
-        lines.Where(line => line.GetProperty("feature").GetString() == "knowledge.upload").Sum(line => line.GetProperty("documents").GetInt64()).Should().Be(documents, "every document uploaded is counted, the refused one not");
-        Quota(await OkAsync(omar, HttpMethod.Get, $"api/v1/workspaces/{team}/quotas"), "documents").GetProperty("hardLimit").GetInt64().Should().Be(documents);
-        await OkAsync(omar, HttpMethod.Put, $"api/v1/admin/quotas/{team}/documents", new { softLimit = (long?)null, hardLimit = (long?)null });
+        var limits = await OkAsync(omar, HttpMethod.Get, $"rag/v1/admin/tenants/{team}/limits");
+        Quota(limits, "documents").GetProperty("used").GetInt64().Should().Be(documents, "every document uploaded is counted, the refused one not");
+        Quota(limits, "documents").GetProperty("hardLimit").GetInt64().Should().Be(documents);
+        Quota(limits, "documents").GetProperty("overridden").GetBoolean().Should().BeTrue("the tenant has limits of its own");
+        await OkAsync(omar, HttpMethod.Put, $"rag/v1/admin/tenants/{team}/limits/documents", new { softLimit = (long?)null, hardLimit = (long?)null });
 
-        // Step 4: a run suspended for a person's input; the migrator runs while the hosts serve; every host is replaced.
-        var (agent, run) = await SuspendedRunAsync(omar);
+        // Step 4: a document waits in the ingestion queue; the migrator runs while the hosts serve; every host is replaced.
+        await StopAsync("prismrag-worker-ingestion");
+        await UploadAsync(omar, runbook, ("upgrade.txt", "During an upgrade the migrator runs first, then each host is replaced in turn."));
+        await WaitedAsync("ingestion", TimeSpan.Zero);
         var upgraded = await MigrateAsync();
         upgraded.Values.Should().NotBeEmpty().And.OnlyContain(state => state == "up to date", "the schema is the release's already");
         _generation++;
         foreach (var deployment in _deployments.Keys.ToList())
         {
-            var old = _hosts[deployment];
-            _hosts.Remove(deployment);
-            await StartAsync(deployment);
-            await old.DisposeAsync();
+            if (_hosts.Remove(deployment, out var old))
+            {
+                await StartAsync(deployment);
+                await old.DisposeAsync();
+            }
+            else
+            {
+                await StartAsync(deployment);
+            }
         }
 
         using (var resumed = await SignedInAsync(bootstrap: false))
         {
             resumed.Workspace = team;
-            var request = await InputRequestAsync(resumed, agent, run);
-            await OkAsync(resumed, HttpMethod.Post, $"api/v1/agents/{agent}/runs/{run}/responses", new { requestId = request, payload = new { change = "Upgrade to the next release" } });
-            await Eventually.BecomesTrueAsync(
-                async () => (await OkAsync(resumed, HttpMethod.Get, $"api/v1/agents/{agent}/runs/{run}")).GetProperty("status").GetString() == "succeeded",
-                "the suspended run resumes on the new hosts and ends",
-                TimeSpan.FromMinutes(2),
-                Cancellation);
+            await IngestedAsync(resumed, runbook, _runbook.Length + 2);
+            var found = await OkAsync(resumed, HttpMethod.Post, "rag/v1/retrieval", new { question = "What runs first during an upgrade?", datasets = new[] { runbook } });
+            found.GetProperty("chunks").EnumerateArray().Should().Contain(chunk => chunk.GetProperty("text").GetString()!.Contains("migrator runs first", StringComparison.Ordinal), "the document that waited through the upgrade is ingested by the new hosts");
+            // The echo connection of the tests' gateway answers with the prompt it is given, so the answer needs no script.
+            var answered = await OkAsync(resumed, HttpMethod.Post, "rag/v1/answers", new { question = "What runs first during an upgrade?", datasets = new[] { runbook }, stream = false, answer = new { model = "echo/" + PrismRag.Testing.Models.ScriptedModelProvider.ChatModel } });
+            answered.GetProperty("text").GetString().Should().NotBeNullOrWhiteSpace("the new hosts answer through Prism Gateway");
         }
 
         // Step 5: the restore drill.
@@ -225,8 +225,8 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         using (var lost = await SignedInAsync(bootstrap: false))
         {
             lost.Workspace = team;
-            await OkAsync(lost, HttpMethod.Delete, $"api/v1/datasets/{runbook}");
-            (await SendAsync(lost, HttpMethod.Get, $"api/v1/datasets/{runbook}")).Status.Should().Be(HttpStatusCode.NotFound);
+            await OkAsync(lost, HttpMethod.Delete, $"rag/v1/datasets/{runbook}");
+            (await SendAsync(lost, HttpMethod.Get, $"rag/v1/datasets/{runbook}")).Status.Should().Be(HttpStatusCode.NotFound);
         }
 
         await StopAllAsync();
@@ -234,11 +234,11 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         await StartAllAsync();
         using var restored = await SignedInAsync(bootstrap: false);
         restored.Workspace = team;
-        var rebuild = await OkAsync(restored, HttpMethod.Post, "api/v1/admin/search/rebuild", new { datasetIds = Array.Empty<string>() });
+        var rebuild = await OkAsync(restored, HttpMethod.Post, "rag/v1/admin/search/rebuild", new { datasetIds = Array.Empty<string>() });
         await Eventually.BecomesTrueAsync(
             async () =>
             {
-                var operation = await OkAsync(restored, HttpMethod.Get, $"api/v1/operations/{rebuild.GetProperty("operationId").GetString()}");
+                var operation = await OkAsync(restored, HttpMethod.Get, $"rag/v1/operations/{rebuild.GetProperty("operationId").GetString()}");
                 operation.GetProperty("status").GetString().Should().NotBe("failed", operation.ToString());
                 return operation.GetProperty("status").GetString() == "succeeded";
             },
@@ -247,11 +247,11 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             Cancellation);
         try
         {
-            await IngestedAsync(restored, runbook, _runbook.Length + 1);
+            await IngestedAsync(restored, runbook, _runbook.Length + 2);
         }
         catch (InvalidOperationException stuck)
         {
-            var runs = await OkAsync(restored, HttpMethod.Get, $"api/v1/datasets/{runbook}/ingestion-runs");
+            var runs = await OkAsync(restored, HttpMethod.Get, $"rag/v1/datasets/{runbook}/ingestion-runs");
             var jobs = await _server.ExecuteAsync(new NpgsqlConnectionStringBuilder(_database).Database!, "SELECT queue, job_type, status, available_at, attempt, dedup_key, lease_owner, lease_until, last_error FROM jobs", Cancellation);
             throw new InvalidOperationException($"{stuck.Message}\nRuns: {runs}\nJobs:\n{jobs}", stuck);
         }
@@ -272,7 +272,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             var name = (string)Map(deployment["metadata"])["name"]!;
             var container = Map(((List<object>)Map(Map(Map(deployment["spec"])["template"])["spec"])["containers"]!)[0]);
             var settings = ((List<object>)container["env"]!).Select(Map).Where(variable => variable.ContainsKey("value"))
-                .Where(variable => ((string)variable["name"]!).StartsWith("PrismRag__Host__", StringComparison.Ordinal) || ((string)variable["name"]!).StartsWith("PrismRag__Jobs__Queues__", StringComparison.Ordinal))
+                .Where(variable => ((string)variable["name"]!).StartsWith("Prism__Rag__Host__", StringComparison.Ordinal) || ((string)variable["name"]!).StartsWith("Prism__Rag__Jobs__Queues__", StringComparison.Ordinal))
                 .ToDictionary(variable => ((string)variable["name"]!).Replace("__", ":", StringComparison.Ordinal), variable => (string?)variable["value"], StringComparer.Ordinal);
             _deployments[name] = settings;
         }
@@ -280,7 +280,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         _deployments.Keys.Should().BeEquivalentTo(["prismrag-api", "prismrag-worker-ingestion", "prismrag-worker-background"], "the API and two kinds of worker are separate deployments");
         Roles(_deployments["prismrag-api"]).Should().Equal("api");
         Roles(_deployments["prismrag-worker-ingestion"]).Should().Equal("ingestion");
-        Roles(_deployments["prismrag-worker-background"]).Should().Contain("runs").And.NotContain("ingestion");
+        Roles(_deployments["prismrag-worker-background"]).Should().Contain("compilation").And.NotContain("ingestion");
         Queues(_deployments["prismrag-worker-ingestion"]).Keys.Should().Equal("ingestion");
         foreach (var worker in new[] { "prismrag-worker-ingestion", "prismrag-worker-background" })
         {
@@ -306,14 +306,14 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
     // The migrator's report: each module, and whether it applied migrations or was up to date.
     private async Task<Dictionary<string, string>> MigrateAsync()
     {
-        var migrator = Path.Combine(ComposeFixture.SolutionRoot(), "src", "Hosts", "PrismRag.Migrator", "bin", Configuration(), "net10.0", "PrismRag.Migrator.dll");
+        var migrator = Path.Combine(ComposeFixture.SolutionRoot(), "src", "Hosts", "PrismRag.Migrator", "bin", Configuration(), "net11.0", "PrismRag.Migrator.dll");
         File.Exists(migrator).Should().BeTrue($"the migrator is built: {migrator}");
         var (exitCode, output) = await DotnetWithEnvironmentAsync(
             ["exec", migrator],
             new Dictionary<string, string>
             {
                 ["ConnectionStrings__prismrag"] = _database,
-                ["PrismRag__Plugins__SearchIndex__Provider"] = "postgres",
+                ["Prism__Rag__Plugins__SearchIndex__Provider"] = "postgres",
                 ["DOTNET_ENVIRONMENT"] = "Production",
             });
         exitCode.Should().Be(0, output);
@@ -344,30 +344,29 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         // otherwise share one pool of a hundred connections.
         var suffix = $"{deployment}-{_generation}";
         var database = $"{_database};Application Name=prismrag-{suffix}";
-        string[] plugins = ["parsing.text", "chunking.builtin", "analysis.standard", NodesPlugin.PluginId, "queue.postgres", "storage.filesystem", "secrets.dataprotection", PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.PluginId];
+        string[] plugins = ["parsing.text", "chunking.builtin", "analysis.standard", "queue.postgres", "storage.filesystem", "secrets.dataprotection"];
         var settings = new Dictionary<string, string?>(_deployments[deployment], StringComparer.Ordinal)
         {
-            ["PrismRag:Plugins:JobQueue:Provider"] = "postgres",
-            ["PrismRag:Plugins:JobQueue:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:JobQueue:Options:PollInterval"] = "00:00:00.500",
-            ["PrismRag:Plugins:EventBus:Provider"] = "postgres",
-            ["PrismRag:Plugins:EventBus:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:Leases:Provider"] = "postgres",
-            ["PrismRag:Plugins:Leases:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:BlobStore:Provider"] = "filesystem",
-            ["PrismRag:Plugins:Catalogue:storage.filesystem:Root"] = Files,
-            ["PrismRag:Plugins:SecretStore:Provider"] = "dataprotection",
-            ["PrismRag:Plugins:SecretStore:Options:ConnectionString"] = database,
-            ["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
-            ["PrismRag:Plugins:SecretStore:Options:Key"] = _secretKey,
-            ["PrismRag:Plugins:WorkflowHost:Provider"] = PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin.ProviderKey,
-            ["PrismRag:Jobs:StatisticsInterval"] = "00:00:01",
-            ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-            ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:JobQueue:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:JobQueue:Options:PollInterval"] = "00:00:00.500",
+            ["Prism:Rag:Plugins:EventBus:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:EventBus:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:Leases:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:Leases:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:BlobStore:Provider"] = "filesystem",
+            ["Prism:Rag:Plugins:Catalogue:storage.filesystem:Root"] = Files,
+            ["Prism:Rag:Plugins:SecretStore:Provider"] = "dataprotection",
+            ["Prism:Rag:Plugins:SecretStore:Options:ConnectionString"] = database,
+            ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
+            ["Prism:Rag:Plugins:SecretStore:Options:Key"] = _secretKey,
+            ["Prism:Rag:Jobs:StatisticsInterval"] = "00:00:01",
+            ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+            ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
         };
         for (var plugin = 0; plugin < plugins.Length; plugin++)
         {
-            settings[string.Create(CultureInfo.InvariantCulture, $"PrismRag:Plugins:Load:Enabled:{plugin + 1}")] = plugins[plugin];
+            settings[string.Create(CultureInfo.InvariantCulture, $"Prism:Rag:Plugins:Load:Enabled:{plugin + 1}")] = plugins[plugin];
         }
 
         _hosts[deployment] = await ApiTestHost.StartAsync(
@@ -376,17 +375,18 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             {
                 Database = database,
                 PostgresSearch = true,
+
+                // One identity provider behind every host of the platform, and behind it again after an upgrade.
+                Identities = _identities,
                 Settings = settings,
                 Plugins =
                 [
                     .. ScriptedCompletions.Plugins,
                     typeof(ParsingTextPlugin).Assembly,
                     typeof(ChunkingPlugin).Assembly,
-                    typeof(NodesPlugin).Assembly,
                     typeof(QueuePostgresPlugin).Assembly,
                     typeof(StorageFileSystemPlugin).Assembly,
                     typeof(SecretsDataProtectionPlugin).Assembly,
-                    typeof(PrismRag.AI.Runs.InProcess.InProcessWorkflowHostPlugin).Assembly,
                 ],
                 Configure = builder =>
                 {
@@ -399,16 +399,10 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
             Cancellation);
     }
 
-    private async Task<PrismRagClient> SignedInAsync(bool bootstrap)
+    private Task<PrismRagClient> SignedInAsync(bool bootstrap)
     {
-        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Api.Address, Transport = Api.CreateHandler(), MaxRetries = 0 });
-        if (bootstrap)
-        {
-            await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Omar, Password = ApiTestHost.Password, DisplayName = "Omar" }, cancellationToken: Cancellation);
-        }
-
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Omar, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        return client;
+        var user = bootstrap ? Api.Identities.Register(Omar, platformAdmin: true) : Api.Identities[Omar];
+        return Task.FromResult(PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Api.Address, Transport = Api.Identities.Handler(user, Api.CreateHandler()), MaxRetries = 0 }));
     }
 
     private static async Task<JsonElement> StatusAsync(PrismRagClient client, Func<JsonElement, bool> until, TimeSpan? timeout = null)
@@ -417,7 +411,7 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         await Eventually.BecomesTrueAsync(
             async () =>
             {
-                status = await OkAsync(client, HttpMethod.Get, "api/v1/admin/status");
+                status = await OkAsync(client, HttpMethod.Get, "rag/v1/admin/status");
                 return until(status);
             },
             "the system status shows it",
@@ -435,11 +429,11 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
 
     private static JsonElement Quota(JsonElement quotas, string kind) => quotas.GetProperty("quotas").EnumerateArray().Single(quota => quota.GetProperty("kind").GetString() == kind);
 
-    private static string[] Roles(Dictionary<string, string?> settings) => [.. (settings.GetValueOrDefault("PrismRag:Host:Roles") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+    private static string[] Roles(Dictionary<string, string?> settings) => [.. (settings.GetValueOrDefault("Prism:Rag:Host:Roles") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
     private static Dictionary<string, int> Queues(Dictionary<string, string?> settings) =>
-        settings.Where(setting => setting.Key.StartsWith("PrismRag:Jobs:Queues:", StringComparison.Ordinal) && setting.Key.EndsWith(":Concurrency", StringComparison.Ordinal))
-            .ToDictionary(setting => setting.Key.Split(':')[3], setting => int.Parse(setting.Value!, CultureInfo.InvariantCulture), StringComparer.Ordinal);
+        settings.Where(setting => setting.Key.StartsWith("Prism:Rag:Jobs:Queues:", StringComparison.Ordinal) && setting.Key.EndsWith(":Concurrency", StringComparison.Ordinal))
+            .ToDictionary(setting => setting.Key.Split(':')[4], setting => int.Parse(setting.Value!, CultureInfo.InvariantCulture), StringComparer.Ordinal);
 
     // The ready jobs of a queue made to have waited the time given: their enqueue moved back, as if no worker had served it.
     private async Task WaitedAsync(string queue, TimeSpan waited)
@@ -469,68 +463,12 @@ public sealed partial class JourneyJ7Tests : IAsyncLifetime
         await command.ExecuteNonQueryAsync(Cancellation);
     }
 
-    // An agent that asks a person for the change to make before it answers, run until it waits for the answer.
-    private static async Task<(string Agent, string Run)> SuspendedRunAsync(PrismRagClient client)
-    {
-        var agent = (await OkAsync(client, HttpMethod.Post, "api/v1/agents", new { name = "Change request" })).GetProperty("id").GetString()!;
-        using var draft = await client.Http.GetAsync(new Uri($"api/v1/agents/{agent}/draft", UriKind.Relative), Cancellation);
-        var canvas = new
-        {
-            schemaVersion = "1.0",
-            kind = "agent",
-            variables = new { },
-            nodes = new object[]
-            {
-                new { id = "begin", type = "begin", config = new { mode = "conversational", inputs = Array.Empty<object>() } },
-                new { id = "details", type = "await-response", config = new { prompt = "Which change?", schema = new { type = "object", properties = new { change = new { type = "string" } }, required = new[] { "change" } } } },
-                new { id = "say", type = "message", config = new { text = "The change is recorded." } },
-            },
-            edges = new[] { new { from = "begin", to = "details" }, new { from = "details", to = "say" } },
-        };
-        using var save = new HttpRequestMessage(HttpMethod.Put, new Uri($"api/v1/agents/{agent}/draft", UriKind.Relative)) { Content = JsonContent.Create(new { canvas }) };
-        save.Headers.IfMatch.Add(draft.Headers.ETag!);
-        using (var saved = await client.Http.SendAsync(save, Cancellation))
-        {
-            saved.IsSuccessStatusCode.Should().BeTrue(await saved.Content.ReadAsStringAsync(Cancellation));
-        }
-
-        var started = await OkAsync(client, HttpMethod.Post, $"api/v1/agents/{agent}/runs", new { query = "Record a change.", mode = "test", stream = false });
-        started.GetProperty("status").GetString().Should().Be("suspended", started.ToString());
-        return (agent, started.GetProperty("id").GetString()!);
-    }
-
-    // The id of the input the suspended run waits for, from its events.
-    private static async Task<string> InputRequestAsync(PrismRagClient client, string agent, string run)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(60));
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"api/v1/agents/{agent}/runs/{run}/events", UriKind.Relative));
-        using var response = await client.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
-        string? type = null;
-        while (await reader.ReadLineAsync(timeout.Token) is { } line)
-        {
-            if (line.StartsWith("event: ", StringComparison.Ordinal))
-            {
-                type = line[7..];
-            }
-            else if (line.StartsWith("data: ", StringComparison.Ordinal) && type == "input.requested")
-            {
-                using var data = JsonDocument.Parse(line[6..]);
-                return data.RootElement.GetProperty("data").GetProperty("requestId").GetString()!;
-            }
-        }
-
-        throw new InvalidOperationException("The run's events ended without the input it waits for.");
-    }
-
     private static async Task<List<List<string>>> RetrieveAsync(PrismRagClient client, string dataset)
     {
         var ranked = new List<List<string>>();
         foreach (var (_, _, question) in _runbook)
         {
-            var answer = await OkAsync(client, HttpMethod.Post, "api/v1/retrieval", new { question, datasets = new[] { dataset } });
+            var answer = await OkAsync(client, HttpMethod.Post, "rag/v1/retrieval", new { question, datasets = new[] { dataset } });
             ranked.Add([.. answer.GetProperty("chunks").EnumerateArray().Select(chunk => chunk.GetProperty("text").GetString()!)]);
         }
 

@@ -22,9 +22,9 @@ internal sealed class PlatformSetting(string key, string value, DateTimeOffset u
 }
 
 /// <summary>A setting's value for one workspace, which wins over the platform's.</summary>
-internal sealed class WorkspaceSetting(WorkspaceId workspaceId, string key, string value, DateTimeOffset updatedAt) : IWorkspaceOwned
+internal sealed class WorkspaceSetting(TenantId tenantId, string key, string value, DateTimeOffset updatedAt) : ITenantOwned
 {
-    public WorkspaceId WorkspaceId { get; private set; } = workspaceId;
+    public TenantId TenantId { get; private set; } = tenantId;
 
     public string Key { get; private set; } = key;
 
@@ -49,9 +49,9 @@ internal enum OperationStatus
 }
 
 /// <summary>A long-running operation of a workspace, which a client follows until it ends.</summary>
-internal sealed class Operation : IWorkspaceOwned
+internal sealed class Operation : ITenantOwned
 {
-    public Operation(Guid id, string kind, string? resource, UserId? createdBy, DateTimeOffset now)
+    public Operation(Guid id, string kind, string? resource, string? createdBy, DateTimeOffset now)
     {
         Id = id;
         Kind = kind;
@@ -68,7 +68,7 @@ internal sealed class Operation : IWorkspaceOwned
 
     public Guid Id { get; private set; }
 
-    public WorkspaceId WorkspaceId { get; private set; }
+    public TenantId TenantId { get; private set; }
 
     public string Kind { get; private set; }
 
@@ -87,7 +87,7 @@ internal sealed class Operation : IWorkspaceOwned
 
     public string? ErrorMessage { get; private set; }
 
-    public UserId? CreatedBy { get; private set; }
+    public string? CreatedBy { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -101,6 +101,16 @@ internal sealed class Operation : IWorkspaceOwned
             Progress = Math.Clamp(percent, Progress, 100);
             Message = message ?? Message;
             UpdatedAt = now;
+        }
+    }
+
+    /// <summary>Records progress with the result so far, which an operation that resumes reads back; an operation that has ended does not move again.</summary>
+    public void Record(string? result, int percent, string? message, DateTimeOffset now)
+    {
+        if (Status == OperationStatus.Running)
+        {
+            Result = result;
+            Report(percent, message, now);
         }
     }
 

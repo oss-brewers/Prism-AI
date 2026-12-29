@@ -45,7 +45,7 @@ internal static class KeyCommands
         var name = new Option<string>("--name") { Description = "What the key is for, such as ci-pipeline.", Required = true };
         var scopes = new Option<string[]>("--scope")
         {
-            Description = "A scope the key holds: datasets:read, datasets:write, chat:use, agents:run or admin. Repeat for more.",
+            Description = "A scope the key holds: datasets:read, datasets:write, agents:run or admin. Repeat for more.",
             DefaultValueFactory = _ => ["datasets:read"],
             AllowMultipleArgumentsPerToken = true,
         };

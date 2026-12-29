@@ -5,12 +5,12 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Knowledge.Endpoints;
@@ -30,8 +30,8 @@ internal sealed class FileEndpointModule : IEndpointModule
             .RequirePermission(Permission.Create, KnowledgeEndpointModule.WriteScope)
             .RequireQuota(QuotaAdmissionPoint.Upload)
             .WithStreamedBody(services => KnowledgeEndpointModule.UploadLimit(services.GetRequiredService<IOptions<UploadOptions>>().Value));
-        // The actions on several files, at /api/v1/files:import, :move, :delete and :link.
-        var actions = endpoints.MapGroup("/api/v1").WithTags("Files").Protected();
+        // The actions on several files, at /rag/v1/files:import, :move, :delete and :link.
+        var actions = endpoints.MapGroup("/rag/v1").WithTags("Files").Protected();
         actions.MapPost("/files:import", ImportAsync).WithName("ImportUrl").Produces<ImportUrlResponse>(StatusCodes.Status201Created)
             .RequirePermission(Permission.Create, KnowledgeEndpointModule.WriteScope).RequireQuota(QuotaAdmissionPoint.Upload).Audited("file.import", "file");
         actions.MapPost("/files:move", MoveAsync).WithName("MoveFiles").Produces<ItemBatchResponse>().RequirePermission(Permission.Create, KnowledgeEndpointModule.WriteScope);
@@ -65,7 +65,7 @@ internal sealed class FileEndpointModule : IEndpointModule
         }
 
         var result = await files.UploadAsync(folderId, ItemsOfAsync(new MultipartReader(boundary, context.Request.Body), context.RequestAborted), context.RequestAborted).ConfigureAwait(false);
-        return result.Match(created => Results.Created(new Uri("/api/v1/files", UriKind.Relative), created), error => error.ToProblem());
+        return result.Match(created => Results.Created(new Uri("/rag/v1/files", UriKind.Relative), created), error => error.ToProblem());
     }
 
     /// <summary>
@@ -95,7 +95,7 @@ internal sealed class FileEndpointModule : IEndpointModule
 
     private static async Task<IResult> ImportAsync(ImportUrlRequest request, UrlImporter importer, HttpContext context) =>
         (await importer.ImportAsync(request, context.RequestAborted).ConfigureAwait(false))
-            .Match(imported => Results.Created(new Uri($"/api/v1/files/{imported.File.Id}", UriKind.Relative), imported), error => error.ToProblem());
+            .Match(imported => Results.Created(new Uri($"/rag/v1/files/{imported.File.Id}", UriKind.Relative), imported), error => error.ToProblem());
 
     private static async Task<IResult> MoveAsync(MoveItemsRequest request, FileManager files, HttpContext context) =>
         (await files.MoveAsync(request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
@@ -161,7 +161,7 @@ internal sealed class FileEndpointModule : IEndpointModule
 
     private static async Task<IResult> CreateFolderAsync(CreateFolderRequest request, FileManager files, HttpContext context) =>
         (await files.CreateFolderAsync(request, context.RequestAborted).ConfigureAwait(false))
-            .Match(folder => Results.Created(new Uri($"/api/v1/folders/{folder.Id}", UriKind.Relative), folder), error => error.ToProblem());
+            .Match(folder => Results.Created(new Uri($"/rag/v1/folders/{folder.Id}", UriKind.Relative), folder), error => error.ToProblem());
 
     private static async Task<IResult> RenameFolderAsync(Guid folderId, RenameRequest request, FileManager files, HttpContext context) =>
         (await files.RenameFolderAsync(folderId, request, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();

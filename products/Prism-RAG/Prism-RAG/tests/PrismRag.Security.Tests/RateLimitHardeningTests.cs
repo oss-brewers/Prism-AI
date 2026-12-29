@@ -1,10 +1,9 @@
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 
@@ -12,8 +11,7 @@ namespace PrismRag.Security.Tests;
 
 /// <summary>
 /// The rate limits the review tuned (threat T10, design document 07, section 6, WP-9.10): the inference class per
-/// credential, the compatible surfaces under it, the requests in flight per workspace for inference and uploads, and the
-/// public embed routes partitioned by the credential the authentication accepted rather than by the header as sent.
+/// credential, over retrieval, answers and the MCP server, and the requests in flight per tenant for inference and uploads.
 /// </summary>
 [Collection(SecurityDatabaseCollection.Name)]
 public sealed class RateLimitHardeningTests(PostgresFixture server) : IAsyncLifetime
@@ -29,10 +27,10 @@ public sealed class RateLimitHardeningTests(PostgresFixture server) : IAsyncLife
     {
         Endpoints = app =>
         {
-            app.MapGet("/api/v1/security-suite/inference", HoldAsync)
+            app.MapGet("/rag/v1/security-suite/inference", HoldAsync)
                 .RequireSignedIn("The security suite's inference route, held open to fill a workspace's places.")
                 .InClass(EndpointClass.Inference);
-            app.MapPost("/api/v1/security-suite/upload", HoldAsync)
+            app.MapPost("/rag/v1/security-suite/upload", HoldAsync)
                 .RequireSignedIn("The security suite's upload route, held open to fill a workspace's places.")
                 .WithStreamedBody(_ => 1024);
         },
@@ -45,20 +43,22 @@ public sealed class RateLimitHardeningTests(PostgresFixture server) : IAsyncLife
     }
 
     [Fact]
-    public async Task The_compatible_surfaces__are_limited_as_inference_per_credential()
+    public async Task The_inference_surfaces__are_limited_as_inference_per_credential()
     {
         var owner = await _host.SignUpAsync("inference");
-        var key = await _host.KeyAsync(owner, await SecurityHost.PersonalWorkspaceAsync(owner), "chat:use");
+        var key = await _host.KeyAsync(owner, await SecurityHost.PersonalWorkspaceAsync(owner), "datasets:read");
         await SetAsync(ApiSettings.InferencePerMinute, 2);
         try
         {
-            using var first = await key.SendAsync(HttpMethod.Get, "/openai/v1/models");
-            using var second = await key.SendAsync(HttpMethod.Get, "/openai/v1/models");
-            using var third = await key.SendAsync(HttpMethod.Get, "/openai/v1/models");
+            // The limiter counts a request before its handler answers it, whatever the handler then says of its body.
+            var question = new { question = "Anything?", datasets = Array.Empty<string>() };
+            using var first = await key.SendAsync(HttpMethod.Post, "/rag/v1/retrieval", question);
+            using var second = await key.SendAsync(HttpMethod.Post, "/rag/v1/answers", question);
+            using var third = await key.SendAsync(HttpMethod.Post, "/rag/v1/retrieval", question);
             using var mcp = await key.SendAsync(HttpMethod.Post, "/mcp", new { jsonrpc = "2.0", id = 1, method = "ping" });
 
-            first.StatusCode.Should().Be(HttpStatusCode.OK);
-            second.StatusCode.Should().Be(HttpStatusCode.OK);
+            first.StatusCode.Should().NotBe(HttpStatusCode.TooManyRequests);
+            second.StatusCode.Should().NotBe(HttpStatusCode.TooManyRequests);
             third.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
             third.Headers.RetryAfter.Should().NotBeNull();
             (await SecurityHost.CodeOfAsync(third)).Should().Be(RateLimitingMiddleware.Code);
@@ -103,32 +103,6 @@ public sealed class RateLimitHardeningTests(PostgresFixture server) : IAsyncLife
         }
     }
 
-    [Fact]
-    public async Task The_public_routes__count_invalid_tokens_against_the_address__however_they_vary()
-    {
-        await SetAsync(ApiSettings.PublicEmbedPerMinute, 2);
-        try
-        {
-            var statuses = new List<HttpStatusCode>();
-            using var client = _host.App.GetTestClient();
-            client.BaseAddress = new Uri("https://localhost");
-            for (var attempt = 0; attempt < 3; attempt++)
-            {
-                // Each request a token of its own, none of them valid: they share the window of their address.
-                using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/public/assistants/ast_none");
-                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", $"forged-{IdFactory.System.NewGuid():N}");
-                using var response = await client.SendAsync(request, Cancellation);
-                statuses.Add(response.StatusCode);
-            }
-
-            statuses.Last().Should().Be(HttpStatusCode.TooManyRequests);
-        }
-        finally
-        {
-            await SetAsync(ApiSettings.PublicEmbedPerMinute, ApiSettings.PublicEmbedPerMinute.Default);
-        }
-    }
-
     private static async Task<IResult> HoldAsync()
     {
         Interlocked.Increment(ref _inFlight);
@@ -143,8 +117,8 @@ public sealed class RateLimitHardeningTests(PostgresFixture server) : IAsyncLife
         changed.IsSuccess.Should().BeTrue(changed.IsFailure ? changed.Error.Message : string.Empty);
     }
 
-    private static Task<HttpResponseMessage> SendAsync(Caller caller, string kind, WorkspaceId workspace) =>
+    private static Task<HttpResponseMessage> SendAsync(Caller caller, string kind, TenantId workspace) =>
         kind == "inference"
-            ? caller.SendAsync(HttpMethod.Get, "/api/v1/security-suite/inference", workspace: workspace)
-            : caller.SendAsync(HttpMethod.Post, "/api/v1/security-suite/upload", new ByteArrayContent([1, 2, 3]), workspace);
+            ? caller.SendAsync(HttpMethod.Get, "/rag/v1/security-suite/inference", workspace: workspace)
+            : caller.SendAsync(HttpMethod.Post, "/rag/v1/security-suite/upload", new ByteArrayContent([1, 2, 3]), workspace);
 }

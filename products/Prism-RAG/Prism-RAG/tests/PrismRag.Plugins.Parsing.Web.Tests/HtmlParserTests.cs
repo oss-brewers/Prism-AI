@@ -38,11 +38,11 @@ public sealed class HtmlParserTests
         using var content = new MemoryStream(Encoding.UTF8.GetBytes(html));
         var request = new ParseRequest
         {
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Document = DocumentId.New(),
             File = new SourceFileInfo("page.html", "html", content.Length),
             Content = content,
-            Options = new ParserOptions { Settings = settings is null ? null : JsonDocument.Parse(settings).RootElement },
+            Options = new ParserOptions { Settings = settings is null ? null : JsonElement.Parse(settings) },
         };
         return await new HtmlParser().ParseAsync(request, new Progress<StageProgress>(), TestContext.Current.CancellationToken);
     }

@@ -4,9 +4,9 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Maintenance;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Models;
 
 namespace PrismRag.Ingestion.Tests;
 
@@ -50,9 +50,9 @@ public sealed class SearchMaintenanceUnitTests
         SearchMaintenance.CheckTarget(services, current, "postgres")!.Code.Should().Be(SearchMaintenanceErrorCodes.SameStore);
         SearchMaintenance.CheckTarget(services, current, "elasticsearch")!.Code.Should().Be(SearchMaintenanceErrorCodes.UnknownTarget);
         SearchMaintenance.CheckTarget(services, current, "qdrant").Should().BeNull();
-        new DatasetVerification(DatasetId.New(), WorkspaceId.New(), 2, 2, 1, 0).Matches.Should().BeTrue();
-        new DatasetVerification(DatasetId.New(), WorkspaceId.New(), 2, 1, 1, 0).Matches.Should().BeFalse();
-        new DatasetVerification(DatasetId.New(), WorkspaceId.New(), 2, 2, 1, 1).Matches.Should().BeFalse();
+        new DatasetVerification(DatasetId.New(), TenantId.New(), 2, 2, 1, 0).Matches.Should().BeTrue();
+        new DatasetVerification(DatasetId.New(), TenantId.New(), 2, 1, 1, 0).Matches.Should().BeFalse();
+        new DatasetVerification(DatasetId.New(), TenantId.New(), 2, 2, 1, 1).Matches.Should().BeFalse();
     }
 
     private sealed class Store(string key) : ISearchIndexProvider
@@ -71,7 +71,7 @@ public sealed class SearchMaintenanceUnitTests
     }
 
     // Models by name: an embedding model of 32 dimensions, one without a width, a chat model, one whose gateway is away, and one that cannot be resolved.
-    internal sealed class Models : IModelResolver
+    internal sealed class Models : IScriptedModelResolver
     {
         public ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default) => model.Model switch
         {
@@ -96,6 +96,5 @@ public sealed class SearchMaintenanceUnitTests
 
         public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => this;
     }
 }

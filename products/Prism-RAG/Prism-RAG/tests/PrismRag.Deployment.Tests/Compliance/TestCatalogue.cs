@@ -11,7 +11,7 @@ namespace PrismRag.Deployment.Tests.Compliance;
 public sealed record CompiledTestClass(string Project, string FullName, IReadOnlySet<string> Methods, IReadOnlyList<string> Categories)
 {
     /// <summary>The class's name without its namespace.</summary>
-    public string Name => FullName[(FullName.LastIndexOf('.') + 1)..];
+    public string Name => FullName[(FullName.LastIndexOf('.', StringComparison.Ordinal) + 1)..];
 }
 
 /// <summary>
@@ -49,7 +49,7 @@ public static class TestCatalogue
         {
             var type = reader.GetTypeDefinition(handle);
             var name = reader.GetString(type.Name);
-            if (name.StartsWith('<') || (type.Attributes & System.Reflection.TypeAttributes.Abstract) != 0 || (type.Attributes & System.Reflection.TypeAttributes.Interface) != 0)
+            if (name.StartsWith('<', StringComparison.Ordinal) || (type.Attributes & System.Reflection.TypeAttributes.Abstract) != 0 || (type.Attributes & System.Reflection.TypeAttributes.Interface) != 0)
             {
                 continue;
             }

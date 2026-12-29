@@ -9,7 +9,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Plugins.Storage.Tests;
 
 /// <summary>
-/// <c>prismrag admin storage migrate</c> (WP-9.6): the blobs of a file-system store copied into an S3-compatible one, each
+/// <c>prism-rag admin storage migrate</c> (WP-9.6): the blobs of a file-system store copied into an S3-compatible one, each
 /// verified by its hash; a migration that stopped carries on where it was, and a copy that reads back different fails.
 /// </summary>
 [Trait("Category", "Integration")]
@@ -24,7 +24,7 @@ public sealed class StorageMigrationTests(S3Server server) : IClassFixture<S3Ser
     {
         var source = Source();
         using var target = new S3BlobStore(server.Options(), TimeProvider.System);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var keys = new[] { BlobKey.Temporary(workspace, "a.txt"), BlobKey.Artifact(workspace, "artifact", "report with spaces.md"), BlobKey.ModelPack("c-balanced", "layout.onnx") };
         foreach (var key in keys)
         {
@@ -48,7 +48,7 @@ public sealed class StorageMigrationTests(S3Server server) : IClassFixture<S3Ser
     {
         var source = Source();
         using var target = new S3BlobStore(server.Options(), TimeProvider.System);
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         for (var index = 0; index < 150; index++)
         {
             await source.PutAsync(BlobKey.Temporary(workspace, $"blob-{index:D3}.txt"), Text($"content {index}"), null, Cancellation);
@@ -71,7 +71,7 @@ public sealed class StorageMigrationTests(S3Server server) : IClassFixture<S3Ser
     public async Task A_copy_that_reads_back_different_from_its_source__fails_the_migration()
     {
         var source = Source();
-        var key = BlobKey.Temporary(WorkspaceId.New(), "fragile.txt");
+        var key = BlobKey.Temporary(TenantId.New(), "fragile.txt");
         await source.PutAsync(key, Text("the original"), null, Cancellation);
         var target = new Altering(new FileSystemBlobStore(new FileSystemBlobOptions { Root = Path.Combine(_root.FullName, "target"), FsyncOnWrite = false }, TimeProvider.System));
 

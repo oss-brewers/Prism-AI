@@ -85,7 +85,7 @@ public sealed record ParserOptions
 public sealed record ParseRequest
 {
     /// <summary>The workspace the document belongs to.</summary>
-    public required WorkspaceId Workspace { get; init; }
+    public required TenantId Workspace { get; init; }
 
     /// <summary>The document, so that the parser can store images under it.</summary>
     public required DocumentId Document { get; init; }
@@ -524,6 +524,12 @@ public sealed record EnricherDescriptor
     /// <summary>The chunk fields it writes.</summary>
     public required IReadOnlyList<string> ProducesFields { get; init; }
 
+    /// <summary>
+    /// The built-in skills its prompts come from, by the name of the prompt (C4.6): <c>prompt</c> to <c>builtin/keywords</c>,
+    /// for instance. The enrich stage builds each skill's prompt and gives it to the enricher as instructions.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Skills { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
     /// <summary>What the model it is given must be able to do.</summary>
     public ModelCapabilities RequiredCapabilities { get; init; } = ModelCapabilities.None;
 
@@ -545,7 +551,7 @@ public sealed record EnricherDescriptor
 public abstract class EnrichmentContext
 {
     /// <summary>The workspace.</summary>
-    public abstract WorkspaceId Workspace { get; }
+    public abstract TenantId Workspace { get; }
 
     /// <summary>The dataset.</summary>
     public abstract DatasetId Dataset { get; }
@@ -576,6 +582,13 @@ public abstract class EnrichmentContext
 
     /// <summary>Caches a value under a key, so that unchanged content is not sent to a model twice.</summary>
     public abstract ValueTask SetCachedAsync(ContentHash key, string value, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The instructions of the skills the enricher works by (L06, section 5; C4.6), by the name of the prompt each takes the
+    /// place of, such as <c>prompt</c> or <c>documentPrompt</c>. A dataset's own prompt comes before them; the enricher's own
+    /// text after them, for a run with no skill library.
+    /// </summary>
+    public virtual IReadOnlyDictionary<string, string> Instructions { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
 }
 
 /// <summary>Adds fields to chunks: keywords, questions, tags, summaries.</summary>
@@ -670,8 +683,15 @@ public sealed record CompiledArtifact
 /// </summary>
 public abstract class CompilationContext
 {
+    /// <summary>
+    /// Runs an extraction template over chunks for the compiler (L06, section 1; C4.8): the graph compiler's map step runs
+    /// <c>builtin/entities-and-relations</c>, the timeline compiler <c>builtin/timeline-events</c>. Null where the host gives
+    /// no extraction service, and the compiler then asks its own prompt.
+    /// </summary>
+    public virtual ICompilerExtraction? Extraction => null;
+
     /// <summary>The workspace.</summary>
-    public abstract WorkspaceId Workspace { get; }
+    public abstract TenantId Workspace { get; }
 
     /// <summary>The dataset.</summary>
     public abstract DatasetId Dataset { get; }
@@ -798,3 +818,20 @@ public interface ITextAnalyzer
     /// <param name="language">An ISO 639 code such as <c>de</c> or <c>pt-BR</c>; <c>auto</c> or null to detect the language of each text.</param>
     ITextAnalyzer ForLanguage(string? language) => this;
 }
+
+/// <summary>Runs an extraction template over chunks, for a compiler (C4.8).</summary>
+public interface ICompilerExtraction
+{
+    /// <summary>The items the template gives for the chunks, or null when it cannot run.</summary>
+    /// <param name="template">The extraction template's reference.</param>
+    /// <param name="chunks">The chunks, in order.</param>
+    /// <param name="placeholders">The values of the skill's placeholders, such as <c>entities</c>.</param>
+    /// <param name="ontology">An ontology template's reference to classify by, such as the graph compiler's <c>ontology</c> option; null for the template's own.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    Task<IReadOnlyList<CompilerExtractionItem>?> ExtractAsync(string template, IReadOnlyList<Chunk> chunks, IReadOnlyDictionary<string, string> placeholders, string? ontology, CancellationToken cancellationToken);
+}
+
+/// <summary>An item an extraction gave a compiler, with the chunks it came from.</summary>
+/// <param name="Value">The item.</param>
+/// <param name="Sources">The identifiers of the chunks.</param>
+public sealed record CompilerExtractionItem(JsonElement Value, IReadOnlyList<string> Sources);

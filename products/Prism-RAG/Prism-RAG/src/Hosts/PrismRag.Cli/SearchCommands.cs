@@ -5,8 +5,9 @@ using System.Text.Json;
 namespace PrismRag.Cli;
 
 /// <summary>
-/// <c>admin search migrate</c>, <c>verify</c> and <c>rebuild</c> (design document 03, section 13.1), and <c>dataset reembed</c>
-/// (FR-DS-004): each starts an operation of the deployment, and with <c>--wait</c> follows it to its end.
+/// <c>admin search migrate</c>, <c>verify</c> and <c>rebuild</c> (design document 03, section 13.1), <c>admin search migrate
+/// --schema</c> (C7.2), and <c>dataset reembed</c> (FR-DS-004): each starts an operation of the deployment, and with
+/// <c>--wait</c> follows it to its end.
 /// </summary>
 internal static class SearchCommands
 {
@@ -15,7 +16,7 @@ internal static class SearchCommands
 
     public static Command Build(CliEnvironment environment)
     {
-        var search = new Command("search", "Maintain the search store: copy it into another store, compare the two, build it again.");
+        var search = new Command("search", "Maintain the search store: copy it into another store, bring it to the schema of this version, compare the two, build it again.");
         search.Add(Migrate(environment));
         search.Add(Verify(environment));
         search.Add(Rebuild(environment));
@@ -32,7 +33,7 @@ internal static class SearchCommands
         {
             using var api = DatasetCommands.Api.Connect(context);
             var id = await api.DatasetIdAsync(context.Parsed.GetValue(dataset)!, cancellationToken);
-            var started = await api.SendAsync(HttpMethod.Post, $"api/v1/datasets/{id}/reembed", new { model = context.Parsed.GetValue(model) }, cancellationToken: cancellationToken);
+            var started = await api.SendAsync(HttpMethod.Post, $"rag/v1/datasets/{id}/reembed", new { model = context.Parsed.GetValue(model) }, cancellationToken: cancellationToken);
             return await FollowAsync(context, api, started, context.Parsed.GetValue(wait), "The re-embedding", cancellationToken);
         }));
         return command;
@@ -44,10 +45,21 @@ internal static class SearchCommands
 
     private static Command Migrate(CliEnvironment environment)
     {
-        var target = Target();
+        var target = new Option<string>("--target") { Description = "The provider key of the other store to copy into, such as qdrant. Its plugin must be enabled on the hosts." };
+        var schema = new Option<bool>("--schema") { Description = "Bring every collection of the search store the hosts use to the schema of this version instead: fields are added where the store can add them, and a collection is rebuilt from its own records under its name where it cannot." };
         var wait = Wait();
-        var command = new Command("migrate", "Copy every record of the search store, with its vectors, into another store. A migration that stopped carries on where it was.") { target, wait };
-        command.SetAction(Admin(environment, wait, "The migration", context => ("api/v1/admin/search/migrate", new { target = context.Parsed.GetValue(target) })));
+        var command = new Command("migrate", "Copy every record of the search store, with its vectors, into another store; or, with --schema, bring the store to the schema of this version. A migration that stopped carries on where it was.") { target, schema, wait };
+        command.SetAction(Admin(environment, wait, "The migration", context =>
+        {
+            var named = context.Parsed.GetValue(target);
+            var toSchema = context.Parsed.GetValue(schema);
+            if (toSchema == !string.IsNullOrWhiteSpace(named))
+            {
+                throw new CliException("Name either --target, to copy the search store into another, or --schema, to bring it to the schema of this version.");
+            }
+
+            return ("rag/v1/admin/search/migrate", toSchema ? new { schema = true } : (object)new { target = named });
+        }));
         return command;
     }
 
@@ -57,16 +69,16 @@ internal static class SearchCommands
         var samples = new Option<int>("--samples") { Description = "How many records of each dataset to read back from the other store and compare.", DefaultValueFactory = _ => 3 };
         var wait = Wait();
         var command = new Command("verify", "Compare the search store with another: each dataset's count of records, and samples read back from the other.") { target, samples, wait };
-        command.SetAction(Admin(environment, wait, "The verification", context => ("api/v1/admin/search/verify", new { target = context.Parsed.GetValue(target), samples = context.Parsed.GetValue(samples) })));
+        command.SetAction(Admin(environment, wait, "The verification", context => ("rag/v1/admin/search/verify", new { target = context.Parsed.GetValue(target), samples = context.Parsed.GetValue(samples) })));
         return command;
     }
 
     private static Command Rebuild(CliEnvironment environment)
     {
-        var datasets = new Option<string[]>("--dataset") { Description = "A dataset to rebuild, by its id; every dataset of every workspace when none is named.", AllowMultipleArgumentsPerToken = true };
+        var datasets = new Option<string[]>("--dataset") { Description = "A dataset to rebuild, by its id; every dataset of every tenant when none is named.", AllowMultipleArgumentsPerToken = true };
         var wait = Wait();
         var command = new Command("rebuild", "Build the search index again from the stored parsing and chunking results and the embedding cache, keeping the chunks changed by hand.") { datasets, wait };
-        command.SetAction(Admin(environment, wait, "The rebuild", context => ("api/v1/admin/search/rebuild", new { datasetIds = context.Parsed.GetValue(datasets) ?? [] })));
+        command.SetAction(Admin(environment, wait, "The rebuild", context => ("rag/v1/admin/search/rebuild", new { datasetIds = context.Parsed.GetValue(datasets) ?? [] })));
         return command;
     }
 
@@ -85,14 +97,14 @@ internal static class SearchCommands
         var id = started.GetProperty("operationId").GetString()!;
         if (!wait)
         {
-            context.Output.Result(started, $"{what} started as the operation {id}; follow it with --wait, or at /api/v1/operations/{id}.");
+            context.Output.Result(started, $"{what} started as the operation {id}; follow it with --wait, or at /rag/v1/operations/{id}.");
             return CliExitCodes.Success;
         }
 
         string? said = null;
         while (true)
         {
-            var operation = await api.SendAsync(HttpMethod.Get, $"api/v1/operations/{id}", cancellationToken: cancellationToken);
+            var operation = await api.SendAsync(HttpMethod.Get, $"rag/v1/operations/{id}", cancellationToken: cancellationToken);
             var status = operation.GetProperty("status").GetString();
             var message = operation.TryGetProperty("message", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
             if (message is not null && message != said)

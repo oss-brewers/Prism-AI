@@ -1,8 +1,5 @@
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Models;
-using PrismRag.Abstractions.Security;
-using PrismRag.Plugins.Models.OpenAI.Common;
-using PrismRag.Plugins.Models.OpenAICompatible;
 using PrismRag.Testing.Models;
 using PrismRag.Testing.Plugins;
 
@@ -160,14 +157,22 @@ public sealed class EvaluationSession : IDisposable
         _secrets?.Dispose();
     }
 
-    // The judge reaches the endpoint directly, as the provider plugin would for the platform.
+    // The judge reaches the endpoint directly, through Prism Gateway's OpenAI-compatible provider (C2.3).
     private static IChatClient JudgeClient(EvaluationProvider live, InMemorySecretStore secrets)
     {
-        SecretRef? credential = string.IsNullOrWhiteSpace(live.ApiKey)
-            ? null
-            : secrets.StoreAsync(SecretScope.Platform, "evaluation-judge", live.ApiKey, CancellationToken.None).GetAwaiter().GetResult();
-        var instance = new ProviderInstance { Id = "judge", ProviderId = OpenAICompatibleProviderPlugin.ProviderId, Endpoint = live.BaseUrl, Credential = credential };
-        return new OpenAICompatibleProviderPlugin(new OpenAIConnection(secrets)).CreateChatClient(instance, new ModelDescriptor(live.ChatModel, ModelCapabilities.Chat));
+        _ = secrets;
+        var connection = new Prism.Gateway.Providers.ConnectionContext
+        {
+            Tenant = "evaluation",
+            Name = "judge",
+            Endpoint = live.BaseUrl ?? throw new InvalidOperationException("The live judge needs the endpoint of an OpenAI-compatible provider."),
+            Settings = new Dictionary<string, string>(),
+            Credential = string.IsNullOrWhiteSpace(live.ApiKey) ? null : new Prism.Gateway.Hosting.SecretValue(live.ApiKey),
+            Transport = new SocketsHttpHandler(),
+            Time = TimeProvider.System,
+        };
+        var model = new Prism.Gateway.ModelDescriptor(new Prism.Gateway.ModelRef("judge", live.ChatModel), Prism.Gateway.ModelKind.Chat, Prism.Gateway.ModelCapabilities.Streaming);
+        return new Prism.Gateway.Providers.OpenAI.OpenAICompatibleModelProvider().CreateChatClient(connection, model);
     }
 
     // A recording is shared by every generator the host asks for, which it disposes after each use.

@@ -41,6 +41,7 @@ CREATE POLICY tenant_isolation ON prism_studio.<t>
 |---|---|
 | Setting the tenant | `SET LOCAL prism.tenant_id = $1` as the first statement of every transaction, from the ambient workspace. A connection is never returned to the pool with a tenant set, because the setting is local to the transaction |
 | The system scope | `SET LOCAL prism.system_scope = 'on'`, only inside `SystemScope.Begin(reason)`, which writes an audit record with the reason. Used by the scheduler, retention, the operator's views and the runtime artefact route |
+| The infrastructure transaction | The store's own lease polls, job queue, outbox and audit-outbox deliveries and artefact sweep see every workspace through a system transaction that writes no audit record, since an audited scope opened every second would flood the trail. Only `Prism.Studio.Stores.PostgreSql` can open one (`StudioDataSource.BeginInfrastructureAsync`, internal) |
 | The application's role | Owns no table and is not a superuser, so `FORCE` applies to it. The migrator's role owns the tables |
 | The two setting names | Those Prism-Agents proposes for the suite. They are constants of `Prism.Studio.Stores.PostgreSql`, to change in one place when the suite contract fixes them |
 | A table without `workspace_id` | Must be on the list of section 9. A convention test compares the catalogue with that list |
@@ -66,17 +67,21 @@ CREATE TABLE prism_studio.workspaces (                 -- moved; the slug become
                                AND id NOT IN ('default','0','system','admin','api','public')),
     name text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
     state text NOT NULL DEFAULT 'provisioning' CHECK (state IN ('provisioning','active','suspended','deleting')),
-    created_by uuid NOT NULL REFERENCES prism_studio.users(id),
+    created_by uuid NOT NULL,                           -- no foreign key: single mode's implicit owner is no account
     created_at timestamptz NOT NULL, state_changed_at timestamptz NOT NULL);
+-- Row-level security runs on id, the slug, since the table has no workspace_id column (section 9).
 
 CREATE TABLE prism_studio.workspace_members (          -- moved; role values change
     workspace_id text NOT NULL REFERENCES prism_studio.workspaces(id) ON DELETE CASCADE,
-    user_id uuid NOT NULL REFERENCES prism_studio.users(id) ON DELETE CASCADE,
+    user_id uuid NOT NULL,                              -- no foreign key to users, as created_by
     role text NOT NULL CHECK (role IN ('viewer','builder','admin','owner')),
     joined_at timestamptz NOT NULL,
     PRIMARY KEY (workspace_id, user_id));
 CREATE INDEX ix_members_user ON prism_studio.workspace_members (user_id);
--- moved, with workspace_id as text: invitations, group_workspace_roles, api_keys, embed_tokens
+-- moved, with workspace_id as text: invitations (email, role, token_hash, expiry, accepted, revoked), group_workspace_roles,
+-- api_keys, embed_tokens
+-- memberships_of(person), role_of(person, workspace) and invitation_by_token(hash): SECURITY DEFINER functions that read across
+-- workspaces for one person or one token, opening the system scope for their own query only (L08, section 2)
 
 CREATE TABLE prism_studio.resource_grants (            -- moved; resource kinds change
     id uuid PRIMARY KEY, workspace_id text NOT NULL,
@@ -85,8 +90,15 @@ CREATE TABLE prism_studio.resource_grants (            -- moved; resource kinds 
     principal_kind text NOT NULL CHECK (principal_kind IN ('user','group')),
     principal_id uuid NOT NULL,
     role text NOT NULL CHECK (role IN ('reader','editor','owner')),
-    granted_by uuid NOT NULL, granted_at timestamptz NOT NULL,
+    granted_by text NOT NULL,                           -- the granting principal's subject
+    granted_at timestamptz NOT NULL,
     UNIQUE (workspace_id, resource_kind, resource_id, principal_kind, principal_id));
+
+CREATE TABLE prism_studio.workspace_groups (           -- new; the directory groups a workspace shows, with a role or none
+    workspace_id text NOT NULL REFERENCES prism_studio.workspaces(id) ON DELETE CASCADE,
+    group_id uuid NOT NULL REFERENCES prism_studio.groups(id) ON DELETE CASCADE,
+    added_by text NOT NULL, added_at timestamptz NOT NULL,
+    PRIMARY KEY (workspace_id, group_id));
 
 CREATE TABLE prism_studio.workspace_policies (         -- new
     workspace_id text PRIMARY KEY REFERENCES prism_studio.workspaces(id) ON DELETE CASCADE,
@@ -189,12 +201,16 @@ CREATE TABLE prism_studio.published_artefacts (
 CREATE INDEX ix_artefacts_expiry ON prism_studio.published_artefacts (test_expires_at) WHERE test_expires_at IS NOT NULL;
 CREATE INDEX ix_artefacts_version ON prism_studio.published_artefacts (design_version_id);
 
-CREATE TABLE prism_studio.solution_templates (
-    id uuid PRIMARY KEY, workspace_id text,             -- null: built-in, visible to all
+CREATE TABLE prism_studio.solution_templates (       -- the gallery's templates of a workspace's own
+    id uuid PRIMARY KEY, workspace_id text,             -- null would be visible to all; the deployment's templates are not rows (below)
     slug text NOT NULL, name text NOT NULL, category text NOT NULL, description text,
     requires text[] NOT NULL DEFAULT '{}',              -- capabilities, e.g. {'context'}
-    package jsonb NOT NULL, created_at timestamptz NOT NULL);
+    package jsonb NOT NULL,                             -- {"format":"prism.studio/solution-package/1","blob":"<the package, base64>"}
+    created_at timestamptz NOT NULL);
+CREATE UNIQUE INDEX ux_solution_templates_slug ON prism_studio.solution_templates (coalesce(workspace_id, ''), slug);
 ```
+
+The gallery has four sources: Studio's own templates, embedded in the Design module as unpacked folders (a manifest and the designs' documents) that are zipped into a solution package at first use, with the documents' hashes computed then; the packages an operator names in `Prism:Studio:Gallery:Files`; the templates of extension packages (`ISolutionTemplateSource`, L01 section 8); and a workspace's own, the rows of `solution_templates`. Only the last are stored. A row keeps the package exactly as `POST /gallery` received it, the archive `POST /solutions/{solution}:export` writes, in base64 under `blob` beside the format's name, so that creating a solution from it imports the same bytes. `slug` is the template's identifier in the gallery: the manifest's `gallery.id`, or the solution's slug. An identifier that any source already holds, the deployment's included, is refused as `studio.validation` on the field `id`; the unique index catches two adds that race.
 
 `content` is `bytea` and not `jsonb`, because `jsonb` does not return the bytes it was given, and a runtime that reads an artefact over HTTP checks the bytes against `content_hash`. An update trigger on `published_artefacts` and on `design_versions` raises an exception: the application never updates either, and the database refuses if it tries.
 
@@ -307,12 +323,15 @@ CREATE TABLE prism_studio.context_bindings (
     PRIMARY KEY (workspace_id, slug),
     CHECK ((mode = 'http') = (endpoint IS NOT NULL)));
 
-CREATE TABLE prism_studio.blobs (                       -- content-addressed; the bytes are in the blob store
+CREATE TABLE prism_studio.blobs (                       -- content-addressed; the bytes are kept here (STU-PLT-2)
     workspace_id text NOT NULL, hash text NOT NULL CHECK (length(hash) = 64),
     size_bytes bigint NOT NULL, media_type text NOT NULL,
+    content bytea NOT NULL,
     reference_count integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL,
     PRIMARY KEY (workspace_id, hash));
 ```
+
+A blob's bytes are in its row (`blobs.content`), not in a separate blob store, so that Studio needs PostgreSQL and nothing else.
 
 ## 6. Apps
 
@@ -363,6 +382,7 @@ CREATE TABLE prism_studio.messages (                    -- the transcript; parti
     created_at timestamptz NOT NULL,
     PRIMARY KEY (id, created_at)) PARTITION BY RANGE (created_at);
 CREATE INDEX ix_messages_session ON prism_studio.messages (session_id, ordinal);
+-- no foreign key to sessions: a partitioned table's rows are deleted by session, in the transaction that deletes the session or its app
 
 CREATE TABLE prism_studio.run_links (                   -- partitioned by month on started_at
     run_id text NOT NULL, workspace_id text NOT NULL,
@@ -405,30 +425,62 @@ CREATE TABLE prism_studio.webhook_calls (               -- moved; also the repla
     outcome text NOT NULL, run_id text,
     UNIQUE (app_id, signature_hash));
 -- moved unchanged apart from app_id: channels, channel_conversations, attachments
+
+CREATE TABLE prism_studio.run_watch (                   -- the open streams of a run whose app cancels on leave, on any instance
+    workspace_id text NOT NULL, run_id text NOT NULL, app_id uuid NOT NULL,
+    streams integer NOT NULL DEFAULT 0 CHECK (streams >= 0),
+    left_at timestamptz,                                -- set when the last stream closes, cleared when one opens
+    PRIMARY KEY (workspace_id, run_id));
+CREATE INDEX ix_run_watch_left ON prism_studio.run_watch (left_at) WHERE left_at IS NOT NULL;
 ```
+
+As built (T3.1, T3.4): the apps tables arrive with `0006_apps.sql` and `run_watch` with `0007_following.sql`. Each monthly partition of `messages` and `run_links` gets the parent's forced row-level security, since default privileges would otherwise give the application role a partition as a table of its own. There is no default partition: a row beyond the partitions made is refused, so that a missing partition job is seen. `create_month_partitions` runs as the schema's owner (`SECURITY DEFINER`), so that the apps role, which cannot create tables, keeps two months ahead by calling it. A turn's rows are written once by an identifier derived from the run and the component's event (L07, section 3), not by session and ordinal.
 
 ## 7. Operate and infrastructure
 
 ```sql
-CREATE TABLE prism_studio.evaluation_sets (
-    id uuid PRIMARY KEY, workspace_id text NOT NULL, solution_id uuid NOT NULL,
-    slug text NOT NULL, name text NOT NULL, design_id uuid NOT NULL,
+CREATE TABLE prism_studio.evaluation_sets (           -- a set in the form of PrismAI.Agents.Evaluation, evaluating one design
+    id uuid PRIMARY KEY, workspace_id text NOT NULL,
+    solution_id uuid NOT NULL, solution_slug text NOT NULL, design_id uuid NOT NULL, design_slug text NOT NULL,
+    slug text NOT NULL CHECK (slug ~ '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' AND length(slug) <= 60),
+    name text NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+    agent text CHECK (agent IS NULL OR length(agent) <= 200),          -- the agent the component's files name, kept for their export
+    graders text[] NOT NULL DEFAULT '{}',                               -- the component's named quality graders, which the model grader judges
     pass_rule jsonb NOT NULL DEFAULT '{"minPassRate":1.0}',
-    created_at timestamptz NOT NULL, UNIQUE (workspace_id, slug));
-CREATE TABLE prism_studio.evaluation_cases (
+    created_by text NOT NULL, created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL,
+    UNIQUE (workspace_id, slug));
+CREATE INDEX ix_evalsets_design ON prism_studio.evaluation_sets (workspace_id, design_id);
+CREATE TABLE prism_studio.evaluation_cases (            -- the component's case: input, conversation, tags and expectations as it writes them
     id uuid PRIMARY KEY, workspace_id text NOT NULL, set_id uuid NOT NULL REFERENCES prism_studio.evaluation_sets(id) ON DELETE CASCADE,
-    ordinal integer NOT NULL, name text, input jsonb NOT NULL, expect jsonb NOT NULL, enabled boolean NOT NULL DEFAULT true);
-CREATE TABLE prism_studio.evaluation_runs (
+    ordinal integer NOT NULL, key text NOT NULL CHECK (length(key) BETWEEN 1 AND 200),   -- key: the case's id in the component's files
+    input text NOT NULL CHECK (length(input) <= 100000), history jsonb NOT NULL DEFAULT '[]', tags text[] NOT NULL DEFAULT '{}',
+    expect jsonb, enabled boolean NOT NULL DEFAULT true,
+    source_run text,                                    -- the run a case was made from, for one made from a run
+    created_at timestamptz NOT NULL, UNIQUE (set_id, key));
+CREATE INDEX ix_evalcases_set ON prism_studio.evaluation_cases (set_id, ordinal);
+CREATE TABLE prism_studio.evaluation_runs (             -- the job evaluation-run
     id uuid PRIMARY KEY, workspace_id text NOT NULL, set_id uuid NOT NULL REFERENCES prism_studio.evaluation_sets(id) ON DELETE CASCADE,
-    design_version_id uuid, document_hash text NOT NULL,
+    design_version_id uuid, version integer CHECK (version IS NULL OR version > 0),     -- a version's run; both null for a draft's
+    document_hash text,                                 -- the draft's document, for a draft's run
+    entry jsonb NOT NULL,                               -- the entry artefact each case runs: the version's, or the test publication's
+    min_pass_rate numeric(5,4) NOT NULL CHECK (min_pass_rate BETWEEN 0 AND 1),
     state text NOT NULL CHECK (state IN ('queued','running','passed','failed','cancelled')),
-    passed integer NOT NULL DEFAULT 0, failed integer NOT NULL DEFAULT 0, total integer NOT NULL,
-    cost numeric(18,6), started_by uuid NOT NULL, started_at timestamptz NOT NULL, finished_at timestamptz);
-CREATE INDEX ix_evalruns_gate ON prism_studio.evaluation_runs (set_id, design_version_id, started_at DESC);
-CREATE TABLE prism_studio.evaluation_results (
+    passed integer NOT NULL DEFAULT 0, failed integer NOT NULL DEFAULT 0, not_graded integer NOT NULL DEFAULT 0,
+    total integer NOT NULL CHECK (total >= 0),
+    case_ids uuid[] NOT NULL,                           -- the cases it was started with: a case added while it goes is not run by it
+    cost numeric(18,6), cancel_requested boolean NOT NULL DEFAULT false,
+    error text CHECK (error IS NULL OR length(error) <= 1000),
+    started_by text NOT NULL, started_at timestamptz NOT NULL, finished_at timestamptz,
+    CHECK ((version IS NULL) = (design_version_id IS NULL)),
+    CHECK (version IS NOT NULL OR document_hash IS NOT NULL));
+CREATE INDEX ix_evalruns_gate ON prism_studio.evaluation_runs (set_id, version, finished_at DESC) WHERE state IN ('passed','failed');
+CREATE INDEX ix_evalruns_set ON prism_studio.evaluation_runs (workspace_id, set_id, started_at DESC);
+CREATE TABLE prism_studio.evaluation_results (          -- written case by case, so that a run taken up again repeats no finished case
     run_id uuid NOT NULL REFERENCES prism_studio.evaluation_runs(id) ON DELETE CASCADE, case_id uuid NOT NULL,
-    workspace_id text NOT NULL, outcome text NOT NULL CHECK (outcome IN ('passed','failed','error')),
-    checks jsonb NOT NULL, component_run_id text, cost numeric(18,6), duration_ms integer,
+    workspace_id text NOT NULL, case_key text NOT NULL, input text NOT NULL,           -- the case as it was run, should it change after
+    outcome text NOT NULL CHECK (outcome IN ('passed','failed','not_graded','error')),
+    checks jsonb NOT NULL, output text CHECK (output IS NULL OR length(output) <= 4000),
+    component_run_id text, cost numeric(18,6), duration_ms integer, finished_at timestamptz NOT NULL,
     PRIMARY KEY (run_id, case_id));
 
 CREATE TABLE prism_studio.jobs (                        -- moved: the queue
@@ -466,11 +518,13 @@ CREATE INDEX ix_audit_outbox_pending ON prism_studio.audit_outbox (workspace_id,
 --                  operations, settings, workspace_settings, retention_rules, webhook_subscriptions, webhook_deliveries
 ```
 
+The evaluation tables hold a set in the form of Prism-Agents' evaluation package, so that a set exported as JSON Lines reads back unchanged; the Operate module mirrors that form, since a module references no component package, and only a test reads the component's package to prove the round trip. A set carries the slugs of its solution and design beside their identifiers, so that its files and a run's view name them without a join. A run is either of a version (`version` and `design_version_id`) or of a draft (`document_hash`); a draft's run uses the test publication made when it starts, whose artefacts expire after an hour as every test publication's do, and `entry` keeps the artefact the cases run either way. A run keeps the cases it started with in `case_ids`, and writes each case's result as it finishes, so that a run taken up again after a restart repeats no finished case; cancelling sets `cancel_requested`, which the job reads before each case starts and every two seconds while cases run, stopping those in flight. A run copies the set's threshold into `min_pass_rate` when it starts. A case's outcome is `not_graded` when the model grader could not judge it and `error` when the case could not be run; a run passes when its passed cases, over all its cases, reach `min_pass_rate`, so a case not graded or in error does not count as passed, and `failed` counts the errors with the failures. The gate of an app's live version reads the latest finished run of a named set against the version through `ix_evalruns_gate`.
+
 ## 8. Partitions and retention
 
 | Table | Partition | Kept |
 |---|---|---|
-| `messages` | Month, on `created_at`. A job makes the next two months' partitions | By the workspace's session retention: rows are deleted by session; a partition older than the longest retention of any workspace is dropped whole |
+| `messages` | Month, on `created_at`. A job makes the next two months' partitions | By the workspace's session retention: rows are deleted by session; a partition older than the longest retention of any workspace is dropped whole. A deleted session takes its rows in the same transaction, and so does a deleted app for every session it had (L07, section 2), since `messages` has no foreign key to cascade from |
 | `run_links` | Month, on `started_at` | As long as the workspace keeps runs. A link is deleted with its run in the component |
 | `draft_history` | — | The last 50 revisions and 30 days, for each design |
 | `published_artefacts` with `test_expires_at` | — | Deleted by a leased job every 5 minutes, one hour after they were made |
@@ -479,10 +533,11 @@ CREATE INDEX ix_audit_outbox_pending ON prism_studio.audit_outbox (workspace_id,
 | `audit_outbox` | — | Delivered rows are deleted after a day |
 | `run_effects` | — | Deleted with the run's link, and at the latest 30 days after the run ended |
 | `runtime_timers` | — | Fired rows are deleted after a day |
+| `evaluation_runs` and `evaluation_results` | — | As long as the workspace keeps runs, except the latest finished run of each set against each version, which a gate reads. A set an app's gate names is not deleted (`studio.evaluation.set_in_use`) |
 
 ## 9. Tables without a workspace
 
-`users`, `user_logins`, `user_passkeys`, `user_tokens`, `user_sessions`, `scim_tokens`, `groups` (deployment groups), `settings`, `host_data_protection_keys`, `schema_info`, `leases`, `rate_counters`, and the nullable-workspace tables `solution_templates`, `jobs` and `audit_outbox`. On the last three the policy allows a row whose `workspace_id` is null to the system scope only for writes, and for `solution_templates` to everyone for reads.
+`workspaces` (its key is the slug, and its row-level security runs on that key), `users`, `user_logins`, `user_passkeys`, `user_tokens`, `user_sessions`, `scim_tokens`, `scim_users`, `groups` (deployment groups) and `group_members`, `settings`, `host_data_protection_keys`, `signing_keys`, `schema_info`, `leases`, `rate_counters`, and the nullable-workspace tables `solution_templates`, `jobs` and `audit_outbox`. On the last three the policy allows a row whose `workspace_id` is null to the system scope only for writes, and for `solution_templates` to everyone for reads.
 
 ## 10. Queries that must stay fast
 
@@ -494,3 +549,4 @@ CREATE INDEX ix_audit_outbox_pending ON prism_studio.audit_outbox (workspace_id,
 | Due schedules | `ix_schedules_due` | A range scan of what is due |
 | A session's transcript | `ix_messages_session` | By session, in order |
 | Pending provisioning | `ix_provisioning_due` | A partial index of what is not applied |
+| The gate's latest finished run of a set against a version | `ix_evalruns_gate` | One index probe |

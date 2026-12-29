@@ -234,7 +234,7 @@ internal static class BrokerEvents
             Type = Text("type"),
             OccurredAt = root.GetProperty("occurredAt").GetDateTimeOffset(),
             Payload = Text("payload"),
-            Workspace = root.TryGetProperty("workspace", out var workspace) && WorkspaceId.TryParse(workspace.GetString(), out var parsed) ? parsed : null,
+            Workspace = root.TryGetProperty("workspace", out var workspace) && TenantId.TryParse(workspace.GetString(), out var parsed) ? parsed : null,
             TraceParent = root.TryGetProperty("traceParent", out var trace) ? trace.GetString() : null,
         };
     }

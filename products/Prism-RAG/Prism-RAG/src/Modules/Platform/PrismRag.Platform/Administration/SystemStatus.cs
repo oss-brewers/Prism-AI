@@ -11,7 +11,6 @@ using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
-using PrismRag.Platform.Endpoints;
 using PrismRag.Platform.Infrastructure;
 using AbstractHealthState = PrismRag.Abstractions.Operations.HealthState;
 using HealthReport = PrismRag.Abstractions.Operations.HealthReport;
@@ -115,22 +114,20 @@ internal sealed partial class PostgresHostHeartbeatWriter(IServiceProvider servi
     private static partial void LogUnwritten(ILogger logger, Exception exception);
 }
 
-/// <summary>The system status (FR-ADM-002), as <c>GET /api/v1/admin/status</c> answers it.</summary>
+/// <summary>The system status (FR-ADM-002), as <c>GET /rag/v1/admin/status</c> answers it.</summary>
 /// <param name="At">When it was taken.</param>
 /// <param name="State">The worst of what follows: <c>healthy</c>, <c>degraded</c> or <c>unhealthy</c>.</param>
 /// <param name="Dependencies">The health of the database and of each infrastructure provider.</param>
 /// <param name="Hosts">The hosts heard from in the last day, with their roles, version and heartbeat.</param>
 /// <param name="Queues">The depth, age and dead letters of every queue a host heard from in the last day serves, its workers missing or not.</param>
 /// <param name="Active">The work in flight: the jobs held by workers, and what each module counts.</param>
-/// <param name="Providers">The model provider instances whose circuit changed state on this host.</param>
 internal sealed record SystemStatusResponse(
     DateTimeOffset At,
     string State,
     IReadOnlyList<DependencyStatus> Dependencies,
     IReadOnlyList<HostStatus> Hosts,
     IReadOnlyList<QueueStatus> Queues,
-    IReadOnlyList<ActiveWorkStatus> Active,
-    IReadOnlyList<ProviderHealthResponse> Providers);
+    IReadOnlyList<ActiveWorkStatus> Active);
 
 /// <summary>The health of one dependency.</summary>
 /// <param name="Name">What it is: <c>database</c>, or an infrastructure port such as <c>SearchIndex</c>.</param>
@@ -306,12 +303,11 @@ internal sealed class SystemStatusService(
             }
         }
 
-        var providers = SystemEndpoints.GetProviders(services);
         var state = checks.Any(check => check.State == "unhealthy") ? "unhealthy"
-            : checks.Any(check => check.State == "degraded") || hosts.Any(host => host.State == "missing") || queues.Any(queue => queue.Error is not null) || providers.Any(provider => provider.State != "closed")
+            : checks.Any(check => check.State == "degraded") || hosts.Any(host => host.State == "missing") || queues.Any(queue => queue.Error is not null)
                 ? "degraded"
                 : "healthy";
-        return new SystemStatusResponse(now, state, checks, hosts, queues, active, providers);
+        return new SystemStatusResponse(now, state, checks, hosts, queues, active);
     }
 
     private async Task<IReadOnlyList<HostStatus>> HostsAsync(DateTimeOffset now, CancellationToken cancellationToken)

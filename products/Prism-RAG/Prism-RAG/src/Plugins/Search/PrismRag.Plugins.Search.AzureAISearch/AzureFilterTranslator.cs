@@ -26,7 +26,7 @@ internal sealed class AzureFilterTranslator(AzureSearchLayout layout) : IFilterV
         ArgumentNullException.ThrowIfNull(layout);
         var parts = new List<string>
         {
-            $"{IndexFields.WorkspaceId} eq {Quote(scope.Workspace.ToString())}",
+            $"{IndexFields.TenantId} eq {Quote(scope.Workspace.ToString())}",
             In(IndexFields.DatasetId, [.. scope.Datasets.Select(dataset => dataset.ToString())]),
         };
         if (!includeUnavailable && layout.Find(IndexFields.Available)?.Type == FieldType.Boolean)
@@ -262,7 +262,8 @@ internal sealed class AzureFilterTranslator(AzureSearchLayout layout) : IFilterV
         _ => null,
     };
 
-    // The text of a value compared with a keyword: a scope id in the platform's spelling, whether given that way or as a plain uuid.
+    // The text of a value compared with a keyword: a dataset or document id in the platform's spelling, whether given that
+    // way or as a plain uuid. The tenant is an opaque string (C6.1), compared as written even when it is a uuid's text.
     private static string Text(string field, FilterValue value)
     {
         var text = value.Value is string plain ? plain : AzureSearchCodec.LeafText(value.Value);
@@ -273,7 +274,6 @@ internal sealed class AzureFilterTranslator(AzureSearchLayout layout) : IFilterV
 
         return field switch
         {
-            IndexFields.WorkspaceId => new WorkspaceId(id).ToString(),
             IndexFields.DatasetId => new DatasetId(id).ToString(),
             IndexFields.DocumentId => new DocumentId(id).ToString(),
             _ => text,

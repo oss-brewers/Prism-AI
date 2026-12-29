@@ -1,0 +1,318 @@
+{
+  "runId": "run_team-round-robin",
+  "status": "completed",
+  "component": "workflow",
+  "nodes": [
+    {
+      "nodeId": "writer",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 1,
+          "port": "default",
+          "durationMs": 300,
+          "usage": {
+            "inputTokens": 300,
+            "outputTokens": 75,
+            "cost": "0.003"
+          },
+          "childRunId": "run_writer_1"
+        },
+        {
+          "status": "completed",
+          "step": 3,
+          "port": "default",
+          "durationMs": 600,
+          "usage": {
+            "inputTokens": 600,
+            "outputTokens": 150,
+            "cost": "0.006"
+          },
+          "childRunId": "run_writer_2"
+        }
+      ]
+    },
+    {
+      "nodeId": "critic",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 2,
+          "port": "default",
+          "durationMs": 300,
+          "usage": {
+            "inputTokens": 300,
+            "outputTokens": 75,
+            "cost": "0.003"
+          },
+          "childRunId": "run_critic_1"
+        },
+        {
+          "status": "completed",
+          "step": 4,
+          "port": "default",
+          "durationMs": 600,
+          "usage": {
+            "inputTokens": 600,
+            "outputTokens": 150,
+            "cost": "0.006"
+          },
+          "childRunId": "run_critic_2"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "writer#1",
+      "kind": "node",
+      "name": "writer",
+      "status": "completed",
+      "nodeId": "writer",
+      "durationMs": 300,
+      "usage": {
+        "inputTokens": 300,
+        "outputTokens": 75,
+        "cost": "0.003"
+      },
+      "steps": [
+        {
+          "id": "run_writer_1",
+          "kind": "run",
+          "name": "writer",
+          "status": "completed",
+          "nodeId": "writer",
+          "runId": "run_writer_1",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 300,
+            "outputTokens": 75,
+            "cost": "0.003",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_writer_1/step/1",
+              "kind": "node",
+              "name": "Step 1",
+              "status": "completed",
+              "nodeId": "writer",
+              "durationMs": 2000,
+              "usage": {
+                "inputTokens": 300,
+                "outputTokens": 75,
+                "cost": "0.003",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_writer_1/model/1/0",
+                  "kind": "model",
+                  "name": "openai/gpt-5-mini",
+                  "status": "completed",
+                  "durationMs": 500,
+                  "usage": {
+                    "inputTokens": 300,
+                    "outputTokens": 75,
+                    "cost": "0.003",
+                    "currency": "USD"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "critic#1",
+      "kind": "node",
+      "name": "critic",
+      "status": "completed",
+      "nodeId": "critic",
+      "durationMs": 300,
+      "usage": {
+        "inputTokens": 300,
+        "outputTokens": 75,
+        "cost": "0.003"
+      },
+      "steps": [
+        {
+          "id": "run_critic_1",
+          "kind": "run",
+          "name": "critic",
+          "status": "completed",
+          "nodeId": "critic",
+          "runId": "run_critic_1",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 300,
+            "outputTokens": 75,
+            "cost": "0.003",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_critic_1/step/1",
+              "kind": "node",
+              "name": "Step 1",
+              "status": "completed",
+              "nodeId": "critic",
+              "durationMs": 2000,
+              "usage": {
+                "inputTokens": 300,
+                "outputTokens": 75,
+                "cost": "0.003",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_critic_1/model/1/0",
+                  "kind": "model",
+                  "name": "openai/gpt-5-mini",
+                  "status": "completed",
+                  "durationMs": 500,
+                  "usage": {
+                    "inputTokens": 300,
+                    "outputTokens": 75,
+                    "cost": "0.003",
+                    "currency": "USD"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "writer#2",
+      "kind": "node",
+      "name": "writer",
+      "status": "completed",
+      "nodeId": "writer",
+      "durationMs": 600,
+      "usage": {
+        "inputTokens": 600,
+        "outputTokens": 150,
+        "cost": "0.006"
+      },
+      "steps": [
+        {
+          "id": "run_writer_2",
+          "kind": "run",
+          "name": "writer",
+          "status": "completed",
+          "nodeId": "writer",
+          "runId": "run_writer_2",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 600,
+            "outputTokens": 150,
+            "cost": "0.006",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_writer_2/step/1",
+              "kind": "node",
+              "name": "Step 1",
+              "status": "completed",
+              "nodeId": "writer",
+              "durationMs": 2000,
+              "usage": {
+                "inputTokens": 600,
+                "outputTokens": 150,
+                "cost": "0.006",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_writer_2/model/1/0",
+                  "kind": "model",
+                  "name": "openai/gpt-5-mini",
+                  "status": "completed",
+                  "durationMs": 500,
+                  "usage": {
+                    "inputTokens": 600,
+                    "outputTokens": 150,
+                    "cost": "0.006",
+                    "currency": "USD"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "critic#2",
+      "kind": "node",
+      "name": "critic",
+      "status": "completed",
+      "nodeId": "critic",
+      "durationMs": 600,
+      "usage": {
+        "inputTokens": 600,
+        "outputTokens": 150,
+        "cost": "0.006"
+      },
+      "steps": [
+        {
+          "id": "run_critic_2",
+          "kind": "run",
+          "name": "critic",
+          "status": "completed",
+          "nodeId": "critic",
+          "runId": "run_critic_2",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 600,
+            "outputTokens": 150,
+            "cost": "0.006",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_critic_2/step/1",
+              "kind": "node",
+              "name": "Step 1",
+              "status": "completed",
+              "nodeId": "critic",
+              "durationMs": 2000,
+              "usage": {
+                "inputTokens": 600,
+                "outputTokens": 150,
+                "cost": "0.006",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_critic_2/model/1/0",
+                  "kind": "model",
+                  "name": "openai/gpt-5-mini",
+                  "status": "completed",
+                  "durationMs": 500,
+                  "usage": {
+                    "inputTokens": 600,
+                    "outputTokens": 150,
+                    "cost": "0.006",
+                    "currency": "USD"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "inputTokens": 1800,
+    "outputTokens": 450,
+    "cost": "0.018"
+  },
+  "dryRun": false,
+  "contentHidden": false
+}

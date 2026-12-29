@@ -7,7 +7,7 @@ spec:
     spec:
       initContainers:
         - name: model-pack
-          image: prismrag/cli
+          image: ghcr.io/oss-brewers/prism-rag-cli
           args: ['admin', 'models', 'install', 'c-balanced', '--dir', '/var/lib/prismrag/models']
           resources:
             requests:

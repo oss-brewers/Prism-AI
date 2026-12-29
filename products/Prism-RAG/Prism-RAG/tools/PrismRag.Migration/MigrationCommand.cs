@@ -30,8 +30,8 @@ internal static class MigrationExitCodes
 /// <summary>What the tool reads and writes outside itself: the console, the environment and the network.</summary>
 internal sealed class MigrationEnvironment
 {
-    /// <summary>The variable that holds an API key, when <c>--api-key-stdin</c> and <c>--email</c> are not given.</summary>
-    public const string ApiKeyVariable = "PRISMRAG_API_KEY";
+    /// <summary>The variable that holds an API key, when <c>--api-key-stdin</c> and <c>--token-stdin</c> are not given.</summary>
+    public const string ApiKeyVariable = "PRISM_RAG_API_KEY";
 
     public required TextWriter Out { get; init; }
 
@@ -97,16 +97,14 @@ internal static class MigrationCommand
 
         var server = new Option<string>("--server") { Description = "The deployment's address, such as https://rag.example.com.", Required = true };
         var keyFromInput = new Option<bool>("--api-key-stdin") { Description = "Read an API key of a platform administrator from standard input." };
-        var email = new Option<string?>("--email") { Description = "Sign in as this platform administrator, with the password read from standard input (--password-stdin)." };
-        var passwordFromInput = new Option<bool>("--password-stdin") { Description = "Read the password from standard input." };
+        var tokenFromInput = new Option<bool>("--token-stdin") { Description = "Read an access token of a platform administrator, from the deployment's identity provider, from standard input." };
         var import = new Command("import", "Imports the export into a deployment through its API. Run it again to carry on after a failure: what completed is not repeated.")
         {
             server,
             keyFromInput,
-            email,
-            passwordFromInput,
+            tokenFromInput,
         };
-        import.SetAction(async (parsed, cancellationToken) => await RunImportAsync(parsed, environment, parsed.GetValue(server)!, parsed.GetValue(keyFromInput), parsed.GetValue(email), parsed.GetValue(passwordFromInput), cancellationToken).ConfigureAwait(false));
+        import.SetAction(async (parsed, cancellationToken) => await RunImportAsync(parsed, environment, parsed.GetValue(server)!, parsed.GetValue(keyFromInput) || parsed.GetValue(tokenFromInput), cancellationToken).ConfigureAwait(false));
         root.Add(import);
         return root;
     }
@@ -126,7 +124,7 @@ internal static class MigrationCommand
         return Task.FromResult(MigrationExitCodes.Success);
     }
 
-    private static async Task<int> RunImportAsync(ParseResult parsed, MigrationEnvironment environment, string server, bool keyFromInput, string? email, bool passwordFromInput, CancellationToken cancellationToken)
+    private static async Task<int> RunImportAsync(ParseResult parsed, MigrationEnvironment environment, string server, bool keyFromInput, CancellationToken cancellationToken)
     {
         if (!Prepare(parsed, environment, out var plan, out var options, out var paths))
         {
@@ -135,34 +133,17 @@ internal static class MigrationCommand
 
         if (!Uri.TryCreate(server.TrimEnd('/') + "/", UriKind.Absolute, out var address) || (address.Scheme != Uri.UriSchemeHttps && address.Scheme != Uri.UriSchemeHttp))
         {
-            await environment.Error.WriteLineAsync($"'{server}' is not the address of a deployment, such as https://rag.example.com.").ConfigureAwait(false);
+            await environment.Error.WriteLineAsync($"'{server}' is not the address of a deployment, such as https://rag.example.com.", cancellationToken).ConfigureAwait(false);
             return MigrationExitCodes.Usage;
         }
 
-        string? key = null;
-        string? password = null;
-        if (keyFromInput)
+        // An API key or an access token: Prism-RAG keeps no passwords (C3.4).
+        var key = keyFromInput
+            ? (await environment.In.ReadToEndAsync(cancellationToken).ConfigureAwait(false)).Trim()
+            : environment.Variables.GetValueOrDefault(MigrationEnvironment.ApiKeyVariable);
+        if (string.IsNullOrEmpty(key))
         {
-            key = (await environment.In.ReadToEndAsync(cancellationToken).ConfigureAwait(false)).Trim();
-        }
-        else if (email is not null)
-        {
-            if (!passwordFromInput)
-            {
-                await environment.Error.WriteLineAsync("Give the password on standard input with --password-stdin.").ConfigureAwait(false);
-                return MigrationExitCodes.Usage;
-            }
-
-            password = (await environment.In.ReadToEndAsync(cancellationToken).ConfigureAwait(false)).TrimEnd('\r', '\n');
-        }
-        else
-        {
-            key = environment.Variables.GetValueOrDefault(MigrationEnvironment.ApiKeyVariable);
-        }
-
-        if (string.IsNullOrEmpty(key) && password is null)
-        {
-            await environment.Error.WriteLineAsync($"Sign in with --api-key-stdin, {MigrationEnvironment.ApiKeyVariable}, or --email with --password-stdin.").ConfigureAwait(false);
+            await environment.Error.WriteLineAsync($"Sign in with --api-key-stdin, --token-stdin or {MigrationEnvironment.ApiKeyVariable}.", cancellationToken).ConfigureAwait(false);
             return MigrationExitCodes.Usage;
         }
 
@@ -173,42 +154,36 @@ internal static class MigrationCommand
         }
         catch (InvalidDataException failure)
         {
-            await environment.Error.WriteLineAsync(failure.Message).ConfigureAwait(false);
+            await environment.Error.WriteLineAsync(failure.Message, cancellationToken).ConfigureAwait(false);
             return MigrationExitCodes.Usage;
         }
 
         using var client = PrismRagClient.Create(new PrismRagClientOptions
         {
             BaseAddress = address,
-            ApiKey = string.IsNullOrEmpty(key) ? null : key,
-            Cookies = key is null or "" ? new CookieContainer() : null,
+            ApiKey = key,
             Transport = environment.Transport?.Invoke(),
             Timeout = TimeSpan.FromMinutes(10),
         });
-        if (await SignInAsync(client, email, password, environment, cancellationToken).ConfigureAwait(false) is { } refused)
+        if (await SignInAsync(client, environment, cancellationToken).ConfigureAwait(false) is { } refused)
         {
-            await environment.Error.WriteLineAsync(refused).ConfigureAwait(false);
+            await environment.Error.WriteLineAsync(refused, cancellationToken).ConfigureAwait(false);
             return MigrationExitCodes.NotSignedIn;
         }
 
-        await environment.Error.WriteLineAsync($"Importing {plan!.Steps.Count} steps into {address}; the ledger is {paths.Ledger}.").ConfigureAwait(false);
+        await environment.Error.WriteLineAsync($"Importing {plan!.Steps.Count} steps into {address}; the ledger is {paths.Ledger}.", cancellationToken).ConfigureAwait(false);
         var executor = new ImportExecutor(new ApiImportTarget(client), ledger, environment.TimeProvider);
         var report = await executor.RunAsync(plan, options!, cancellationToken).ConfigureAwait(false);
         Write(report, paths.Report, "Migration report", environment);
         return report.HasFailures ? MigrationExitCodes.StepsFailed : MigrationExitCodes.Success;
     }
 
-    private static async Task<string?> SignInAsync(PrismRagClient client, string? email, string? password, MigrationEnvironment environment, CancellationToken cancellationToken)
+    private static async Task<string?> SignInAsync(PrismRagClient client, MigrationEnvironment environment, CancellationToken cancellationToken)
     {
         try
         {
-            if (password is not null)
-            {
-                await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = email, Password = password }, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-
-            // Listing users needs a platform administrator, as every step of the import does.
-            await client.V1.Admin.Users.GetAsync(request => request.QueryParameters.Limit = 1, cancellationToken).ConfigureAwait(false);
+            // Reading the runtime settings needs a platform administrator, as every step of the import does.
+            await client.V1.Admin.Settings.GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return null;
         }
         catch (ApiException problem) when (problem.ResponseStatusCode is (int)HttpStatusCode.Unauthorized or (int)HttpStatusCode.Forbidden or (int)HttpStatusCode.BadRequest)
@@ -219,7 +194,7 @@ internal static class MigrationCommand
         }
         catch (HttpRequestException failure)
         {
-            await environment.Error.WriteLineAsync($"The deployment could not be reached: {failure.Message}").ConfigureAwait(false);
+            await environment.Error.WriteLineAsync($"The deployment could not be reached: {failure.Message}", cancellationToken).ConfigureAwait(false);
             return "The import did not start.";
         }
     }

@@ -29,23 +29,23 @@ public sealed class StorageCommandTests(PostgresFixture server)
                 Settings = new Dictionary<string, string?>
                 {
                     // The migration is a job of the ingestion queue.
-                    ["PrismRag:Host:Roles"] = "ingestion",
-                    ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "1",
-                    ["PrismRag:Plugins:Load:Enabled:1"] = "storage.filesystem",
-                    ["PrismRag:Plugins:Catalogue:storage.filesystem:Root"] = target.FullName,
-                    ["PrismRag:Plugins:Catalogue:storage.filesystem:FsyncOnWrite"] = "false",
+                    ["Prism:Rag:Host:Roles"] = "ingestion",
+                    ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "1",
+                    ["Prism:Rag:Plugins:Load:Enabled:1"] = "storage.filesystem",
+                    ["Prism:Rag:Plugins:Catalogue:storage.filesystem:Root"] = target.FullName,
+                    ["Prism:Rag:Plugins:Catalogue:storage.filesystem:FsyncOnWrite"] = "false",
                 },
                 Plugins = [typeof(PrismRag.Plugins.Storage.FileSystem.StorageFileSystemPlugin).Assembly],
             }, TestContext.Current.CancellationToken);
             SearchCommands.PollInterval = TimeSpan.FromMilliseconds(100);
             using var cli = new CliRunner(host.CreateHandler);
             var address = host.Address.ToString().TrimEnd('/');
-            (await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Keeper --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-            (await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
+            var user = host.Identities.Register(Email, platformAdmin: true);
+            (await cli.RunAsync($"auth login --server {address} --token-stdin", host.Identities.Token(user))).ExitCode.Should().Be(0);
 
             // A workspace's file and a platform file: the migration walks both roots of the store.
             var blobs = host.App.Services.GetRequiredService<IBlobStore>();
-            await blobs.PutAsync(BlobKey.Temporary(WorkspaceId.New(), "policy.txt"), new MemoryStream("Every expense needs a receipt."u8.ToArray()), new BlobPutOptions { ContentType = "text/plain" }, TestContext.Current.CancellationToken);
+            await blobs.PutAsync(BlobKey.Temporary(TenantId.New(), "policy.txt"), new MemoryStream("Every expense needs a receipt."u8.ToArray()), new BlobPutOptions { ContentType = "text/plain" }, TestContext.Current.CancellationToken);
             await blobs.PutAsync(BlobKey.ModelPack("c-balanced", "manifest.json"), new MemoryStream("{}"u8.ToArray()), null, TestContext.Current.CancellationToken);
 
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

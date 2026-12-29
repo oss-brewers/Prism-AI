@@ -1,0 +1,976 @@
+{
+  "kind": "context",
+  "descriptors": [
+    {
+      "typeId": "dataset",
+      "typeVersion": "1",
+      "displayName": "Dataset",
+      "description": "An existing dataset or a new one, and its embedding model.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "title": "Dataset",
+            "x-accepts": "dataset"
+          },
+          "embedding": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Embedding model",
+            "x-accepts": "model:embedding"
+          }
+        },
+        "required": [
+          "dataset"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "source": "true",
+        "icon": "database",
+        "column": "1"
+      }
+    },
+    {
+      "typeId": "source",
+      "typeVersion": "1",
+      "displayName": "Source",
+      "description": "Uploads, a connector with its schedule, or addresses.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "upload",
+              "connector",
+              "urls"
+            ],
+            "default": "upload"
+          },
+          "connector": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "string"
+          },
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "icon": "upload",
+        "column": "0"
+      }
+    },
+    {
+      "typeId": "route",
+      "typeVersion": "1",
+      "displayName": "Route",
+      "description": "Which documents take this path.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "match": {
+            "type": "object",
+            "title": "Documents that",
+            "x-accepts": "rule"
+          },
+          "name": {
+            "type": "string",
+            "title": "Template name",
+            "x-advanced": true
+          },
+          "template": {
+            "type": "string",
+            "title": "An existing ingestion template",
+            "x-advanced": true
+          },
+          "extra": {
+            "type": "object",
+            "title": "Other template settings",
+            "x-advanced": true
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "route": "true",
+        "icon": "branch",
+        "column": "2",
+        "ownScope": "item"
+      }
+    },
+    {
+      "typeId": "parse",
+      "typeVersion": "1",
+      "displayName": "Parse",
+      "description": "Reads each document into text and layout.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "parser": {
+            "type": "string",
+            "title": "Parser",
+            "x-options-from": "context:parsers",
+            "x-order": 0
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "stage": "1",
+        "stageRequired": "true",
+        "icon": "stage",
+        "column": "3"
+      }
+    },
+    {
+      "typeId": "chunk",
+      "typeVersion": "1",
+      "displayName": "Chunk",
+      "description": "Splits the text into chunks.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "chunker": {
+            "type": "string",
+            "title": "Chunker",
+            "x-options-from": "context:chunkers",
+            "x-order": 0
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "stage": "2",
+        "stageRequired": "true",
+        "icon": "stage",
+        "column": "4"
+      }
+    },
+    {
+      "typeId": "enrich",
+      "typeVersion": "1",
+      "displayName": "Enrich",
+      "description": "Adds keywords, questions or summaries with a model.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "enricher": {
+            "type": "string",
+            "title": "Enricher",
+            "x-options-from": "context:enrichers",
+            "x-order": 0
+          },
+          "enrichers": {
+            "type": "array",
+            "title": "Also enriches with",
+            "x-advanced": true,
+            "items": {
+              "type": "object",
+              "required": [
+                "enricher"
+              ],
+              "properties": {
+                "enricher": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "stage": "3",
+        "icon": "stage",
+        "column": "5"
+      }
+    },
+    {
+      "typeId": "extract",
+      "typeVersion": "1",
+      "displayName": "Extract",
+      "description": "Extracts fields into a table.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "title": "Each call reads",
+            "enum": [
+              "chunk",
+              "document",
+              "dataset",
+              "message"
+            ],
+            "default": "document",
+            "x-order": 0
+          },
+          "target": {
+            "type": "string",
+            "title": "Into",
+            "enum": [
+              "metadata",
+              "record",
+              "graph",
+              "claims",
+              "memory",
+              "artifact"
+            ],
+            "default": "metadata",
+            "x-order": 1
+          },
+          "fields": {
+            "type": "array",
+            "title": "Fields",
+            "x-editor": "fields",
+            "x-order": 2,
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "items": {
+                  "type": "object"
+                },
+                "fields": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "skill": {
+            "type": "string",
+            "title": "Skill",
+            "x-accepts": "catalogue:skill",
+            "x-order": 3
+          },
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model",
+            "x-accepts": "model:chat",
+            "x-order": 4
+          },
+          "onInvalid": {
+            "type": "string",
+            "title": "When an answer is invalid",
+            "enum": [
+              "repair-once",
+              "drop",
+              "fail"
+            ],
+            "default": "repair-once",
+            "x-advanced": true
+          },
+          "artifactKind": {
+            "type": "string",
+            "title": "Artefact kind",
+            "x-order": 1,
+            "x-visible-when": {
+              "all": [
+                {
+                  "left": "target",
+                  "operator": "equals",
+                  "right": "artifact"
+                }
+              ]
+            }
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions, where no skill is named",
+            "x-advanced": true
+          },
+          "schema": {
+            "type": "object",
+            "title": "JSON Schema, where the fields cannot say it",
+            "x-advanced": true
+          },
+          "name": {
+            "type": "string",
+            "title": "Template name",
+            "x-advanced": true
+          },
+          "template": {
+            "type": "string",
+            "title": "An existing extraction template",
+            "x-advanced": true
+          },
+          "also": {
+            "type": "array",
+            "title": "Then the extraction templates",
+            "x-advanced": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "extra": {
+            "type": "object",
+            "title": "Other template settings",
+            "x-advanced": true
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "stage": "4",
+        "icon": "stage",
+        "column": "6"
+      }
+    },
+    {
+      "typeId": "compile",
+      "typeVersion": "1",
+      "displayName": "Compile",
+      "description": "Compiles knowledge artefacts.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "compiler": {
+            "type": "string",
+            "title": "Compiler",
+            "x-options-from": "context:compilers",
+            "x-order": 0
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "enum": [
+              "document",
+              "dataset"
+            ],
+            "default": "document"
+          },
+          "compilers": {
+            "type": "array",
+            "title": "Also compiles with",
+            "x-advanced": true,
+            "items": {
+              "type": "object",
+              "required": [
+                "compiler"
+              ],
+              "properties": {
+                "compiler": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model",
+            "x-accepts": "model:chat",
+            "x-advanced": true
+          },
+          "quietPeriodSeconds": {
+            "type": "integer",
+            "title": "Quiet period, in seconds",
+            "minimum": 0,
+            "x-advanced": true
+          },
+          "name": {
+            "type": "string",
+            "title": "Template name",
+            "x-advanced": true
+          },
+          "template": {
+            "type": "string",
+            "title": "An existing compilation template",
+            "x-advanced": true
+          },
+          "extra": {
+            "type": "object",
+            "title": "Other template settings",
+            "x-advanced": true
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "stage": "5",
+        "icon": "stage",
+        "column": "7"
+      }
+    },
+    {
+      "typeId": "embed",
+      "typeVersion": "1",
+      "displayName": "Embed",
+      "description": "Embeds the chunks.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "title": "Fields embedded",
+            "items": {
+              "type": "string"
+            }
+          },
+          "filenameWeight": {
+            "type": "number",
+            "title": "Weight of the file name",
+            "minimum": 0,
+            "maximum": 1,
+            "x-advanced": true
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "stage": "6",
+        "icon": "stage",
+        "column": "8"
+      }
+    },
+    {
+      "typeId": "index",
+      "typeVersion": "1",
+      "displayName": "Index",
+      "description": "Writes the chunks to the index.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object"
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "stage": "7",
+        "stageRequired": "true",
+        "icon": "stage",
+        "column": "9"
+      }
+    },
+    {
+      "typeId": "function",
+      "typeVersion": "1",
+      "displayName": "Function",
+      "description": "A supporting function of a stage or an extraction.",
+      "category": "ingestion",
+      "kinds": [
+        "context"
+      ],
+      "role": "attachment",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "function": {
+            "type": "string",
+            "title": "Function",
+            "x-options-from": "context:functions"
+          },
+          "use": {
+            "type": "string",
+            "enum": [
+              "apply",
+              "map",
+              "validate",
+              "tools"
+            ]
+          },
+          "field": {
+            "type": "string",
+            "title": "The field it maps",
+            "x-visible-when": {
+              "all": [
+                {
+                  "left": "use",
+                  "operator": "equals",
+                  "right": "map"
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "function"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "ingestion",
+        "icon": "function",
+        "attachesTo": "stage"
+      }
+    },
+    {
+      "typeId": "strategy",
+      "typeVersion": "1",
+      "displayName": "Strategy",
+      "description": "How passages are found: hybrid, graph, corrective, agentic or SQL.",
+      "category": "retrieval",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "title": "Strategy",
+            "x-options-from": "context:strategies",
+            "default": "hybrid",
+            "x-order": 0
+          },
+          "datasets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "title": "Datasets it reads"
+          },
+          "topK": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 8,
+            "title": "Passages"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name agents refer to it by",
+            "x-advanced": true
+          },
+          "settings": {
+            "type": "object",
+            "title": "Retrieval settings",
+            "x-advanced": true
+          },
+          "extra": {
+            "type": "object",
+            "title": "Other template settings",
+            "x-advanced": true
+          }
+        }
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "retrieval",
+        "icon": "search",
+        "column": "0"
+      }
+    },
+    {
+      "typeId": "answer-settings",
+      "typeVersion": "1",
+      "displayName": "Answer settings",
+      "description": "Instructions, model and citation rules for cited answers.",
+      "category": "retrieval",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "title": "Instructions",
+            "x-accepts": "template"
+          },
+          "model": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "title": "Model",
+            "x-accepts": "model:chat",
+            "default": "default"
+          },
+          "citations": {
+            "type": "string",
+            "enum": [
+              "inline",
+              "footnotes",
+              "none"
+            ],
+            "default": "inline"
+          },
+          "citationRules": {
+            "type": "object",
+            "title": "Citation rules",
+            "x-advanced": true
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "retrieval",
+        "icon": "chat",
+        "column": "1"
+      }
+    },
+    {
+      "typeId": "memory",
+      "typeVersion": "1",
+      "displayName": "Memory",
+      "description": "What is kept from conversations, and for how long.",
+      "category": "retrieval",
+      "kinds": [
+        "context"
+      ],
+      "role": "step",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "extract": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "raw",
+                "semantic",
+                "episodic",
+                "procedural"
+              ]
+            }
+          },
+          "retentionDays": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "x-advanced": true
+          },
+          "extraction": {
+            "type": "string",
+            "title": "Extraction template",
+            "x-advanced": true
+          }
+        }
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [
+        "context",
+        "memory"
+      ],
+      "repeatable": true,
+      "uiHints": {
+        "lane": "retrieval",
+        "icon": "memory",
+        "column": "0"
+      }
+    }
+  ]
+}

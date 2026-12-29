@@ -407,6 +407,16 @@ public sealed class WikiCompiler : IKnowledgeCompiler
             await context.DeleteArtifactAsync(ContributionPrefix + document, cancellationToken).ConfigureAwait(false);
         }
 
+        // Which document each cited chunk comes from, for the pages' source documents.
+        var documentOf = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (document, contribution) in contributions)
+        {
+            foreach (var claim in contribution.Topics.SelectMany(topic => topic.Claims))
+            {
+                documentOf.TryAdd(claim.Source, document);
+            }
+        }
+
         // Step 2: the blueprint, from every contribution's topics.
         var topics = contributions.Values.SelectMany(contribution => contribution.Topics)
             .GroupBy(topic => EntityResolver.Normalise(topic.Name), StringComparer.Ordinal)
@@ -437,6 +447,15 @@ public sealed class WikiCompiler : IKnowledgeCompiler
             if (dirty.Contains(page.Slug) && !(stored.TryGetValue(page.Slug, out var kept) && kept.Manual && !regenerate))
             {
                 var artifact = await WikiPageWriter.WriteAsync(context, chat!, page, pageTopics[page.Slug], blueprint, hashes[page.Slug], prompt2, cancellationToken).ConfigureAwait(false);
+
+                // The documents the page rests on, by its cited chunks, whose access decides who may read its record (C5.8).
+                artifact = artifact with
+                {
+                    Fields = new Dictionary<string, string>(artifact.Fields, StringComparer.Ordinal)
+                    {
+                        [CompiledRecords.SourceDocuments] = string.Join(',', artifact.SourceChunkIds.Select(documentOf.GetValueOrDefault).OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)),
+                    },
+                };
                 await context.WriteArtifactAsync(artifact, cancellationToken).ConfigureAwait(false);
                 pages[page.Slug] = artifact;
                 written++;

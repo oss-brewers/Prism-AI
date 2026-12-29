@@ -1,11 +1,10 @@
 using System.CommandLine;
 using System.Diagnostics;
-using PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Cli;
 
 /// <summary>
-/// <c>admin bootstrap</c>, <c>admin migrate</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>,
+/// <c>admin migrate</c>, <c>admin bootstrap</c>, <c>admin status</c>, <c>admin config explain</c>, <c>admin compose init</c>,
 /// <c>admin models</c>, <c>admin search</c>, <c>admin storage</c>, and the platform administrator's commands of
 /// <see cref="PlatformCommands"/>.
 /// </summary>
@@ -13,9 +12,9 @@ internal static class AdminCommands
 {
     public static Command Build(CliEnvironment environment)
     {
-        var admin = new Command("admin", "Administer a deployment: create its first administrator, migrate its database, see its state, explain its configuration, install its layout models, maintain its search store and its blob store, and manage its users, workspaces, settings, plugins, failed jobs and secret keys.");
-        admin.Add(Bootstrap(environment));
+        var admin = new Command("admin", "Administer a deployment: migrate its database, see its state, explain its configuration, install its layout models, maintain its search store and its blob store, and manage its settings, plugins, failed jobs and secret keys.");
         admin.Add(Migrate(environment));
+        admin.Add(Bootstrap(environment));
         admin.Add(Status(environment));
         var config = new Command("config", "The configuration a host on this machine reads.");
         config.Add(Explain(environment));
@@ -39,7 +38,6 @@ internal static class AdminCommands
     [
         ("postgres_password", () => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))),
         ("key_encryption_key", () => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))),
-        ("bootstrap_token", () => Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))),
 
         // The S3-compatible object store's secret key, which the s3 profile's server and the hosts share (WP-8.11).
         ("s3_secret_key", () => Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))),
@@ -63,10 +61,9 @@ internal static class AdminCommands
             }
 
             var (created, kept) = InitialiseCompose(root);
-            var token = Path.Combine(root, "secrets", "bootstrap_token");
             context.Output.Result(
-                new { created, kept, bootstrapToken = token },
-                string.Join(Environment.NewLine, created.Select(path => $"Created {path}").Concat(kept.Select(path => $"Kept {path}")).Append($"The bootstrap code is in {token}.")));
+                new { created, kept },
+                string.Join(Environment.NewLine, created.Select(path => $"Created {path}").Concat(kept.Select(path => $"Kept {path}"))));
             await Task.CompletedTask;
             return CliExitCodes.Success;
         }));
@@ -118,45 +115,11 @@ internal static class AdminCommands
         return (created, kept);
     }
 
-    private static Command Bootstrap(CliEnvironment environment)
-    {
-        var code = new Option<string?>("--code") { Description = "The one-time code the API host printed when it started without users." };
-        var email = new Option<string?>("--email") { Description = "The administrator's address." };
-        var displayName = new Option<string?>("--display-name") { Description = "The administrator's name." };
-        var passwordFromInput = new Option<bool>("--password-stdin") { Description = "Read the password from standard input." };
-        var command = new Command("bootstrap", "Create the first platform administrator of a new deployment with the code its API host printed.")
-        {
-            AuthCommands.ServerOption, code, email, displayName, passwordFromInput,
-        };
-        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
-        {
-            var profile = context.ProfileOrNew();
-            profile.Server = context.Parsed.GetValue(AuthCommands.ServerOption) ?? profile.Server ?? throw new CliException("Give the deployment's address with --server.", CliExitCodes.Usage);
-            var request = new BootstrapRequest
-            {
-                Code = context.Require(context.Parsed.GetValue(code), "Bootstrap code", "--code"),
-                Email = context.Require(context.Parsed.GetValue(email), "Email", "--email"),
-                DisplayName = context.Require(context.Parsed.GetValue(displayName), "Name", "--display-name"),
-            };
-            request.Password = context.ReadSecret(context.Parsed.GetValue(passwordFromInput), "Password", "password", "--password-stdin");
-            using var anonymous = context.Connect(profile, anonymous: true);
-            await anonymous.Client.V1.Auth.Bootstrap.PostAsync(request, cancellationToken: cancellationToken);
-
-            // The profile now names the server, so that auth login needs no --server.
-            context.Save(makeCurrent: true);
-            context.Output.Result(
-                new { server = profile.Server, email = request.Email },
-                $"Created the platform administrator {request.Email}. Sign in: prismrag auth login --email {request.Email}{context.ProfileArgument}");
-            return CliExitCodes.Success;
-        }));
-        return command;
-    }
-
     private static Command Migrate(CliEnvironment environment)
     {
         var dryRun = new Option<bool>("--dry-run") { Description = "List the pending migrations of each module without applying them." };
         var connection = new Option<string?>("--connection-string") { Description = "The database; the migrator's own configuration when not given." };
-        var migrator = new Option<string?>("--migrator") { Description = "The migrator executable; PRISMRAG_MIGRATOR, or the one beside this tool, when not given." };
+        var migrator = new Option<string?>("--migrator") { Description = "The migrator executable; PRISM_RAG_MIGRATOR, or the one beside this tool, when not given." };
         var command = new Command("migrate", "Migrate the database of a deployment on this machine with its migrator, then report each module.") { dryRun, connection, migrator };
         command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
         {
@@ -176,11 +139,62 @@ internal static class AdminCommands
             var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
             var error = process.StandardError.ReadToEndAsync(cancellationToken);
             await process.WaitForExitAsync(cancellationToken);
-            await context.Environment.Out.WriteAsync(await output);
-            await context.Environment.Error.WriteAsync(await error);
+            await context.Environment.Out.WriteAsync(await output, cancellationToken);
+            await context.Environment.Error.WriteAsync(await error, cancellationToken);
             return process.ExitCode;
         }));
         return command;
+    }
+
+    /// <summary>The line on which the migrator writes the key <c>--bootstrap</c> made.</summary>
+    public const string BootstrapKeyLine = "Bootstrap key: ";
+
+    // admin bootstrap (L09, section 2): the first API key of a tenant, made against the database by the migrator, which
+    // migrates first. The key is shown once: in the output of this command, and nowhere else.
+    private static Command Bootstrap(CliEnvironment environment)
+    {
+        var tenant = new Option<string>("--tenant") { Description = "The tenant whose first key is made.", Required = true };
+        var name = new Option<string>("--name") { Description = "The key's name.", DefaultValueFactory = _ => "bootstrap" };
+        var connection = new Option<string?>("--connection-string") { Description = "The database; the migrator's own configuration when not given." };
+        var migrator = new Option<string?>("--migrator") { Description = "The migrator executable; PRISM_RAG_MIGRATOR, or the one beside this tool, when not given." };
+        var command = new Command("bootstrap", "Make the first API key of a tenant against the database, one that administers the tenant (rag.admin.manage), after migrating it. The key is shown once; make every other key with it over the API.") { tenant, name, connection, migrator };
+        command.SetAction(CommandTree.Run(environment, async (context, cancellationToken) =>
+        {
+            var executable = FindMigrator(context.Parsed.GetValue(migrator) ?? context.Environment.Variable(CliEnvironment.MigratorVariable), context.Environment.ExecutableDirectory);
+            var start = new ProcessStartInfo(executable) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            start.ArgumentList.Add("--bootstrap");
+            start.ArgumentList.Add(context.Parsed.GetValue(tenant)!);
+            start.ArgumentList.Add("--key-name");
+            start.ArgumentList.Add(context.Parsed.GetValue(name)!);
+            if (context.Parsed.GetValue(connection) is { Length: > 0 } database)
+            {
+                start.Environment["ConnectionStrings__prismrag"] = database;
+            }
+
+            using var process = Process.Start(start) ?? throw new CliException($"The migrator {executable} did not start.");
+            var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var error = process.StandardError.ReadToEndAsync(cancellationToken);
+            await process.WaitForExitAsync(cancellationToken);
+            await context.Environment.Error.WriteAsync(await error, cancellationToken);
+            var key = ReadBootstrapKey(await output);
+            if (process.ExitCode != 0 || key is null)
+            {
+                return process.ExitCode != 0 ? process.ExitCode : CliExitCodes.Failed;
+            }
+
+            context.Output.Result(new { tenant = context.Parsed.GetValue(tenant), value = key }, $"The first key of {context.Parsed.GetValue(tenant)}, shown this once:{Environment.NewLine}{key}");
+            return CliExitCodes.Success;
+        }));
+        return command;
+    }
+
+    /// <summary>The key on the migrator's bootstrap line, or null when there is none.</summary>
+    public static string? ReadBootstrapKey(string output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        return output.Split('\n').Select(line => line.TrimEnd('\r')).LastOrDefault(line => line.StartsWith(BootstrapKeyLine, StringComparison.Ordinal)) is { } line
+            ? line[BootstrapKeyLine.Length..].Trim()
+            : null;
     }
 
     /// <summary>The migrator to run: the one named, or the one published beside this tool.</summary>
@@ -210,7 +224,7 @@ internal static class AdminCommands
         {
             var profile = context.FindProfile() is { Server: not null } known
                 ? known
-                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prismrag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
+                : throw new CliException($"There is no profile '{context.ProfileName}'. Sign in first: prism-rag auth login --server https://your-deployment{context.ProfileArgument}", CliExitCodes.NotSignedIn);
             using var api = new DatasetCommands.Api(context.Connect(profile));
             var info = await api.Client.V1.System.Info.GetAsync(cancellationToken: cancellationToken);
 
@@ -220,7 +234,7 @@ internal static class AdminCommands
             {
                 try
                 {
-                    system = await api.SendAsync(HttpMethod.Get, "api/v1/admin/status", cancellationToken: cancellationToken);
+                    system = await api.SendAsync(HttpMethod.Get, "rag/v1/admin/status", cancellationToken: cancellationToken);
                 }
                 catch (CliException failure) when (failure.ExitCode is CliExitCodes.Failed or CliExitCodes.NotSignedIn)
                 {

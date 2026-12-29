@@ -16,10 +16,10 @@ public sealed class MarkItDownPluginTests
 {
     private static ServiceProvider Provider(params (string Key, string Value)[] settings)
     {
-        var values = new Dictionary<string, string?>(StringComparer.Ordinal) { ["PrismRag:Plugins:Load:Enabled:0"] = MarkItDownPlugin.PluginId };
+        var values = new Dictionary<string, string?>(StringComparer.Ordinal) { ["Prism:Rag:Plugins:Load:Enabled:0"] = MarkItDownPlugin.PluginId };
         foreach (var (key, value) in settings)
         {
-            values[$"PrismRag:Plugins:Catalogue:{MarkItDownPlugin.PluginId}:{key}"] = value;
+            values[$"Prism:Rag:Plugins:Catalogue:{MarkItDownPlugin.PluginId}:{key}"] = value;
         }
 
         var services = new ServiceCollection();

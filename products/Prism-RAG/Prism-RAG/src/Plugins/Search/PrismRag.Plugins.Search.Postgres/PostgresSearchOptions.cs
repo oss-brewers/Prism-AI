@@ -3,13 +3,13 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Search.Postgres;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:search.postgres</c> and
-/// <c>PrismRag:Plugins:SearchIndex:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:search.postgres</c> and
+/// <c>Prism:Rag:Plugins:SearchIndex:Options</c>.
 /// </summary>
 public sealed class PostgresSearchOptions
 {
     /// <summary>The role every connection takes unless the setting <see cref="ApplicationRole"/> says otherwise.</summary>
-    public const string DefaultApplicationRole = "prismrag_app";
+    public const string DefaultApplicationRole = "prism_rag_app";
 
     /// <summary>
     /// The database: the platform's own, whose migrator installed the plugin's functions. The login needs only to

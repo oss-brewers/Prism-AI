@@ -16,7 +16,7 @@ internal sealed class PostgresSearchIndexProvider : ISearchIndexProvider
     public const SearchCapabilities AllCapabilities =
         SearchCapabilities.Lexical | SearchCapabilities.Dense | SearchCapabilities.ServerSideFusion | SearchCapabilities.RankFeatures
         | SearchCapabilities.Regex | SearchCapabilities.FilterPushdown | SearchCapabilities.Highlight | SearchCapabilities.Facets
-        | SearchCapabilities.OrderedScan | SearchCapabilities.PartialUpdate | SearchCapabilities.ServerSideAnalysis;
+        | SearchCapabilities.OrderedScan | SearchCapabilities.PartialUpdate | SearchCapabilities.ServerSideAnalysis | SearchCapabilities.AddFields;
 
     private static readonly TimeSpan _schemaLifetime = TimeSpan.FromMinutes(1);
 
@@ -86,6 +86,31 @@ internal sealed class PostgresSearchIndexProvider : ISearchIndexProvider
 
     /// <inheritdoc />
     public ISearchIndex GetIndex(CollectionName name) => new PostgresSearchIndex(this, name);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<CollectionName>> ListCollectionsAsync(CancellationToken cancellationToken)
+    {
+        // The register names every collection the ensure function made; it holds no row of a workspace.
+        var sql = $"SELECT name FROM {SearchPostgresSchema.CollectionsTable} ORDER BY name COLLATE \"C\"";
+        return await Database.RunAsync(null, async (connection, transaction) =>
+        {
+            var names = new List<CollectionName>();
+            var command = SearchDatabase.Command(connection, transaction, sql);
+            await using (command.ConfigureAwait(false))
+            {
+                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                await using (reader.ConfigureAwait(false))
+                {
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        names.Add(new CollectionName(reader.GetString(0)));
+                    }
+                }
+            }
+
+            return (IReadOnlyList<CollectionName>)names;
+        }, cancellationToken, everyWorkspace: true).ConfigureAwait(false);
+    }
 
     /// <inheritdoc />
     public async Task<CollectionStats> GetStatsAsync(CollectionName name, CancellationToken cancellationToken)

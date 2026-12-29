@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Storage.AzureBlob;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:storage.azure-blob</c> and
-/// <c>PrismRag:Plugins:BlobStore:Options</c>. Either a connection string (an account key, or the local emulator) or
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:storage.azure-blob</c> and
+/// <c>Prism:Rag:Plugins:BlobStore:Options</c>. Either a connection string (an account key, or the local emulator) or
 /// the account's address under a managed identity.
 /// </summary>
 public sealed class AzureBlobOptions

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "team",
+  "settings": {
+    "pattern": "concurrent"
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "billing",
+      "type": "member",
+      "config": {
+        "design": "billing-agent"
+      }
+    },
+    {
+      "id": "tech",
+      "type": "member",
+      "config": {
+        "design": "tech-team"
+      }
+    },
+    {
+      "id": "legal",
+      "type": "member",
+      "config": {
+        "design": "legal-agent"
+      }
+    },
+    {
+      "id": "merge",
+      "type": "combine",
+      "config": {
+        "rule": "concatenate"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "billing",
+      "to": "merge"
+    },
+    {
+      "from": "tech",
+      "to": "merge"
+    },
+    {
+      "from": "legal",
+      "to": "merge"
+    }
+  ],
+  "layout": {}
+}

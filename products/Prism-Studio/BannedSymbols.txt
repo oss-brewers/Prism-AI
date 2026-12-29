@@ -1,0 +1,5 @@
+T:System.DateTime;Use TimeProvider and DateTimeOffset: Studio's code takes its clock as a dependency (design 01, section 6)
+P:System.DateTimeOffset.Now;Use TimeProvider.GetUtcNow()
+P:System.DateTimeOffset.UtcNow;Use TimeProvider.GetUtcNow()
+M:System.Threading.Thread.Sleep(System.Int32);Use await Task.Delay with a TimeProvider
+M:System.Console.WriteLine(System.String);Use ILogger

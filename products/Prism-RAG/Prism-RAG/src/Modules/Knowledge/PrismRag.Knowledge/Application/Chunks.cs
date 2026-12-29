@@ -17,7 +17,7 @@ namespace PrismRag.Knowledge.Application;
 internal sealed class TransitionSetOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Knowledge:TransitionSet";
+    public const string Section = "Prism:Rag:Knowledge:TransitionSet";
 
     /// <summary>How long a transition set is kept before it is read again; the indexer's guard delay is longer.</summary>
     public TimeSpan CacheLifetime { get; set; } = TimeSpan.FromSeconds(2);
@@ -152,11 +152,11 @@ internal sealed class ChunkStore(KnowledgeDbContext context, ISearchIndexProvide
     {
         var found = await (from candidate in context.Documents.AsNoTracking().Where(row => row.Id == document && row.DatasetId == datasetId)
                            join dataset in context.Datasets.Live() on candidate.DatasetId equals dataset.Id
-                           select new { candidate.WorkspaceId, candidate.DatasetId, candidate.ActiveGeneration, dataset.EmbeddingDimensions })
+                           select new { candidate.TenantId, candidate.DatasetId, candidate.ActiveGeneration, dataset.EmbeddingDimensions })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return found is null
             ? null
-            : (new IndexScope(found.WorkspaceId, found.DatasetId), CollectionName.Chunks(found.EmbeddingDimensions), found.ActiveGeneration);
+            : (new IndexScope(found.TenantId, found.DatasetId), CollectionName.Chunks(found.EmbeddingDimensions), found.ActiveGeneration);
     }
 
     /// <summary>A record as a chunk of the API.</summary>

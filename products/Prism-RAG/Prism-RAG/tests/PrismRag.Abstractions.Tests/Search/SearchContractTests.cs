@@ -5,7 +5,7 @@ namespace PrismRag.Abstractions.Tests.Search;
 
 public sealed class IndexScopeTests
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
     private static readonly DatasetId _first = DatasetId.New();
     private static readonly DatasetId _second = DatasetId.New();
 
@@ -15,7 +15,7 @@ public sealed class IndexScopeTests
         var constructors = typeof(IndexScope).GetConstructors();
 
         constructors.Should().NotBeEmpty();
-        constructors.Should().OnlyContain(constructor => constructor.GetParameters().Any(parameter => parameter.ParameterType == typeof(WorkspaceId)));
+        constructors.Should().OnlyContain(constructor => constructor.GetParameters().Any(parameter => parameter.ParameterType == typeof(TenantId)));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class IndexScopeTests
     {
         var scope = new IndexScope(_workspace, _first);
 
-        scope.Should().NotBe(new IndexScope(WorkspaceId.New(), _first));
+        scope.Should().NotBe(new IndexScope(TenantId.New(), _first));
         scope.Should().NotBe(new IndexScope(_workspace, _second));
         scope.Should().NotBe(new IndexScope(_workspace, _first, _second));
     }
@@ -68,7 +68,7 @@ public sealed class IndexScopeTests
 
 public sealed class SearchRequestTests
 {
-    private static readonly IndexScope _scope = new(WorkspaceId.New(), DatasetId.New());
+    private static readonly IndexScope _scope = new(TenantId.New(), DatasetId.New());
     private static readonly LexicalQuery _lexical = new() { Terms = [new WeightedTerm("report")] };
 
     [Fact]
@@ -374,7 +374,7 @@ public sealed class SearchSchemaTests
     {
         var values = Enum.GetValues<SearchCapabilities>().Where(value => value != SearchCapabilities.None).ToArray();
 
-        values.Should().HaveCount(13);
+        values.Should().HaveCount(14, "C7.2 added AddFields");
         values.Select(value => (int)value).Should().OnlyContain(value => int.IsPow2(value));
         (SearchCapabilities.Lexical | SearchCapabilities.Dense).HasFlag(SearchCapabilities.Dense).Should().BeTrue();
     }
@@ -392,6 +392,21 @@ public sealed class ChunkCollectionTests
         spec.FindField(IndexFields.Text)!.Type.Should().Be(FieldType.Text);
         spec.FindField(IndexFields.Questions)!.IsArray.Should().BeTrue();
         spec.FindField(IndexFields.Metadata)!.Type.Should().Be(FieldType.Json);
-        spec.Fields.Select(field => field.Name).Should().NotContain([IndexFields.Id, IndexFields.WorkspaceId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation]);
+        spec.Fields.Select(field => field.Name).Should().NotContain([IndexFields.Id, IndexFields.TenantId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation]);
+        spec.FindField(IndexFields.AclDocuments).Should().Be(FieldSpec.Keyword(IndexFields.AclDocuments, isArray: true), "C7.2: L03, section 2.1");
+        spec.Fields.Should().NotContain(field => field.Type == FieldType.SparseVector, "no collection declares a sparse vector (C7.2)");
+    }
+
+    [Theory]
+    [InlineData("chunks_d1024", true)]
+    [InlineData("next_chunks_d4", true)]
+    [InlineData("", false)]
+    [InlineData("Chunks_d4", false)]
+    [InlineData("chunks-d4", false)]
+    [InlineData("9chunks", false)]
+    public void A_collection_name_given_back_by_a_store__is_read_without_throwing(string value, bool valid)
+    {
+        CollectionName.TryCreate(value, out var name).Should().Be(valid);
+        name.Value.Should().Be(valid ? value : null);
     }
 }

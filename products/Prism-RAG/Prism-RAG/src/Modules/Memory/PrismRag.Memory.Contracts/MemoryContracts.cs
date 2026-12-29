@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Memory.Contracts;
 
@@ -75,21 +74,6 @@ public static class MemoryRoles
     public static IReadOnlyList<string> All { get; } = [User, Assistant];
 }
 
-/// <summary>The prompts of the extraction of one type; a prompt left out is the type's default.</summary>
-/// <param name="SystemPrompt">What the model is told it does.</param>
-/// <param name="UserPrompt">The request with the messages, at <c>{messages}</c>.</param>
-public sealed record MemoryPromptRequest(string? SystemPrompt = null, string? UserPrompt = null);
-
-/// <summary>How items are extracted (FR-MEM-005).</summary>
-public sealed record MemoryExtractionRequest
-{
-    /// <summary>The sampling temperature, from 0 to 1; 0 when left out.</summary>
-    public double? Temperature { get; init; }
-
-    /// <summary>The prompts of each extracted type that differ from its defaults.</summary>
-    public IReadOnlyDictionary<string, MemoryPromptRequest>? Prompts { get; init; }
-}
-
 /// <summary>A memory as it is created or replaced (FR-MEM-001).</summary>
 /// <param name="Name">Its name.</param>
 public sealed record MemoryRequest(string Name)
@@ -112,25 +96,16 @@ public sealed record MemoryRequest(string Name)
     /// <summary><c>shared</c>, the default, or <c>per_user</c>.</summary>
     public string? Isolation { get; init; }
 
-    /// <summary>How items are extracted.</summary>
-    public MemoryExtractionRequest? Extraction { get; init; }
+    /// <summary>
+    /// The extraction template its items are extracted with (L06; C7.1): <c>name</c>, <c>name@version</c> or
+    /// <c>name@sha256:…</c>, pinned when the memory is saved; <c>builtin/memory-items</c> when left out. A tenant template
+    /// that extends it carries prompts or a model of its own.
+    /// </summary>
+    public string? ExtractionTemplate { get; init; }
 
     /// <summary><c>private</c> or <c>workspace</c>; a new memory's is private and a memory's own is kept when left out.</summary>
     public string? SharingScope { get; init; }
 }
-
-/// <summary>The prompts the extraction of one type uses.</summary>
-/// <param name="SystemPrompt">What the model is told it does.</param>
-/// <param name="UserPrompt">The request with the messages.</param>
-/// <param name="Custom">Whether they differ from the type's defaults.</param>
-[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record MemoryPromptDto(string SystemPrompt, string UserPrompt, bool Custom);
-
-/// <summary>How a memory's items are extracted.</summary>
-/// <param name="Temperature">The sampling temperature.</param>
-/// <param name="Prompts">The prompts of each extracted type, by type.</param>
-[ExcludeFromCodeCoverage(Justification = "Data contract without behaviour.")]
-public sealed record MemoryExtractionDto(double Temperature, IReadOnlyDictionary<string, MemoryPromptDto> Prompts);
 
 /// <summary>A memory.</summary>
 /// <param name="Id">Its id.</param>
@@ -143,9 +118,9 @@ public sealed record MemoryExtractionDto(double Temperature, IReadOnlyDictionary
 /// <param name="SizeBytes">How many it holds.</param>
 /// <param name="ForgettingPolicy">How it makes room: <c>fifo</c>, the oldest first.</param>
 /// <param name="Isolation"><c>shared</c> or <c>per_user</c>.</param>
-/// <param name="Extraction">How items are extracted.</param>
+/// <param name="ExtractionTemplate">The extraction template its items are extracted with, as pinned (<c>name@version</c>).</param>
 /// <param name="SharingScope"><c>private</c> or <c>workspace</c>.</param>
-/// <param name="OwnerUserId">Who created it.</param>
+/// <param name="OwnerSubject">Who created it.</param>
 /// <param name="Locked">Whether it holds messages, which fixes its embedding model and types.</param>
 /// <param name="Messages">How many raw messages it holds.</param>
 /// <param name="Items">How many items it holds.</param>
@@ -163,9 +138,9 @@ public sealed record MemoryDto(
     long SizeBytes,
     string ForgettingPolicy,
     string Isolation,
-    MemoryExtractionDto Extraction,
+    string ExtractionTemplate,
     string SharingScope,
-    UserId OwnerUserId,
+    string OwnerSubject,
     bool Locked,
     long Messages,
     long Items,
@@ -353,4 +328,32 @@ public interface IMemoryService
 
     /// <summary>The items and raw messages of the memories that best match the query, the best first.</summary>
     Task<Result<IReadOnlyList<MemoryHit>>> SearchAsync(MemoryQuery query, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Forgets an end user across every memory of the tenant (L07, section 5.3; C6.4): their messages and items, with their
+    /// records, and their messages among the sources of other users' items. The caller is the user themselves, or a tenant
+    /// administrator. A second call finds nothing and reports zeros.
+    /// </summary>
+    /// <param name="subject">The end user's subject.</param>
+    /// <param name="cancellationToken">Cancels the forgetting.</param>
+    Task<Result<UserForgetReport>> ForgetUserAsync(string subject, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<UserForgetReport>>(Error.NotImplemented("memory.forget_unavailable", "This host cannot forget a user."));
 }
+
+/// <summary>What forgetting a user removed from one memory (C6.4).</summary>
+/// <param name="Id">The memory.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Messages">The user's messages removed.</param>
+/// <param name="Items">The items removed: the user's, and other users' left with no source in a memory that is not shared.</param>
+public sealed record MemoryForgetCount(Guid Id, string Name, int Messages, int Items);
+
+/// <summary>The totals of forgetting a user.</summary>
+/// <param name="Messages">The messages removed.</param>
+/// <param name="Items">The items removed.</param>
+public sealed record MemoryForgetTotal(int Messages, int Items);
+
+/// <summary>What forgetting a user removed (L10, section 5; C6.4): by memory, the memories where nothing was found left out.</summary>
+/// <param name="Memories">The memories that held something of the user.</param>
+/// <param name="Total">The totals.</param>
+public sealed record UserForgetReport(IReadOnlyList<MemoryForgetCount> Memories, MemoryForgetTotal Total);
+

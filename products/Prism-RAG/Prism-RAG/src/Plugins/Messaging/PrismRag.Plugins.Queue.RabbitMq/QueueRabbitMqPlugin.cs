@@ -14,7 +14,7 @@ namespace PrismRag.Plugins.Queue.RabbitMq;
 /// </summary>
 public sealed class QueueRabbitMqPlugin() : PrismRagPluginBase(PluginId, "RabbitMQ job queue and event bus", PortId.JobQueue, PortId.EventBus)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "queue.rabbitmq";
 
     /// <summary>The provider key of both ports.</summary>

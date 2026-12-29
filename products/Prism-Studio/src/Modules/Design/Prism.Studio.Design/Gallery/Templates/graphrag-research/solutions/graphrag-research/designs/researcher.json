@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "name": "Researcher",
+      "config": {
+        "instructions": "You are a research assistant. Answer the question from the graph of entities and relations and the passages you are given. Explain how the entities connect, and cite each passage you use.",
+        "model": "default"
+      }
+    },
+    {
+      "id": "knowledge",
+      "type": "knowledge",
+      "config": {
+        "layer": "research-graph",
+        "mode": "provider"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "knowledge",
+      "to": "agent",
+      "port": "context"
+    }
+  ],
+  "layout": {}
+}

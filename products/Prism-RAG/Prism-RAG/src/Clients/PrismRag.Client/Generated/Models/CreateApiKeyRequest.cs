@@ -8,14 +8,22 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// A request to create an API key in the current workspace.
+    /// A key to make (L10, section 5): with permissions, or with the older scopes; one of the two.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class CreateApiKeyRequest : IParsable
     {
-        /// <summary>When the key stops working; never when null.</summary>
+        /// <summary>The datasets it is limited to.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? DatasetScope { get; set; }
+#nullable restore
+#else
+        public List<string> DatasetScope { get; set; }
+#endif
+        /// <summary>When it expires; never when not given.</summary>
         public DateTimeOffset? ExpiresAt { get; set; }
-        /// <summary>A name to tell the key by.</summary>
+        /// <summary>Its name, at most 100 characters.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Name { get; set; }
@@ -23,7 +31,15 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Name { get; set; }
 #endif
-        /// <summary>The resources the key is limited to, as `kind:id`; every resource its scopes reach when null.</summary>
+        /// <summary>What it may do, as tenant-wide permissions in either form (`rag.knowledge.read` or `knowledge.read_all`).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? Permissions { get; set; }
+#nullable restore
+#else
+        public List<string> Permissions { get; set; }
+#endif
+        /// <summary>The resources it is limited to, as `kind:id`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? ResourceScope { get; set; }
@@ -31,7 +47,7 @@ namespace PrismRag.Client.Generated.Models
 #else
         public List<string> ResourceScope { get; set; }
 #endif
-        /// <summary>What the key may do: `datasets:read`, `datasets:write`, `chat:use`, `agents:run`, `admin`.</summary>
+        /// <summary>The older form of what it may do: `datasets:read`, `datasets:write`, `agents:run` or `admin`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? Scopes { get; set; }
@@ -57,8 +73,10 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "datasetScope", n => { DatasetScope = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "expiresAt", n => { ExpiresAt = n.GetDateTimeOffsetValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
+                { "permissions", n => { Permissions = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "resourceScope", n => { ResourceScope = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "scopes", n => { Scopes = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
             };
@@ -70,8 +88,10 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteCollectionOfPrimitiveValues<string>("datasetScope", DatasetScope);
             writer.WriteDateTimeOffsetValue("expiresAt", ExpiresAt);
             writer.WriteStringValue("name", Name);
+            writer.WriteCollectionOfPrimitiveValues<string>("permissions", Permissions);
             writer.WriteCollectionOfPrimitiveValues<string>("resourceScope", ResourceScope);
             writer.WriteCollectionOfPrimitiveValues<string>("scopes", Scopes);
         }

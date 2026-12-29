@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Compilation.Contracts;
+using PrismRag.Compilation.Domain;
 using PrismRag.Compilation.Infrastructure;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
@@ -14,10 +15,12 @@ namespace PrismRag.Compilation.Application;
 /// A query matches by its words: the share of them a structure holds, case and punctuation aside. Only the datasets the
 /// caller may read are read.
 /// </summary>
-internal sealed class NavigationService(CompilationDbContext context, IDatasetCatalog datasets) : INavigationService
+internal sealed class NavigationService(CompilationDbContext context, IDatasetCatalog datasets, CompiledAccess access) : INavigationService
 {
     /// <summary>The kinds whose artifacts are a document's structure.</summary>
     public static IReadOnlyList<string> StructureKinds { get; } = [ArtifactKinds.PageIndex, ArtifactKinds.Tree];
+
+    private static readonly System.Text.Json.JsonSerializerOptions _web = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     /// <summary>The most claims a structure gives.</summary>
     public const int MaximumClaims = 20;
@@ -119,14 +122,17 @@ internal sealed class NavigationService(CompilationDbContext context, IDatasetCa
             return [];
         }
 
-        var entities = (await context.Artifacts.AsNoTracking()
+        // Only the entities the caller may see, as they may see them (C5.4).
+        var visible = await access.VisibleAsync(await context.Artifacts.AsNoTracking()
             .Where(artifact => readable.Contains(artifact.DatasetId) && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith("entity/"))
-            .ToListAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(row => row.Id);
+            .ToListAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        var entities = visible.ToDictionary(entry => entry.Row.Id, entry => entry.Row);
+        var compiledOf = visible.ToDictionary(entry => entry.Row.Id, entry => entry.Compiled);
 
         // An entity is named when every word of one of its names is in the query.
         var named = entities.Values.Where(row =>
         {
-            var compiled = ArtifactStore.ToCompiled(row);
+            var compiled = compiledOf[row.Id];
             return (compiled.Fields.GetValueOrDefault("aliases") ?? row.Title).Split("; ").Append(row.Title)
                 .Any(name => Words(name) is { Count: > 0 } nameWords && nameWords.All(words.Contains));
         }).Take(5).ToList();
@@ -143,9 +149,163 @@ internal sealed class NavigationService(CompilationDbContext context, IDatasetCa
             [.. edges.Where(edge => edge.FromId == row.Id || edge.ToId == row.Id).OrderByDescending(edge => edge.Weight)
                 .Select(edge => edge.FromId == row.Id ? edge.ToId : edge.FromId)
                 .Where(entities.ContainsKey)
-                .SelectMany(neighbour => ArtifactStore.ToCompiled(entities[neighbour]).SourceChunkIds)
+                .SelectMany(neighbour => compiledOf[neighbour].SourceChunkIds)
                 .Distinct(StringComparer.Ordinal)]))];
     }
+
+    public async Task<IReadOnlyList<GraphEntity>> EntitiesAsync(IReadOnlyList<DatasetId> requested, string? query, IReadOnlyList<string>? keys, int limit, CancellationToken cancellationToken)
+    {
+        var readable = await ReadableAsync(requested, cancellationToken).ConfigureAwait(false);
+        if (readable.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await context.Artifacts.AsNoTracking()
+            .Where(artifact => readable.Contains(artifact.DatasetId) && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith("entity/") && (keys == null || keys.Contains(artifact.Slug)))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var words = query is null ? null : Words(query);
+        return [.. (await access.VisibleAsync(rows, cancellationToken).ConfigureAwait(false))
+            .Select(entry => (Entry: entry, Score: words is null or { Count: 0 } ? 1.0 : (double)words.Count(Words($"{entry.Row.Title} {entry.Compiled.Fields.GetValueOrDefault("aliases")} {entry.Compiled.Body}").Contains) / words.Count))
+            .Where(scored => scored.Score > 0)
+            .OrderByDescending(scored => scored.Score).ThenBy(scored => scored.Entry.Row.Title, StringComparer.Ordinal)
+            .Take(Math.Clamp(limit, 1, 200))
+            .Select(scored => Entity(scored.Entry.Row, scored.Entry.Compiled))];
+    }
+
+    public async Task<IReadOnlyList<GraphCommunity>> CommunitiesAsync(IReadOnlyList<DatasetId> requested, int? level, int limit, CancellationToken cancellationToken)
+    {
+        var readable = await ReadableAsync(requested, cancellationToken).ConfigureAwait(false);
+        if (readable.Count == 0)
+        {
+            return [];
+        }
+
+        var prefix = level is { } at ? $"community/{at.ToString(System.Globalization.CultureInfo.InvariantCulture)}/" : "community/";
+        var rows = await context.Artifacts.AsNoTracking()
+            .Where(artifact => readable.Contains(artifact.DatasetId) && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith(prefix))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        // A community that rests on a document the caller may not read is left out (L07, section 4).
+        var visible = await access.VisibleAsync(rows, cancellationToken).ConfigureAwait(false);
+        var parents = ParentsOf(visible.Select(entry => entry.Compiled));
+        return [.. visible.Select(entry => Community(entry.Row, entry.Compiled, parents))
+            .OrderByDescending(community => community.Rating).ThenByDescending(community => community.Members.Count).ThenBy(community => community.Key, StringComparer.Ordinal)
+            .Take(Math.Clamp(limit, 1, 500))];
+    }
+
+    public async Task<GraphCommunity?> CommunityAsync(DatasetId dataset, string key, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if ((await ReadableAsync([dataset], cancellationToken).ConfigureAwait(false)).Count == 0)
+        {
+            return null;
+        }
+
+        var rows = await context.Artifacts.AsNoTracking()
+            .Where(artifact => artifact.DatasetId == dataset && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith("community/"))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var visible = await access.VisibleAsync(rows.Where(row => row.Slug == key), cancellationToken).ConfigureAwait(false);
+        if (visible is not [var found])
+        {
+            return null;
+        }
+
+        var parents = ParentsOf(rows.Select(ArtifactStore.ToCompiled));
+        return Community(found.Row, found.Compiled, parents);
+    }
+
+    // The parent of each community: the community of the level above whose children name it.
+    private static Dictionary<string, string> ParentsOf(IEnumerable<CompiledArtifact> communities)
+    {
+        var parents = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var community in communities)
+        {
+            foreach (var child in CommunityFields.List(community, "children"))
+            {
+                parents.TryAdd(child, community.Key);
+            }
+        }
+
+        return parents;
+    }
+
+    private static GraphCommunity Community(Artifact row, CompiledArtifact compiled, Dictionary<string, string> parents)
+    {
+        var findings = compiled.Fields.GetValueOrDefault("findings") is { Length: > 0 } json
+            ? System.Text.Json.JsonSerializer.Deserialize<List<CommunityFinding>>(json, _web) ?? []
+            : [];
+        return new GraphCommunity(
+            row.DatasetId,
+            row.Slug,
+            CommunityFields.Level(compiled),
+            row.Title,
+            compiled.Fields.GetValueOrDefault("summary") ?? compiled.Body,
+            double.TryParse(compiled.Fields.GetValueOrDefault("rating"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rating) ? rating : 0)
+        {
+            Findings = findings,
+            Members = CommunityFields.List(compiled, "members"),
+            Children = CommunityFields.List(compiled, "children"),
+            Parent = parents.GetValueOrDefault(row.Slug),
+            SourceDocuments = CompiledAccess.SourcesOf(row, compiled),
+            Fallback = compiled.Fields.GetValueOrDefault("fallback") == "true",
+        };
+    }
+
+    public async Task<IReadOnlyList<GraphRelation>> RelationsAsync(DatasetId dataset, string key, int depth, int limit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var readable = await ReadableAsync([dataset], cancellationToken).ConfigureAwait(false);
+        if (readable.Count == 0)
+        {
+            return [];
+        }
+
+        var visible = (await access.VisibleAsync(await context.Artifacts.AsNoTracking()
+            .Where(artifact => artifact.DatasetId == dataset && artifact.Kind == ArtifactKinds.Graph && artifact.Slug.StartsWith("entity/"))
+            .ToListAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false)).ToDictionary(entry => entry.Row.Id);
+        if (visible.Values.FirstOrDefault(entry => entry.Row.Slug == key) is not { Row: not null } start)
+        {
+            return [];
+        }
+
+        var edges = await context.Edges.AsNoTracking().Where(edge => edge.DatasetId == dataset).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var readableChunks = visible.Values.SelectMany(entry => entry.Compiled.SourceChunkIds).ToHashSet(StringComparer.Ordinal);
+        var relations = new List<GraphRelation>();
+        var frontier = new HashSet<Guid> { start.Row.Id };
+        var seen = new HashSet<Guid>();
+        for (var level = 1; level <= Math.Clamp(depth, 1, 2); level++)
+        {
+            var next = new HashSet<Guid>();
+            foreach (var edge in edges.Where(edge => (frontier.Contains(edge.FromId) || frontier.Contains(edge.ToId)) && seen.Add(edge.Id)).OrderByDescending(edge => edge.Weight))
+            {
+                if (!visible.TryGetValue(edge.FromId, out var from) || !visible.TryGetValue(edge.ToId, out var to))
+                {
+                    continue;
+                }
+
+                relations.Add(new GraphRelation(from.Row.Slug, to.Row.Slug, edge.Relation, edge.Weight, level)
+                {
+                    FromName = from.Row.Title,
+                    ToName = to.Row.Title,
+                    SourceChunkIds = [.. (System.Text.Json.JsonSerializer.Deserialize<List<string>>(edge.Sources) ?? []).Where(readableChunks.Contains)],
+                });
+                next.Add(frontier.Contains(edge.FromId) ? edge.ToId : edge.FromId);
+            }
+
+            frontier = next;
+        }
+
+        return [.. relations.OrderBy(relation => relation.Depth).ThenByDescending(relation => relation.Weight).Take(Math.Clamp(limit, 1, 500))];
+    }
+
+    private static GraphEntity Entity(PrismRag.Compilation.Domain.Artifact row, CompiledArtifact compiled) =>
+        new(row.DatasetId, row.Slug, row.Title, compiled.Fields.GetValueOrDefault("type") ?? string.Empty, compiled.Body)
+        {
+            Aliases = [.. (compiled.Fields.GetValueOrDefault("aliases") ?? string.Empty).Split("; ", StringSplitOptions.RemoveEmptyEntries)],
+            SourceDocuments = CompiledAccess.SourcesOf(row, compiled),
+            SourceChunkIds = compiled.SourceChunkIds,
+        };
 
     /// <summary>The words of a text that matching counts: letters and digits, upper case, of at least three characters.</summary>
     public static IReadOnlySet<string> Words(string text)
@@ -187,5 +347,31 @@ internal sealed class NavigationService(CompilationDbContext context, IDatasetCa
     {
         using var json = System.Text.Json.JsonDocument.Parse(body);
         return json.RootElement.TryGetProperty("body", out var text) && text.ValueKind == System.Text.Json.JsonValueKind.String ? text.GetString()! : string.Empty;
+    }
+}
+
+/// <summary>The fields of a community artifact as the graph compiler writes them (C5.6).</summary>
+internal static class CommunityFields
+{
+    /// <summary>The community's level, or -1.</summary>
+    public static int Level(CompiledArtifact community) =>
+        int.TryParse(community.Fields.GetValueOrDefault("level"), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var level) ? level : -1;
+
+    /// <summary>A list field, <c>members</c> or <c>children</c>, held as a JSON array of keys.</summary>
+    public static IReadOnlyList<string> List(CompiledArtifact community, string field)
+    {
+        if (community.Fields.GetValueOrDefault(field) is not { Length: > 0 } json)
+        {
+            return [];
+        }
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<List<string>>(json) ?? [];
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return [];
+        }
     }
 }

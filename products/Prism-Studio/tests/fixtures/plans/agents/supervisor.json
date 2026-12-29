@@ -1,0 +1,12 @@
+{
+  "plan": "prism.studio/agent/1",
+  "name": "support--supervisor",
+  "description": "Splits a customer's request between billing and shipping.",
+  "instructions": "Delegate each part of the request to the agent that owns it, then answer.",
+  "model": { "target": "default:chat" },
+  "limits": { "maxDepth": 1, "maxAgents": 3 },
+  "delegates": [
+    { "agent": "support--billing-p0a1b2c3d4e5f", "version": "0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9", "description": "Answers questions about invoices.", "risk": "ReadOnly" },
+    { "agent": "support--shipping-p1b2c3d4e5f60", "version": "1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90a", "description": "Tracks parcels.", "risk": "ReadOnly", "passConversation": true }
+  ]
+}

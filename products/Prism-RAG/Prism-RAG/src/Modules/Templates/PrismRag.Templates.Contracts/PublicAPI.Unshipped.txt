@@ -1,0 +1,1538 @@
+#nullable enable
+PrismRag.Templates.Contracts.AppliedTemplate
+PrismRag.Templates.Contracts.AppliedTemplate.<Clone>$() -> PrismRag.Templates.Contracts.AppliedTemplate!
+PrismRag.Templates.Contracts.AppliedTemplate.AppliedTemplate(string! Kind, string! Reference, bool Created, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>! Overrides) -> void
+PrismRag.Templates.Contracts.AppliedTemplate.Created.get -> bool
+PrismRag.Templates.Contracts.AppliedTemplate.Created.init -> void
+PrismRag.Templates.Contracts.AppliedTemplate.Deconstruct(out string! Kind, out string! Reference, out bool Created, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>! Overrides) -> void
+PrismRag.Templates.Contracts.AppliedTemplate.Equals(PrismRag.Templates.Contracts.AppliedTemplate? other) -> bool
+PrismRag.Templates.Contracts.AppliedTemplate.Kind.get -> string!
+PrismRag.Templates.Contracts.AppliedTemplate.Kind.init -> void
+PrismRag.Templates.Contracts.AppliedTemplate.Overrides.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>!
+PrismRag.Templates.Contracts.AppliedTemplate.Overrides.init -> void
+PrismRag.Templates.Contracts.AppliedTemplate.Reference.get -> string!
+PrismRag.Templates.Contracts.AppliedTemplate.Reference.init -> void
+PrismRag.Templates.Contracts.ApplyProfileRequest
+PrismRag.Templates.Contracts.ApplyProfileRequest.<Clone>$() -> PrismRag.Templates.Contracts.ApplyProfileRequest!
+PrismRag.Templates.Contracts.ApplyProfileRequest.ApplyProfileRequest(string! Profile, System.Text.Json.Nodes.JsonObject? Parameters = null, bool DryRun = false) -> void
+PrismRag.Templates.Contracts.ApplyProfileRequest.Deconstruct(out string! Profile, out System.Text.Json.Nodes.JsonObject? Parameters, out bool DryRun) -> void
+PrismRag.Templates.Contracts.ApplyProfileRequest.DryRun.get -> bool
+PrismRag.Templates.Contracts.ApplyProfileRequest.DryRun.init -> void
+PrismRag.Templates.Contracts.ApplyProfileRequest.Equals(PrismRag.Templates.Contracts.ApplyProfileRequest? other) -> bool
+PrismRag.Templates.Contracts.ApplyProfileRequest.Parameters.get -> System.Text.Json.Nodes.JsonObject?
+PrismRag.Templates.Contracts.ApplyProfileRequest.Parameters.init -> void
+PrismRag.Templates.Contracts.ApplyProfileRequest.Profile.get -> string!
+PrismRag.Templates.Contracts.ApplyProfileRequest.Profile.init -> void
+PrismRag.Templates.Contracts.CapabilitiesCatalogue
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.<Clone>$() -> PrismRag.Templates.Contracts.CapabilitiesCatalogue!
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.CapabilitiesCatalogue(System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.StrategyInfo!>! Strategies, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.FunctionCatalogueItem!>! Functions, PrismRag.Templates.Contracts.HostCapabilities! Host) -> void
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.StrategyInfo!>! Strategies, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.FunctionCatalogueItem!>! Functions, out PrismRag.Templates.Contracts.HostCapabilities! Host) -> void
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.Equals(PrismRag.Templates.Contracts.CapabilitiesCatalogue? other) -> bool
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.Functions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.FunctionCatalogueItem!>!
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.Functions.init -> void
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.Host.get -> PrismRag.Templates.Contracts.HostCapabilities!
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.Host.init -> void
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.Strategies.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.StrategyInfo!>!
+PrismRag.Templates.Contracts.CapabilitiesCatalogue.Strategies.init -> void
+PrismRag.Templates.Contracts.ChunkerCatalogItem
+PrismRag.Templates.Contracts.ChunkerCatalogItem.<Clone>$() -> PrismRag.Templates.Contracts.ChunkerCatalogItem!
+PrismRag.Templates.Contracts.ChunkerCatalogItem.AcceptedBlockTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ChunkerCatalogItem.AcceptedBlockTypes.init -> void
+PrismRag.Templates.Contracts.ChunkerCatalogItem.ChunkerCatalogItem(string! Id, string! DisplayName, System.Text.Json.JsonElement OptionsSchema, System.Collections.Generic.IReadOnlyList<string!>! AcceptedBlockTypes) -> void
+PrismRag.Templates.Contracts.ChunkerCatalogItem.Deconstruct(out string! Id, out string! DisplayName, out System.Text.Json.JsonElement OptionsSchema, out System.Collections.Generic.IReadOnlyList<string!>! AcceptedBlockTypes) -> void
+PrismRag.Templates.Contracts.ChunkerCatalogItem.DisplayName.get -> string!
+PrismRag.Templates.Contracts.ChunkerCatalogItem.DisplayName.init -> void
+PrismRag.Templates.Contracts.ChunkerCatalogItem.Equals(PrismRag.Templates.Contracts.ChunkerCatalogItem? other) -> bool
+PrismRag.Templates.Contracts.ChunkerCatalogItem.Id.get -> string!
+PrismRag.Templates.Contracts.ChunkerCatalogItem.Id.init -> void
+PrismRag.Templates.Contracts.ChunkerCatalogItem.OptionsSchema.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.ChunkerCatalogItem.OptionsSchema.init -> void
+PrismRag.Templates.Contracts.CompilerCatalogItem
+PrismRag.Templates.Contracts.CompilerCatalogItem.<Clone>$() -> PrismRag.Templates.Contracts.CompilerCatalogItem!
+PrismRag.Templates.Contracts.CompilerCatalogItem.ArtifactKind.get -> string!
+PrismRag.Templates.Contracts.CompilerCatalogItem.ArtifactKind.init -> void
+PrismRag.Templates.Contracts.CompilerCatalogItem.CompilerCatalogItem(string! Id, string! DisplayName, System.Text.Json.JsonElement OptionsSchema, string! ArtifactKind, string! Scope) -> void
+PrismRag.Templates.Contracts.CompilerCatalogItem.Deconstruct(out string! Id, out string! DisplayName, out System.Text.Json.JsonElement OptionsSchema, out string! ArtifactKind, out string! Scope) -> void
+PrismRag.Templates.Contracts.CompilerCatalogItem.DisplayName.get -> string!
+PrismRag.Templates.Contracts.CompilerCatalogItem.DisplayName.init -> void
+PrismRag.Templates.Contracts.CompilerCatalogItem.Equals(PrismRag.Templates.Contracts.CompilerCatalogItem? other) -> bool
+PrismRag.Templates.Contracts.CompilerCatalogItem.Id.get -> string!
+PrismRag.Templates.Contracts.CompilerCatalogItem.Id.init -> void
+PrismRag.Templates.Contracts.CompilerCatalogItem.OptionsSchema.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.CompilerCatalogItem.OptionsSchema.init -> void
+PrismRag.Templates.Contracts.CompilerCatalogItem.Scope.get -> string!
+PrismRag.Templates.Contracts.CompilerCatalogItem.Scope.init -> void
+PrismRag.Templates.Contracts.DraftResponse
+PrismRag.Templates.Contracts.DraftResponse.<Clone>$() -> PrismRag.Templates.Contracts.DraftResponse!
+PrismRag.Templates.Contracts.DraftResponse.Deconstruct(out string! Name, out string! Kind, out string! DraftHash, out System.DateTimeOffset UpdatedAt, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings) -> void
+PrismRag.Templates.Contracts.DraftResponse.DraftHash.get -> string!
+PrismRag.Templates.Contracts.DraftResponse.DraftHash.init -> void
+PrismRag.Templates.Contracts.DraftResponse.DraftResponse(string! Name, string! Kind, string! DraftHash, System.DateTimeOffset UpdatedAt, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings) -> void
+PrismRag.Templates.Contracts.DraftResponse.Equals(PrismRag.Templates.Contracts.DraftResponse? other) -> bool
+PrismRag.Templates.Contracts.DraftResponse.Findings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>!
+PrismRag.Templates.Contracts.DraftResponse.Findings.init -> void
+PrismRag.Templates.Contracts.DraftResponse.Kind.get -> string!
+PrismRag.Templates.Contracts.DraftResponse.Kind.init -> void
+PrismRag.Templates.Contracts.DraftResponse.Name.get -> string!
+PrismRag.Templates.Contracts.DraftResponse.Name.init -> void
+PrismRag.Templates.Contracts.DraftResponse.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Templates.Contracts.DraftResponse.UpdatedAt.init -> void
+PrismRag.Templates.Contracts.EnricherCatalogItem
+PrismRag.Templates.Contracts.EnricherCatalogItem.<Clone>$() -> PrismRag.Templates.Contracts.EnricherCatalogItem!
+PrismRag.Templates.Contracts.EnricherCatalogItem.Deconstruct(out string! Id, out string! DisplayName, out System.Text.Json.JsonElement OptionsSchema, out System.Collections.Generic.IReadOnlyList<string!>! ProducesFields, out string! RequiredCapabilities) -> void
+PrismRag.Templates.Contracts.EnricherCatalogItem.DisplayName.get -> string!
+PrismRag.Templates.Contracts.EnricherCatalogItem.DisplayName.init -> void
+PrismRag.Templates.Contracts.EnricherCatalogItem.EnricherCatalogItem(string! Id, string! DisplayName, System.Text.Json.JsonElement OptionsSchema, System.Collections.Generic.IReadOnlyList<string!>! ProducesFields, string! RequiredCapabilities) -> void
+PrismRag.Templates.Contracts.EnricherCatalogItem.Equals(PrismRag.Templates.Contracts.EnricherCatalogItem? other) -> bool
+PrismRag.Templates.Contracts.EnricherCatalogItem.Id.get -> string!
+PrismRag.Templates.Contracts.EnricherCatalogItem.Id.init -> void
+PrismRag.Templates.Contracts.EnricherCatalogItem.OptionsSchema.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.EnricherCatalogItem.OptionsSchema.init -> void
+PrismRag.Templates.Contracts.EnricherCatalogItem.ProducesFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.EnricherCatalogItem.ProducesFields.init -> void
+PrismRag.Templates.Contracts.EnricherCatalogItem.RequiredCapabilities.get -> string!
+PrismRag.Templates.Contracts.EnricherCatalogItem.RequiredCapabilities.init -> void
+PrismRag.Templates.Contracts.ExportTemplateItem
+PrismRag.Templates.Contracts.ExportTemplateItem.<Clone>$() -> PrismRag.Templates.Contracts.ExportTemplateItem!
+PrismRag.Templates.Contracts.ExportTemplateItem.Deconstruct(out string! Kind, out string! Name, out int? Version) -> void
+PrismRag.Templates.Contracts.ExportTemplateItem.Equals(PrismRag.Templates.Contracts.ExportTemplateItem? other) -> bool
+PrismRag.Templates.Contracts.ExportTemplateItem.ExportTemplateItem(string! Kind, string! Name, int? Version = null) -> void
+PrismRag.Templates.Contracts.ExportTemplateItem.Kind.get -> string!
+PrismRag.Templates.Contracts.ExportTemplateItem.Kind.init -> void
+PrismRag.Templates.Contracts.ExportTemplateItem.Name.get -> string!
+PrismRag.Templates.Contracts.ExportTemplateItem.Name.init -> void
+PrismRag.Templates.Contracts.ExportTemplateItem.Version.get -> int?
+PrismRag.Templates.Contracts.ExportTemplateItem.Version.init -> void
+PrismRag.Templates.Contracts.ExportTemplatesRequest
+PrismRag.Templates.Contracts.ExportTemplatesRequest.<Clone>$() -> PrismRag.Templates.Contracts.ExportTemplatesRequest!
+PrismRag.Templates.Contracts.ExportTemplatesRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExportTemplateItem!>! Templates) -> void
+PrismRag.Templates.Contracts.ExportTemplatesRequest.Equals(PrismRag.Templates.Contracts.ExportTemplatesRequest? other) -> bool
+PrismRag.Templates.Contracts.ExportTemplatesRequest.ExportTemplatesRequest(System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExportTemplateItem!>! Templates) -> void
+PrismRag.Templates.Contracts.ExportTemplatesRequest.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExportTemplateItem!>!
+PrismRag.Templates.Contracts.ExportTemplatesRequest.Templates.init -> void
+PrismRag.Templates.Contracts.ExtractionErrorCodes
+PrismRag.Templates.Contracts.ExtractionItem
+PrismRag.Templates.Contracts.ExtractionItem.<Clone>$() -> PrismRag.Templates.Contracts.ExtractionItem!
+PrismRag.Templates.Contracts.ExtractionItem.Deconstruct(out System.Text.Json.Nodes.JsonNode! Value, out System.Collections.Generic.IReadOnlyList<string!>! Sources) -> void
+PrismRag.Templates.Contracts.ExtractionItem.Equals(PrismRag.Templates.Contracts.ExtractionItem? other) -> bool
+PrismRag.Templates.Contracts.ExtractionItem.ExtractionItem(System.Text.Json.Nodes.JsonNode! Value, System.Collections.Generic.IReadOnlyList<string!>! Sources) -> void
+PrismRag.Templates.Contracts.ExtractionItem.Sources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ExtractionItem.Sources.init -> void
+PrismRag.Templates.Contracts.ExtractionItem.Value.get -> System.Text.Json.Nodes.JsonNode!
+PrismRag.Templates.Contracts.ExtractionItem.Value.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome
+PrismRag.Templates.Contracts.ExtractionOutcome.<Clone>$() -> PrismRag.Templates.Contracts.ExtractionOutcome!
+PrismRag.Templates.Contracts.ExtractionOutcome.CachedUnits.get -> int
+PrismRag.Templates.Contracts.ExtractionOutcome.CachedUnits.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Deconstruct(out string! Template, out string! Identity, out string! Target, out string! Scope, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionItem!>! Items, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionWarning!>! Warnings) -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.DroppedUnits.get -> int
+PrismRag.Templates.Contracts.ExtractionOutcome.DroppedUnits.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Equals(PrismRag.Templates.Contracts.ExtractionOutcome? other) -> bool
+PrismRag.Templates.Contracts.ExtractionOutcome.ExtractionOutcome(string! Template, string! Identity, string! Target, string! Scope, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionItem!>! Items, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionWarning!>! Warnings) -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Identity.get -> string!
+PrismRag.Templates.Contracts.ExtractionOutcome.Identity.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.InputTokens.get -> long
+PrismRag.Templates.Contracts.ExtractionOutcome.InputTokens.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Items.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionItem!>!
+PrismRag.Templates.Contracts.ExtractionOutcome.Items.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Kind.get -> string?
+PrismRag.Templates.Contracts.ExtractionOutcome.Kind.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.ModelCalls.get -> int
+PrismRag.Templates.Contracts.ExtractionOutcome.ModelCalls.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.OntologyDropped.get -> int
+PrismRag.Templates.Contracts.ExtractionOutcome.OntologyDropped.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.OntologyMapped.get -> int
+PrismRag.Templates.Contracts.ExtractionOutcome.OntologyMapped.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.OutputTokens.get -> long
+PrismRag.Templates.Contracts.ExtractionOutcome.OutputTokens.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Prompts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ExtractionOutcome.Prompts.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.RefusedCalls.get -> int
+PrismRag.Templates.Contracts.ExtractionOutcome.RefusedCalls.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Scope.get -> string!
+PrismRag.Templates.Contracts.ExtractionOutcome.Scope.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Target.get -> string!
+PrismRag.Templates.Contracts.ExtractionOutcome.Target.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Template.get -> string!
+PrismRag.Templates.Contracts.ExtractionOutcome.Template.init -> void
+PrismRag.Templates.Contracts.ExtractionOutcome.Warnings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionWarning!>!
+PrismRag.Templates.Contracts.ExtractionOutcome.Warnings.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest
+PrismRag.Templates.Contracts.ExtractionRequest.<Clone>$() -> PrismRag.Templates.Contracts.ExtractionRequest!
+PrismRag.Templates.Contracts.ExtractionRequest.Cache.get -> PrismRag.Templates.Contracts.IExtractionCache?
+PrismRag.Templates.Contracts.ExtractionRequest.Cache.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Deconstruct(out string! Template, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionSource!>! Sources) -> void
+PrismRag.Templates.Contracts.ExtractionRequest.DocumentMetadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>?
+PrismRag.Templates.Contracts.ExtractionRequest.DocumentMetadata.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.DocumentName.get -> string?
+PrismRag.Templates.Contracts.ExtractionRequest.DocumentName.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Equals(PrismRag.Templates.Contracts.ExtractionRequest? other) -> bool
+PrismRag.Templates.Contracts.ExtractionRequest.ExtractionRequest(string! Template, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionSource!>! Sources) -> void
+PrismRag.Templates.Contracts.ExtractionRequest.KeepPrompts.get -> bool
+PrismRag.Templates.Contracts.ExtractionRequest.KeepPrompts.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Language.get -> string?
+PrismRag.Templates.Contracts.ExtractionRequest.Language.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Model.get -> string?
+PrismRag.Templates.Contracts.ExtractionRequest.Model.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Now.get -> System.DateTimeOffset
+PrismRag.Templates.Contracts.ExtractionRequest.Now.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Ontology.get -> string?
+PrismRag.Templates.Contracts.ExtractionRequest.Ontology.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Placeholders.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+PrismRag.Templates.Contracts.ExtractionRequest.Placeholders.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Resolved.get -> PrismRag.Templates.Contracts.ResolvedTemplate?
+PrismRag.Templates.Contracts.ExtractionRequest.Resolved.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.ResourceId.get -> string?
+PrismRag.Templates.Contracts.ExtractionRequest.ResourceId.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.RunId.get -> string?
+PrismRag.Templates.Contracts.ExtractionRequest.RunId.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Schema.get -> System.Text.Json.Nodes.JsonObject?
+PrismRag.Templates.Contracts.ExtractionRequest.Schema.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Sources.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ExtractionSource!>!
+PrismRag.Templates.Contracts.ExtractionRequest.Sources.init -> void
+PrismRag.Templates.Contracts.ExtractionRequest.Template.get -> string!
+PrismRag.Templates.Contracts.ExtractionRequest.Template.init -> void
+PrismRag.Templates.Contracts.ExtractionSource
+PrismRag.Templates.Contracts.ExtractionSource.<Clone>$() -> PrismRag.Templates.Contracts.ExtractionSource!
+PrismRag.Templates.Contracts.ExtractionSource.Deconstruct(out string! Id, out string! Text) -> void
+PrismRag.Templates.Contracts.ExtractionSource.Equals(PrismRag.Templates.Contracts.ExtractionSource? other) -> bool
+PrismRag.Templates.Contracts.ExtractionSource.ExtractionSource(string! Id, string! Text) -> void
+PrismRag.Templates.Contracts.ExtractionSource.HeadingPath.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ExtractionSource.HeadingPath.init -> void
+PrismRag.Templates.Contracts.ExtractionSource.Id.get -> string!
+PrismRag.Templates.Contracts.ExtractionSource.Id.init -> void
+PrismRag.Templates.Contracts.ExtractionSource.Kind.get -> string!
+PrismRag.Templates.Contracts.ExtractionSource.Kind.init -> void
+PrismRag.Templates.Contracts.ExtractionSource.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+PrismRag.Templates.Contracts.ExtractionSource.Pages.init -> void
+PrismRag.Templates.Contracts.ExtractionSource.Text.get -> string!
+PrismRag.Templates.Contracts.ExtractionSource.Text.init -> void
+PrismRag.Templates.Contracts.ExtractionWarning
+PrismRag.Templates.Contracts.ExtractionWarning.<Clone>$() -> PrismRag.Templates.Contracts.ExtractionWarning!
+PrismRag.Templates.Contracts.ExtractionWarning.Code.get -> string!
+PrismRag.Templates.Contracts.ExtractionWarning.Code.init -> void
+PrismRag.Templates.Contracts.ExtractionWarning.Deconstruct(out string! Code, out string! Message) -> void
+PrismRag.Templates.Contracts.ExtractionWarning.Equals(PrismRag.Templates.Contracts.ExtractionWarning? other) -> bool
+PrismRag.Templates.Contracts.ExtractionWarning.ExtractionWarning(string! Code, string! Message) -> void
+PrismRag.Templates.Contracts.ExtractionWarning.Message.get -> string!
+PrismRag.Templates.Contracts.ExtractionWarning.Message.init -> void
+PrismRag.Templates.Contracts.FindingSeverity
+PrismRag.Templates.Contracts.FindingSeverity.Error = 0 -> PrismRag.Templates.Contracts.FindingSeverity
+PrismRag.Templates.Contracts.FindingSeverity.Info = 2 -> PrismRag.Templates.Contracts.FindingSeverity
+PrismRag.Templates.Contracts.FindingSeverity.Warning = 1 -> PrismRag.Templates.Contracts.FindingSeverity
+PrismRag.Templates.Contracts.FindingSeverityConverter
+PrismRag.Templates.Contracts.FindingSeverityConverter.FindingSeverityConverter() -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem
+PrismRag.Templates.Contracts.FunctionCatalogueItem.<Clone>$() -> PrismRag.Templates.Contracts.FunctionCatalogueItem!
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Callable.get -> bool
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Callable.init -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Cost.get -> string!
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Cost.init -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Deconstruct(out string! Id, out int Version, out string! Summary, out System.Text.Json.JsonElement InputSchema, out System.Text.Json.JsonElement OutputSchema, out bool Callable, out bool ReadsReferenceData, out string! Cost) -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Equals(PrismRag.Templates.Contracts.FunctionCatalogueItem? other) -> bool
+PrismRag.Templates.Contracts.FunctionCatalogueItem.FunctionCatalogueItem(string! Id, int Version, string! Summary, System.Text.Json.JsonElement InputSchema, System.Text.Json.JsonElement OutputSchema, bool Callable, bool ReadsReferenceData, string! Cost) -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Id.get -> string!
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Id.init -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.InputSchema.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.FunctionCatalogueItem.InputSchema.init -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.OutputSchema.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.FunctionCatalogueItem.OutputSchema.init -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.ReadsReferenceData.get -> bool
+PrismRag.Templates.Contracts.FunctionCatalogueItem.ReadsReferenceData.init -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Summary.get -> string!
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Summary.init -> void
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Version.get -> int
+PrismRag.Templates.Contracts.FunctionCatalogueItem.Version.init -> void
+PrismRag.Templates.Contracts.HostCapabilities
+PrismRag.Templates.Contracts.HostCapabilities.<Clone>$() -> PrismRag.Templates.Contracts.HostCapabilities!
+PrismRag.Templates.Contracts.HostCapabilities.AgenticRetriever.get -> bool
+PrismRag.Templates.Contracts.HostCapabilities.AgenticRetriever.init -> void
+PrismRag.Templates.Contracts.HostCapabilities.Deconstruct(out bool SkillScripts, out bool AgenticRetriever, out bool WebSearch) -> void
+PrismRag.Templates.Contracts.HostCapabilities.Equals(PrismRag.Templates.Contracts.HostCapabilities? other) -> bool
+PrismRag.Templates.Contracts.HostCapabilities.HostCapabilities(bool SkillScripts, bool AgenticRetriever, bool WebSearch) -> void
+PrismRag.Templates.Contracts.HostCapabilities.SkillScripts.get -> bool
+PrismRag.Templates.Contracts.HostCapabilities.SkillScripts.init -> void
+PrismRag.Templates.Contracts.HostCapabilities.WebSearch.get -> bool
+PrismRag.Templates.Contracts.HostCapabilities.WebSearch.init -> void
+PrismRag.Templates.Contracts.IExtractionCache
+PrismRag.Templates.Contracts.IExtractionCache.GetAsync(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+PrismRag.Templates.Contracts.IExtractionCache.PutAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+PrismRag.Templates.Contracts.IExtractionService
+PrismRag.Templates.Contracts.IExtractionService.ExtractAsync(PrismRag.Templates.Contracts.ExtractionRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Templates.Contracts.ExtractionOutcome!>>!
+PrismRag.Templates.Contracts.ISkillLibrary
+PrismRag.Templates.Contracts.ISkillLibrary.BuildPromptAsync(string! reference, int tokenBudget, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Templates.Contracts.SkillPrompt?>!
+PrismRag.Templates.Contracts.ISkillLibrary.FindAsync(string! reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Templates.Contracts.SkillInfo?>!
+PrismRag.Templates.Contracts.ISkillLibrary.ListAsync(string? query, int limit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Templates.Contracts.SkillListResponse!>!
+PrismRag.Templates.Contracts.IStrategyCatalogue
+PrismRag.Templates.Contracts.IStrategyCatalogue.Strategies.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.StrategyInfo!>!
+PrismRag.Templates.Contracts.ITemplateDatasets
+PrismRag.Templates.Contracts.ITemplateDatasets.FindAsync(string! nameOrId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.Templates.Contracts.TemplateDataset?>!
+PrismRag.Templates.Contracts.ITemplateDatasets.PinAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, System.Collections.Generic.IReadOnlyList<string!>! references, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<int>>!
+PrismRag.Templates.Contracts.ITemplateDatasets.RecordProfileAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, string! profile, string? retrievalTemplate, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
+PrismRag.Templates.Contracts.ITemplateResolver
+PrismRag.Templates.Contracts.ITemplateResolver.GetAsync(PrismRag.Templates.Contracts.TemplateVersionId id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Templates.Contracts.ResolvedTemplate!>>!
+PrismRag.Templates.Contracts.ITemplateResolver.ResolveAsync(PrismRag.Templates.Contracts.TemplateKind kind, string! reference, bool forNewPin, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Templates.Contracts.ResolvedTemplate!>>!
+PrismRag.Templates.Contracts.ITemplateTrialRunner
+PrismRag.Templates.Contracts.ITemplateTrialRunner.Kind.get -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.ITemplateTrialRunner.RunAsync(PrismRag.Templates.Contracts.TemplateTrial! trial, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Templates.Contracts.TemplateTestResponse!>>!
+PrismRag.Templates.Contracts.ImportEntry
+PrismRag.Templates.Contracts.ImportEntry.<Clone>$() -> PrismRag.Templates.Contracts.ImportEntry!
+PrismRag.Templates.Contracts.ImportEntry.Deconstruct(out string! Name, out string! Outcome) -> void
+PrismRag.Templates.Contracts.ImportEntry.Equals(PrismRag.Templates.Contracts.ImportEntry? other) -> bool
+PrismRag.Templates.Contracts.ImportEntry.Identity.get -> string?
+PrismRag.Templates.Contracts.ImportEntry.Identity.init -> void
+PrismRag.Templates.Contracts.ImportEntry.ImportEntry(string! Name, string! Outcome) -> void
+PrismRag.Templates.Contracts.ImportEntry.Kind.get -> string?
+PrismRag.Templates.Contracts.ImportEntry.Kind.init -> void
+PrismRag.Templates.Contracts.ImportEntry.Message.get -> string?
+PrismRag.Templates.Contracts.ImportEntry.Message.init -> void
+PrismRag.Templates.Contracts.ImportEntry.Name.get -> string!
+PrismRag.Templates.Contracts.ImportEntry.Name.init -> void
+PrismRag.Templates.Contracts.ImportEntry.Outcome.get -> string!
+PrismRag.Templates.Contracts.ImportEntry.Outcome.init -> void
+PrismRag.Templates.Contracts.ImportEntry.Version.get -> string?
+PrismRag.Templates.Contracts.ImportEntry.Version.init -> void
+PrismRag.Templates.Contracts.ImportReport
+PrismRag.Templates.Contracts.ImportReport.<Clone>$() -> PrismRag.Templates.Contracts.ImportReport!
+PrismRag.Templates.Contracts.ImportReport.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ImportEntry!>! Skills, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ImportEntry!>! Templates) -> void
+PrismRag.Templates.Contracts.ImportReport.Equals(PrismRag.Templates.Contracts.ImportReport? other) -> bool
+PrismRag.Templates.Contracts.ImportReport.ImportReport(System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ImportEntry!>! Skills, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ImportEntry!>! Templates) -> void
+PrismRag.Templates.Contracts.ImportReport.Skills.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ImportEntry!>!
+PrismRag.Templates.Contracts.ImportReport.Skills.init -> void
+PrismRag.Templates.Contracts.ImportReport.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ImportEntry!>!
+PrismRag.Templates.Contracts.ImportReport.Templates.init -> void
+PrismRag.Templates.Contracts.OntologyAttribute
+PrismRag.Templates.Contracts.OntologyAttribute.<Clone>$() -> PrismRag.Templates.Contracts.OntologyAttribute!
+PrismRag.Templates.Contracts.OntologyAttribute.Deconstruct(out string! Name, out string! Type, out string? Description, out string? Normalise) -> void
+PrismRag.Templates.Contracts.OntologyAttribute.Description.get -> string?
+PrismRag.Templates.Contracts.OntologyAttribute.Description.init -> void
+PrismRag.Templates.Contracts.OntologyAttribute.Equals(PrismRag.Templates.Contracts.OntologyAttribute? other) -> bool
+PrismRag.Templates.Contracts.OntologyAttribute.Name.get -> string!
+PrismRag.Templates.Contracts.OntologyAttribute.Name.init -> void
+PrismRag.Templates.Contracts.OntologyAttribute.Normalise.get -> string?
+PrismRag.Templates.Contracts.OntologyAttribute.Normalise.init -> void
+PrismRag.Templates.Contracts.OntologyAttribute.OntologyAttribute(string! Name, string! Type, string? Description = null, string? Normalise = null) -> void
+PrismRag.Templates.Contracts.OntologyAttribute.Type.get -> string!
+PrismRag.Templates.Contracts.OntologyAttribute.Type.init -> void
+PrismRag.Templates.Contracts.OntologyCatalogueItem
+PrismRag.Templates.Contracts.OntologyCatalogueItem.<Clone>$() -> PrismRag.Templates.Contracts.OntologyCatalogueItem!
+PrismRag.Templates.Contracts.OntologyCatalogueItem.BuiltIn.get -> bool
+PrismRag.Templates.Contracts.OntologyCatalogueItem.BuiltIn.init -> void
+PrismRag.Templates.Contracts.OntologyCatalogueItem.Deconstruct(out string! Reference, out string! Identity, out string? Description, out bool BuiltIn, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyEntityItem!>! EntityTypes, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyRelationItem!>! RelationTypes) -> void
+PrismRag.Templates.Contracts.OntologyCatalogueItem.Description.get -> string?
+PrismRag.Templates.Contracts.OntologyCatalogueItem.Description.init -> void
+PrismRag.Templates.Contracts.OntologyCatalogueItem.EntityTypes.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyEntityItem!>!
+PrismRag.Templates.Contracts.OntologyCatalogueItem.EntityTypes.init -> void
+PrismRag.Templates.Contracts.OntologyCatalogueItem.Equals(PrismRag.Templates.Contracts.OntologyCatalogueItem? other) -> bool
+PrismRag.Templates.Contracts.OntologyCatalogueItem.Identity.get -> string!
+PrismRag.Templates.Contracts.OntologyCatalogueItem.Identity.init -> void
+PrismRag.Templates.Contracts.OntologyCatalogueItem.OntologyCatalogueItem(string! Reference, string! Identity, string? Description, bool BuiltIn, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyEntityItem!>! EntityTypes, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyRelationItem!>! RelationTypes) -> void
+PrismRag.Templates.Contracts.OntologyCatalogueItem.Reference.get -> string!
+PrismRag.Templates.Contracts.OntologyCatalogueItem.Reference.init -> void
+PrismRag.Templates.Contracts.OntologyCatalogueItem.RelationTypes.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyRelationItem!>!
+PrismRag.Templates.Contracts.OntologyCatalogueItem.RelationTypes.init -> void
+PrismRag.Templates.Contracts.OntologyEntityItem
+PrismRag.Templates.Contracts.OntologyEntityItem.<Clone>$() -> PrismRag.Templates.Contracts.OntologyEntityItem!
+PrismRag.Templates.Contracts.OntologyEntityItem.Aliases.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.OntologyEntityItem.Aliases.init -> void
+PrismRag.Templates.Contracts.OntologyEntityItem.Attributes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.OntologyEntityItem.Attributes.init -> void
+PrismRag.Templates.Contracts.OntologyEntityItem.Deconstruct(out string! Name, out string? Description, out System.Collections.Generic.IReadOnlyList<string!>! Aliases, out System.Collections.Generic.IReadOnlyList<string!>! Attributes) -> void
+PrismRag.Templates.Contracts.OntologyEntityItem.Description.get -> string?
+PrismRag.Templates.Contracts.OntologyEntityItem.Description.init -> void
+PrismRag.Templates.Contracts.OntologyEntityItem.Equals(PrismRag.Templates.Contracts.OntologyEntityItem? other) -> bool
+PrismRag.Templates.Contracts.OntologyEntityItem.Name.get -> string!
+PrismRag.Templates.Contracts.OntologyEntityItem.Name.init -> void
+PrismRag.Templates.Contracts.OntologyEntityItem.OntologyEntityItem(string! Name, string? Description, System.Collections.Generic.IReadOnlyList<string!>! Aliases, System.Collections.Generic.IReadOnlyList<string!>! Attributes) -> void
+PrismRag.Templates.Contracts.OntologyEntityType
+PrismRag.Templates.Contracts.OntologyEntityType.<Clone>$() -> PrismRag.Templates.Contracts.OntologyEntityType!
+PrismRag.Templates.Contracts.OntologyEntityType.Aliases.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.OntologyEntityType.Aliases.init -> void
+PrismRag.Templates.Contracts.OntologyEntityType.Attributes.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyAttribute!>!
+PrismRag.Templates.Contracts.OntologyEntityType.Attributes.init -> void
+PrismRag.Templates.Contracts.OntologyEntityType.Deconstruct(out string! Name, out string? Description, out System.Collections.Generic.IReadOnlyList<string!>! Aliases, out System.Collections.Generic.IReadOnlyList<string!>! Examples, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyAttribute!>! Attributes) -> void
+PrismRag.Templates.Contracts.OntologyEntityType.Description.get -> string?
+PrismRag.Templates.Contracts.OntologyEntityType.Description.init -> void
+PrismRag.Templates.Contracts.OntologyEntityType.Equals(PrismRag.Templates.Contracts.OntologyEntityType? other) -> bool
+PrismRag.Templates.Contracts.OntologyEntityType.Examples.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.OntologyEntityType.Examples.init -> void
+PrismRag.Templates.Contracts.OntologyEntityType.Name.get -> string!
+PrismRag.Templates.Contracts.OntologyEntityType.Name.init -> void
+PrismRag.Templates.Contracts.OntologyEntityType.OntologyEntityType(string! Name, string? Description, System.Collections.Generic.IReadOnlyList<string!>! Aliases, System.Collections.Generic.IReadOnlyList<string!>! Examples, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyAttribute!>! Attributes) -> void
+PrismRag.Templates.Contracts.OntologyMatch
+PrismRag.Templates.Contracts.OntologyMatch.<Clone>$() -> PrismRag.Templates.Contracts.OntologyMatch!
+PrismRag.Templates.Contracts.OntologyMatch.Deconstruct(out PrismRag.Templates.Contracts.OntologyMatchKind Kind, out string? Type) -> void
+PrismRag.Templates.Contracts.OntologyMatch.Equals(PrismRag.Templates.Contracts.OntologyMatch? other) -> bool
+PrismRag.Templates.Contracts.OntologyMatch.IsKept.get -> bool
+PrismRag.Templates.Contracts.OntologyMatch.Kind.get -> PrismRag.Templates.Contracts.OntologyMatchKind
+PrismRag.Templates.Contracts.OntologyMatch.Kind.init -> void
+PrismRag.Templates.Contracts.OntologyMatch.OntologyMatch(PrismRag.Templates.Contracts.OntologyMatchKind Kind, string? Type) -> void
+PrismRag.Templates.Contracts.OntologyMatch.Type.get -> string?
+PrismRag.Templates.Contracts.OntologyMatch.Type.init -> void
+PrismRag.Templates.Contracts.OntologyMatchKind
+PrismRag.Templates.Contracts.OntologyMatchKind.Alias = 1 -> PrismRag.Templates.Contracts.OntologyMatchKind
+PrismRag.Templates.Contracts.OntologyMatchKind.Dropped = 3 -> PrismRag.Templates.Contracts.OntologyMatchKind
+PrismRag.Templates.Contracts.OntologyMatchKind.Exact = 0 -> PrismRag.Templates.Contracts.OntologyMatchKind
+PrismRag.Templates.Contracts.OntologyMatchKind.Failed = 4 -> PrismRag.Templates.Contracts.OntologyMatchKind
+PrismRag.Templates.Contracts.OntologyMatchKind.Other = 2 -> PrismRag.Templates.Contracts.OntologyMatchKind
+PrismRag.Templates.Contracts.OntologyModel
+PrismRag.Templates.Contracts.OntologyModel.ClassifyEntity(string? type) -> PrismRag.Templates.Contracts.OntologyMatch!
+PrismRag.Templates.Contracts.OntologyModel.ClassifyRelation(string? relation, string! fromType, string! toType) -> PrismRag.Templates.Contracts.OntologyMatch!
+PrismRag.Templates.Contracts.OntologyModel.Entity(string! name) -> PrismRag.Templates.Contracts.OntologyEntityType?
+PrismRag.Templates.Contracts.OntologyModel.EntityTypes.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyEntityType!>!
+PrismRag.Templates.Contracts.OntologyModel.Findings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>!
+PrismRag.Templates.Contracts.OntologyModel.NarrowGraphSchema(System.Text.Json.Nodes.JsonObject! schema) -> System.Text.Json.Nodes.JsonObject!
+PrismRag.Templates.Contracts.OntologyModel.PromptBlock() -> string!
+PrismRag.Templates.Contracts.OntologyModel.RelationTypes.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.OntologyRelationType!>!
+PrismRag.Templates.Contracts.OntologyModel.UnknownEntity.get -> PrismRag.Templates.Contracts.UnknownEntityRule
+PrismRag.Templates.Contracts.OntologyModel.UnknownRelation.get -> PrismRag.Templates.Contracts.UnknownRelationRule
+PrismRag.Templates.Contracts.OntologyRelationItem
+PrismRag.Templates.Contracts.OntologyRelationItem.<Clone>$() -> PrismRag.Templates.Contracts.OntologyRelationItem!
+PrismRag.Templates.Contracts.OntologyRelationItem.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>! From, out System.Collections.Generic.IReadOnlyList<string!>! To, out bool Symmetric) -> void
+PrismRag.Templates.Contracts.OntologyRelationItem.Equals(PrismRag.Templates.Contracts.OntologyRelationItem? other) -> bool
+PrismRag.Templates.Contracts.OntologyRelationItem.From.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.OntologyRelationItem.From.init -> void
+PrismRag.Templates.Contracts.OntologyRelationItem.Name.get -> string!
+PrismRag.Templates.Contracts.OntologyRelationItem.Name.init -> void
+PrismRag.Templates.Contracts.OntologyRelationItem.OntologyRelationItem(string! Name, System.Collections.Generic.IReadOnlyList<string!>! From, System.Collections.Generic.IReadOnlyList<string!>! To, bool Symmetric) -> void
+PrismRag.Templates.Contracts.OntologyRelationItem.Symmetric.get -> bool
+PrismRag.Templates.Contracts.OntologyRelationItem.Symmetric.init -> void
+PrismRag.Templates.Contracts.OntologyRelationItem.To.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.OntologyRelationItem.To.init -> void
+PrismRag.Templates.Contracts.OntologyRelationType
+PrismRag.Templates.Contracts.OntologyRelationType.<Clone>$() -> PrismRag.Templates.Contracts.OntologyRelationType!
+PrismRag.Templates.Contracts.OntologyRelationType.Deconstruct(out string! Name, out string? Description, out System.Collections.Generic.IReadOnlyList<string!>! From, out System.Collections.Generic.IReadOnlyList<string!>! To, out bool Symmetric) -> void
+PrismRag.Templates.Contracts.OntologyRelationType.Description.get -> string?
+PrismRag.Templates.Contracts.OntologyRelationType.Description.init -> void
+PrismRag.Templates.Contracts.OntologyRelationType.Equals(PrismRag.Templates.Contracts.OntologyRelationType? other) -> bool
+PrismRag.Templates.Contracts.OntologyRelationType.From.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.OntologyRelationType.From.init -> void
+PrismRag.Templates.Contracts.OntologyRelationType.Name.get -> string!
+PrismRag.Templates.Contracts.OntologyRelationType.Name.init -> void
+PrismRag.Templates.Contracts.OntologyRelationType.OntologyRelationType(string! Name, string? Description, System.Collections.Generic.IReadOnlyList<string!>! From, System.Collections.Generic.IReadOnlyList<string!>! To, bool Symmetric) -> void
+PrismRag.Templates.Contracts.OntologyRelationType.Symmetric.get -> bool
+PrismRag.Templates.Contracts.OntologyRelationType.Symmetric.init -> void
+PrismRag.Templates.Contracts.OntologyRelationType.To.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.OntologyRelationType.To.init -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse
+PrismRag.Templates.Contracts.ProfileApplyResponse.<Clone>$() -> PrismRag.Templates.Contracts.ProfileApplyResponse!
+PrismRag.Templates.Contracts.ProfileApplyResponse.AffectedDocuments.get -> int?
+PrismRag.Templates.Contracts.ProfileApplyResponse.AffectedDocuments.init -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse.Deconstruct(out string! Profile, out bool DryRun, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.AppliedTemplate!>! Templates, out System.Collections.Generic.IReadOnlyList<string!>! IngestionPins, out int? AffectedDocuments, out string? Retrieval, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings) -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse.DryRun.get -> bool
+PrismRag.Templates.Contracts.ProfileApplyResponse.DryRun.init -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse.Equals(PrismRag.Templates.Contracts.ProfileApplyResponse? other) -> bool
+PrismRag.Templates.Contracts.ProfileApplyResponse.Findings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>!
+PrismRag.Templates.Contracts.ProfileApplyResponse.Findings.init -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse.IngestionPins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ProfileApplyResponse.IngestionPins.init -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse.Profile.get -> string!
+PrismRag.Templates.Contracts.ProfileApplyResponse.Profile.init -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse.ProfileApplyResponse(string! Profile, bool DryRun, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.AppliedTemplate!>! Templates, System.Collections.Generic.IReadOnlyList<string!>! IngestionPins, int? AffectedDocuments, string? Retrieval, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings) -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse.Retrieval.get -> string?
+PrismRag.Templates.Contracts.ProfileApplyResponse.Retrieval.init -> void
+PrismRag.Templates.Contracts.ProfileApplyResponse.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.AppliedTemplate!>!
+PrismRag.Templates.Contracts.ProfileApplyResponse.Templates.init -> void
+PrismRag.Templates.Contracts.ProfileBindingTarget
+PrismRag.Templates.Contracts.ProfileBindingTarget.<Clone>$() -> PrismRag.Templates.Contracts.ProfileBindingTarget!
+PrismRag.Templates.Contracts.ProfileBindingTarget.Deconstruct(out PrismRag.Templates.Contracts.TemplateKind Kind, out string! Pointer) -> void
+PrismRag.Templates.Contracts.ProfileBindingTarget.Equals(PrismRag.Templates.Contracts.ProfileBindingTarget? other) -> bool
+PrismRag.Templates.Contracts.ProfileBindingTarget.Kind.get -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.ProfileBindingTarget.Kind.init -> void
+PrismRag.Templates.Contracts.ProfileBindingTarget.Pointer.get -> string!
+PrismRag.Templates.Contracts.ProfileBindingTarget.Pointer.init -> void
+PrismRag.Templates.Contracts.ProfileBindingTarget.ProfileBindingTarget(PrismRag.Templates.Contracts.TemplateKind Kind, string! Pointer) -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem
+PrismRag.Templates.Contracts.ProfileCatalogItem.<Clone>$() -> PrismRag.Templates.Contracts.ProfileCatalogItem!
+PrismRag.Templates.Contracts.ProfileCatalogItem.Architecture.get -> string!
+PrismRag.Templates.Contracts.ProfileCatalogItem.Architecture.init -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.Available.get -> bool
+PrismRag.Templates.Contracts.ProfileCatalogItem.Available.init -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.Deconstruct(out string! Name, out string! Architecture, out string? Description, out string? Summary, out System.Text.Json.JsonElement Parameters, out System.Collections.Generic.IReadOnlyList<string!>! Requires, out bool Available, out string? Unavailable) -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.Description.get -> string?
+PrismRag.Templates.Contracts.ProfileCatalogItem.Description.init -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.Equals(PrismRag.Templates.Contracts.ProfileCatalogItem? other) -> bool
+PrismRag.Templates.Contracts.ProfileCatalogItem.Name.get -> string!
+PrismRag.Templates.Contracts.ProfileCatalogItem.Name.init -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.Parameters.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.ProfileCatalogItem.Parameters.init -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.ProfileCatalogItem(string! Name, string! Architecture, string? Description, string? Summary, System.Text.Json.JsonElement Parameters, System.Collections.Generic.IReadOnlyList<string!>! Requires, bool Available, string? Unavailable) -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ProfileCatalogItem.Requires.init -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.Summary.get -> string?
+PrismRag.Templates.Contracts.ProfileCatalogItem.Summary.init -> void
+PrismRag.Templates.Contracts.ProfileCatalogItem.Unavailable.get -> string?
+PrismRag.Templates.Contracts.ProfileCatalogItem.Unavailable.init -> void
+PrismRag.Templates.Contracts.ProfileModel
+PrismRag.Templates.Contracts.ProfileModel.Architecture.get -> string!
+PrismRag.Templates.Contracts.ProfileModel.Bindings.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ProfileBindingTarget!>!>!
+PrismRag.Templates.Contracts.ProfileModel.Compilation.get -> string?
+PrismRag.Templates.Contracts.ProfileModel.Document.get -> System.Text.Json.Nodes.JsonObject!
+PrismRag.Templates.Contracts.ProfileModel.Extraction.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ProfileModel.Ingestion.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ProfileModel.Ontology.get -> string?
+PrismRag.Templates.Contracts.ProfileModel.ParameterNames.get -> System.Collections.Generic.IEnumerable<string!>!
+PrismRag.Templates.Contracts.ProfileModel.ParametersSchema.get -> System.Text.Json.Nodes.JsonObject!
+PrismRag.Templates.Contracts.ProfileModel.Plan(System.Text.Json.Nodes.JsonObject? given) -> PrismRag.Templates.Contracts.ProfilePlan!
+PrismRag.Templates.Contracts.ProfileModel.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.ProfileModel.Retrieval.get -> string?
+PrismRag.Templates.Contracts.ProfileModel.Summary.get -> string?
+PrismRag.Templates.Contracts.ProfileModel.Validate() -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>!
+PrismRag.Templates.Contracts.ProfilePlan
+PrismRag.Templates.Contracts.ProfilePlan.<Clone>$() -> PrismRag.Templates.Contracts.ProfilePlan!
+PrismRag.Templates.Contracts.ProfilePlan.Deconstruct(out System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>! Parameters, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ProfileTemplatePlan!>! Templates, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings) -> void
+PrismRag.Templates.Contracts.ProfilePlan.Equals(PrismRag.Templates.Contracts.ProfilePlan? other) -> bool
+PrismRag.Templates.Contracts.ProfilePlan.Findings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>!
+PrismRag.Templates.Contracts.ProfilePlan.Findings.init -> void
+PrismRag.Templates.Contracts.ProfilePlan.Ingestion.get -> System.Collections.Generic.IEnumerable<PrismRag.Templates.Contracts.ProfileTemplatePlan!>!
+PrismRag.Templates.Contracts.ProfilePlan.IsValid.get -> bool
+PrismRag.Templates.Contracts.ProfilePlan.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>!
+PrismRag.Templates.Contracts.ProfilePlan.Parameters.init -> void
+PrismRag.Templates.Contracts.ProfilePlan.ProfilePlan(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>! Parameters, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ProfileTemplatePlan!>! Templates, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings) -> void
+PrismRag.Templates.Contracts.ProfilePlan.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.ProfileTemplatePlan!>!
+PrismRag.Templates.Contracts.ProfilePlan.Templates.init -> void
+PrismRag.Templates.Contracts.ProfileTemplatePlan
+PrismRag.Templates.Contracts.ProfileTemplatePlan.<Clone>$() -> PrismRag.Templates.Contracts.ProfileTemplatePlan!
+PrismRag.Templates.Contracts.ProfileTemplatePlan.Deconstruct(out PrismRag.Templates.Contracts.TemplateKind Kind, out string! Reference, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>! Overrides) -> void
+PrismRag.Templates.Contracts.ProfileTemplatePlan.Equals(PrismRag.Templates.Contracts.ProfileTemplatePlan? other) -> bool
+PrismRag.Templates.Contracts.ProfileTemplatePlan.Kind.get -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.ProfileTemplatePlan.Kind.init -> void
+PrismRag.Templates.Contracts.ProfileTemplatePlan.NeedsOverride.get -> bool
+PrismRag.Templates.Contracts.ProfileTemplatePlan.Overrides.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>!
+PrismRag.Templates.Contracts.ProfileTemplatePlan.Overrides.init -> void
+PrismRag.Templates.Contracts.ProfileTemplatePlan.ProfileTemplatePlan(PrismRag.Templates.Contracts.TemplateKind Kind, string! Reference, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>! Overrides) -> void
+PrismRag.Templates.Contracts.ProfileTemplatePlan.Reference.get -> string!
+PrismRag.Templates.Contracts.ProfileTemplatePlan.Reference.init -> void
+PrismRag.Templates.Contracts.PublishRequest
+PrismRag.Templates.Contracts.PublishRequest.<Clone>$() -> PrismRag.Templates.Contracts.PublishRequest!
+PrismRag.Templates.Contracts.PublishRequest.Deconstruct(out string! DraftHash, out string? Notes) -> void
+PrismRag.Templates.Contracts.PublishRequest.DraftHash.get -> string!
+PrismRag.Templates.Contracts.PublishRequest.DraftHash.init -> void
+PrismRag.Templates.Contracts.PublishRequest.Equals(PrismRag.Templates.Contracts.PublishRequest? other) -> bool
+PrismRag.Templates.Contracts.PublishRequest.Notes.get -> string?
+PrismRag.Templates.Contracts.PublishRequest.Notes.init -> void
+PrismRag.Templates.Contracts.PublishRequest.PublishRequest(string! DraftHash, string? Notes = null) -> void
+PrismRag.Templates.Contracts.PublishResponse
+PrismRag.Templates.Contracts.PublishResponse.<Clone>$() -> PrismRag.Templates.Contracts.PublishResponse!
+PrismRag.Templates.Contracts.PublishResponse.Deconstruct(out string! Name, out string! Kind, out int Version, out string! Identity, out bool Unchanged, out System.Text.Json.JsonElement Refs, out System.DateTimeOffset PublishedAt, out string! PublishedBy, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings) -> void
+PrismRag.Templates.Contracts.PublishResponse.Equals(PrismRag.Templates.Contracts.PublishResponse? other) -> bool
+PrismRag.Templates.Contracts.PublishResponse.Findings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>!
+PrismRag.Templates.Contracts.PublishResponse.Findings.init -> void
+PrismRag.Templates.Contracts.PublishResponse.Identity.get -> string!
+PrismRag.Templates.Contracts.PublishResponse.Identity.init -> void
+PrismRag.Templates.Contracts.PublishResponse.Kind.get -> string!
+PrismRag.Templates.Contracts.PublishResponse.Kind.init -> void
+PrismRag.Templates.Contracts.PublishResponse.Name.get -> string!
+PrismRag.Templates.Contracts.PublishResponse.Name.init -> void
+PrismRag.Templates.Contracts.PublishResponse.PublishResponse(string! Name, string! Kind, int Version, string! Identity, bool Unchanged, System.Text.Json.JsonElement Refs, System.DateTimeOffset PublishedAt, string! PublishedBy, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings) -> void
+PrismRag.Templates.Contracts.PublishResponse.PublishedAt.get -> System.DateTimeOffset
+PrismRag.Templates.Contracts.PublishResponse.PublishedAt.init -> void
+PrismRag.Templates.Contracts.PublishResponse.PublishedBy.get -> string!
+PrismRag.Templates.Contracts.PublishResponse.PublishedBy.init -> void
+PrismRag.Templates.Contracts.PublishResponse.Refs.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.PublishResponse.Refs.init -> void
+PrismRag.Templates.Contracts.PublishResponse.Unchanged.get -> bool
+PrismRag.Templates.Contracts.PublishResponse.Unchanged.init -> void
+PrismRag.Templates.Contracts.PublishResponse.Version.get -> int
+PrismRag.Templates.Contracts.PublishResponse.Version.init -> void
+PrismRag.Templates.Contracts.ResolvedTemplate
+PrismRag.Templates.Contracts.ResolvedTemplate.<Clone>$() -> PrismRag.Templates.Contracts.ResolvedTemplate!
+PrismRag.Templates.Contracts.ResolvedTemplate.Deconstruct(out PrismRag.Templates.Contracts.TemplateVersionId Id, out PrismRag.Templates.Contracts.TemplateKind Kind, out string! Name, out int Version, out string! Identity, out System.Text.Json.JsonElement Document) -> void
+PrismRag.Templates.Contracts.ResolvedTemplate.Document.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.ResolvedTemplate.Document.init -> void
+PrismRag.Templates.Contracts.ResolvedTemplate.Equals(PrismRag.Templates.Contracts.ResolvedTemplate? other) -> bool
+PrismRag.Templates.Contracts.ResolvedTemplate.Id.get -> PrismRag.Templates.Contracts.TemplateVersionId
+PrismRag.Templates.Contracts.ResolvedTemplate.Id.init -> void
+PrismRag.Templates.Contracts.ResolvedTemplate.Identity.get -> string!
+PrismRag.Templates.Contracts.ResolvedTemplate.Identity.init -> void
+PrismRag.Templates.Contracts.ResolvedTemplate.Kind.get -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.ResolvedTemplate.Kind.init -> void
+PrismRag.Templates.Contracts.ResolvedTemplate.Name.get -> string!
+PrismRag.Templates.Contracts.ResolvedTemplate.Name.init -> void
+PrismRag.Templates.Contracts.ResolvedTemplate.ResolvedTemplate(PrismRag.Templates.Contracts.TemplateVersionId Id, PrismRag.Templates.Contracts.TemplateKind Kind, string! Name, int Version, string! Identity, System.Text.Json.JsonElement Document) -> void
+PrismRag.Templates.Contracts.ResolvedTemplate.Version.get -> int
+PrismRag.Templates.Contracts.ResolvedTemplate.Version.init -> void
+PrismRag.Templates.Contracts.SaveDraftRequest
+PrismRag.Templates.Contracts.SaveDraftRequest.<Clone>$() -> PrismRag.Templates.Contracts.SaveDraftRequest!
+PrismRag.Templates.Contracts.SaveDraftRequest.BaseHash.get -> string?
+PrismRag.Templates.Contracts.SaveDraftRequest.BaseHash.init -> void
+PrismRag.Templates.Contracts.SaveDraftRequest.Deconstruct(out string? BaseHash, out System.Text.Json.JsonElement Document) -> void
+PrismRag.Templates.Contracts.SaveDraftRequest.Document.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.SaveDraftRequest.Document.init -> void
+PrismRag.Templates.Contracts.SaveDraftRequest.Equals(PrismRag.Templates.Contracts.SaveDraftRequest? other) -> bool
+PrismRag.Templates.Contracts.SaveDraftRequest.SaveDraftRequest(string? BaseHash, System.Text.Json.JsonElement Document) -> void
+PrismRag.Templates.Contracts.SetCurrentRequest
+PrismRag.Templates.Contracts.SetCurrentRequest.<Clone>$() -> PrismRag.Templates.Contracts.SetCurrentRequest!
+PrismRag.Templates.Contracts.SetCurrentRequest.Deconstruct(out int Version) -> void
+PrismRag.Templates.Contracts.SetCurrentRequest.Equals(PrismRag.Templates.Contracts.SetCurrentRequest? other) -> bool
+PrismRag.Templates.Contracts.SetCurrentRequest.SetCurrentRequest(int Version) -> void
+PrismRag.Templates.Contracts.SetCurrentRequest.Version.get -> int
+PrismRag.Templates.Contracts.SetCurrentRequest.Version.init -> void
+PrismRag.Templates.Contracts.SkillErrorCodes
+PrismRag.Templates.Contracts.SkillFileDto
+PrismRag.Templates.Contracts.SkillFileDto.<Clone>$() -> PrismRag.Templates.Contracts.SkillFileDto!
+PrismRag.Templates.Contracts.SkillFileDto.Deconstruct(out string! Path, out string! Role, out long SizeBytes, out int? Tokens) -> void
+PrismRag.Templates.Contracts.SkillFileDto.Equals(PrismRag.Templates.Contracts.SkillFileDto? other) -> bool
+PrismRag.Templates.Contracts.SkillFileDto.Path.get -> string!
+PrismRag.Templates.Contracts.SkillFileDto.Path.init -> void
+PrismRag.Templates.Contracts.SkillFileDto.Role.get -> string!
+PrismRag.Templates.Contracts.SkillFileDto.Role.init -> void
+PrismRag.Templates.Contracts.SkillFileDto.SizeBytes.get -> long
+PrismRag.Templates.Contracts.SkillFileDto.SizeBytes.init -> void
+PrismRag.Templates.Contracts.SkillFileDto.SkillFileDto(string! Path, string! Role, long SizeBytes, int? Tokens) -> void
+PrismRag.Templates.Contracts.SkillFileDto.Tokens.get -> int?
+PrismRag.Templates.Contracts.SkillFileDto.Tokens.init -> void
+PrismRag.Templates.Contracts.SkillInfo
+PrismRag.Templates.Contracts.SkillInfo.<Clone>$() -> PrismRag.Templates.Contracts.SkillInfo!
+PrismRag.Templates.Contracts.SkillInfo.Deconstruct(out string! Name, out string! Version, out bool HasScripts) -> void
+PrismRag.Templates.Contracts.SkillInfo.Equals(PrismRag.Templates.Contracts.SkillInfo? other) -> bool
+PrismRag.Templates.Contracts.SkillInfo.HasScripts.get -> bool
+PrismRag.Templates.Contracts.SkillInfo.HasScripts.init -> void
+PrismRag.Templates.Contracts.SkillInfo.Name.get -> string!
+PrismRag.Templates.Contracts.SkillInfo.Name.init -> void
+PrismRag.Templates.Contracts.SkillInfo.SkillInfo(string! Name, string! Version, bool HasScripts) -> void
+PrismRag.Templates.Contracts.SkillInfo.Version.get -> string!
+PrismRag.Templates.Contracts.SkillInfo.Version.init -> void
+PrismRag.Templates.Contracts.SkillListResponse
+PrismRag.Templates.Contracts.SkillListResponse.<Clone>$() -> PrismRag.Templates.Contracts.SkillListResponse!
+PrismRag.Templates.Contracts.SkillListResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.SkillSummaryResponse!>! Items) -> void
+PrismRag.Templates.Contracts.SkillListResponse.Equals(PrismRag.Templates.Contracts.SkillListResponse? other) -> bool
+PrismRag.Templates.Contracts.SkillListResponse.Items.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.SkillSummaryResponse!>!
+PrismRag.Templates.Contracts.SkillListResponse.Items.init -> void
+PrismRag.Templates.Contracts.SkillListResponse.SkillListResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.SkillSummaryResponse!>! Items) -> void
+PrismRag.Templates.Contracts.SkillPrompt
+PrismRag.Templates.Contracts.SkillPrompt.<Clone>$() -> PrismRag.Templates.Contracts.SkillPrompt!
+PrismRag.Templates.Contracts.SkillPrompt.Deconstruct(out string! Prompt, out string! Name, out string! Version, out System.Collections.Generic.IReadOnlyList<string!>! Included, out System.Collections.Generic.IReadOnlyList<string!>! Omitted, out bool OverBudget) -> void
+PrismRag.Templates.Contracts.SkillPrompt.Equals(PrismRag.Templates.Contracts.SkillPrompt? other) -> bool
+PrismRag.Templates.Contracts.SkillPrompt.Included.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.SkillPrompt.Included.init -> void
+PrismRag.Templates.Contracts.SkillPrompt.Name.get -> string!
+PrismRag.Templates.Contracts.SkillPrompt.Name.init -> void
+PrismRag.Templates.Contracts.SkillPrompt.Omitted.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.SkillPrompt.Omitted.init -> void
+PrismRag.Templates.Contracts.SkillPrompt.OverBudget.get -> bool
+PrismRag.Templates.Contracts.SkillPrompt.OverBudget.init -> void
+PrismRag.Templates.Contracts.SkillPrompt.Prompt.get -> string!
+PrismRag.Templates.Contracts.SkillPrompt.Prompt.init -> void
+PrismRag.Templates.Contracts.SkillPrompt.SkillPrompt(string! Prompt, string! Name, string! Version, System.Collections.Generic.IReadOnlyList<string!>! Included, System.Collections.Generic.IReadOnlyList<string!>! Omitted, bool OverBudget) -> void
+PrismRag.Templates.Contracts.SkillPrompt.Version.get -> string!
+PrismRag.Templates.Contracts.SkillPrompt.Version.init -> void
+PrismRag.Templates.Contracts.SkillSummaryResponse
+PrismRag.Templates.Contracts.SkillSummaryResponse.<Clone>$() -> PrismRag.Templates.Contracts.SkillSummaryResponse!
+PrismRag.Templates.Contracts.SkillSummaryResponse.Builtin.get -> bool
+PrismRag.Templates.Contracts.SkillSummaryResponse.Builtin.init -> void
+PrismRag.Templates.Contracts.SkillSummaryResponse.Deconstruct(out string! Name, out string! Description, out string! LatestVersion, out string? Label, out bool HasScripts, out bool Builtin) -> void
+PrismRag.Templates.Contracts.SkillSummaryResponse.Description.get -> string!
+PrismRag.Templates.Contracts.SkillSummaryResponse.Description.init -> void
+PrismRag.Templates.Contracts.SkillSummaryResponse.Equals(PrismRag.Templates.Contracts.SkillSummaryResponse? other) -> bool
+PrismRag.Templates.Contracts.SkillSummaryResponse.HasScripts.get -> bool
+PrismRag.Templates.Contracts.SkillSummaryResponse.HasScripts.init -> void
+PrismRag.Templates.Contracts.SkillSummaryResponse.Label.get -> string?
+PrismRag.Templates.Contracts.SkillSummaryResponse.Label.init -> void
+PrismRag.Templates.Contracts.SkillSummaryResponse.LatestVersion.get -> string!
+PrismRag.Templates.Contracts.SkillSummaryResponse.LatestVersion.init -> void
+PrismRag.Templates.Contracts.SkillSummaryResponse.Name.get -> string!
+PrismRag.Templates.Contracts.SkillSummaryResponse.Name.init -> void
+PrismRag.Templates.Contracts.SkillSummaryResponse.SkillSummaryResponse(string! Name, string! Description, string! LatestVersion, string? Label, bool HasScripts, bool Builtin) -> void
+PrismRag.Templates.Contracts.SkillVersionResponse
+PrismRag.Templates.Contracts.SkillVersionResponse.<Clone>$() -> PrismRag.Templates.Contracts.SkillVersionResponse!
+PrismRag.Templates.Contracts.SkillVersionResponse.Created.get -> bool
+PrismRag.Templates.Contracts.SkillVersionResponse.Created.init -> void
+PrismRag.Templates.Contracts.SkillVersionResponse.Deconstruct(out string! Name, out string! Version, out bool Created, out string? Label, out System.Collections.Generic.IReadOnlyDictionary<string!, string!>! FrontMatter, out int InstructionsTokens, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.SkillFileDto!>! Files) -> void
+PrismRag.Templates.Contracts.SkillVersionResponse.Equals(PrismRag.Templates.Contracts.SkillVersionResponse? other) -> bool
+PrismRag.Templates.Contracts.SkillVersionResponse.Files.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.SkillFileDto!>!
+PrismRag.Templates.Contracts.SkillVersionResponse.Files.init -> void
+PrismRag.Templates.Contracts.SkillVersionResponse.FrontMatter.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Templates.Contracts.SkillVersionResponse.FrontMatter.init -> void
+PrismRag.Templates.Contracts.SkillVersionResponse.InstructionsTokens.get -> int
+PrismRag.Templates.Contracts.SkillVersionResponse.InstructionsTokens.init -> void
+PrismRag.Templates.Contracts.SkillVersionResponse.Label.get -> string?
+PrismRag.Templates.Contracts.SkillVersionResponse.Label.init -> void
+PrismRag.Templates.Contracts.SkillVersionResponse.Name.get -> string!
+PrismRag.Templates.Contracts.SkillVersionResponse.Name.init -> void
+PrismRag.Templates.Contracts.SkillVersionResponse.SkillVersionResponse(string! Name, string! Version, bool Created, string? Label, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! FrontMatter, int InstructionsTokens, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.SkillFileDto!>! Files) -> void
+PrismRag.Templates.Contracts.SkillVersionResponse.Version.get -> string!
+PrismRag.Templates.Contracts.SkillVersionResponse.Version.init -> void
+PrismRag.Templates.Contracts.StrategyInfo
+PrismRag.Templates.Contracts.StrategyInfo.<Clone>$() -> PrismRag.Templates.Contracts.StrategyInfo!
+PrismRag.Templates.Contracts.StrategyInfo.Deconstruct(out string! Id, out System.Text.Json.JsonElement SectionSchema, out System.Collections.Generic.IReadOnlyList<string!>! Requires, out string? Unavailable) -> void
+PrismRag.Templates.Contracts.StrategyInfo.Equals(PrismRag.Templates.Contracts.StrategyInfo? other) -> bool
+PrismRag.Templates.Contracts.StrategyInfo.Id.get -> string!
+PrismRag.Templates.Contracts.StrategyInfo.Id.init -> void
+PrismRag.Templates.Contracts.StrategyInfo.Requires.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.StrategyInfo.Requires.init -> void
+PrismRag.Templates.Contracts.StrategyInfo.SectionSchema.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.StrategyInfo.SectionSchema.init -> void
+PrismRag.Templates.Contracts.StrategyInfo.StrategyInfo(string! Id, System.Text.Json.JsonElement SectionSchema, System.Collections.Generic.IReadOnlyList<string!>! Requires, string? Unavailable) -> void
+PrismRag.Templates.Contracts.StrategyInfo.Unavailable.get -> string?
+PrismRag.Templates.Contracts.StrategyInfo.Unavailable.init -> void
+PrismRag.Templates.Contracts.TemplateArchiveFormat
+PrismRag.Templates.Contracts.TemplateCanonical
+PrismRag.Templates.Contracts.TemplateDataset
+PrismRag.Templates.Contracts.TemplateDataset.<Clone>$() -> PrismRag.Templates.Contracts.TemplateDataset!
+PrismRag.Templates.Contracts.TemplateDataset.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId Id, out string! Name, out string? EmbeddingModel, out System.Collections.Generic.IReadOnlyList<string!>? Facts) -> void
+PrismRag.Templates.Contracts.TemplateDataset.EmbeddingModel.get -> string?
+PrismRag.Templates.Contracts.TemplateDataset.EmbeddingModel.init -> void
+PrismRag.Templates.Contracts.TemplateDataset.Equals(PrismRag.Templates.Contracts.TemplateDataset? other) -> bool
+PrismRag.Templates.Contracts.TemplateDataset.Facts.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Templates.Contracts.TemplateDataset.Facts.init -> void
+PrismRag.Templates.Contracts.TemplateDataset.Id.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Templates.Contracts.TemplateDataset.Id.init -> void
+PrismRag.Templates.Contracts.TemplateDataset.Name.get -> string!
+PrismRag.Templates.Contracts.TemplateDataset.Name.init -> void
+PrismRag.Templates.Contracts.TemplateDataset.TemplateDataset(PrismRag.SharedKernel.Ids.DatasetId Id, string! Name, string? EmbeddingModel, System.Collections.Generic.IReadOnlyList<string!>? Facts) -> void
+PrismRag.Templates.Contracts.TemplateDocument
+PrismRag.Templates.Contracts.TemplateDocument.Clone() -> PrismRag.Templates.Contracts.TemplateDocument!
+PrismRag.Templates.Contracts.TemplateDocument.Description.get -> string?
+PrismRag.Templates.Contracts.TemplateDocument.Extends.get -> string?
+PrismRag.Templates.Contracts.TemplateDocument.Format.get -> string?
+PrismRag.Templates.Contracts.TemplateDocument.Kind.get -> PrismRag.Templates.Contracts.TemplateKind?
+PrismRag.Templates.Contracts.TemplateDocument.Labels.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+PrismRag.Templates.Contracts.TemplateDocument.Name.get -> string?
+PrismRag.Templates.Contracts.TemplateDocument.Root.get -> System.Text.Json.Nodes.JsonObject!
+PrismRag.Templates.Contracts.TemplateDocument.TemplateDocument(System.Text.Json.Nodes.JsonObject! root) -> void
+PrismRag.Templates.Contracts.TemplateDocument.ToElement() -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.TemplateErrorCodes
+PrismRag.Templates.Contracts.TemplateFinding
+PrismRag.Templates.Contracts.TemplateFinding.<Clone>$() -> PrismRag.Templates.Contracts.TemplateFinding!
+PrismRag.Templates.Contracts.TemplateFinding.Code.get -> string!
+PrismRag.Templates.Contracts.TemplateFinding.Code.init -> void
+PrismRag.Templates.Contracts.TemplateFinding.Deconstruct(out string! Code, out string! Pointer, out string! Message) -> void
+PrismRag.Templates.Contracts.TemplateFinding.Equals(PrismRag.Templates.Contracts.TemplateFinding? other) -> bool
+PrismRag.Templates.Contracts.TemplateFinding.Fix.get -> string?
+PrismRag.Templates.Contracts.TemplateFinding.Fix.init -> void
+PrismRag.Templates.Contracts.TemplateFinding.Message.get -> string!
+PrismRag.Templates.Contracts.TemplateFinding.Message.init -> void
+PrismRag.Templates.Contracts.TemplateFinding.Pointer.get -> string!
+PrismRag.Templates.Contracts.TemplateFinding.Pointer.init -> void
+PrismRag.Templates.Contracts.TemplateFinding.Severity.get -> PrismRag.Templates.Contracts.FindingSeverity
+PrismRag.Templates.Contracts.TemplateFinding.Severity.init -> void
+PrismRag.Templates.Contracts.TemplateFinding.TemplateFinding(string! Code, string! Pointer, string! Message) -> void
+PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.TemplateKind.Compilation = 2 -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.TemplateKind.Extraction = 1 -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.TemplateKind.Ingestion = 0 -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.TemplateKind.Ontology = 4 -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.TemplateKind.Profile = 5 -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.TemplateKind.Retrieval = 3 -> PrismRag.Templates.Contracts.TemplateKind
+PrismRag.Templates.Contracts.TemplateKindSchema
+PrismRag.Templates.Contracts.TemplateKindSchema.<Clone>$() -> PrismRag.Templates.Contracts.TemplateKindSchema!
+PrismRag.Templates.Contracts.TemplateKindSchema.Deconstruct(out string! Kind, out System.Text.Json.JsonElement Schema) -> void
+PrismRag.Templates.Contracts.TemplateKindSchema.Equals(PrismRag.Templates.Contracts.TemplateKindSchema? other) -> bool
+PrismRag.Templates.Contracts.TemplateKindSchema.Kind.get -> string!
+PrismRag.Templates.Contracts.TemplateKindSchema.Kind.init -> void
+PrismRag.Templates.Contracts.TemplateKindSchema.Schema.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.TemplateKindSchema.Schema.init -> void
+PrismRag.Templates.Contracts.TemplateKindSchema.TemplateKindSchema(string! Kind, System.Text.Json.JsonElement Schema) -> void
+PrismRag.Templates.Contracts.TemplateKinds
+PrismRag.Templates.Contracts.TemplateKindsCatalogue
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.<Clone>$() -> PrismRag.Templates.Contracts.TemplateKindsCatalogue!
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.BuiltIn.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateSummaryResponse!>!
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.BuiltIn.init -> void
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.Deconstruct(out string! FormatVersion, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateKindSchema!>! Kinds, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateSummaryResponse!>! BuiltIn) -> void
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.Equals(PrismRag.Templates.Contracts.TemplateKindsCatalogue? other) -> bool
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.FormatVersion.get -> string!
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.FormatVersion.init -> void
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.Kinds.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateKindSchema!>!
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.Kinds.init -> void
+PrismRag.Templates.Contracts.TemplateKindsCatalogue.TemplateKindsCatalogue(string! FormatVersion, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateKindSchema!>! Kinds, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateSummaryResponse!>! BuiltIn) -> void
+PrismRag.Templates.Contracts.TemplatePatch
+PrismRag.Templates.Contracts.TemplatePublished
+PrismRag.Templates.Contracts.TemplatePublished.<Clone>$() -> PrismRag.Templates.Contracts.TemplatePublished!
+PrismRag.Templates.Contracts.TemplatePublished.Deconstruct(out PrismRag.SharedKernel.Ids.TenantId Workspace, out System.Guid Template, out string! Kind, out string! Name, out int Version, out System.Guid VersionId, out string! Identity) -> void
+PrismRag.Templates.Contracts.TemplatePublished.Equals(PrismRag.Templates.Contracts.TemplatePublished? other) -> bool
+PrismRag.Templates.Contracts.TemplatePublished.Identity.get -> string!
+PrismRag.Templates.Contracts.TemplatePublished.Identity.init -> void
+PrismRag.Templates.Contracts.TemplatePublished.Kind.get -> string!
+PrismRag.Templates.Contracts.TemplatePublished.Kind.init -> void
+PrismRag.Templates.Contracts.TemplatePublished.Name.get -> string!
+PrismRag.Templates.Contracts.TemplatePublished.Name.init -> void
+PrismRag.Templates.Contracts.TemplatePublished.Template.get -> System.Guid
+PrismRag.Templates.Contracts.TemplatePublished.Template.init -> void
+PrismRag.Templates.Contracts.TemplatePublished.TemplatePublished(PrismRag.SharedKernel.Ids.TenantId Workspace, System.Guid Template, string! Kind, string! Name, int Version, System.Guid VersionId, string! Identity) -> void
+PrismRag.Templates.Contracts.TemplatePublished.Version.get -> int
+PrismRag.Templates.Contracts.TemplatePublished.Version.init -> void
+PrismRag.Templates.Contracts.TemplatePublished.VersionId.get -> System.Guid
+PrismRag.Templates.Contracts.TemplatePublished.VersionId.init -> void
+PrismRag.Templates.Contracts.TemplatePublished.Workspace.get -> PrismRag.SharedKernel.Ids.TenantId
+PrismRag.Templates.Contracts.TemplatePublished.Workspace.init -> void
+PrismRag.Templates.Contracts.TemplateReference
+PrismRag.Templates.Contracts.TemplateReference.Deconstruct(out string! Name, out bool IsBuiltIn, out int? Version, out string? Identity) -> void
+PrismRag.Templates.Contracts.TemplateReference.Equals(PrismRag.Templates.Contracts.TemplateReference other) -> bool
+PrismRag.Templates.Contracts.TemplateReference.Identity.get -> string?
+PrismRag.Templates.Contracts.TemplateReference.Identity.init -> void
+PrismRag.Templates.Contracts.TemplateReference.IsBuiltIn.get -> bool
+PrismRag.Templates.Contracts.TemplateReference.IsBuiltIn.init -> void
+PrismRag.Templates.Contracts.TemplateReference.IsPinned.get -> bool
+PrismRag.Templates.Contracts.TemplateReference.Name.get -> string!
+PrismRag.Templates.Contracts.TemplateReference.Name.init -> void
+PrismRag.Templates.Contracts.TemplateReference.PinnedTo(string! identity) -> PrismRag.Templates.Contracts.TemplateReference
+PrismRag.Templates.Contracts.TemplateReference.TemplateReference() -> void
+PrismRag.Templates.Contracts.TemplateReference.TemplateReference(string! Name, bool IsBuiltIn, int? Version, string? Identity) -> void
+PrismRag.Templates.Contracts.TemplateReference.Version.get -> int?
+PrismRag.Templates.Contracts.TemplateReference.Version.init -> void
+PrismRag.Templates.Contracts.TemplateResponse
+PrismRag.Templates.Contracts.TemplateResponse.<Clone>$() -> PrismRag.Templates.Contracts.TemplateResponse!
+PrismRag.Templates.Contracts.TemplateResponse.CurrentVersion.get -> int?
+PrismRag.Templates.Contracts.TemplateResponse.CurrentVersion.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.Deconstruct(out string! Id, out string! Kind, out string! Name, out string? Description, out string! Owner, out System.Text.Json.JsonElement? Draft, out string? DraftHash, out System.DateTimeOffset? DraftUpdatedAt, out int? LatestVersion, out int? CurrentVersion, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateVersionSummary!>! Versions) -> void
+PrismRag.Templates.Contracts.TemplateResponse.Description.get -> string?
+PrismRag.Templates.Contracts.TemplateResponse.Description.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.Draft.get -> System.Text.Json.JsonElement?
+PrismRag.Templates.Contracts.TemplateResponse.Draft.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.DraftHash.get -> string?
+PrismRag.Templates.Contracts.TemplateResponse.DraftHash.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.DraftUpdatedAt.get -> System.DateTimeOffset?
+PrismRag.Templates.Contracts.TemplateResponse.DraftUpdatedAt.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.Equals(PrismRag.Templates.Contracts.TemplateResponse? other) -> bool
+PrismRag.Templates.Contracts.TemplateResponse.Id.get -> string!
+PrismRag.Templates.Contracts.TemplateResponse.Id.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.Kind.get -> string!
+PrismRag.Templates.Contracts.TemplateResponse.Kind.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.LatestVersion.get -> int?
+PrismRag.Templates.Contracts.TemplateResponse.LatestVersion.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.Name.get -> string!
+PrismRag.Templates.Contracts.TemplateResponse.Name.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.Owner.get -> string!
+PrismRag.Templates.Contracts.TemplateResponse.Owner.init -> void
+PrismRag.Templates.Contracts.TemplateResponse.TemplateResponse(string! Id, string! Kind, string! Name, string? Description, string! Owner, System.Text.Json.JsonElement? Draft, string? DraftHash, System.DateTimeOffset? DraftUpdatedAt, int? LatestVersion, int? CurrentVersion, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateVersionSummary!>! Versions) -> void
+PrismRag.Templates.Contracts.TemplateResponse.Versions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateVersionSummary!>!
+PrismRag.Templates.Contracts.TemplateResponse.Versions.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse
+PrismRag.Templates.Contracts.TemplateSummaryResponse.<Clone>$() -> PrismRag.Templates.Contracts.TemplateSummaryResponse!
+PrismRag.Templates.Contracts.TemplateSummaryResponse.CurrentVersion.get -> int?
+PrismRag.Templates.Contracts.TemplateSummaryResponse.CurrentVersion.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Deconstruct(out string! Id, out string! Kind, out string! Name, out string? Description, out int? LatestVersion, out int? CurrentVersion, out bool HasDraft, out string! Owner, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Description.get -> string?
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Description.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Equals(PrismRag.Templates.Contracts.TemplateSummaryResponse? other) -> bool
+PrismRag.Templates.Contracts.TemplateSummaryResponse.HasDraft.get -> bool
+PrismRag.Templates.Contracts.TemplateSummaryResponse.HasDraft.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Id.get -> string!
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Id.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Kind.get -> string!
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Kind.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.LatestVersion.get -> int?
+PrismRag.Templates.Contracts.TemplateSummaryResponse.LatestVersion.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Name.get -> string!
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Name.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Owner.get -> string!
+PrismRag.Templates.Contracts.TemplateSummaryResponse.Owner.init -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.TemplateSummaryResponse(string! Id, string! Kind, string! Name, string? Description, int? LatestVersion, int? CurrentVersion, bool HasDraft, string! Owner, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Templates.Contracts.TemplateSummaryResponse.UpdatedAt.get -> System.DateTimeOffset
+PrismRag.Templates.Contracts.TemplateSummaryResponse.UpdatedAt.init -> void
+PrismRag.Templates.Contracts.TemplateTestErrorCodes
+PrismRag.Templates.Contracts.TemplateTestFile
+PrismRag.Templates.Contracts.TemplateTestFile.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestFile!
+PrismRag.Templates.Contracts.TemplateTestFile.Content.get -> System.ReadOnlyMemory<byte>
+PrismRag.Templates.Contracts.TemplateTestFile.Content.init -> void
+PrismRag.Templates.Contracts.TemplateTestFile.Deconstruct(out System.ReadOnlyMemory<byte> Content, out string! FileName, out string! MediaType) -> void
+PrismRag.Templates.Contracts.TemplateTestFile.Equals(PrismRag.Templates.Contracts.TemplateTestFile? other) -> bool
+PrismRag.Templates.Contracts.TemplateTestFile.FileName.get -> string!
+PrismRag.Templates.Contracts.TemplateTestFile.FileName.init -> void
+PrismRag.Templates.Contracts.TemplateTestFile.MediaType.get -> string!
+PrismRag.Templates.Contracts.TemplateTestFile.MediaType.init -> void
+PrismRag.Templates.Contracts.TemplateTestFile.TemplateTestFile(System.ReadOnlyMemory<byte> Content, string! FileName, string! MediaType) -> void
+PrismRag.Templates.Contracts.TemplateTestIncludes
+PrismRag.Templates.Contracts.TemplateTestLimits
+PrismRag.Templates.Contracts.TemplateTestRequest
+PrismRag.Templates.Contracts.TemplateTestRequest.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestRequest!
+PrismRag.Templates.Contracts.TemplateTestRequest.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Templates.Contracts.TemplateTestRequest.Datasets.init -> void
+PrismRag.Templates.Contracts.TemplateTestRequest.Deconstruct(out PrismRag.Templates.Contracts.TemplateTestTarget! Template, out PrismRag.Templates.Contracts.TemplateTestSample! Sample) -> void
+PrismRag.Templates.Contracts.TemplateTestRequest.Equals(PrismRag.Templates.Contracts.TemplateTestRequest? other) -> bool
+PrismRag.Templates.Contracts.TemplateTestRequest.Include.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.TemplateTestRequest.Include.init -> void
+PrismRag.Templates.Contracts.TemplateTestRequest.Sample.get -> PrismRag.Templates.Contracts.TemplateTestSample!
+PrismRag.Templates.Contracts.TemplateTestRequest.Sample.init -> void
+PrismRag.Templates.Contracts.TemplateTestRequest.StopAfter.get -> string?
+PrismRag.Templates.Contracts.TemplateTestRequest.StopAfter.init -> void
+PrismRag.Templates.Contracts.TemplateTestRequest.Template.get -> PrismRag.Templates.Contracts.TemplateTestTarget!
+PrismRag.Templates.Contracts.TemplateTestRequest.Template.init -> void
+PrismRag.Templates.Contracts.TemplateTestRequest.TemplateTestRequest(PrismRag.Templates.Contracts.TemplateTestTarget! Template, PrismRag.Templates.Contracts.TemplateTestSample! Sample) -> void
+PrismRag.Templates.Contracts.TemplateTestResponse
+PrismRag.Templates.Contracts.TemplateTestResponse.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestResponse!
+PrismRag.Templates.Contracts.TemplateTestResponse.Deconstruct(out string! Template, out string! Identity, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateTestStage!>! Stages, out PrismRag.Templates.Contracts.TemplateTestUsage! Usage) -> void
+PrismRag.Templates.Contracts.TemplateTestResponse.Equals(PrismRag.Templates.Contracts.TemplateTestResponse? other) -> bool
+PrismRag.Templates.Contracts.TemplateTestResponse.Identity.get -> string!
+PrismRag.Templates.Contracts.TemplateTestResponse.Identity.init -> void
+PrismRag.Templates.Contracts.TemplateTestResponse.Stages.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateTestStage!>!
+PrismRag.Templates.Contracts.TemplateTestResponse.Stages.init -> void
+PrismRag.Templates.Contracts.TemplateTestResponse.Template.get -> string!
+PrismRag.Templates.Contracts.TemplateTestResponse.Template.init -> void
+PrismRag.Templates.Contracts.TemplateTestResponse.TemplateTestResponse(string! Template, string! Identity, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateTestStage!>! Stages, PrismRag.Templates.Contracts.TemplateTestUsage! Usage) -> void
+PrismRag.Templates.Contracts.TemplateTestResponse.Usage.get -> PrismRag.Templates.Contracts.TemplateTestUsage!
+PrismRag.Templates.Contracts.TemplateTestResponse.Usage.init -> void
+PrismRag.Templates.Contracts.TemplateTestSample
+PrismRag.Templates.Contracts.TemplateTestSample.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestSample!
+PrismRag.Templates.Contracts.TemplateTestSample.Blob.get -> string?
+PrismRag.Templates.Contracts.TemplateTestSample.Blob.init -> void
+PrismRag.Templates.Contracts.TemplateTestSample.Content.get -> string?
+PrismRag.Templates.Contracts.TemplateTestSample.Content.init -> void
+PrismRag.Templates.Contracts.TemplateTestSample.Document.get -> string?
+PrismRag.Templates.Contracts.TemplateTestSample.Document.init -> void
+PrismRag.Templates.Contracts.TemplateTestSample.Equals(PrismRag.Templates.Contracts.TemplateTestSample? other) -> bool
+PrismRag.Templates.Contracts.TemplateTestSample.FileName.get -> string?
+PrismRag.Templates.Contracts.TemplateTestSample.FileName.init -> void
+PrismRag.Templates.Contracts.TemplateTestSample.MediaType.get -> string?
+PrismRag.Templates.Contracts.TemplateTestSample.MediaType.init -> void
+PrismRag.Templates.Contracts.TemplateTestSample.TemplateTestSample() -> void
+PrismRag.Templates.Contracts.TemplateTestSample.Text.get -> string?
+PrismRag.Templates.Contracts.TemplateTestSample.Text.init -> void
+PrismRag.Templates.Contracts.TemplateTestStage
+PrismRag.Templates.Contracts.TemplateTestStage.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestStage!
+PrismRag.Templates.Contracts.TemplateTestStage.Counters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+PrismRag.Templates.Contracts.TemplateTestStage.Counters.init -> void
+PrismRag.Templates.Contracts.TemplateTestStage.Deconstruct(out string! Stage, out string! Status, out long DurationMs) -> void
+PrismRag.Templates.Contracts.TemplateTestStage.DurationMs.get -> long
+PrismRag.Templates.Contracts.TemplateTestStage.DurationMs.init -> void
+PrismRag.Templates.Contracts.TemplateTestStage.Equals(PrismRag.Templates.Contracts.TemplateTestStage? other) -> bool
+PrismRag.Templates.Contracts.TemplateTestStage.Message.get -> string?
+PrismRag.Templates.Contracts.TemplateTestStage.Message.init -> void
+PrismRag.Templates.Contracts.TemplateTestStage.Result.get -> System.Text.Json.JsonElement?
+PrismRag.Templates.Contracts.TemplateTestStage.Result.init -> void
+PrismRag.Templates.Contracts.TemplateTestStage.Stage.get -> string!
+PrismRag.Templates.Contracts.TemplateTestStage.Stage.init -> void
+PrismRag.Templates.Contracts.TemplateTestStage.Status.get -> string!
+PrismRag.Templates.Contracts.TemplateTestStage.Status.init -> void
+PrismRag.Templates.Contracts.TemplateTestStage.TemplateTestStage(string! Stage, string! Status, long DurationMs) -> void
+PrismRag.Templates.Contracts.TemplateTestStage.Truncated.get -> bool
+PrismRag.Templates.Contracts.TemplateTestStage.Truncated.init -> void
+PrismRag.Templates.Contracts.TemplateTestStage.Warnings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateTestWarning!>!
+PrismRag.Templates.Contracts.TemplateTestStage.Warnings.init -> void
+PrismRag.Templates.Contracts.TemplateTestTarget
+PrismRag.Templates.Contracts.TemplateTestTarget.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestTarget!
+PrismRag.Templates.Contracts.TemplateTestTarget.Document.get -> System.Text.Json.JsonElement?
+PrismRag.Templates.Contracts.TemplateTestTarget.Document.init -> void
+PrismRag.Templates.Contracts.TemplateTestTarget.Equals(PrismRag.Templates.Contracts.TemplateTestTarget? other) -> bool
+PrismRag.Templates.Contracts.TemplateTestTarget.Kind.get -> string?
+PrismRag.Templates.Contracts.TemplateTestTarget.Kind.init -> void
+PrismRag.Templates.Contracts.TemplateTestTarget.Name.get -> string?
+PrismRag.Templates.Contracts.TemplateTestTarget.Name.init -> void
+PrismRag.Templates.Contracts.TemplateTestTarget.Reference.get -> string?
+PrismRag.Templates.Contracts.TemplateTestTarget.Reference.init -> void
+PrismRag.Templates.Contracts.TemplateTestTarget.TemplateTestTarget() -> void
+PrismRag.Templates.Contracts.TemplateTestUsage
+PrismRag.Templates.Contracts.TemplateTestUsage.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestUsage!
+PrismRag.Templates.Contracts.TemplateTestUsage.Deconstruct(out long InputTokens, out long OutputTokens) -> void
+PrismRag.Templates.Contracts.TemplateTestUsage.Equals(PrismRag.Templates.Contracts.TemplateTestUsage? other) -> bool
+PrismRag.Templates.Contracts.TemplateTestUsage.InputTokens.get -> long
+PrismRag.Templates.Contracts.TemplateTestUsage.InputTokens.init -> void
+PrismRag.Templates.Contracts.TemplateTestUsage.OutputTokens.get -> long
+PrismRag.Templates.Contracts.TemplateTestUsage.OutputTokens.init -> void
+PrismRag.Templates.Contracts.TemplateTestUsage.TemplateTestUsage(long InputTokens, long OutputTokens) -> void
+PrismRag.Templates.Contracts.TemplateTestWarning
+PrismRag.Templates.Contracts.TemplateTestWarning.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTestWarning!
+PrismRag.Templates.Contracts.TemplateTestWarning.Code.get -> string!
+PrismRag.Templates.Contracts.TemplateTestWarning.Code.init -> void
+PrismRag.Templates.Contracts.TemplateTestWarning.Deconstruct(out string! Code, out string! Message) -> void
+PrismRag.Templates.Contracts.TemplateTestWarning.Equals(PrismRag.Templates.Contracts.TemplateTestWarning? other) -> bool
+PrismRag.Templates.Contracts.TemplateTestWarning.Message.get -> string!
+PrismRag.Templates.Contracts.TemplateTestWarning.Message.init -> void
+PrismRag.Templates.Contracts.TemplateTestWarning.TemplateTestWarning(string! Code, string! Message) -> void
+PrismRag.Templates.Contracts.TemplateTrial
+PrismRag.Templates.Contracts.TemplateTrial.<Clone>$() -> PrismRag.Templates.Contracts.TemplateTrial!
+PrismRag.Templates.Contracts.TemplateTrial.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Templates.Contracts.TemplateTrial.Datasets.init -> void
+PrismRag.Templates.Contracts.TemplateTrial.Deconstruct(out PrismRag.Templates.Contracts.ResolvedTemplate! Template, out PrismRag.Templates.Contracts.TemplateTestSample! Sample, out string? StopAfter, out System.Collections.Generic.IReadOnlySet<string!>! Include, out string! RunId) -> void
+PrismRag.Templates.Contracts.TemplateTrial.Equals(PrismRag.Templates.Contracts.TemplateTrial? other) -> bool
+PrismRag.Templates.Contracts.TemplateTrial.Include.get -> System.Collections.Generic.IReadOnlySet<string!>!
+PrismRag.Templates.Contracts.TemplateTrial.Include.init -> void
+PrismRag.Templates.Contracts.TemplateTrial.RunId.get -> string!
+PrismRag.Templates.Contracts.TemplateTrial.RunId.init -> void
+PrismRag.Templates.Contracts.TemplateTrial.Sample.get -> PrismRag.Templates.Contracts.TemplateTestSample!
+PrismRag.Templates.Contracts.TemplateTrial.Sample.init -> void
+PrismRag.Templates.Contracts.TemplateTrial.StopAfter.get -> string?
+PrismRag.Templates.Contracts.TemplateTrial.StopAfter.init -> void
+PrismRag.Templates.Contracts.TemplateTrial.Template.get -> PrismRag.Templates.Contracts.ResolvedTemplate!
+PrismRag.Templates.Contracts.TemplateTrial.Template.init -> void
+PrismRag.Templates.Contracts.TemplateTrial.TemplateTrial(PrismRag.Templates.Contracts.ResolvedTemplate! Template, PrismRag.Templates.Contracts.TemplateTestSample! Sample, string? StopAfter, System.Collections.Generic.IReadOnlySet<string!>! Include, string! RunId) -> void
+PrismRag.Templates.Contracts.TemplateUsageResponse
+PrismRag.Templates.Contracts.TemplateUsageResponse.<Clone>$() -> PrismRag.Templates.Contracts.TemplateUsageResponse!
+PrismRag.Templates.Contracts.TemplateUsageResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateVersionUsage!>! Versions) -> void
+PrismRag.Templates.Contracts.TemplateUsageResponse.Equals(PrismRag.Templates.Contracts.TemplateUsageResponse? other) -> bool
+PrismRag.Templates.Contracts.TemplateUsageResponse.TemplateUsageResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateVersionUsage!>! Versions) -> void
+PrismRag.Templates.Contracts.TemplateUsageResponse.Versions.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateVersionUsage!>!
+PrismRag.Templates.Contracts.TemplateUsageResponse.Versions.init -> void
+PrismRag.Templates.Contracts.TemplateVersionId
+PrismRag.Templates.Contracts.TemplateVersionId.Deconstruct(out System.Guid Value) -> void
+PrismRag.Templates.Contracts.TemplateVersionId.Equals(PrismRag.Templates.Contracts.TemplateVersionId other) -> bool
+PrismRag.Templates.Contracts.TemplateVersionId.TemplateVersionId() -> void
+PrismRag.Templates.Contracts.TemplateVersionId.TemplateVersionId(System.Guid Value) -> void
+PrismRag.Templates.Contracts.TemplateVersionId.Value.get -> System.Guid
+PrismRag.Templates.Contracts.TemplateVersionId.Value.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse
+PrismRag.Templates.Contracts.TemplateVersionResponse.<Clone>$() -> PrismRag.Templates.Contracts.TemplateVersionResponse!
+PrismRag.Templates.Contracts.TemplateVersionResponse.Deconstruct(out string! Id, out string! Kind, out string! Name, out int Version, out string! Identity, out string! State, out System.Text.Json.JsonElement Document, out System.Text.Json.JsonElement Refs, out string? Notes, out string! PublishedBy, out System.DateTimeOffset PublishedAt, out System.DateTimeOffset? RetiredAt) -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.Document.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.TemplateVersionResponse.Document.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.Equals(PrismRag.Templates.Contracts.TemplateVersionResponse? other) -> bool
+PrismRag.Templates.Contracts.TemplateVersionResponse.Id.get -> string!
+PrismRag.Templates.Contracts.TemplateVersionResponse.Id.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.Identity.get -> string!
+PrismRag.Templates.Contracts.TemplateVersionResponse.Identity.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.Kind.get -> string!
+PrismRag.Templates.Contracts.TemplateVersionResponse.Kind.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.Name.get -> string!
+PrismRag.Templates.Contracts.TemplateVersionResponse.Name.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.Notes.get -> string?
+PrismRag.Templates.Contracts.TemplateVersionResponse.Notes.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.PublishedAt.get -> System.DateTimeOffset
+PrismRag.Templates.Contracts.TemplateVersionResponse.PublishedAt.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.PublishedBy.get -> string!
+PrismRag.Templates.Contracts.TemplateVersionResponse.PublishedBy.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.Refs.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.TemplateVersionResponse.Refs.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.RetiredAt.get -> System.DateTimeOffset?
+PrismRag.Templates.Contracts.TemplateVersionResponse.RetiredAt.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.State.get -> string!
+PrismRag.Templates.Contracts.TemplateVersionResponse.State.init -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.TemplateVersionResponse(string! Id, string! Kind, string! Name, int Version, string! Identity, string! State, System.Text.Json.JsonElement Document, System.Text.Json.JsonElement Refs, string? Notes, string! PublishedBy, System.DateTimeOffset PublishedAt, System.DateTimeOffset? RetiredAt) -> void
+PrismRag.Templates.Contracts.TemplateVersionResponse.Version.get -> int
+PrismRag.Templates.Contracts.TemplateVersionResponse.Version.init -> void
+PrismRag.Templates.Contracts.TemplateVersionSummary
+PrismRag.Templates.Contracts.TemplateVersionSummary.<Clone>$() -> PrismRag.Templates.Contracts.TemplateVersionSummary!
+PrismRag.Templates.Contracts.TemplateVersionSummary.Deconstruct(out int Number, out string! Identity, out string! State, out System.DateTimeOffset PublishedAt) -> void
+PrismRag.Templates.Contracts.TemplateVersionSummary.Equals(PrismRag.Templates.Contracts.TemplateVersionSummary? other) -> bool
+PrismRag.Templates.Contracts.TemplateVersionSummary.Identity.get -> string!
+PrismRag.Templates.Contracts.TemplateVersionSummary.Identity.init -> void
+PrismRag.Templates.Contracts.TemplateVersionSummary.Number.get -> int
+PrismRag.Templates.Contracts.TemplateVersionSummary.Number.init -> void
+PrismRag.Templates.Contracts.TemplateVersionSummary.PublishedAt.get -> System.DateTimeOffset
+PrismRag.Templates.Contracts.TemplateVersionSummary.PublishedAt.init -> void
+PrismRag.Templates.Contracts.TemplateVersionSummary.State.get -> string!
+PrismRag.Templates.Contracts.TemplateVersionSummary.State.init -> void
+PrismRag.Templates.Contracts.TemplateVersionSummary.TemplateVersionSummary(int Number, string! Identity, string! State, System.DateTimeOffset PublishedAt) -> void
+PrismRag.Templates.Contracts.TemplateVersionUsage
+PrismRag.Templates.Contracts.TemplateVersionUsage.<Clone>$() -> PrismRag.Templates.Contracts.TemplateVersionUsage!
+PrismRag.Templates.Contracts.TemplateVersionUsage.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.TemplateVersionUsage.Datasets.init -> void
+PrismRag.Templates.Contracts.TemplateVersionUsage.Deconstruct(out int Version, out System.Collections.Generic.IReadOnlyList<string!>! Templates, out System.Collections.Generic.IReadOnlyList<string!>! Datasets, out long Documents) -> void
+PrismRag.Templates.Contracts.TemplateVersionUsage.Documents.get -> long
+PrismRag.Templates.Contracts.TemplateVersionUsage.Documents.init -> void
+PrismRag.Templates.Contracts.TemplateVersionUsage.Equals(PrismRag.Templates.Contracts.TemplateVersionUsage? other) -> bool
+PrismRag.Templates.Contracts.TemplateVersionUsage.TemplateVersionUsage(int Version, System.Collections.Generic.IReadOnlyList<string!>! Templates, System.Collections.Generic.IReadOnlyList<string!>! Datasets, long Documents) -> void
+PrismRag.Templates.Contracts.TemplateVersionUsage.Templates.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.TemplateVersionUsage.Templates.init -> void
+PrismRag.Templates.Contracts.TemplateVersionUsage.Version.get -> int
+PrismRag.Templates.Contracts.TemplateVersionUsage.Version.init -> void
+PrismRag.Templates.Contracts.TemplateWire
+PrismRag.Templates.Contracts.UnknownEntityRule
+PrismRag.Templates.Contracts.UnknownEntityRule.Fail = 2 -> PrismRag.Templates.Contracts.UnknownEntityRule
+PrismRag.Templates.Contracts.UnknownEntityRule.KeepAsOther = 1 -> PrismRag.Templates.Contracts.UnknownEntityRule
+PrismRag.Templates.Contracts.UnknownEntityRule.MapOrDrop = 0 -> PrismRag.Templates.Contracts.UnknownEntityRule
+PrismRag.Templates.Contracts.UnknownRelationRule
+PrismRag.Templates.Contracts.UnknownRelationRule.Drop = 0 -> PrismRag.Templates.Contracts.UnknownRelationRule
+PrismRag.Templates.Contracts.UnknownRelationRule.Fail = 2 -> PrismRag.Templates.Contracts.UnknownRelationRule
+PrismRag.Templates.Contracts.UnknownRelationRule.Keep = 1 -> PrismRag.Templates.Contracts.UnknownRelationRule
+PrismRag.Templates.Contracts.ValidateTemplateRequest
+PrismRag.Templates.Contracts.ValidateTemplateRequest.<Clone>$() -> PrismRag.Templates.Contracts.ValidateTemplateRequest!
+PrismRag.Templates.Contracts.ValidateTemplateRequest.Deconstruct(out System.Text.Json.JsonElement Document, out string? Stage) -> void
+PrismRag.Templates.Contracts.ValidateTemplateRequest.Document.get -> System.Text.Json.JsonElement
+PrismRag.Templates.Contracts.ValidateTemplateRequest.Document.init -> void
+PrismRag.Templates.Contracts.ValidateTemplateRequest.Equals(PrismRag.Templates.Contracts.ValidateTemplateRequest? other) -> bool
+PrismRag.Templates.Contracts.ValidateTemplateRequest.Stage.get -> string?
+PrismRag.Templates.Contracts.ValidateTemplateRequest.Stage.init -> void
+PrismRag.Templates.Contracts.ValidateTemplateRequest.ValidateTemplateRequest(System.Text.Json.JsonElement Document, string? Stage = null) -> void
+PrismRag.Templates.Contracts.ValidateTemplateResponse
+PrismRag.Templates.Contracts.ValidateTemplateResponse.<Clone>$() -> PrismRag.Templates.Contracts.ValidateTemplateResponse!
+PrismRag.Templates.Contracts.ValidateTemplateResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings, out string? Identity, out System.Text.Json.JsonElement? Resolved) -> void
+PrismRag.Templates.Contracts.ValidateTemplateResponse.Equals(PrismRag.Templates.Contracts.ValidateTemplateResponse? other) -> bool
+PrismRag.Templates.Contracts.ValidateTemplateResponse.Findings.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>!
+PrismRag.Templates.Contracts.ValidateTemplateResponse.Findings.init -> void
+PrismRag.Templates.Contracts.ValidateTemplateResponse.Identity.get -> string?
+PrismRag.Templates.Contracts.ValidateTemplateResponse.Identity.init -> void
+PrismRag.Templates.Contracts.ValidateTemplateResponse.Resolved.get -> System.Text.Json.JsonElement?
+PrismRag.Templates.Contracts.ValidateTemplateResponse.Resolved.init -> void
+PrismRag.Templates.Contracts.ValidateTemplateResponse.ValidateTemplateResponse(System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateFinding!>! Findings, string? Identity, System.Text.Json.JsonElement? Resolved) -> void
+PrismRag.Templates.Contracts.ValidationStage
+PrismRag.Templates.Contracts.ValidationStage.Draft = 0 -> PrismRag.Templates.Contracts.ValidationStage
+PrismRag.Templates.Contracts.ValidationStage.Publish = 1 -> PrismRag.Templates.Contracts.ValidationStage
+PrismRag.Templates.Contracts.VersionStateRequest
+PrismRag.Templates.Contracts.VersionStateRequest.<Clone>$() -> PrismRag.Templates.Contracts.VersionStateRequest!
+PrismRag.Templates.Contracts.VersionStateRequest.Deconstruct(out int Version) -> void
+PrismRag.Templates.Contracts.VersionStateRequest.Equals(PrismRag.Templates.Contracts.VersionStateRequest? other) -> bool
+PrismRag.Templates.Contracts.VersionStateRequest.Version.get -> int
+PrismRag.Templates.Contracts.VersionStateRequest.Version.init -> void
+PrismRag.Templates.Contracts.VersionStateRequest.VersionStateRequest(int Version) -> void
+const PrismRag.Templates.Contracts.ExtractionErrorCodes.Failed = "extraction.failed" -> string!
+const PrismRag.Templates.Contracts.OntologyModel.OtherType = "Other" -> string!
+const PrismRag.Templates.Contracts.SkillErrorCodes.Invalid = "skill.invalid" -> string!
+const PrismRag.Templates.Contracts.SkillErrorCodes.NotFound = "skill.not_found" -> string!
+const PrismRag.Templates.Contracts.TemplateArchiveFormat.Created = "created" -> string!
+const PrismRag.Templates.Contracts.TemplateArchiveFormat.Existed = "existed" -> string!
+const PrismRag.Templates.Contracts.TemplateArchiveFormat.Format = "prism.rag.templates/1" -> string!
+const PrismRag.Templates.Contracts.TemplateArchiveFormat.Manifest = "manifest.json" -> string!
+const PrismRag.Templates.Contracts.TemplateArchiveFormat.MaximumBytes = 52428800 -> int
+const PrismRag.Templates.Contracts.TemplateArchiveFormat.MediaType = "application/zip" -> string!
+const PrismRag.Templates.Contracts.TemplateArchiveFormat.Unresolved = "unresolved" -> string!
+const PrismRag.Templates.Contracts.TemplateErrorCodes.DraftChanged = "template.draft_changed" -> string!
+const PrismRag.Templates.Contracts.TemplateErrorCodes.InUse = "template.in_use" -> string!
+const PrismRag.Templates.Contracts.TemplateErrorCodes.Invalid = "template.invalid" -> string!
+const PrismRag.Templates.Contracts.TemplateErrorCodes.NotFound = "template.not_found" -> string!
+const PrismRag.Templates.Contracts.TemplateErrorCodes.Retired = "template.retired" -> string!
+const PrismRag.Templates.Contracts.TemplateKinds.FormatVersion = "prism.rag/1.0" -> string!
+const PrismRag.Templates.Contracts.TemplateReference.BuiltInPrefix = "builtin/" -> string!
+const PrismRag.Templates.Contracts.TemplateReference.NamePattern = "^[a-z][a-z0-9._-]{0,99}$" -> string!
+const PrismRag.Templates.Contracts.TemplateTestErrorCodes.Invalid = "template.test_invalid" -> string!
+const PrismRag.Templates.Contracts.TemplateTestErrorCodes.RateLimited = "template.test_rate_limited" -> string!
+const PrismRag.Templates.Contracts.TemplateTestErrorCodes.Unsupported = "template.test_unsupported" -> string!
+const PrismRag.Templates.Contracts.TemplateTestIncludes.Blocks = "blocks" -> string!
+const PrismRag.Templates.Contracts.TemplateTestIncludes.Chunks = "chunks" -> string!
+const PrismRag.Templates.Contracts.TemplateTestIncludes.Items = "items" -> string!
+const PrismRag.Templates.Contracts.TemplateTestIncludes.Prompts = "prompts" -> string!
+const PrismRag.Templates.Contracts.TemplateTestIncludes.Trace = "trace" -> string!
+const PrismRag.Templates.Contracts.TemplateTestLimits.Items = 50 -> int
+const PrismRag.Templates.Contracts.TemplateTestLimits.PerMinute = 20 -> int
+const PrismRag.Templates.Contracts.TemplateTestLimits.SampleBytes = 10485760 -> int
+const PrismRag.Templates.Contracts.TemplateTestLimits.Text = 2000 -> int
+const PrismRag.Templates.Contracts.TemplateWire.Published = "published" -> string!
+const PrismRag.Templates.Contracts.TemplateWire.Retired = "retired" -> string!
+override PrismRag.Templates.Contracts.AppliedTemplate.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.AppliedTemplate.GetHashCode() -> int
+override PrismRag.Templates.Contracts.AppliedTemplate.ToString() -> string!
+override PrismRag.Templates.Contracts.ApplyProfileRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ApplyProfileRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ApplyProfileRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.CapabilitiesCatalogue.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.CapabilitiesCatalogue.GetHashCode() -> int
+override PrismRag.Templates.Contracts.CapabilitiesCatalogue.ToString() -> string!
+override PrismRag.Templates.Contracts.ChunkerCatalogItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ChunkerCatalogItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ChunkerCatalogItem.ToString() -> string!
+override PrismRag.Templates.Contracts.CompilerCatalogItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.CompilerCatalogItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.CompilerCatalogItem.ToString() -> string!
+override PrismRag.Templates.Contracts.DraftResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.DraftResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.DraftResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.EnricherCatalogItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.EnricherCatalogItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.EnricherCatalogItem.ToString() -> string!
+override PrismRag.Templates.Contracts.ExportTemplateItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ExportTemplateItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ExportTemplateItem.ToString() -> string!
+override PrismRag.Templates.Contracts.ExportTemplatesRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ExportTemplatesRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ExportTemplatesRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.ExtractionItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ExtractionItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ExtractionItem.ToString() -> string!
+override PrismRag.Templates.Contracts.ExtractionOutcome.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ExtractionOutcome.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ExtractionOutcome.ToString() -> string!
+override PrismRag.Templates.Contracts.ExtractionRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ExtractionRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ExtractionRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.ExtractionSource.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ExtractionSource.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ExtractionSource.ToString() -> string!
+override PrismRag.Templates.Contracts.ExtractionWarning.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ExtractionWarning.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ExtractionWarning.ToString() -> string!
+override PrismRag.Templates.Contracts.FunctionCatalogueItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.FunctionCatalogueItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.FunctionCatalogueItem.ToString() -> string!
+override PrismRag.Templates.Contracts.HostCapabilities.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.HostCapabilities.GetHashCode() -> int
+override PrismRag.Templates.Contracts.HostCapabilities.ToString() -> string!
+override PrismRag.Templates.Contracts.ImportEntry.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ImportEntry.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ImportEntry.ToString() -> string!
+override PrismRag.Templates.Contracts.ImportReport.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ImportReport.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ImportReport.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyAttribute.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyAttribute.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyAttribute.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyCatalogueItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyCatalogueItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyCatalogueItem.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyEntityItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyEntityItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyEntityItem.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyEntityType.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyEntityType.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyEntityType.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyMatch.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyMatch.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyMatch.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyRelationItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyRelationItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyRelationItem.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyRelationType.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyRelationType.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyRelationType.ToString() -> string!
+override PrismRag.Templates.Contracts.ProfileApplyResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ProfileApplyResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ProfileApplyResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.ProfileBindingTarget.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ProfileBindingTarget.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ProfileBindingTarget.ToString() -> string!
+override PrismRag.Templates.Contracts.ProfileCatalogItem.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ProfileCatalogItem.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ProfileCatalogItem.ToString() -> string!
+override PrismRag.Templates.Contracts.ProfilePlan.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ProfilePlan.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ProfilePlan.ToString() -> string!
+override PrismRag.Templates.Contracts.ProfileTemplatePlan.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ProfileTemplatePlan.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ProfileTemplatePlan.ToString() -> string!
+override PrismRag.Templates.Contracts.PublishRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.PublishRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.PublishRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.PublishResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.PublishResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.PublishResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.ResolvedTemplate.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ResolvedTemplate.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ResolvedTemplate.ToString() -> string!
+override PrismRag.Templates.Contracts.SaveDraftRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.SaveDraftRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.SaveDraftRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.SetCurrentRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.SetCurrentRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.SetCurrentRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.SkillFileDto.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.SkillFileDto.GetHashCode() -> int
+override PrismRag.Templates.Contracts.SkillFileDto.ToString() -> string!
+override PrismRag.Templates.Contracts.SkillInfo.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.SkillInfo.GetHashCode() -> int
+override PrismRag.Templates.Contracts.SkillInfo.ToString() -> string!
+override PrismRag.Templates.Contracts.SkillListResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.SkillListResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.SkillListResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.SkillPrompt.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.SkillPrompt.GetHashCode() -> int
+override PrismRag.Templates.Contracts.SkillPrompt.ToString() -> string!
+override PrismRag.Templates.Contracts.SkillSummaryResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.SkillSummaryResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.SkillSummaryResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.SkillVersionResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.SkillVersionResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.SkillVersionResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.StrategyInfo.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.StrategyInfo.GetHashCode() -> int
+override PrismRag.Templates.Contracts.StrategyInfo.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateDataset.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateDataset.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateDataset.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateFinding.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateFinding.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateFinding.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateKindSchema.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateKindSchema.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateKindSchema.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateKindsCatalogue.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateKindsCatalogue.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateKindsCatalogue.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplatePublished.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplatePublished.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplatePublished.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateReference.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateReference.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateSummaryResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateSummaryResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateSummaryResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTestFile.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTestFile.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTestFile.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTestRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTestRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTestRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTestResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTestResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTestResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTestSample.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTestSample.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTestSample.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTestStage.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTestStage.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTestStage.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTestTarget.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTestTarget.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTestTarget.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTestUsage.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTestUsage.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTestUsage.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTestWarning.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTestWarning.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTestWarning.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateTrial.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateTrial.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateTrial.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateUsageResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateUsageResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateUsageResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateVersionId.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateVersionId.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateVersionResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateVersionResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateVersionResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateVersionSummary.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateVersionSummary.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateVersionSummary.ToString() -> string!
+override PrismRag.Templates.Contracts.TemplateVersionUsage.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.TemplateVersionUsage.GetHashCode() -> int
+override PrismRag.Templates.Contracts.TemplateVersionUsage.ToString() -> string!
+override PrismRag.Templates.Contracts.ValidateTemplateRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ValidateTemplateRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ValidateTemplateRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.ValidateTemplateResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.ValidateTemplateResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.ValidateTemplateResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.VersionStateRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.VersionStateRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.VersionStateRequest.ToString() -> string!
+static PrismRag.Templates.Contracts.AppliedTemplate.operator !=(PrismRag.Templates.Contracts.AppliedTemplate? left, PrismRag.Templates.Contracts.AppliedTemplate? right) -> bool
+static PrismRag.Templates.Contracts.AppliedTemplate.operator ==(PrismRag.Templates.Contracts.AppliedTemplate? left, PrismRag.Templates.Contracts.AppliedTemplate? right) -> bool
+static PrismRag.Templates.Contracts.ApplyProfileRequest.operator !=(PrismRag.Templates.Contracts.ApplyProfileRequest? left, PrismRag.Templates.Contracts.ApplyProfileRequest? right) -> bool
+static PrismRag.Templates.Contracts.ApplyProfileRequest.operator ==(PrismRag.Templates.Contracts.ApplyProfileRequest? left, PrismRag.Templates.Contracts.ApplyProfileRequest? right) -> bool
+static PrismRag.Templates.Contracts.CapabilitiesCatalogue.operator !=(PrismRag.Templates.Contracts.CapabilitiesCatalogue? left, PrismRag.Templates.Contracts.CapabilitiesCatalogue? right) -> bool
+static PrismRag.Templates.Contracts.CapabilitiesCatalogue.operator ==(PrismRag.Templates.Contracts.CapabilitiesCatalogue? left, PrismRag.Templates.Contracts.CapabilitiesCatalogue? right) -> bool
+static PrismRag.Templates.Contracts.ChunkerCatalogItem.operator !=(PrismRag.Templates.Contracts.ChunkerCatalogItem? left, PrismRag.Templates.Contracts.ChunkerCatalogItem? right) -> bool
+static PrismRag.Templates.Contracts.ChunkerCatalogItem.operator ==(PrismRag.Templates.Contracts.ChunkerCatalogItem? left, PrismRag.Templates.Contracts.ChunkerCatalogItem? right) -> bool
+static PrismRag.Templates.Contracts.CompilerCatalogItem.operator !=(PrismRag.Templates.Contracts.CompilerCatalogItem? left, PrismRag.Templates.Contracts.CompilerCatalogItem? right) -> bool
+static PrismRag.Templates.Contracts.CompilerCatalogItem.operator ==(PrismRag.Templates.Contracts.CompilerCatalogItem? left, PrismRag.Templates.Contracts.CompilerCatalogItem? right) -> bool
+static PrismRag.Templates.Contracts.DraftResponse.operator !=(PrismRag.Templates.Contracts.DraftResponse? left, PrismRag.Templates.Contracts.DraftResponse? right) -> bool
+static PrismRag.Templates.Contracts.DraftResponse.operator ==(PrismRag.Templates.Contracts.DraftResponse? left, PrismRag.Templates.Contracts.DraftResponse? right) -> bool
+static PrismRag.Templates.Contracts.EnricherCatalogItem.operator !=(PrismRag.Templates.Contracts.EnricherCatalogItem? left, PrismRag.Templates.Contracts.EnricherCatalogItem? right) -> bool
+static PrismRag.Templates.Contracts.EnricherCatalogItem.operator ==(PrismRag.Templates.Contracts.EnricherCatalogItem? left, PrismRag.Templates.Contracts.EnricherCatalogItem? right) -> bool
+static PrismRag.Templates.Contracts.ExportTemplateItem.operator !=(PrismRag.Templates.Contracts.ExportTemplateItem? left, PrismRag.Templates.Contracts.ExportTemplateItem? right) -> bool
+static PrismRag.Templates.Contracts.ExportTemplateItem.operator ==(PrismRag.Templates.Contracts.ExportTemplateItem? left, PrismRag.Templates.Contracts.ExportTemplateItem? right) -> bool
+static PrismRag.Templates.Contracts.ExportTemplatesRequest.operator !=(PrismRag.Templates.Contracts.ExportTemplatesRequest? left, PrismRag.Templates.Contracts.ExportTemplatesRequest? right) -> bool
+static PrismRag.Templates.Contracts.ExportTemplatesRequest.operator ==(PrismRag.Templates.Contracts.ExportTemplatesRequest? left, PrismRag.Templates.Contracts.ExportTemplatesRequest? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionItem.operator !=(PrismRag.Templates.Contracts.ExtractionItem? left, PrismRag.Templates.Contracts.ExtractionItem? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionItem.operator ==(PrismRag.Templates.Contracts.ExtractionItem? left, PrismRag.Templates.Contracts.ExtractionItem? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionOutcome.operator !=(PrismRag.Templates.Contracts.ExtractionOutcome? left, PrismRag.Templates.Contracts.ExtractionOutcome? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionOutcome.operator ==(PrismRag.Templates.Contracts.ExtractionOutcome? left, PrismRag.Templates.Contracts.ExtractionOutcome? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionRequest.operator !=(PrismRag.Templates.Contracts.ExtractionRequest? left, PrismRag.Templates.Contracts.ExtractionRequest? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionRequest.operator ==(PrismRag.Templates.Contracts.ExtractionRequest? left, PrismRag.Templates.Contracts.ExtractionRequest? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionSource.operator !=(PrismRag.Templates.Contracts.ExtractionSource? left, PrismRag.Templates.Contracts.ExtractionSource? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionSource.operator ==(PrismRag.Templates.Contracts.ExtractionSource? left, PrismRag.Templates.Contracts.ExtractionSource? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionWarning.operator !=(PrismRag.Templates.Contracts.ExtractionWarning? left, PrismRag.Templates.Contracts.ExtractionWarning? right) -> bool
+static PrismRag.Templates.Contracts.ExtractionWarning.operator ==(PrismRag.Templates.Contracts.ExtractionWarning? left, PrismRag.Templates.Contracts.ExtractionWarning? right) -> bool
+static PrismRag.Templates.Contracts.FunctionCatalogueItem.operator !=(PrismRag.Templates.Contracts.FunctionCatalogueItem? left, PrismRag.Templates.Contracts.FunctionCatalogueItem? right) -> bool
+static PrismRag.Templates.Contracts.FunctionCatalogueItem.operator ==(PrismRag.Templates.Contracts.FunctionCatalogueItem? left, PrismRag.Templates.Contracts.FunctionCatalogueItem? right) -> bool
+static PrismRag.Templates.Contracts.HostCapabilities.operator !=(PrismRag.Templates.Contracts.HostCapabilities? left, PrismRag.Templates.Contracts.HostCapabilities? right) -> bool
+static PrismRag.Templates.Contracts.HostCapabilities.operator ==(PrismRag.Templates.Contracts.HostCapabilities? left, PrismRag.Templates.Contracts.HostCapabilities? right) -> bool
+static PrismRag.Templates.Contracts.ImportEntry.operator !=(PrismRag.Templates.Contracts.ImportEntry? left, PrismRag.Templates.Contracts.ImportEntry? right) -> bool
+static PrismRag.Templates.Contracts.ImportEntry.operator ==(PrismRag.Templates.Contracts.ImportEntry? left, PrismRag.Templates.Contracts.ImportEntry? right) -> bool
+static PrismRag.Templates.Contracts.ImportReport.operator !=(PrismRag.Templates.Contracts.ImportReport? left, PrismRag.Templates.Contracts.ImportReport? right) -> bool
+static PrismRag.Templates.Contracts.ImportReport.operator ==(PrismRag.Templates.Contracts.ImportReport? left, PrismRag.Templates.Contracts.ImportReport? right) -> bool
+static PrismRag.Templates.Contracts.OntologyAttribute.operator !=(PrismRag.Templates.Contracts.OntologyAttribute? left, PrismRag.Templates.Contracts.OntologyAttribute? right) -> bool
+static PrismRag.Templates.Contracts.OntologyAttribute.operator ==(PrismRag.Templates.Contracts.OntologyAttribute? left, PrismRag.Templates.Contracts.OntologyAttribute? right) -> bool
+static PrismRag.Templates.Contracts.OntologyCatalogueItem.operator !=(PrismRag.Templates.Contracts.OntologyCatalogueItem? left, PrismRag.Templates.Contracts.OntologyCatalogueItem? right) -> bool
+static PrismRag.Templates.Contracts.OntologyCatalogueItem.operator ==(PrismRag.Templates.Contracts.OntologyCatalogueItem? left, PrismRag.Templates.Contracts.OntologyCatalogueItem? right) -> bool
+static PrismRag.Templates.Contracts.OntologyEntityItem.operator !=(PrismRag.Templates.Contracts.OntologyEntityItem? left, PrismRag.Templates.Contracts.OntologyEntityItem? right) -> bool
+static PrismRag.Templates.Contracts.OntologyEntityItem.operator ==(PrismRag.Templates.Contracts.OntologyEntityItem? left, PrismRag.Templates.Contracts.OntologyEntityItem? right) -> bool
+static PrismRag.Templates.Contracts.OntologyEntityType.operator !=(PrismRag.Templates.Contracts.OntologyEntityType? left, PrismRag.Templates.Contracts.OntologyEntityType? right) -> bool
+static PrismRag.Templates.Contracts.OntologyEntityType.operator ==(PrismRag.Templates.Contracts.OntologyEntityType? left, PrismRag.Templates.Contracts.OntologyEntityType? right) -> bool
+static PrismRag.Templates.Contracts.OntologyMatch.operator !=(PrismRag.Templates.Contracts.OntologyMatch? left, PrismRag.Templates.Contracts.OntologyMatch? right) -> bool
+static PrismRag.Templates.Contracts.OntologyMatch.operator ==(PrismRag.Templates.Contracts.OntologyMatch? left, PrismRag.Templates.Contracts.OntologyMatch? right) -> bool
+static PrismRag.Templates.Contracts.OntologyModel.From(System.Text.Json.Nodes.JsonObject! document) -> PrismRag.Templates.Contracts.OntologyModel!
+static PrismRag.Templates.Contracts.OntologyRelationItem.operator !=(PrismRag.Templates.Contracts.OntologyRelationItem? left, PrismRag.Templates.Contracts.OntologyRelationItem? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRelationItem.operator ==(PrismRag.Templates.Contracts.OntologyRelationItem? left, PrismRag.Templates.Contracts.OntologyRelationItem? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRelationType.operator !=(PrismRag.Templates.Contracts.OntologyRelationType? left, PrismRag.Templates.Contracts.OntologyRelationType? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRelationType.operator ==(PrismRag.Templates.Contracts.OntologyRelationType? left, PrismRag.Templates.Contracts.OntologyRelationType? right) -> bool
+static PrismRag.Templates.Contracts.ProfileApplyResponse.operator !=(PrismRag.Templates.Contracts.ProfileApplyResponse? left, PrismRag.Templates.Contracts.ProfileApplyResponse? right) -> bool
+static PrismRag.Templates.Contracts.ProfileApplyResponse.operator ==(PrismRag.Templates.Contracts.ProfileApplyResponse? left, PrismRag.Templates.Contracts.ProfileApplyResponse? right) -> bool
+static PrismRag.Templates.Contracts.ProfileBindingTarget.operator !=(PrismRag.Templates.Contracts.ProfileBindingTarget? left, PrismRag.Templates.Contracts.ProfileBindingTarget? right) -> bool
+static PrismRag.Templates.Contracts.ProfileBindingTarget.operator ==(PrismRag.Templates.Contracts.ProfileBindingTarget? left, PrismRag.Templates.Contracts.ProfileBindingTarget? right) -> bool
+static PrismRag.Templates.Contracts.ProfileCatalogItem.operator !=(PrismRag.Templates.Contracts.ProfileCatalogItem? left, PrismRag.Templates.Contracts.ProfileCatalogItem? right) -> bool
+static PrismRag.Templates.Contracts.ProfileCatalogItem.operator ==(PrismRag.Templates.Contracts.ProfileCatalogItem? left, PrismRag.Templates.Contracts.ProfileCatalogItem? right) -> bool
+static PrismRag.Templates.Contracts.ProfileModel.ApplyOverrides(System.Text.Json.Nodes.JsonObject! template, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>! overrides) -> System.Text.Json.Nodes.JsonObject!
+static PrismRag.Templates.Contracts.ProfileModel.From(System.Text.Json.Nodes.JsonObject! document) -> PrismRag.Templates.Contracts.ProfileModel!
+static PrismRag.Templates.Contracts.ProfilePlan.operator !=(PrismRag.Templates.Contracts.ProfilePlan? left, PrismRag.Templates.Contracts.ProfilePlan? right) -> bool
+static PrismRag.Templates.Contracts.ProfilePlan.operator ==(PrismRag.Templates.Contracts.ProfilePlan? left, PrismRag.Templates.Contracts.ProfilePlan? right) -> bool
+static PrismRag.Templates.Contracts.ProfileTemplatePlan.operator !=(PrismRag.Templates.Contracts.ProfileTemplatePlan? left, PrismRag.Templates.Contracts.ProfileTemplatePlan? right) -> bool
+static PrismRag.Templates.Contracts.ProfileTemplatePlan.operator ==(PrismRag.Templates.Contracts.ProfileTemplatePlan? left, PrismRag.Templates.Contracts.ProfileTemplatePlan? right) -> bool
+static PrismRag.Templates.Contracts.PublishRequest.operator !=(PrismRag.Templates.Contracts.PublishRequest? left, PrismRag.Templates.Contracts.PublishRequest? right) -> bool
+static PrismRag.Templates.Contracts.PublishRequest.operator ==(PrismRag.Templates.Contracts.PublishRequest? left, PrismRag.Templates.Contracts.PublishRequest? right) -> bool
+static PrismRag.Templates.Contracts.PublishResponse.operator !=(PrismRag.Templates.Contracts.PublishResponse? left, PrismRag.Templates.Contracts.PublishResponse? right) -> bool
+static PrismRag.Templates.Contracts.PublishResponse.operator ==(PrismRag.Templates.Contracts.PublishResponse? left, PrismRag.Templates.Contracts.PublishResponse? right) -> bool
+static PrismRag.Templates.Contracts.ResolvedTemplate.operator !=(PrismRag.Templates.Contracts.ResolvedTemplate? left, PrismRag.Templates.Contracts.ResolvedTemplate? right) -> bool
+static PrismRag.Templates.Contracts.ResolvedTemplate.operator ==(PrismRag.Templates.Contracts.ResolvedTemplate? left, PrismRag.Templates.Contracts.ResolvedTemplate? right) -> bool
+static PrismRag.Templates.Contracts.SaveDraftRequest.operator !=(PrismRag.Templates.Contracts.SaveDraftRequest? left, PrismRag.Templates.Contracts.SaveDraftRequest? right) -> bool
+static PrismRag.Templates.Contracts.SaveDraftRequest.operator ==(PrismRag.Templates.Contracts.SaveDraftRequest? left, PrismRag.Templates.Contracts.SaveDraftRequest? right) -> bool
+static PrismRag.Templates.Contracts.SetCurrentRequest.operator !=(PrismRag.Templates.Contracts.SetCurrentRequest? left, PrismRag.Templates.Contracts.SetCurrentRequest? right) -> bool
+static PrismRag.Templates.Contracts.SetCurrentRequest.operator ==(PrismRag.Templates.Contracts.SetCurrentRequest? left, PrismRag.Templates.Contracts.SetCurrentRequest? right) -> bool
+static PrismRag.Templates.Contracts.SkillFileDto.operator !=(PrismRag.Templates.Contracts.SkillFileDto? left, PrismRag.Templates.Contracts.SkillFileDto? right) -> bool
+static PrismRag.Templates.Contracts.SkillFileDto.operator ==(PrismRag.Templates.Contracts.SkillFileDto? left, PrismRag.Templates.Contracts.SkillFileDto? right) -> bool
+static PrismRag.Templates.Contracts.SkillInfo.operator !=(PrismRag.Templates.Contracts.SkillInfo? left, PrismRag.Templates.Contracts.SkillInfo? right) -> bool
+static PrismRag.Templates.Contracts.SkillInfo.operator ==(PrismRag.Templates.Contracts.SkillInfo? left, PrismRag.Templates.Contracts.SkillInfo? right) -> bool
+static PrismRag.Templates.Contracts.SkillListResponse.operator !=(PrismRag.Templates.Contracts.SkillListResponse? left, PrismRag.Templates.Contracts.SkillListResponse? right) -> bool
+static PrismRag.Templates.Contracts.SkillListResponse.operator ==(PrismRag.Templates.Contracts.SkillListResponse? left, PrismRag.Templates.Contracts.SkillListResponse? right) -> bool
+static PrismRag.Templates.Contracts.SkillPrompt.operator !=(PrismRag.Templates.Contracts.SkillPrompt? left, PrismRag.Templates.Contracts.SkillPrompt? right) -> bool
+static PrismRag.Templates.Contracts.SkillPrompt.operator ==(PrismRag.Templates.Contracts.SkillPrompt? left, PrismRag.Templates.Contracts.SkillPrompt? right) -> bool
+static PrismRag.Templates.Contracts.SkillSummaryResponse.operator !=(PrismRag.Templates.Contracts.SkillSummaryResponse? left, PrismRag.Templates.Contracts.SkillSummaryResponse? right) -> bool
+static PrismRag.Templates.Contracts.SkillSummaryResponse.operator ==(PrismRag.Templates.Contracts.SkillSummaryResponse? left, PrismRag.Templates.Contracts.SkillSummaryResponse? right) -> bool
+static PrismRag.Templates.Contracts.SkillVersionResponse.operator !=(PrismRag.Templates.Contracts.SkillVersionResponse? left, PrismRag.Templates.Contracts.SkillVersionResponse? right) -> bool
+static PrismRag.Templates.Contracts.SkillVersionResponse.operator ==(PrismRag.Templates.Contracts.SkillVersionResponse? left, PrismRag.Templates.Contracts.SkillVersionResponse? right) -> bool
+static PrismRag.Templates.Contracts.StrategyInfo.operator !=(PrismRag.Templates.Contracts.StrategyInfo? left, PrismRag.Templates.Contracts.StrategyInfo? right) -> bool
+static PrismRag.Templates.Contracts.StrategyInfo.operator ==(PrismRag.Templates.Contracts.StrategyInfo? left, PrismRag.Templates.Contracts.StrategyInfo? right) -> bool
+static PrismRag.Templates.Contracts.TemplateCanonical.Bytes(System.Text.Json.Nodes.JsonNode? node) -> byte[]!
+static PrismRag.Templates.Contracts.TemplateCanonical.Hash(System.Text.Json.Nodes.JsonNode? node) -> string!
+static PrismRag.Templates.Contracts.TemplateCanonical.Identity(System.Text.Json.Nodes.JsonObject! resolved) -> string!
+static PrismRag.Templates.Contracts.TemplateCanonical.Text(System.Text.Json.JsonElement element) -> string!
+static PrismRag.Templates.Contracts.TemplateCanonical.Text(System.Text.Json.Nodes.JsonNode? node) -> string!
+static PrismRag.Templates.Contracts.TemplateDataset.operator !=(PrismRag.Templates.Contracts.TemplateDataset? left, PrismRag.Templates.Contracts.TemplateDataset? right) -> bool
+static PrismRag.Templates.Contracts.TemplateDataset.operator ==(PrismRag.Templates.Contracts.TemplateDataset? left, PrismRag.Templates.Contracts.TemplateDataset? right) -> bool
+static PrismRag.Templates.Contracts.TemplateDocument.DescriptiveMembers.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static PrismRag.Templates.Contracts.TemplateDocument.HeadMembers.get -> System.Collections.Generic.IReadOnlySet<string!>!
+static PrismRag.Templates.Contracts.TemplateFinding.operator !=(PrismRag.Templates.Contracts.TemplateFinding? left, PrismRag.Templates.Contracts.TemplateFinding? right) -> bool
+static PrismRag.Templates.Contracts.TemplateFinding.operator ==(PrismRag.Templates.Contracts.TemplateFinding? left, PrismRag.Templates.Contracts.TemplateFinding? right) -> bool
+static PrismRag.Templates.Contracts.TemplateKindSchema.operator !=(PrismRag.Templates.Contracts.TemplateKindSchema? left, PrismRag.Templates.Contracts.TemplateKindSchema? right) -> bool
+static PrismRag.Templates.Contracts.TemplateKindSchema.operator ==(PrismRag.Templates.Contracts.TemplateKindSchema? left, PrismRag.Templates.Contracts.TemplateKindSchema? right) -> bool
+static PrismRag.Templates.Contracts.TemplateKinds.All.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.TemplateKind>!
+static PrismRag.Templates.Contracts.TemplateKinds.ToWire(this PrismRag.Templates.Contracts.TemplateKind kind) -> string!
+static PrismRag.Templates.Contracts.TemplateKinds.TryParse(string? value, out PrismRag.Templates.Contracts.TemplateKind kind) -> bool
+static PrismRag.Templates.Contracts.TemplateKindsCatalogue.operator !=(PrismRag.Templates.Contracts.TemplateKindsCatalogue? left, PrismRag.Templates.Contracts.TemplateKindsCatalogue? right) -> bool
+static PrismRag.Templates.Contracts.TemplateKindsCatalogue.operator ==(PrismRag.Templates.Contracts.TemplateKindsCatalogue? left, PrismRag.Templates.Contracts.TemplateKindsCatalogue? right) -> bool
+static PrismRag.Templates.Contracts.TemplatePatch.Apply(System.Text.Json.Nodes.JsonObject! parent, System.Text.Json.Nodes.JsonObject! patch) -> System.Text.Json.Nodes.JsonObject!
+static PrismRag.Templates.Contracts.TemplatePublished.EventType.get -> string!
+static PrismRag.Templates.Contracts.TemplatePublished.operator !=(PrismRag.Templates.Contracts.TemplatePublished? left, PrismRag.Templates.Contracts.TemplatePublished? right) -> bool
+static PrismRag.Templates.Contracts.TemplatePublished.operator ==(PrismRag.Templates.Contracts.TemplatePublished? left, PrismRag.Templates.Contracts.TemplatePublished? right) -> bool
+static PrismRag.Templates.Contracts.TemplateReference.IsName(string? name) -> bool
+static PrismRag.Templates.Contracts.TemplateReference.Parse(string! text) -> PrismRag.Templates.Contracts.TemplateReference
+static PrismRag.Templates.Contracts.TemplateReference.TryParse(string? text, out PrismRag.Templates.Contracts.TemplateReference reference) -> bool
+static PrismRag.Templates.Contracts.TemplateReference.operator !=(PrismRag.Templates.Contracts.TemplateReference left, PrismRag.Templates.Contracts.TemplateReference right) -> bool
+static PrismRag.Templates.Contracts.TemplateReference.operator ==(PrismRag.Templates.Contracts.TemplateReference left, PrismRag.Templates.Contracts.TemplateReference right) -> bool
+static PrismRag.Templates.Contracts.TemplateResponse.operator !=(PrismRag.Templates.Contracts.TemplateResponse? left, PrismRag.Templates.Contracts.TemplateResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateResponse.operator ==(PrismRag.Templates.Contracts.TemplateResponse? left, PrismRag.Templates.Contracts.TemplateResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateSummaryResponse.operator !=(PrismRag.Templates.Contracts.TemplateSummaryResponse? left, PrismRag.Templates.Contracts.TemplateSummaryResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateSummaryResponse.operator ==(PrismRag.Templates.Contracts.TemplateSummaryResponse? left, PrismRag.Templates.Contracts.TemplateSummaryResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestFile.Of(PrismRag.Templates.Contracts.TemplateTestSample! sample) -> PrismRag.SharedKernel.Result<PrismRag.Templates.Contracts.TemplateTestFile!>
+static PrismRag.Templates.Contracts.TemplateTestFile.operator !=(PrismRag.Templates.Contracts.TemplateTestFile? left, PrismRag.Templates.Contracts.TemplateTestFile? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestFile.operator ==(PrismRag.Templates.Contracts.TemplateTestFile? left, PrismRag.Templates.Contracts.TemplateTestFile? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestIncludes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Templates.Contracts.TemplateTestLimits.Cut(string! text) -> string!
+static PrismRag.Templates.Contracts.TemplateTestRequest.operator !=(PrismRag.Templates.Contracts.TemplateTestRequest? left, PrismRag.Templates.Contracts.TemplateTestRequest? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestRequest.operator ==(PrismRag.Templates.Contracts.TemplateTestRequest? left, PrismRag.Templates.Contracts.TemplateTestRequest? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestResponse.operator !=(PrismRag.Templates.Contracts.TemplateTestResponse? left, PrismRag.Templates.Contracts.TemplateTestResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestResponse.operator ==(PrismRag.Templates.Contracts.TemplateTestResponse? left, PrismRag.Templates.Contracts.TemplateTestResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestSample.operator !=(PrismRag.Templates.Contracts.TemplateTestSample? left, PrismRag.Templates.Contracts.TemplateTestSample? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestSample.operator ==(PrismRag.Templates.Contracts.TemplateTestSample? left, PrismRag.Templates.Contracts.TemplateTestSample? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestStage.operator !=(PrismRag.Templates.Contracts.TemplateTestStage? left, PrismRag.Templates.Contracts.TemplateTestStage? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestStage.operator ==(PrismRag.Templates.Contracts.TemplateTestStage? left, PrismRag.Templates.Contracts.TemplateTestStage? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestTarget.operator !=(PrismRag.Templates.Contracts.TemplateTestTarget? left, PrismRag.Templates.Contracts.TemplateTestTarget? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestTarget.operator ==(PrismRag.Templates.Contracts.TemplateTestTarget? left, PrismRag.Templates.Contracts.TemplateTestTarget? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestUsage.operator !=(PrismRag.Templates.Contracts.TemplateTestUsage? left, PrismRag.Templates.Contracts.TemplateTestUsage? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestUsage.operator ==(PrismRag.Templates.Contracts.TemplateTestUsage? left, PrismRag.Templates.Contracts.TemplateTestUsage? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestWarning.operator !=(PrismRag.Templates.Contracts.TemplateTestWarning? left, PrismRag.Templates.Contracts.TemplateTestWarning? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTestWarning.operator ==(PrismRag.Templates.Contracts.TemplateTestWarning? left, PrismRag.Templates.Contracts.TemplateTestWarning? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTrial.operator !=(PrismRag.Templates.Contracts.TemplateTrial? left, PrismRag.Templates.Contracts.TemplateTrial? right) -> bool
+static PrismRag.Templates.Contracts.TemplateTrial.operator ==(PrismRag.Templates.Contracts.TemplateTrial? left, PrismRag.Templates.Contracts.TemplateTrial? right) -> bool
+static PrismRag.Templates.Contracts.TemplateUsageResponse.operator !=(PrismRag.Templates.Contracts.TemplateUsageResponse? left, PrismRag.Templates.Contracts.TemplateUsageResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateUsageResponse.operator ==(PrismRag.Templates.Contracts.TemplateUsageResponse? left, PrismRag.Templates.Contracts.TemplateUsageResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateVersionId.New() -> PrismRag.Templates.Contracts.TemplateVersionId
+static PrismRag.Templates.Contracts.TemplateVersionId.operator !=(PrismRag.Templates.Contracts.TemplateVersionId left, PrismRag.Templates.Contracts.TemplateVersionId right) -> bool
+static PrismRag.Templates.Contracts.TemplateVersionId.operator ==(PrismRag.Templates.Contracts.TemplateVersionId left, PrismRag.Templates.Contracts.TemplateVersionId right) -> bool
+static PrismRag.Templates.Contracts.TemplateVersionResponse.operator !=(PrismRag.Templates.Contracts.TemplateVersionResponse? left, PrismRag.Templates.Contracts.TemplateVersionResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateVersionResponse.operator ==(PrismRag.Templates.Contracts.TemplateVersionResponse? left, PrismRag.Templates.Contracts.TemplateVersionResponse? right) -> bool
+static PrismRag.Templates.Contracts.TemplateVersionSummary.operator !=(PrismRag.Templates.Contracts.TemplateVersionSummary? left, PrismRag.Templates.Contracts.TemplateVersionSummary? right) -> bool
+static PrismRag.Templates.Contracts.TemplateVersionSummary.operator ==(PrismRag.Templates.Contracts.TemplateVersionSummary? left, PrismRag.Templates.Contracts.TemplateVersionSummary? right) -> bool
+static PrismRag.Templates.Contracts.TemplateVersionUsage.operator !=(PrismRag.Templates.Contracts.TemplateVersionUsage? left, PrismRag.Templates.Contracts.TemplateVersionUsage? right) -> bool
+static PrismRag.Templates.Contracts.TemplateVersionUsage.operator ==(PrismRag.Templates.Contracts.TemplateVersionUsage? left, PrismRag.Templates.Contracts.TemplateVersionUsage? right) -> bool
+static PrismRag.Templates.Contracts.TemplateWire.ToWire(this PrismRag.Templates.Contracts.FindingSeverity severity) -> string!
+static PrismRag.Templates.Contracts.ValidateTemplateRequest.operator !=(PrismRag.Templates.Contracts.ValidateTemplateRequest? left, PrismRag.Templates.Contracts.ValidateTemplateRequest? right) -> bool
+static PrismRag.Templates.Contracts.ValidateTemplateRequest.operator ==(PrismRag.Templates.Contracts.ValidateTemplateRequest? left, PrismRag.Templates.Contracts.ValidateTemplateRequest? right) -> bool
+static PrismRag.Templates.Contracts.ValidateTemplateResponse.operator !=(PrismRag.Templates.Contracts.ValidateTemplateResponse? left, PrismRag.Templates.Contracts.ValidateTemplateResponse? right) -> bool
+static PrismRag.Templates.Contracts.ValidateTemplateResponse.operator ==(PrismRag.Templates.Contracts.ValidateTemplateResponse? left, PrismRag.Templates.Contracts.ValidateTemplateResponse? right) -> bool
+static PrismRag.Templates.Contracts.VersionStateRequest.operator !=(PrismRag.Templates.Contracts.VersionStateRequest? left, PrismRag.Templates.Contracts.VersionStateRequest? right) -> bool
+static PrismRag.Templates.Contracts.VersionStateRequest.operator ==(PrismRag.Templates.Contracts.VersionStateRequest? left, PrismRag.Templates.Contracts.VersionStateRequest? right) -> bool
+~override PrismRag.Templates.Contracts.TemplateReference.Equals(object obj) -> bool
+~override PrismRag.Templates.Contracts.TemplateVersionId.Equals(object obj) -> bool
+PrismRag.Templates.Contracts.DatasetPins
+PrismRag.Templates.Contracts.DatasetPins.<Clone>$() -> PrismRag.Templates.Contracts.DatasetPins!
+PrismRag.Templates.Contracts.DatasetPins.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Templates.Contracts.DatasetPins.DatasetId.init -> void
+PrismRag.Templates.Contracts.DatasetPins.DatasetPins(PrismRag.SharedKernel.Ids.DatasetId DatasetId, System.Collections.Generic.IReadOnlyList<string!>! Pins) -> void
+PrismRag.Templates.Contracts.DatasetPins.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out System.Collections.Generic.IReadOnlyList<string!>! Pins) -> void
+PrismRag.Templates.Contracts.DatasetPins.Equals(PrismRag.Templates.Contracts.DatasetPins? other) -> bool
+PrismRag.Templates.Contracts.DatasetPins.Pins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.DatasetPins.Pins.init -> void
+PrismRag.Templates.Contracts.ITemplateDatasets.PinnedWithAsync(System.Collections.Generic.IReadOnlyCollection<string!>! pins, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.DatasetPins!>!>!
+PrismRag.Templates.Contracts.ITemplateDatasets.RequestReapplyAsync(PrismRag.SharedKernel.Ids.DatasetId dataset, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result>!
+PrismRag.Templates.Contracts.OntologyRolloutRequest
+PrismRag.Templates.Contracts.OntologyRolloutRequest.<Clone>$() -> PrismRag.Templates.Contracts.OntologyRolloutRequest!
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Deconstruct(out int? Version, out bool DryRun, out bool Reapply) -> void
+PrismRag.Templates.Contracts.OntologyRolloutRequest.DryRun.get -> bool
+PrismRag.Templates.Contracts.OntologyRolloutRequest.DryRun.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Equals(PrismRag.Templates.Contracts.OntologyRolloutRequest? other) -> bool
+PrismRag.Templates.Contracts.OntologyRolloutRequest.OntologyRolloutRequest(int? Version = null, bool DryRun = false, bool Reapply = true) -> void
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Reapply.get -> bool
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Reapply.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Version.get -> int?
+PrismRag.Templates.Contracts.OntologyRolloutRequest.Version.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse
+PrismRag.Templates.Contracts.OntologyRolloutResponse.<Clone>$() -> PrismRag.Templates.Contracts.OntologyRolloutResponse!
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Datasets.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutDataset!>!
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Datasets.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Deconstruct(out string! Ontology, out bool DryRun, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutTemplate!>! Templates, out System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutDataset!>! Datasets) -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.DryRun.get -> bool
+PrismRag.Templates.Contracts.OntologyRolloutResponse.DryRun.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Equals(PrismRag.Templates.Contracts.OntologyRolloutResponse? other) -> bool
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Ontology.get -> string!
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Ontology.init -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.OntologyRolloutResponse(string! Ontology, bool DryRun, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutTemplate!>! Templates, System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutDataset!>! Datasets) -> void
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Templates.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Templates.Contracts.RolledOutTemplate!>!
+PrismRag.Templates.Contracts.OntologyRolloutResponse.Templates.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset
+PrismRag.Templates.Contracts.RolledOutDataset.<Clone>$() -> PrismRag.Templates.Contracts.RolledOutDataset!
+PrismRag.Templates.Contracts.RolledOutDataset.AffectedDocuments.get -> int?
+PrismRag.Templates.Contracts.RolledOutDataset.AffectedDocuments.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.DatasetId.get -> PrismRag.SharedKernel.Ids.DatasetId
+PrismRag.Templates.Contracts.RolledOutDataset.DatasetId.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.Deconstruct(out PrismRag.SharedKernel.Ids.DatasetId DatasetId, out System.Collections.Generic.IReadOnlyList<string!>! Pins, out int? AffectedDocuments, out bool ReapplyRequested, out string? Problem) -> void
+PrismRag.Templates.Contracts.RolledOutDataset.Equals(PrismRag.Templates.Contracts.RolledOutDataset? other) -> bool
+PrismRag.Templates.Contracts.RolledOutDataset.Pins.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Templates.Contracts.RolledOutDataset.Pins.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.Problem.get -> string?
+PrismRag.Templates.Contracts.RolledOutDataset.Problem.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.ReapplyRequested.get -> bool
+PrismRag.Templates.Contracts.RolledOutDataset.ReapplyRequested.init -> void
+PrismRag.Templates.Contracts.RolledOutDataset.RolledOutDataset(PrismRag.SharedKernel.Ids.DatasetId DatasetId, System.Collections.Generic.IReadOnlyList<string!>! Pins, int? AffectedDocuments, bool ReapplyRequested, string? Problem) -> void
+PrismRag.Templates.Contracts.RolledOutTemplate
+PrismRag.Templates.Contracts.RolledOutTemplate.<Clone>$() -> PrismRag.Templates.Contracts.RolledOutTemplate!
+PrismRag.Templates.Contracts.RolledOutTemplate.Deconstruct(out string! Kind, out string! Name, out int FromVersion, out int? ToVersion, out string? Problem) -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.Equals(PrismRag.Templates.Contracts.RolledOutTemplate? other) -> bool
+PrismRag.Templates.Contracts.RolledOutTemplate.FromVersion.get -> int
+PrismRag.Templates.Contracts.RolledOutTemplate.FromVersion.init -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.Kind.get -> string!
+PrismRag.Templates.Contracts.RolledOutTemplate.Kind.init -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.Name.get -> string!
+PrismRag.Templates.Contracts.RolledOutTemplate.Name.init -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.Problem.get -> string?
+PrismRag.Templates.Contracts.RolledOutTemplate.Problem.init -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.RolledOutTemplate(string! Kind, string! Name, int FromVersion, int? ToVersion, string? Problem) -> void
+PrismRag.Templates.Contracts.RolledOutTemplate.ToVersion.get -> int?
+PrismRag.Templates.Contracts.RolledOutTemplate.ToVersion.init -> void
+override PrismRag.Templates.Contracts.DatasetPins.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.DatasetPins.GetHashCode() -> int
+override PrismRag.Templates.Contracts.DatasetPins.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyRolloutRequest.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyRolloutRequest.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyRolloutRequest.ToString() -> string!
+override PrismRag.Templates.Contracts.OntologyRolloutResponse.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.OntologyRolloutResponse.GetHashCode() -> int
+override PrismRag.Templates.Contracts.OntologyRolloutResponse.ToString() -> string!
+override PrismRag.Templates.Contracts.RolledOutDataset.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.RolledOutDataset.GetHashCode() -> int
+override PrismRag.Templates.Contracts.RolledOutDataset.ToString() -> string!
+override PrismRag.Templates.Contracts.RolledOutTemplate.Equals(object? obj) -> bool
+override PrismRag.Templates.Contracts.RolledOutTemplate.GetHashCode() -> int
+override PrismRag.Templates.Contracts.RolledOutTemplate.ToString() -> string!
+static PrismRag.Templates.Contracts.DatasetPins.operator !=(PrismRag.Templates.Contracts.DatasetPins? left, PrismRag.Templates.Contracts.DatasetPins? right) -> bool
+static PrismRag.Templates.Contracts.DatasetPins.operator ==(PrismRag.Templates.Contracts.DatasetPins? left, PrismRag.Templates.Contracts.DatasetPins? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRolloutRequest.operator !=(PrismRag.Templates.Contracts.OntologyRolloutRequest? left, PrismRag.Templates.Contracts.OntologyRolloutRequest? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRolloutRequest.operator ==(PrismRag.Templates.Contracts.OntologyRolloutRequest? left, PrismRag.Templates.Contracts.OntologyRolloutRequest? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRolloutResponse.operator !=(PrismRag.Templates.Contracts.OntologyRolloutResponse? left, PrismRag.Templates.Contracts.OntologyRolloutResponse? right) -> bool
+static PrismRag.Templates.Contracts.OntologyRolloutResponse.operator ==(PrismRag.Templates.Contracts.OntologyRolloutResponse? left, PrismRag.Templates.Contracts.OntologyRolloutResponse? right) -> bool
+static PrismRag.Templates.Contracts.RolledOutDataset.operator !=(PrismRag.Templates.Contracts.RolledOutDataset? left, PrismRag.Templates.Contracts.RolledOutDataset? right) -> bool
+static PrismRag.Templates.Contracts.RolledOutDataset.operator ==(PrismRag.Templates.Contracts.RolledOutDataset? left, PrismRag.Templates.Contracts.RolledOutDataset? right) -> bool
+static PrismRag.Templates.Contracts.RolledOutTemplate.operator !=(PrismRag.Templates.Contracts.RolledOutTemplate? left, PrismRag.Templates.Contracts.RolledOutTemplate? right) -> bool
+static PrismRag.Templates.Contracts.RolledOutTemplate.operator ==(PrismRag.Templates.Contracts.RolledOutTemplate? left, PrismRag.Templates.Contracts.RolledOutTemplate? right) -> bool

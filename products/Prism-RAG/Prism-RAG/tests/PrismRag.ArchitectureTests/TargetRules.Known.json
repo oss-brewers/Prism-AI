@@ -1,0 +1,10 @@
+{
+  "no-ai-reference": [],
+  "no-agent-abstractions": [],
+  "no-leaving-contracts": [],
+  "infrastructure-alone": [],
+  "no-provider-client": [],
+  "no-agent-framework": [],
+  "solution-equals-design": [],
+  "tenant-column": []
+}

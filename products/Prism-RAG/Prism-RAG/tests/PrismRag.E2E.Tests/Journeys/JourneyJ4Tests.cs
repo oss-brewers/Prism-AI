@@ -1,39 +1,33 @@
-using System.ClientModel;
-using System.ClientModel.Primitives;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.TestHost;
-using OpenAI;
-using OpenAI.Chat;
+using PrismRag.Abstractions.Models;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Plugins.Chunking;
 using PrismRag.Plugins.Parsing.Text;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 using static PrismRag.E2E.Tests.Journeys.JourneySupport;
 
 namespace PrismRag.E2E.Tests.Journeys;
 
 /// <summary>
-/// Journey J4 (product document 04): Dana embeds answers in her product. Each step goes through a surface a developer
-/// uses, against the API host on PostgreSQL with the real ingestion, retrieval and citations; only the chat model's answers
-/// are scripted.
+/// Journey J4 (product document 04) on the context layer: Dana builds answers into her product. Each step goes through a
+/// surface a developer uses, against the API host on PostgreSQL with the real ingestion, retrieval and citations; the
+/// models are the host's Prism Gateway connections, and only the answer model's text is scripted.
 /// <list type="number">
-/// <item>She creates an API key scoped to one assistant: it answers as that assistant and finds no other (FR-ID-030).</item>
-/// <item>The official OpenAI .NET client, pointed at <c>/openai/v1</c> with <c>model: "assistant/{id}"</c>, streams an answer;
-/// asked for them with the extension field <c>reference</c>, the citations arrive in the final chunk's <c>reference</c>
-/// (FR-API-010).</item>
-/// <item>With the .NET client <c>PrismRag.Client</c> and a key for the dataset she uploads a document and polls its
-/// ingestion to the end; the assistant then cites it (FR-API-031, FR-API-006).</item>
-/// <item>She makes a tool plugin from the SDK's template (<c>dotnet new prismrag-plugin --kind tool</c>), changes its tool,
-/// builds it and runs its conformance kit (TCK-TOOL) as its test project derives it; she deploys it to the dynamic plugin
-/// folder with its hash on the allow-list and restarts the host; the tool, absent before, is in the catalogue
-/// (FR-EXT-004, FR-TOOL-001).</item>
+/// <item>She creates an API key scoped to one dataset: it answers from that dataset and reaches no other (RAG-ACC).</item>
+/// <item>With that key her product asks <c>POST /rag/v1/answers</c> for a streamed answer: the content arrives as
+/// <c>content.delta</c> events without the model's markers, and <c>answer.completed</c> carries the citations and the
+/// sources, naming her document (RAG-ANS).</item>
+/// <item>With the .NET client <c>PrismRag.Client</c> and a key that may write to the dataset she uploads a document and
+/// polls its ingestion to the end; the next answer cites it (RAG-API).</item>
+/// <item>She makes a chunker plugin from the SDK's template (<c>dotnet new prismrag-plugin --kind chunker</c>), names its
+/// chunker as hers, builds it and runs its tests; she deploys it to the dynamic plugin folder with its hash on the
+/// allow-list and restarts the host; the chunker, absent before, is in the catalogue (RAG-EXT).</item>
 /// <item>She registers an outbound webhook for <c>document.failed</c>; a document that cannot be parsed fails, and her
-/// server receives the event, signed with the subscription's secret (FR-API-040).</item>
+/// server receives the event, signed with the subscription's secret.</item>
 /// </list>
 /// </summary>
 [Trait("Category", "E2E")]
@@ -42,10 +36,13 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
     private const string Email = "dana@example.com";
 
     private readonly PostgresFixture _server = new();
+    private const string DanaChunker = "dana.paragraphs";
+
     private readonly ScriptedCompletions _script = new() { ScriptRetrieval = false };
     private readonly ReceivingServer _receiver = new();
     private readonly DirectoryInfo _work = Directory.CreateTempSubdirectory("prismrag-j4-");
     private ApiTestHost? _host;
+    private TestUser? _dana;
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -53,6 +50,7 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        _script.Features.Add(ModelFeatures.AnswersGenerate);
         await _receiver.StartAsync();
         await _server.InitializeAsync();
         _host = await StartHostAsync(database: null, deployed: null);
@@ -78,42 +76,36 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Dana_embeds_answers__with_a_scoped_key__the_OpenAI_client__the_NET_client__a_tool_plugin_and_a_webhook()
+    public async Task Dana_builds_answers_in__with_a_scoped_key__the_answer_route__the_NET_client__a_chunker_plugin_and_a_webhook()
     {
         var dana = await SignedInAsync(bootstrap: true);
-        await OkAsync(dana, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
-        await OkAsync(dana, HttpMethod.Put, "api/v1/default-models/chat", new { model = $"{ScriptedModelProvider.ChatModel}@main@{ScriptedModelProvider.ProviderId}" });
-        await OkAsync(dana, HttpMethod.Put, "api/v1/default-models/embedding", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
-        var dataset = (await OkAsync(dana, HttpMethod.Post, "api/v1/datasets", new { name = "Product manual" })).GetProperty("id").GetString()!;
+        var dataset = (await OkAsync(dana, HttpMethod.Post, "rag/v1/datasets", new { name = "Product manual" })).GetProperty("id").GetString()!;
         await UploadAsync(dana, dataset, ("warranty.txt", "Warranty. Every kettle is covered by a warranty of two years from the date of purchase."));
         await IngestedAsync(dana, dataset, 1);
-        var assistant = (await OkAsync(dana, HttpMethod.Post, "api/v1/assistants", new { name = "Storefront help", datasets = new[] { dataset } })).GetProperty("id").GetString()!;
-        var internalAssistant = (await OkAsync(dana, HttpMethod.Post, "api/v1/assistants", new { name = "Internal" })).GetProperty("id").GetString()!;
+        var internalDataset = (await OkAsync(dana, HttpMethod.Post, "rag/v1/datasets", new { name = "Internal" })).GetProperty("id").GetString()!;
 
-        // Step 1: a key scoped to the one assistant. It is shown once; the list names its scope and holds no secret.
-        var created = await OkAsync(dana, HttpMethod.Post, "api/v1/api-keys", new { name = "Storefront", scopes = new[] { "chat:use" }, resourceScope = new[] { $"assistant:{assistant}" } });
+        // Step 1: a key scoped to the one dataset. It is shown once; the list names its scope and holds no secret.
+        var created = await OkAsync(dana, HttpMethod.Post, "rag/v1/api-keys", new { name = "Storefront", scopes = new[] { "datasets:read" }, resourceScope = new[] { $"dataset:{dataset}" } });
         var key = created.GetProperty("secret").GetString()!;
-        var listed = await OkAsync(dana, HttpMethod.Get, "api/v1/api-keys");
+        var listed = await OkAsync(dana, HttpMethod.Get, "rag/v1/api-keys");
         listed.EnumerateArray().Single(item => item.GetProperty("name").GetString() == "Storefront").GetProperty("resourceScope").EnumerateArray().Select(item => item.GetString())
-            .Should().Equal($"assistant:{assistant}");
+            .Should().Equal($"dataset:{dataset}");
         listed.ToString().Should().NotContain(key[^20..], "the secret is shown once, at creation");
-        _script.Answer("Not for this key.");
-        var other = () => OpenAIChat(key, $"assistant/{internalAssistant}").CompleteChatAsync([new UserChatMessage("Hello?")], cancellationToken: Cancellation);
-        (await other.Should().ThrowAsync<ClientResultException>()).Which.Status.Should().Be(404, "a key scoped to one assistant finds no other");
+        using var storefront = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host!.Address, ApiKey = key, Transport = _host.CreateHandler(), MaxRetries = 0 });
+        var (refused, _) = await SendAsync(storefront, HttpMethod.Post, "rag/v1/answers", new { question = "Hello?", datasets = new[] { internalDataset }, stream = false });
+        refused.Should().BeOneOf([HttpStatusCode.NotFound, HttpStatusCode.Forbidden], "a key scoped to one dataset reaches no other");
         _script.Reset();
 
-        // Step 2: the official OpenAI client streams an answer of the assistant, with its citations in the extension field.
-        _script.AnswerStreaming("Every kettle has a warranty ", "of two years [ID:1].");
-        var (text, finish, reference) = await StreamAsync(OpenAIChat(key, $"assistant/{assistant}"), "How long is the warranty?");
-        text.Should().Be("Every kettle has a warranty of two years [1].");
-        finish.Should().Be(ChatFinishReason.Stop);
-        reference.ValueKind.Should().Be(JsonValueKind.Object, "the final chunk carries the extension field reference when it is asked for");
-        reference.GetProperty("citations").GetArrayLength().Should().Be(1);
-        reference.GetProperty("sources").EnumerateArray().Should().ContainSingle(source => source.ToString().Contains("two years", StringComparison.Ordinal) && source.ToString().Contains("warranty.txt", StringComparison.Ordinal), reference.ToString());
+        // Step 2: a streamed answer with the key: the markers held back, the citations and sources at the end.
+        _script.AnswerStreaming("Every kettle has a warranty ", "of two years [ID:", "1].");
+        var (text, completed) = await StreamAsync(storefront, "How long is the warranty?", dataset);
+        text.Should().Be("Every kettle has a warranty of two years.");
+        completed.GetProperty("citations").GetArrayLength().Should().Be(1);
+        completed.GetProperty("sources").EnumerateArray().Should().ContainSingle(source => source.ToString().Contains("two years", StringComparison.Ordinal) && source.ToString().Contains("warranty.txt", StringComparison.Ordinal), completed.ToString());
 
         // Step 3: the .NET client uploads a document with a key for the dataset, and polls its ingestion to the end.
-        var ingestKey = (await OkAsync(dana, HttpMethod.Post, "api/v1/api-keys", new { name = "Catalogue sync", scopes = new[] { "datasets:write" }, resourceScope = new[] { $"dataset:{dataset}" } })).GetProperty("secret").GetString()!;
-        using (var integration = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host!.Address, ApiKey = ingestKey, Transport = _host.CreateHandler(), MaxRetries = 0 }))
+        var ingestKey = (await OkAsync(dana, HttpMethod.Post, "rag/v1/api-keys", new { name = "Catalogue sync", scopes = new[] { "datasets:write" }, resourceScope = new[] { $"dataset:{dataset}" } })).GetProperty("secret").GetString()!;
+        using (var integration = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host.Address, ApiKey = ingestKey, Transport = _host.CreateHandler(), MaxRetries = 0 }))
         {
             using var returns = new MemoryStream(Encoding.UTF8.GetBytes("Returns. An unused kettle may be returned within thirty days for a full refund."));
             var uploaded = await integration.Datasets.UploadAsync(dataset, returns, "returns.txt", new UploadOptions { AutoParse = true }, Cancellation);
@@ -123,12 +115,12 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
         }
 
         _script.AnswerStreaming("Within thirty days [ID:1].");
-        var (_, _, cited) = await StreamAsync(OpenAIChat(key, $"assistant/{assistant}"), "Can an unused kettle be returned within thirty days for a full refund?");
+        var (_, cited) = await StreamAsync(storefront, "Can an unused kettle be returned within thirty days for a full refund?", dataset);
         cited.GetProperty("sources").ToString().Should().Contain("returns.txt", "the document just ingested answers");
 
-        // Step 4: a tool plugin from the SDK's template, its conformance kit run, deployed; its tool appears in the catalogue.
-        (await ToolNamesAsync(dana)).Should().NotContain("order_status");
-        var (pluginId, assembly) = await BuildToolPluginAsync();
+        // Step 4: a chunker plugin from the SDK's template, its tests run, deployed; its chunker appears in the catalogue.
+        (await ChunkerIdsAsync(dana)).Should().NotContain(DanaChunker);
+        var (pluginId, assembly) = await BuildChunkerPluginAsync();
         var folder = Directory.CreateDirectory(Path.Combine(PluginFolder, pluginId)).FullName;
         File.Copy(assembly, Path.Combine(folder, Path.GetFileName(assembly)));
         await File.WriteAllTextAsync(Path.Combine(folder, "plugin.json"), JsonSerializer.Serialize(new { id = pluginId, assembly = Path.GetFileName(assembly) }), Cancellation);
@@ -138,12 +130,12 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
         _host = await StartHostAsync(database, (pluginId, Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(assembly, Cancellation)))));
         dana.Dispose();
         dana = await SignedInAsync(bootstrap: false);
-        var plugins = await OkAsync(dana, HttpMethod.Get, "api/v1/system/info");
+        var plugins = await OkAsync(dana, HttpMethod.Get, "rag/v1/system/info");
         plugins.GetProperty("plugins").EnumerateArray().Select(plugin => plugin.GetProperty("id").GetString()).Should().Contain(pluginId);
-        (await ToolNamesAsync(dana)).Should().Contain("order_status", "a loaded tool plugin adds its tools to the catalogue");
+        (await ChunkerIdsAsync(dana)).Should().Contain(DanaChunker, "a loaded chunker plugin adds its chunker to the catalogue");
 
         // Step 5: an outbound webhook for failed documents; a document that cannot be parsed fails, and her server hears of it.
-        var subscription = await OkAsync(dana, HttpMethod.Post, "api/v1/webhook-subscriptions", new { name = "Failures", address = new Uri(_receiver.Address, "hooks/prismrag").ToString(), events = new[] { "document.failed" } });
+        var subscription = await OkAsync(dana, HttpMethod.Post, "rag/v1/webhook-subscriptions", new { name = "Failures", address = new Uri(_receiver.Address, "hooks/prismrag").ToString(), events = new[] { "document.failed" } });
         var secret = subscription.GetProperty("secret").GetString()!;
         string failedId;
         using (var integration = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host.Address, ApiKey = ingestKey, Transport = _host.CreateHandler(), MaxRetries = 0 }))
@@ -175,22 +167,22 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
     {
         var settings = new Dictionary<string, string?>(ScriptedCompletions.Settings)
         {
-            ["PrismRag:Host:Roles"] = "ingestion",
-            ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-            ["PrismRag:Jobs:Queues:webhooks:Concurrency"] = "1",
-            ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-            ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-            ["PrismRag:Plugins:Load:DynamicDirectory"] = PluginFolder,
+            ["Prism:Rag:Host:Roles"] = "ingestion",
+            ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+            ["Prism:Rag:Jobs:Queues:webhooks:Concurrency"] = "1",
+            ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+            ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+            ["Prism:Rag:Plugins:Load:DynamicDirectory"] = PluginFolder,
 
             // The receiving server is on this machine, which a deployment's outbound calls may not reach unless allowed.
-            ["PrismRag:Http:Outbound:AllowPrivateNetworks"] = "true",
-            ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-            ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+            ["Prism:Rag:Http:Outbound:AllowPrivateNetworks"] = "true",
+            ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+            ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
         };
         if (deployed is { } plugin)
         {
-            settings["PrismRag:Plugins:Load:Enabled:20"] = plugin.Id;
-            settings["PrismRag:Plugins:Load:AllowList:0"] = plugin.Hash;
+            settings["Prism:Rag:Plugins:Load:Enabled:20"] = plugin.Id;
+            settings["Prism:Rag:Plugins:Load:AllowList:0"] = plugin.Hash;
         }
 
         return await ApiTestHost.StartAsync(
@@ -205,90 +197,64 @@ public sealed class JourneyJ4Tests : IAsyncLifetime
             Cancellation);
     }
 
-    private async Task<PrismRagClient> SignedInAsync(bool bootstrap)
+    private Task<PrismRagClient> SignedInAsync(bool bootstrap)
     {
-        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host!.Address, Transport = _host.CreateHandler(), MaxRetries = 0 });
-        if (bootstrap)
-        {
-            await client.V1.Auth.Bootstrap.PostAsync(new BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Dana" }, cancellationToken: Cancellation);
-        }
-
-        await client.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: Cancellation);
-        return client;
+        // A restarted host keeps the identity provider: Dana signs in to it with the same id and tenant.
+        var user = _dana = bootstrap ? _host!.Identities.Register(Email, platformAdmin: true) : _host!.Identities.Adopt(_dana!);
+        var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = _host.Address, Transport = _host.Identities.Handler(user, _host.CreateHandler()), MaxRetries = 0 });
+        client.Workspace = user.PersonalTenant;
+        return Task.FromResult(client);
     }
 
-    // The official client, as Dana's product configures it: the deployment's /openai/v1, her key, and the model.
-    private ChatClient OpenAIChat(string key, string model) => new(
-        model,
-        new ApiKeyCredential(key),
-        new OpenAIClientOptions
-        {
-            Endpoint = new Uri(_host!.Address, "openai/v1"),
-            Transport = new HttpClientPipelineTransport(_host.App.GetTestClient()),
-            RetryPolicy = new ClientRetryPolicy(0),
-        });
-
-    // A streamed answer with the extension field `reference` asked for (extra_body in the OpenAI clients): the text, how
-    // it finished, and the reference the final chunk carries.
-    private static async Task<(string Text, ChatFinishReason? Finish, JsonElement Reference)> StreamAsync(ChatClient client, string question)
+    // A streamed answer from the dataset, as Dana's product asks for it: the text of its content events, and the data of
+    // its answer.completed event.
+    private static async Task<(string Text, JsonElement Completed)> StreamAsync(PrismRagClient client, string question, string dataset)
     {
-        var options = new ChatCompletionOptions();
-        options.Patch.Set("$.reference"u8, true);
-        var text = new StringBuilder();
-        ChatFinishReason? finish = null;
-        JsonElement reference = default;
-        await foreach (var update in client.CompleteChatStreamingAsync([new UserChatMessage(question)], options, Cancellation))
-        {
-            foreach (var part in update.ContentUpdate)
-            {
-                text.Append(part.Text);
-            }
-
-            finish = update.FinishReason ?? finish;
-            if (update.Patch.Contains("$.reference"u8))
-            {
-                using var document = JsonDocument.Parse(update.Patch.GetJson("$.reference"u8));
-                reference = document.RootElement.Clone();
-            }
-        }
-
-        return (text.ToString(), finish, reference);
+        using var response = await client.Http.PostAsJsonAsync(new Uri("rag/v1/answers", UriKind.Relative), new { question, datasets = new[] { dataset }, stream = true }, Cancellation);
+        var body = await response.Content.ReadAsStringAsync(Cancellation);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, body);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/event-stream");
+        var events = Events(body);
+        events.Should().NotContain(item => item.Name == "error", body);
+        var text = string.Concat(events.Where(item => item.Name == "content.delta").Select(item => item.Data.GetProperty("text").GetString()));
+        text.Should().NotContain("[ID", "the markers are held back from the content");
+        return (events.Single(item => item.Name == "answer.completed").Data.GetProperty("text").GetString()!, events.Single(item => item.Name == "answer.completed").Data);
     }
 
-    private static async Task<IReadOnlyList<string>> ToolNamesAsync(PrismRagClient client) =>
-        [.. (await OkAsync(client, HttpMethod.Get, "api/v1/catalog/tools")).EnumerateArray().Select(tool => tool.GetProperty("name").GetString()!)];
+    private static async Task<IReadOnlyList<string>> ChunkerIdsAsync(PrismRagClient client) =>
+        [.. (await OkAsync(client, HttpMethod.Get, "rag/v1/catalog/chunkers")).EnumerateArray().Select(chunker => chunker.GetProperty("id").GetString()!)];
 
-    // The plugin as Dana writes it: the template's tool project, its tool made hers, built against the SDK of this source
-    // tree, and its tests run, the conformance kit among them. Answers the plugin's id and its built assembly.
-    private async Task<(string Id, string Assembly)> BuildToolPluginAsync()
+    // The plugin as Dana writes it: the template's chunker project, its chunker named as hers, built against the SDK of
+    // this source tree, and its tests run. Answers the plugin's id and its built assembly.
+    private async Task<(string Id, string Assembly)> BuildChunkerPluginAsync()
     {
         var root = ComposeFixture.SolutionRoot();
         var hive = Path.Combine(_work.FullName, "hive");
-        var output = Path.Combine(_work.FullName, "Dana.OrderTools");
+        var output = Path.Combine(_work.FullName, "Dana.Paragraphs");
         var template = Path.Combine(root, "src", "BuildingBlocks", "PrismRag.Plugins.Sdk", "templates", "prismrag-plugin");
         await DotnetSucceedsAsync(_work.FullName, "new", "install", template, "--debug:custom-hive", hive);
-        await DotnetSucceedsAsync(_work.FullName, "new", "prismrag-plugin", "--kind", "tool", "--name", "Dana.OrderTools", "--output", output, "--sdk-source", root.Replace('\\', '/'), "--debug:custom-hive", hive);
+        await DotnetSucceedsAsync(_work.FullName, "new", "prismrag-plugin", "--kind", "chunker", "--name", "Dana.Paragraphs", "--output", output, "--sdk-source", root.Replace('\\', '/'), "--debug:custom-hive", hive);
 
-        // Her tool: the template's sample, renamed and described as hers, in the plugin and in the kit's calls.
+        // Her chunker: the template's, named and described as hers.
         foreach (var file in Directory.EnumerateFiles(output, "*.cs", SearchOption.AllDirectories))
         {
             var code = await File.ReadAllTextAsync(file, Cancellation);
-            await File.WriteAllTextAsync(file, code.Replace("\"echo\"", "\"order_status\"", StringComparison.Ordinal).Replace("Returns the text it is given.", "Says where an order is.", StringComparison.Ordinal), Cancellation);
+            await File.WriteAllTextAsync(file, code.Replace("\"company.chunker\"", $"\"{DanaChunker}\"", StringComparison.Ordinal), Cancellation);
         }
 
-        var tests = Path.Combine(output, "Dana.OrderTools.Tests", "Dana.OrderTools.Tests.csproj");
+        var tests = Path.Combine(output, "Dana.Paragraphs.Tests", "Dana.Paragraphs.Tests.csproj");
         await DotnetSucceedsAsync(output, "build", tests, "--nologo", "-v", "q", "-nodeReuse:false", "--disable-build-servers");
-        var testAssembly = Directory.EnumerateFiles(Path.Combine(output, "Dana.OrderTools.Tests", "bin"), "Dana.OrderTools.Tests.dll", SearchOption.AllDirectories).Single();
+        var testAssembly = Directory.EnumerateFiles(Path.Combine(output, "Dana.Paragraphs.Tests", "bin"), "Dana.Paragraphs.Tests.dll", SearchOption.AllDirectories).Single();
 
-        // The conformance kit is among the tests, and every test passes.
+        // The template's tests are among them, and every test passes.
         var listed = await DotnetSucceedsAsync(output, "exec", testAssembly, "--list-tests");
-        listed.Should().Contain("ToolConformance").And.Contain("Valid_calls__return_a_result__that_holds_no_credential_value");
+        listed.Should().Contain("Manifest__is_valid_and_names_the_plugin");
         await DotnetSucceedsAsync(output, "exec", testAssembly);
 
-        var assembly = Directory.EnumerateFiles(Path.Combine(output, "Dana.OrderTools", "bin"), "Dana.OrderTools.dll", SearchOption.AllDirectories).Single();
-        var entry = await File.ReadAllTextAsync(Path.Combine(output, "Dana.OrderTools", "PluginEntry.cs"), Cancellation);
-        entry.Should().Contain("PluginId = \"dana.ordertools\"");
-        return ("dana.ordertools", assembly);
+        var assembly = Directory.EnumerateFiles(Path.Combine(output, "Dana.Paragraphs", "bin"), "Dana.Paragraphs.dll", SearchOption.AllDirectories).Single();
+        var entry = await File.ReadAllTextAsync(Path.Combine(output, "Dana.Paragraphs", "PluginEntry.cs"), Cancellation);
+        entry.Should().Contain("PluginId = \"dana.paragraphs\"");
+        return ("dana.paragraphs", assembly);
     }
 
     private static async Task<string> DotnetSucceedsAsync(string folder, params string[] arguments)

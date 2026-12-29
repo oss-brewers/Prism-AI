@@ -1,8 +1,8 @@
 using System.Text.Json;
 using CsCheck;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Text;
-using PrismRag.Platform.Contracts;
 using PrismRag.Plugins.Analysis.Standard;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.SharedKernel;
@@ -30,12 +30,12 @@ internal static class Analysis
 /// <summary>Settings in memory, standing for the Platform module.</summary>
 internal sealed class FakeSettings : ISettings
 {
-    public Dictionary<(string Name, WorkspaceId? Workspace), object?> Values { get; } = [];
+    public Dictionary<(string Name, TenantId? Workspace), object?> Values { get; } = [];
 
-    public Task<T> GetAsync<T>(SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) =>
+    public Task<T> GetAsync<T>(SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken) =>
         Task.FromResult(Values.TryGetValue((key.Name, workspace), out var value) ? (T)value! : key.Default);
 
-    public Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken)
+    public Task<Result> SetAsync<T>(SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken)
     {
         Values[(key.Name, workspace)] = value;
         return Task.FromResult(Result.Success());
@@ -222,13 +222,13 @@ public sealed class SynonymProviderTests
     public async Task A_workspaces_own_synonyms_of_a_term__replace_the_bundled_ones()
     {
         var settings = new FakeSettings();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         settings.Values[(RetrievalSettingKeys.Synonyms.Name, workspace)] = new Dictionary<string, string[]> { ["car"] = ["motor", "jalopy"], ["two words"] = ["skipped"] };
         var composite = new CompositeSynonymProvider(new WorkspaceSynonymProvider(settings), new BundledSynonymProvider());
 
         var own = await composite.FindAsync("car", _english, "en", workspace, Cancellation);
         var bundled = await composite.FindAsync("salary", _english, "en", workspace, Cancellation);
-        var elsewhere = await composite.FindAsync("car", _english, "en", WorkspaceId.New(), Cancellation);
+        var elsewhere = await composite.FindAsync("car", _english, "en", TenantId.New(), Cancellation);
         var personal = await new WorkspaceSynonymProvider(settings).FindAsync("car", _english, "en", null, Cancellation);
 
         own.Should().Equal("motor", "jalopy");
@@ -327,7 +327,7 @@ public sealed class QueryAnalyzerTests
     public async Task Stop_words_stay_terms_with_a_small_weight__capitalised_terms_weigh_more__and_statistics_are_asked_for_the_terms()
     {
         var statistics = new RecordingStatistics();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var datasets = new[] { DatasetId.New() };
 
         var analyzed = await Analysis.Analyzer(statistics: statistics).AnalyzeAsync(new QueryAnalysisRequest("the Berlin wall", "en", workspace, datasets), TestContext.Current.CancellationToken);
@@ -340,9 +340,9 @@ public sealed class QueryAnalyzerTests
 
     private sealed class RecordingStatistics : ICorpusStatistics
     {
-        public List<(string[] Terms, WorkspaceId? Workspace, IReadOnlyList<DatasetId> Datasets)> Asked { get; } = [];
+        public List<(string[] Terms, TenantId? Workspace, IReadOnlyList<DatasetId> Datasets)> Asked { get; } = [];
 
-        public Task<IReadOnlyDictionary<string, double>?> InverseFrequenciesAsync(IReadOnlyCollection<string> terms, WorkspaceId? workspace, IReadOnlyList<DatasetId> datasets, CancellationToken cancellationToken)
+        public Task<IReadOnlyDictionary<string, double>?> InverseFrequenciesAsync(IReadOnlyCollection<string> terms, TenantId? workspace, IReadOnlyList<DatasetId> datasets, CancellationToken cancellationToken)
         {
             Asked.Add(([.. terms], workspace, datasets));
             return Task.FromResult<IReadOnlyDictionary<string, double>?>(null);
@@ -403,14 +403,14 @@ public sealed class QueryAnalyzerGoldenTests
 
         var json = JsonSerializer.Serialize(snapshots, _json).ReplaceLineEndings("\n");
         var golden = Path.Combine(AppContext.BaseDirectory, "Golden", "queries.json");
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             var source = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Golden", "queries.json");
             Directory.CreateDirectory(Path.GetDirectoryName(source)!);
             await File.WriteAllTextAsync(source, json, TestContext.Current.CancellationToken);
         }
 
-        File.Exists(golden).Should().BeTrue("the snapshot exists; set PRISMRAG_UPDATE_GOLDEN=1 to write it");
+        File.Exists(golden).Should().BeTrue("the snapshot exists; set PRISM_RAG_UPDATE_GOLDEN=1 to write it");
         // Compared as JSON, so that the formatter's layout of the file does not matter.
         var expected = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(golden, TestContext.Current.CancellationToken));
         System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(json), expected).Should().BeTrue($"the analysis matches the snapshot; it is now{Environment.NewLine}{json}");

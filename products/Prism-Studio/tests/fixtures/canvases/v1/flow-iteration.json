@@ -1,0 +1,80 @@
+{
+  "description": "A 1.0 agent canvas with a iteration container and its body.",
+  "document": {
+    "schemaVersion": "1.0",
+    "kind": "agent",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin"
+      },
+      {
+        "id": "box",
+        "type": "iteration",
+        "config": {
+          "items": "{{sys.files}}"
+        },
+        "body": {
+          "nodes": [
+            {
+              "id": "inner",
+              "type": "message",
+              "config": {
+                "content": "x"
+              }
+            }
+          ],
+          "edges": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "box"
+      }
+    ]
+  },
+  "expected": {
+    "schemaVersion": "2.0",
+    "kind": "flow",
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin"
+      },
+      {
+        "id": "box",
+        "type": "iteration",
+        "config": {
+          "items": "{{sys.files}}"
+        },
+        "body": {
+          "nodes": [
+            {
+              "id": "inner",
+              "type": "message",
+              "config": {
+                "content": "x"
+              }
+            }
+          ],
+          "edges": []
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "box"
+      }
+    ],
+    "settings": {}
+  },
+  "steps": [
+    "1.0-2.0/1 schemaVersion 2.0 and settings",
+    "1.0-2.0/2 kind renamed"
+  ],
+  "attention": [],
+  "pendingDesigns": []
+}

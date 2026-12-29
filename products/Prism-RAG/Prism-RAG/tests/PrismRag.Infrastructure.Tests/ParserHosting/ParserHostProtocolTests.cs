@@ -20,14 +20,14 @@ public sealed class ParserHostProtocolTests
             File = new ParserHostFile("report.pdf", "pdf", 1234, "application/pdf", new string('a', 64)),
             SourcePath = "/tmp/x/source.pdf",
             OutputDirectory = "/tmp/x/out",
-            Options = new ParserHostParseOptions(JsonDocument.Parse("""{"dpi":200}""").RootElement, "en", 10, RemoveHeadersAndFooters: false),
+            Options = new ParserHostParseOptions(JsonElement.Parse("""{"dpi":200}"""), "en", 10, RemoveHeadersAndFooters: false),
         },
         new AnalyzePageMessage { Id = "op-2", AnalyzerId = "layout.onnx", ImagePath = "/tmp/p.png", OutputDirectory = "/tmp/out", PageIndex = 3, Width = 100, Height = 200, Dpi = 200, Languages = ["de"], RecogniseTables = false },
         new PingMessage { Id = "op-3" },
         new CancelMessage { Id = "op-1" },
         new ShutdownMessage(),
         new ProgressMessage("parse", 0.5, "page 3 of 6") { Id = "op-1" },
-        new ResultMessage { Id = "op-1", ResultFile = "parsed.json", Blobs = [new ParserHostBlob("ws/a/doc/b/img/c.png", "blobs/00001", "image/png")] },
+        new ResultMessage { Id = "op-1", ResultFile = "parsed.json", Blobs = [new ParserHostBlob("t/a/doc/b/img/c.png", "blobs/00001", "image/png")] },
         new ErrorMessage(ParserHostErrorKind.Transient, "Busy.", "parse.busy") { Id = "op-1" },
     ];
 

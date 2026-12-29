@@ -1,0 +1,92 @@
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Documents;
+using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Storage;
+using PrismRag.Infrastructure.Tenancy;
+
+namespace PrismRag.Ingestion.Stages;
+
+/// <summary>
+/// The compile stage (design document 05, section 13; FR-KC-020; C7.1): after the chunker, the enrichments and the
+/// extraction, it hands the document's chunks to the Compilation module with the compilation template its ingestion
+/// template names, which compiles the template's document-scope compilers at once and queues its dataset-scope ones for
+/// the scheduler. The records the compilers return (summaries, tree nodes,
+/// claims) are added to the chunks, so that the Indexer writes them with the same generation. A test run compiles
+/// nothing: its sample belongs to no dataset.
+/// </summary>
+internal sealed class CompileStage : IIngestionStage
+{
+    /// <summary>The file name of the compiled chunks' stage result.</summary>
+    public const string ResultName = "chunks.jsonl";
+
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>The compilation template a stage's settings name, pinned, or null when they name none.</summary>
+    public static string? Template(JsonElement config) =>
+        config.ValueKind == JsonValueKind.Object && config.TryGetProperty("template", out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } template
+            ? template
+            : null;
+
+    public string NodeType => IngestionStageTypes.Compiler;
+
+    public async ValueTask<StageOutcome> RunAsync(StageExecution execution, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(execution);
+        var services = execution.Services;
+        var config = execution.Config;
+        var handoff = execution.RequiredHandoff;
+        if (handoff.Chunks is null)
+        {
+            throw new PermanentPortException("The compiler comes after a chunker, which left no chunks.");
+        }
+
+        if (handoff.Test)
+        {
+            return new StageOutcome(handoff);
+        }
+
+        var template = Template(config) ?? throw new PermanentPortException("The compile stage names no compilation template.");
+        var workspace = WorkspaceScope.CurrentWorkspace ?? throw new InvalidOperationException("A pipeline runs in a workspace scope.");
+        var store = new StageResultStore(services.GetRequiredService<IBlobStore>());
+        var chunks = ChunkStage.ReadChunks(await store.ReadAsync(BlobKey.Parse(handoff.Chunks), handoff.ChunksHash, cancellationToken).ConfigureAwait(false)).ToList();
+
+        DocumentCompilationOutcome outcome;
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var provider = scope.ServiceProvider;
+            var compilation = provider.GetService<IDocumentCompilation>()
+                ?? throw new PermanentPortException("The pipeline has a compiler, and this host has no Compilation module.");
+            var document = await provider.GetRequiredService<Knowledge.Contracts.IDocumentLifecycle>().IndexContextAsync(handoff.Document, cancellationToken).ConfigureAwait(false)
+                ?? throw new PermanentPortException($"The document {handoff.Document} does not exist any more.");
+            var request = new DocumentCompilationRequest(workspace, document.Dataset, handoff.Document, document.Name, handoff.Generation, template, chunks);
+            var result = await compilation.CompileAsync(request, cancellationToken).ConfigureAwait(false);
+            outcome = result.IsSuccess ? result.Value : throw new PermanentPortException(result.Error.Message);
+        }
+
+        if (outcome.Records.Count == 0)
+        {
+            return new StageOutcome(handoff with { Warnings = [.. handoff.Warnings, .. outcome.Warnings] });
+        }
+
+        // The records go with the chunks into the generation the Indexer writes; the file is the generation's own.
+        using var lines = new MemoryStream();
+        foreach (var chunk in chunks.Concat(outcome.Records))
+        {
+            await JsonSerializer.SerializeAsync(lines, chunk, _json, cancellationToken).ConfigureAwait(false);
+            lines.WriteByte((byte)'\n');
+        }
+
+        var key = StageResultStore.Key(handoff.ChunksHash ?? string.Empty, "compiler", handoff.Generation.ToString(System.Globalization.CultureInfo.InvariantCulture), config.GetRawText());
+        var location = StageResultStore.Location(workspace, handoff.Document, "compile", key, ResultName);
+        var hash = await store.WriteAsync(location, lines.ToArray(), cancellationToken).ConfigureAwait(false);
+        return new StageOutcome(handoff with
+        {
+            Unenriched = handoff.Unenriched ?? handoff.Chunks,
+            Chunks = location.ToString(),
+            ChunksHash = hash,
+            Warnings = [.. handoff.Warnings, .. outcome.Warnings],
+        })
+        { Key = key };
+    }
+}

@@ -32,7 +32,7 @@ internal static class FileSeeds
         using var response = await client.Http.SendAsync(request, Cancellation);
         var text = await response.Content.ReadAsStringAsync(Cancellation);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return [.. JsonDocument.Parse(text).RootElement.EnumerateArray().Select(item => item.Clone())];
+        return [.. JsonElement.Parse(text).EnumerateArray().Select(item => item.Clone())];
     }
 
     public static async Task<JsonElement> FolderAsync(Client.PrismRagClient client, string name, string? parent = null) =>
@@ -272,7 +272,7 @@ public sealed class PreviewTests(KnowledgeHost fixture) : IClassFixture<Knowledg
         var kept = await Uploads.InWorkspaceAsync(fixture, async _ =>
         {
             await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-            return await scope.ServiceProvider.GetRequiredService<IBlobStore>().HeadAsync(BlobKey.Preview(WorkspaceId.Parse(fixture.Team), blob.Sha256, "html"), TestContext.Current.CancellationToken);
+            return await scope.ServiceProvider.GetRequiredService<IBlobStore>().HeadAsync(BlobKey.Preview(TenantId.Parse(fixture.Team), blob.Sha256, "html"), TestContext.Current.CancellationToken);
         });
         using var again = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/files/{FileSeeds.Id(html)}/preview");
 

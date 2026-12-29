@@ -5,7 +5,6 @@ using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Documents;
 using PrismRag.Infrastructure.ParserHosting;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Knowledge.Application;
@@ -21,7 +20,7 @@ internal sealed record ListParsersQuery : IQuery<IReadOnlyList<ParserCatalogItem
 /// </summary>
 internal sealed class ListParsersHandler(IEnumerable<IDocumentParser> parsers, IModelResolver models, IServiceProvider services) : IQueryHandler<ListParsersQuery, IReadOnlyList<ParserCatalogItem>>
 {
-    private static readonly (ModelCapabilities Capability, string Name)[] _models = [(ModelCapabilities.Vision, "vision"), (ModelCapabilities.SpeechToText, "speech-to-text")];
+    private static readonly (ModelCapabilities Capability, string Name)[] _models = [(ModelCapabilities.Vision, "vision"), (ModelCapabilities.SpeechToText, "speech")];
 
     public async Task<Result<IReadOnlyList<ParserCatalogItem>>> HandleAsync(ListParsersQuery query, CancellationToken cancellationToken)
     {
@@ -34,12 +33,12 @@ internal sealed class ListParsersHandler(IEnumerable<IDocumentParser> parsers, I
             {
                 try
                 {
-                    await models.ResolveDefaultAsync(capability, cancellationToken).ConfigureAwait(false);
+                    await models.DescribeAsync($"default:{name}", ModelKind.Chat, cancellationToken).ConfigureAwait(false);
                     missing[capability] = null;
                 }
-                catch (ModelResolutionException)
+                catch (ModelUnavailableException)
                 {
-                    missing[capability] = $"The workspace has no default {name} model; choose one under default models.";
+                    missing[capability] = $"The deployment has no default {name} model; choose one in the model settings.";
                 }
             }
         }

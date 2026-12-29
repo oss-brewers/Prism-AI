@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Parsing.Text;
 /// <summary>The parsers of plain text, Markdown, JSON, XML and CSV.</summary>
 public sealed class ParsingTextPlugin() : PrismRagPluginBase(PluginId, "Text parsers", PortId.DocumentParser)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "parsing.text";
 
     /// <inheritdoc />

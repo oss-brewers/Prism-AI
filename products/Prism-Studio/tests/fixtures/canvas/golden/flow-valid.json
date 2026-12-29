@@ -1,0 +1,56 @@
+{
+  "name": "flow-valid",
+  "description": "A conversational flow: start, an agent, a reply.",
+  "capabilities": [
+    "context",
+    "sandbox"
+  ],
+  "document": {
+    "schemaVersion": "2.0",
+    "kind": "flow",
+    "settings": {},
+    "variables": {
+      "conversation": [],
+      "environment": []
+    },
+    "nodes": [
+      {
+        "id": "begin",
+        "type": "begin",
+        "name": "Start",
+        "config": {
+          "mode": "conversational"
+        }
+      },
+      {
+        "id": "triage",
+        "type": "agent",
+        "name": "Triage",
+        "config": {
+          "design": "triage-agent",
+          "prompt": "{{sys.query}}"
+        }
+      },
+      {
+        "id": "reply",
+        "type": "message",
+        "name": "Reply",
+        "config": {
+          "text": "Answer: {{triage.text}}"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "begin",
+        "to": "triage"
+      },
+      {
+        "from": "triage",
+        "to": "reply"
+      }
+    ],
+    "layout": {}
+  },
+  "expected": []
+}

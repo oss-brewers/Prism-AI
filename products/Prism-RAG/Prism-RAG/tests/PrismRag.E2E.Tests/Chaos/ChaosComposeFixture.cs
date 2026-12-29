@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,12 +51,12 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
         ["COMPOSE_PROFILES"] = "qdrant,s3,nats",
-        ["PRISMRAG_SEARCH_PROVIDER"] = "qdrant",
-        ["PRISMRAG_BLOB_PROVIDER"] = "s3",
-        ["PRISMRAG_QUEUE_PROVIDER"] = "nats",
-        ["PRISMRAG_WORKER_REPLICAS"] = "2",
-        ["PRISMRAG_WORKER_MEMORY"] = "1g",
-        ["PRISMRAG_INGESTION_CONCURRENCY"] = "2",
+        ["PRISM_RAG_SEARCH_PROVIDER"] = "qdrant",
+        ["PRISM_RAG_BLOB_PROVIDER"] = "s3",
+        ["PRISM_RAG_QUEUE_PROVIDER"] = "nats",
+        ["PRISM_RAG_WORKER_REPLICAS"] = "2",
+        ["PRISM_RAG_WORKER_MEMORY"] = "1g",
+        ["PRISM_RAG_INGESTION_CONCURRENCY"] = "2",
         ["POSTGRES_SHARED_BUFFERS"] = "128MB",
     };
 
@@ -87,7 +86,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
                     mem_limit: 768m
                 {{Host}}
                     environment:
-                      PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+                {{ModelSettings}}
                   api-2:
                     extends: { file: compose.yaml, service: api }
                     ports: !override ["{{SecondPort.ToString(CultureInfo.InvariantCulture)}}:8080"]
@@ -101,12 +100,12 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
                     mem_limit: 768m
                 {{Host}}
                     environment:
-                      PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+                {{ModelSettings}}
                   worker:
                 {{Host}}
                     environment:
-                      PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
-                      PrismRag__Jobs__Queues__ingestion__VisibilityTimeout: '00:00:20'
+                {{ModelSettings}}
+                      Prism__Rag__Jobs__Queues__ingestion__VisibilityTimeout: '00:00:20'
                 """;
         }
     }
@@ -115,18 +114,20 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
     {
         await base.InitializeAsync();
         _services = new ServiceCollection().AddHttpClient().BuildServiceProvider();
-        var administrator = await Journey.AdministratorAsync(this);
+        // The platform's rate limits raised, as an operator running such tests would: the settings route takes a platform
+        // administrator, so they are written as the route writes them.
         foreach (var setting in new[] { "ratelimit.management_per_minute", "ratelimit.inference_per_minute", "ratelimit.inference_concurrency_per_workspace", "ratelimit.upload_concurrency_per_workspace" })
         {
-            await Journey.SendAsync(administrator, HttpMethod.Put, $"api/v1/admin/settings/{setting}", new { value = 1_000_000 });
+            await PlatformSettingAsync(setting, "1000000");
         }
-        await Journey.ModelsAsync(administrator, this);
-        var key = await Journey.SendAsync(administrator, HttpMethod.Post, "api/v1/api-keys", new { name = "chaos", scopes = new[] { "datasets:read", "datasets:write", "chat:use" } });
+
+        var administrator = await Journey.AdministratorAsync(this);
+        var key = await Journey.SendAsync(administrator, HttpMethod.Post, "rag/v1/api-keys", new { name = "chaos", scopes = new[] { "datasets:read", "datasets:write" } });
         Key = key.GetProperty("secret").GetString()!;
 
         // A first document, so that the tests meet a deployment whose subscriptions and workers are warm: on a new
         // deployment the first ingestion waited minutes for its parse to start.
-        var dataset = (await JsonAsync(HttpMethod.Post, "api/v1/datasets", new { name = "chaos warm-up" })).GetProperty("id").GetString()!;
+        var dataset = (await JsonAsync(HttpMethod.Post, "rag/v1/datasets", new { name = "chaos warm-up" })).GetProperty("id").GetString()!;
         var (status, document) = await UploadAsync(ApiAddresses[0], dataset, "warm-up.txt", Text("warmup", 2));
         if (status != HttpStatusCode.Created)
         {
@@ -245,7 +246,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         using var response = await SendAsync(replica => Request(method, replica, path, body)) ?? throw new HttpRequestException($"No replica answered {method} {path}.");
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.IsSuccessStatusCode.Should().BeTrue($"{method} {path} answered {(int)response.StatusCode}: {text}");
-        return text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone();
+        return text.Length == 0 ? default : JsonElement.Parse(text).Clone();
     }
 
     /// <summary>Uploads one text file to the replica given, parsed on arrival; the response's status, or null when it did not answer.</summary>
@@ -257,7 +258,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         var part = new ByteArrayContent(content);
         part.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         body.Add(part, "files", name);
-        using var request = Request(HttpMethod.Post, replica, $"api/v1/datasets/{dataset}/documents?autoParse=true");
+        using var request = Request(HttpMethod.Post, replica, $"rag/v1/datasets/{dataset}/documents?autoParse=true");
         request.Content = body;
         try
         {
@@ -286,7 +287,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         var clock = Stopwatch.StartNew();
         while (true)
         {
-            var listed = await JsonAsync(HttpMethod.Get, $"api/v1/datasets/{dataset}/documents?limit=200");
+            var listed = await JsonAsync(HttpMethod.Get, $"rag/v1/datasets/{dataset}/documents?limit=200");
             var mine = listed.GetProperty("items").EnumerateArray().Where(item => documents.Contains(item.GetProperty("id").GetString()!)).ToList();
             mine.Where(item => item.GetProperty("status").GetString() == "failed").Should().BeEmpty("no document is lost to the fault");
             if (mine.Count == documents.Count && mine.All(item => item.GetProperty("status").GetString() == "succeeded"))
@@ -309,7 +310,7 @@ public sealed class ChaosComposeFixture : ComposeFixture, IAsyncLifetime
         ArgumentNullException.ThrowIfNull(word);
         for (var index = 0; index < documents.Count; index++)
         {
-            var found = await JsonAsync(HttpMethod.Post, "api/v1/retrieval", new { question = word(index), datasets = new[] { dataset }, settings = new { topN = 64, rerankCandidates = 64, similarityThreshold = 0.0 } });
+            var found = await JsonAsync(HttpMethod.Post, "rag/v1/retrieval", new { question = word(index), datasets = new[] { dataset }, settings = new { topN = 64, rerankCandidates = 64, similarityThreshold = 0.0 } });
             var texts = found.GetProperty("chunks").EnumerateArray().Select(chunk => chunk.GetProperty("text").GetString()).ToList();
             texts.Should().NotBeEmpty("the dataset is searchable").And.OnlyHaveUniqueItems("a document ingested again after a fault holds its chunks once");
             texts.Should().Contain(text => text!.Contains(word(index), StringComparison.Ordinal), $"the chunks of {documents[index]} are found");

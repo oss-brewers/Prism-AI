@@ -1,6 +1,6 @@
 # Backup and restore
 
-**Level:** Intermediate → Advanced · **Status:** Available now — the backup overlay and script of the Compose profiles, and the restore drill that exercises them (WP-9.12, release R3); on Kubernetes the same steps are taken with the operators' own tools
+**Level:** Intermediate → Advanced · **Status:** Available — the backup overlay and script of the Compose profiles, and the restore drill that exercises them; on Kubernetes the same steps are taken with the operators' own tools
 
 ## In short
 
@@ -8,12 +8,12 @@ Three things hold a deployment's state, and a fourth makes part of it readable:
 
 | What | Holds | Backed up by | Restored |
 |---|---|---|---|
-| PostgreSQL | Everything authoritative: accounts, workspaces, datasets, chunks, runs, settings, the key rings of the secret store and of the hosts, and by default the search index | A base backup and continuous archiving of the write-ahead log, for point-in-time recovery | To any moment the archive covers |
-| The blob store | Uploaded originals, parsed forms, stage results | A snapshot of the `blobs` volume; versioning or replication at the object store | To a snapshot taken at or after the moment the database is restored to |
-| The search store | The index (when it is not PostgreSQL) | Nothing needed | Rebuilt from the other two with `prismrag admin search rebuild` |
-| The key-encryption key | What decrypts the key rings, and so every stored secret, session cookie and embed token | A separate, secure copy | Put back where the deployment reads it |
+| PostgreSQL | Everything authoritative: tenants and API keys, datasets, documents, templates and skills, compiled knowledge, memories, data sources, settings, the key rings of the secret store and of the hosts, Prism Gateway's catalogue and ledger, and by default the search index | A base backup and continuous archiving of the write-ahead log, for point-in-time recovery | To any moment the archive covers |
+| The blob store | Uploaded originals, parsed forms, stage results, skill files | A snapshot of the `blobs` volume; versioning or replication at the object store | To a snapshot taken at or after the moment the database is restored to |
+| The search store | The index (when it is not PostgreSQL) | Nothing needed | Rebuilt from the other two with `prism-rag admin search rebuild` |
+| The key-encryption key | What decrypts the key rings, and so every stored secret and the key of the passage handles | A separate, secure copy | Put back where the deployment reads it |
 
-The recovery objectives are a recovery point of at most 15 minutes and a recovery time of at most 2 hours (NFR-AVAIL-007). The archive closes a segment of the log at least every 5 minutes, so a restore loses at most the last 5 minutes before a failure, provided the archive is copied off the machine as often.
+The recovery objectives are a recovery point of at most 15 minutes and a recovery time of at most 2 hours (L11, section 8). The archive closes a segment of the log at least every 5 minutes, so a restore loses at most the last 5 minutes before a failure, provided the archive is copied off the machine as often.
 
 ## Fundamentals
 
@@ -31,16 +31,16 @@ The search index can be rebuilt from the database and the blobs: each document's
 
 ### The key rings and the key-encryption key
 
-Two Data Protection key rings are tables of the database, both encrypted with the key-encryption key (the file `key_encryption_key` of the Compose profiles and of the Kubernetes secret `prismrag-secrets`, `PrismRag:Security:KeyEncryptionKeyFile`):
+Two Data Protection key rings are tables of the database, both encrypted with the key-encryption key (the file `key_encryption_key` of the Compose profiles and of the Kubernetes secret `prismrag-secrets`, `Prism:Rag:Security:KeyEncryptionKeyFile`):
 
 | Key ring | Table | Protects | Without the key-encryption key |
 |---|---|---|---|
-| The secret store's (`secrets.dataprotection`) | `data_protection_keys` | Model provider keys, connector and tool credentials | The stored secrets cannot be read and must be entered again |
-| The hosts' own | `host_data_protection_keys` | Session cookies, anti-forgery tokens, embed tokens, external sign-in | Every user signs in again, and embed tokens must be issued again |
+| The secret store's (`secrets.dataprotection`) | `data_protection_keys` | Connector credentials, the credentials of model connections, webhook secrets | The stored secrets cannot be read and must be entered again |
+| The hosts' own | `host_data_protection_keys` | The passage handles (`ref`) that retrieval gives and citation attribution takes back | Handles issued before cannot be read; callers retrieve again (a handle lives an hour anyway) |
 
-A database backup therefore holds the key rings but not what decrypts them. Keep the key-encryption key in a separate, secure place (a password manager, a vault, a safe): with the database backup alone, the secrets cannot be read; with both in the same place, whoever has the backup has the secrets and can seal session cookies.
+A database backup therefore holds the key rings but not what decrypts them. Keep the key-encryption key in a separate, secure place (a password manager, a vault, a safe): with the database backup alone, the secrets cannot be read; with both in the same place, whoever has the backup has the secrets and can forge passage handles.
 
-Data Protection rotates the keys of each ring by itself (a new key before the current one expires, 90 days by default; `prismrag admin secrets rotate` rotates the secret store's at once). Back up the key-encryption key when it is made and keep each copy for as long as a backup encrypted with it is kept: a restored ring needs the key it was encrypted with. To replace the key-encryption key, start the hosts with the new one and enter the stored secrets again (the rings encrypted with the old key cannot be read under the new one; the hosts' ring makes a new key and users sign in again), or keep the old key until a new deployment is restored from a backup taken under the new one.
+Data Protection rotates the keys of each ring by itself (a new key before the current one expires, 90 days by default; `prism-rag admin secrets rotate` rotates the secret store's at once). Back up the key-encryption key when it is made and keep each copy for as long as a backup encrypted with it is kept: a restored ring needs the key it was encrypted with. To replace the key-encryption key, start the hosts with the new one and enter the stored secrets again (the rings encrypted with the old key cannot be read under the new one; the hosts' ring makes a new key, and handles issued before stop resolving), or keep the old key until a new deployment is restored from a backup taken under the new one.
 
 ## Tasks
 
@@ -103,10 +103,10 @@ Copy the volumes `backups` and `pgarchive` off the machine on a schedule (every 
 5. Rebuild the index and wait for it:
 
    ```bash
-   prismrag admin search rebuild --wait
+   prism-rag admin search rebuild --wait
    ```
 
-6. Check: sign in, look at the datasets, and run a retrieval test on a dataset you know.
+6. Check: list the datasets with a key of the tenant (`GET /rag/v1/datasets`), and run a retrieval on a dataset you know (`POST /rag/v1/retrieval`).
 
 ### Run the restore drill
 
@@ -114,7 +114,7 @@ Copy the volumes `backups` and `pgarchive` off the machine on a schedule (every 
 
 ### On Kubernetes and managed services
 
-The same pieces apply with the platform's tools: a managed PostgreSQL's point-in-time recovery (or an operator such as CloudNativePG's backups to object storage), the object store's versioning for the blobs, the key-encryption key in the cluster's secret store with a copy outside the cluster, and `prismrag admin search rebuild` after a restore.
+The same pieces apply with the platform's tools: a managed PostgreSQL's point-in-time recovery (or an operator such as CloudNativePG's backups to object storage), the object store's versioning for the blobs, the key-encryption key in the cluster's secret store with a copy outside the cluster, and `prism-rag admin search rebuild` after a restore.
 
 ## Reference
 
@@ -143,10 +143,10 @@ Exit codes: 0 done, 1 failed (the message says why), 2 a wrong command line.
 | `backup-init` | Gives the two volumes to the database's user, once |
 | `backup` (profile `backup`) | Blob snapshots, key copies and restores; root with only the capabilities to give files back to their owners |
 
-`PRISMRAG_BACKUP_SCRIPTS` names the scripts' folder when the profile is not run from the source tree (default `../../backup`).
+`PRISM_RAG_BACKUP_SCRIPTS` names the scripts' folder when the profile is not run from the source tree (default `../../backup`).
 
 ## Related
 
 - [Database and migrations](database-and-migrations.md) · [Security hardening](security-hardening.md) · [Troubleshooting](troubleshooting.md)
 - [Upgrade](../deploy/upgrade.md) · [Minimal profile](../deploy/minimal.md) · [Standard profile](../deploy/standard.md)
-- Design document 07, [section 10.5](../../../design/07-api-security-operations.md); [Phase 9, WP-9.12](../../../implementation/10-phase-9-general-availability.md)
+- Low-level design [L11, section 8 (upgrade, backup, capacity)](../../../design/low-level-design/L11-hosting-and-operations.md)

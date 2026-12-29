@@ -12,7 +12,7 @@ namespace PrismRag.Infrastructure.Storage;
 public sealed record BlobMigrationResult(long Copied, long Skipped, long Bytes);
 
 /// <summary>
-/// Copies the blobs under some prefixes from one store into another (WP-9.6, <c>prismrag admin storage migrate</c>). Each
+/// Copies the blobs under some prefixes from one store into another (WP-9.6, <c>prism-rag admin storage migrate</c>). Each
 /// blob is streamed with its media type, hashed on the way, and read back from the target and hashed again, so a copy
 /// that differs from its source fails the migration. A blob the target holds already with the same length and the same
 /// SHA-256 is skipped, so a migration that stopped carries on where it was when it is started again; the hash a store

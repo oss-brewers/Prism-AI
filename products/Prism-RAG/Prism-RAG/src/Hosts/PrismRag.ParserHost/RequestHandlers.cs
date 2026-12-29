@@ -39,7 +39,7 @@ internal sealed class ParseRequestHandler(IEnumerable<IDocumentParser> parsers, 
         {
             var request = new ParseRequest
             {
-                Workspace = WorkspaceId.Parse(message.Workspace),
+                Workspace = TenantId.Parse(message.Workspace),
                 Document = DocumentId.Parse(message.Document),
                 File = new SourceFileInfo(message.File.FileName, message.File.Extension, message.File.Length, message.File.MediaType)
                 {

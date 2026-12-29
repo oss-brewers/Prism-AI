@@ -19,7 +19,7 @@ namespace PrismRag.Connectors.Tests;
 [Trait("Category", "Component")]
 public sealed class OAuthFlowServiceTests(ConnectorsApiHost host) : IClassFixture<ConnectorsApiHost>
 {
-    private const string Callback = "api/v1/oauth/callback/fake";
+    private const string Callback = "rag/v1/oauth/callback/fake";
 
     [Fact]
     public async Task The_flow__checks_its_state_and_proof_key__and_keeps_the_tokens_in_the_secret_store_only()
@@ -49,7 +49,7 @@ public sealed class OAuthFlowServiceTests(ConnectorsApiHost host) : IClassFixtur
             var reference = (string)(await host.ScalarAsync($"SELECT secret_ref FROM data_sources WHERE id = '{source}'"))!;
             kept = await services.GetRequiredService<ISecretStore>().RevealAsync(new SecretRef(reference), TestContext.Current.CancellationToken);
         });
-        JsonDocument.Parse(kept!).RootElement.GetProperty("access_token").GetString().Should().StartWith("token-");
+        JsonElement.Parse(kept!).GetProperty("access_token").GetString().Should().StartWith("token-");
     }
 
     [Fact]

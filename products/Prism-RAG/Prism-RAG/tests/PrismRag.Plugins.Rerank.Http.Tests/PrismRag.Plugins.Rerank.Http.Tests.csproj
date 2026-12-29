@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The HTTP reranking client as Prism Gateway's provider, against a scripted API in its dialects (C2.3). -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/PrismRag.Plugins.Rerank.Http.csproj" />
+  </ItemGroup>
+
+</Project>

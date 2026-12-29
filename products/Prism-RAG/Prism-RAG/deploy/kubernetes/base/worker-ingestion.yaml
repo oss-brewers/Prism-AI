@@ -38,7 +38,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: wait-for-schema
-          image: prismrag/migrator
+          image: ghcr.io/oss-brewers/prism-rag-migrator
           args: ['--wait', '900']
           envFrom:
             - configMapRef:
@@ -62,7 +62,7 @@ spec:
               mountPath: /tmp
       containers:
         - name: worker
-          image: prismrag/worker
+          image: ghcr.io/oss-brewers/prism-rag-parser
           envFrom:
             - configMapRef:
                 name: prismrag-database
@@ -71,17 +71,17 @@ spec:
           env:
             - name: ASPNETCORE_HTTP_PORTS
               value: '8080'
-            - name: PrismRag__Host__Roles
+            - name: Prism__Rag__Host__Roles
               value: ingestion
-            - name: PrismRag__Jobs__Queues__ingestion__Concurrency
+            - name: Prism__Rag__Jobs__Queues__ingestion__Concurrency
               value: '2'
-            - name: PrismRag__ParserHost__PoolSize
+            - name: Prism__Rag__ParserHost__PoolSize
               value: '2'
-            - name: PrismRag__ParserHost__MemoryLimitMegabytes
+            - name: Prism__Rag__ParserHost__MemoryLimitMegabytes
               value: '2048'
-            - name: PrismRag__Plugins__Catalogue__layout.onnx__ModelsDirectory
+            - name: Prism__Rag__Plugins__Catalogue__layout.onnx__ModelsDirectory
               value: /var/lib/prismrag/models
-            - name: PrismRag__Plugins__Catalogue__layout.onnx__Pack
+            - name: Prism__Rag__Plugins__Catalogue__layout.onnx__Pack
               value: c-balanced
           ports:
             - name: health
@@ -153,16 +153,16 @@ spec:
   configMapTargetRef:
     - parameter: host
       name: prismrag-database
-      key: PrismRag__Database__Host
+      key: Prism__Rag__Database__Host
     - parameter: port
       name: prismrag-database
-      key: PrismRag__Database__Port
+      key: Prism__Rag__Database__Port
     - parameter: dbName
       name: prismrag-database
-      key: PrismRag__Database__Name
+      key: Prism__Rag__Database__Name
     - parameter: userName
       name: prismrag-database
-      key: PrismRag__Database__OwnerUser
+      key: Prism__Rag__Database__OwnerUser
   secretTargetRef:
     - parameter: password
       name: prismrag-secrets

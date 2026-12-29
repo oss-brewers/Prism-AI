@@ -1,0 +1,24 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "ingestion",
+  "name": "builtin/audio",
+  "description": "Chunks the transcript, each chunk with the time it starts and ends.",
+  "stages": {
+    "parse": {
+      "parser": "auto"
+    },
+    "chunk": {
+      "chunker": "audio",
+      "chunkSize": 512,
+      "overlapPercent": 0,
+      "delimiters": "\n。！？.!?"
+    },
+    "embed": {
+      "fields": [
+        "text"
+      ],
+      "filenameWeight": 0.1
+    },
+    "index": {}
+  }
+}

@@ -4,11 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Dispatching;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Tenancy;
@@ -22,10 +22,10 @@ using SortField = PrismRag.Infrastructure.Api.SortField;
 
 namespace PrismRag.Knowledge.Application;
 
-/// <summary>The limits of uploads (FR-FILE-002), under <c>PrismRag:Knowledge:Uploads</c>.</summary>
+/// <summary>The limits of uploads (FR-FILE-002), under <c>Prism:Rag:Knowledge:Uploads</c>.</summary>
 internal sealed class UploadOptions
 {
-    public const string Section = "PrismRag:Knowledge:Uploads";
+    public const string Section = "Prism:Rag:Knowledge:Uploads";
 
     /// <summary>The largest file: 1 GiB.</summary>
     public long MaxFileBytes { get; set; } = 1L << 30;
@@ -72,7 +72,7 @@ internal sealed record UploadedFile(string FileName, Stream Content);
 /// while it is hashed and counted, never held whole in memory; identical content shares one blob. An upload is one
 /// change: a file that fails leaves no document and no blob of the request behind.
 /// </summary>
-internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, IWorkspaceContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider, IUsageSink? usage = null)
+internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore blobs, ContentStore store, IKnowledgeContext workspace, IOptions<UploadOptions> options, TimeProvider timeProvider, IUsageSink? usage = null)
 {
     /// <param name="datasetId"></param>
 
@@ -100,13 +100,13 @@ internal sealed class DocumentUploader(KnowledgeDbContext context, IBlobStore bl
                     return new ValidationError([new("files", $"Upload at most {limits.MaxFilesPerRequest} files at a time.")], DocumentErrorCodes.TooManyFiles);
                 }
 
-                var stored = await store.StoreAsync(dataset.WorkspaceId, file, limits, ids, written, expectedSha256, ContentStore.UploadSource, cancellationToken).ConfigureAwait(false);
+                var stored = await store.StoreAsync(dataset.TenantId, file, limits, ids, written, expectedSha256, ContentStore.UploadSource, cancellationToken).ConfigureAwait(false);
                 if (stored.IsFailure)
                 {
                     return stored.Error;
                 }
 
-                var document = Document.Create(DocumentId.New(ids), dataset.WorkspaceId, dataset.Id, stored.Value, file.FileName, workspace.User.GetValueOrDefault(), timeProvider.GetUtcNow());
+                var document = Document.Create(DocumentId.New(ids), dataset.TenantId, dataset.Id, stored.Value, file.FileName, workspace.User ?? string.Empty, timeProvider.GetUtcNow());
                 if (document.IsFailure)
                 {
                     return document.Error;
@@ -428,7 +428,7 @@ internal sealed class DocumentRemover(KnowledgeDbContext context, ISearchIndexPr
             var index = search.GetIndex(collection);
             foreach (var document in documents)
             {
-                await index.DeleteAsync(new IndexScope(dataset.WorkspaceId, dataset.Id), Filter.Eq(IndexFields.DocumentId, document.Id.ToString()), cancellationToken).ConfigureAwait(false);
+                await index.DeleteAsync(new IndexScope(dataset.TenantId, dataset.Id), Filter.Eq(IndexFields.DocumentId, document.Id.ToString()), cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -562,10 +562,10 @@ internal sealed class BlobCollector(IServiceScopeFactory scopes, SystemScope sys
     }
 }
 
-/// <summary>When the blob collector runs and what it removes, under <c>PrismRag:Knowledge:Blobs</c>.</summary>
+/// <summary>When the blob collector runs and what it removes, under <c>Prism:Rag:Knowledge:Blobs</c>.</summary>
 internal sealed class BlobCollectorOptions
 {
-    public const string Section = "PrismRag:Knowledge:Blobs";
+    public const string Section = "Prism:Rag:Knowledge:Blobs";
 
     /// <summary>How long a blob nothing refers to is kept, so that an upload racing its last reference does not lose it.</summary>
     public TimeSpan GracePeriod { get; set; } = TimeSpan.FromHours(24);

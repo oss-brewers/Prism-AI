@@ -13,6 +13,14 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class RetrievalResponse : IParsable
     {
+        /// <summary>An answer the strategy produced itself, as a host&apos;s agentic retriever does (C5.7): the answer service keeps it and only checks its markers.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Answer { get; set; }
+#nullable restore
+#else
+        public string Answer { get; set; }
+#endif
         /// <summary>The page of results asked for, best first.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -20,6 +28,14 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public List<global::PrismRag.Client.Generated.Models.RankedChunk> Chunks { get; set; }
+#endif
+        /// <summary>Whether the strategy finished its work, or stopped at a bound.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.Completeness? Completeness { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.Completeness Completeness { get; set; }
 #endif
         /// <summary>The documents of every ranked result, by best score.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -36,6 +52,30 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public string EmbeddingModel { get; set; }
+#endif
+        /// <summary>The graph property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.GraphContext? Graph { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.GraphContext Graph { get; set; }
+#endif
+        /// <summary>The identity property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.RetrievalIdentity? Identity { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.RetrievalIdentity Identity { get; set; }
+#endif
+        /// <summary>The strategy that answered (L08, section 1).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Strategy { get; set; }
+#nullable restore
+#else
+        public string Strategy { get; set; }
 #endif
         /// <summary>How many results passed the threshold within the candidate window, over every page.</summary>
         public int? Total { get; set; }
@@ -65,9 +105,14 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "answer", n => { Answer = n.GetStringValue(); } },
                 { "chunks", n => { Chunks = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.RankedChunk>(global::PrismRag.Client.Generated.Models.RankedChunk.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "completeness", n => { Completeness = n.GetObjectValue<global::PrismRag.Client.Generated.Models.Completeness>(global::PrismRag.Client.Generated.Models.Completeness.CreateFromDiscriminatorValue); } },
                 { "documents", n => { Documents = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.DocumentAggregate>(global::PrismRag.Client.Generated.Models.DocumentAggregate.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "embeddingModel", n => { EmbeddingModel = n.GetStringValue(); } },
+                { "graph", n => { Graph = n.GetObjectValue<global::PrismRag.Client.Generated.Models.GraphContext>(global::PrismRag.Client.Generated.Models.GraphContext.CreateFromDiscriminatorValue); } },
+                { "identity", n => { Identity = n.GetObjectValue<global::PrismRag.Client.Generated.Models.RetrievalIdentity>(global::PrismRag.Client.Generated.Models.RetrievalIdentity.CreateFromDiscriminatorValue); } },
+                { "strategy", n => { Strategy = n.GetStringValue(); } },
                 { "total", n => { Total = n.GetIntValue(); } },
                 { "trace", n => { Trace = n.GetObjectValue<global::PrismRag.Client.Generated.Models.RetrievalTrace>(global::PrismRag.Client.Generated.Models.RetrievalTrace.CreateFromDiscriminatorValue); } },
             };
@@ -79,9 +124,14 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteStringValue("answer", Answer);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.RankedChunk>("chunks", Chunks);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.Completeness>("completeness", Completeness);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.DocumentAggregate>("documents", Documents);
             writer.WriteStringValue("embeddingModel", EmbeddingModel);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.GraphContext>("graph", Graph);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.RetrievalIdentity>("identity", Identity);
+            writer.WriteStringValue("strategy", Strategy);
             writer.WriteIntValue("total", Total);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.RetrievalTrace>("trace", Trace);
         }

@@ -20,10 +20,10 @@ namespace PrismRag.Plugins.Secrets.Vault;
 /// <summary>The secret store on HashiCorp Vault or OpenBao, under the provider key <c>vault</c>.</summary>
 public sealed class SecretsVaultPlugin() : PrismRagPluginBase(PluginId, "Vault secret store", PortId.SecretStore)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "secrets.vault";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SecretStore:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SecretStore:Provider</c>.</summary>
     public const string ProviderKey = "vault";
 
     /// <summary>The name of the plugin's HTTP client.</summary>
@@ -48,8 +48,8 @@ public sealed class SecretsVaultPlugin() : PrismRagPluginBase(PluginId, "Vault s
 }
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:secrets.vault</c> and
-/// <c>PrismRag:Plugins:SecretStore:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:secrets.vault</c> and
+/// <c>Prism:Rag:Plugins:SecretStore:Options</c>.
 /// </summary>
 public sealed class VaultSecretsOptions : IValidatableObject
 {

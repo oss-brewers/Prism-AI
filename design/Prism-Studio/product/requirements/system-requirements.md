@@ -25,14 +25,14 @@ Version 1.0 is not written from nothing. Prism-RAG was built as a platform, with
 |---|---|---|---|
 | S1 | The experience of the suite is a product of its own, Prism AI Studio, above the other four. It provides the canvas on which RAG, agents and multi-agent orchestration are designed, with a visual interface and no code | Taken by the owner, 2026-12-24 | Throughout |
 | S2 | A solution is complete with or without a context layer. Nothing in Studio requires Prism-RAG | Taken by the owner, 2026-12-24 | STU-CTX-1, STU-PLT-4 |
-| S3 | Version 1.0 is built by moving the experience out of Prism-RAG, as code with its tests, and not by writing it again | Proposed | Section 7.16; design 11 |
-| S4 | Studio designs, publishes and operates. The components run. Studio adds no agent loop, no durable host, no model client, no retrieval and no sandbox | Proposed | STU-PLT-1 |
-| S5 | A published design is a set of immutable artefacts. The components read them through their own source interfaces, and need the design part of Studio for nothing at run time | Proposed | Section 7.9 |
-| S6 | Studio owns identity when the suite runs as a platform: accounts, workspaces and roles. A workspace is the tenant of every component | Proposed | Section 7.1 |
-| S7 | Studio is the one console for an operator. Each component keeps its own console for use alone | Proposed; it answers the suite's open decision SU-7 | Section 7.12 |
-| S8 | The canvas document is the authoring format that Prism-RAG had, moved. Studio adds no workflow format to the suite, and generates no code | Proposed | STU-CNV-2 |
-| S9 | PostgreSQL is the only service Studio needs. It targets .NET 11, uses the names of the suite contract and is open source under the Apache License 2.0 | Proposed, from the owner's suite decisions of 2026-12-23 | Section 8 |
-| S10 | No code: nothing a builder does in Studio requires a programming language. Where a builder chooses to write a script, it runs only in a sandbox | Proposed | STU-CNV-9, STU-FLW-7 |
+| S3 | Version 1.0 is built by moving the experience out of Prism-RAG, as code with its tests, and not by writing it again; the web client is the exception, built new in React and TypeScript (the owner's decision of 2026-12-25) | Taken by the owner, 2026-12-28 | Section 7.16; design 11 |
+| S4 | Studio designs, publishes and operates. The components run. Studio adds no agent loop, no durable host, no model client, no retrieval and no sandbox | Taken by the owner, 2026-12-28 | STU-PLT-1 |
+| S5 | A published design is a set of immutable artefacts. The components read them through their own source interfaces, and need the design part of Studio for nothing at run time | Taken by the owner, 2026-12-28 | Section 7.9 |
+| S6 | Studio owns identity when the suite runs as a platform: accounts, workspaces and roles. A workspace is the tenant of every component | Taken by the owner, 2026-12-28 | Section 7.1 |
+| S7 | Studio is the one console for an operator. Each component keeps its own console for use alone | Taken by the owner, 2026-12-28; it answers the suite's open decision SU-7 | Section 7.12 |
+| S8 | The canvas document is the authoring format that Prism-RAG had, moved. Studio adds no workflow format to the suite, and generates no code | Taken by the owner, 2026-12-28 | STU-CNV-2 |
+| S9 | PostgreSQL is the only service Studio needs. It targets .NET 11, uses the names of the suite contract and is open source under the Apache License 2.0 | Taken by the owner, 2026-12-28, from the suite decisions of 2026-12-23 | Section 8 |
+| S10 | No code: nothing a builder does in Studio requires a programming language. Where a builder chooses to write a script, it runs only in a sandbox | Taken by the owner, 2026-12-28 | STU-CNV-9, STU-FLW-7 |
 
 ## 3. Terms
 

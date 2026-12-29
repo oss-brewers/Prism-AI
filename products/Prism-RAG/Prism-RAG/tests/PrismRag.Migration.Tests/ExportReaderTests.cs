@@ -125,10 +125,10 @@ public sealed class ExportReaderTests
         folder.Write("manifest.json", """{"format":"something else","mappingVersion":1}""");
         Read(folder).Should().Throw<ExportFormatException>().WithMessage("*must say \"format\"*");
 
-        folder.Write("manifest.json", """{"format":"prismrag.migration.export","mappingVersion":2}""");
+        folder.Write("manifest.json", """{"format":"prism.rag.migration.export","mappingVersion":2}""");
         Read(folder).Should().Throw<ExportFormatException>().WithMessage("*mapping version 2; this tool reads version 1*");
 
-        folder.Write("manifest.json", """{"format":"prismrag.migration.export","mappingVersion":1}""");
+        folder.Write("manifest.json", """{"format":"prism.rag.migration.export","mappingVersion":1}""");
         Read(folder).Should().Throw<ExportFormatException>().WithMessage("*no tables/user.tsv*");
 
         folder.Write("tables/user.tsv", "id\tnickname\nu1\tOne\n");
@@ -156,7 +156,7 @@ public sealed class ExportReaderTests
     public void Values_that_are_not_json_are_read_as_empty_with_a_note()
     {
         using var folder = new TemporaryExport();
-        folder.Write("manifest.json", """{"format":"prismrag.migration.export","mappingVersion":1}""");
+        folder.Write("manifest.json", """{"format":"prism.rag.migration.export","mappingVersion":1}""");
         folder.Write("tables/user.tsv", "id\temail\nu1\tone@example.com\n");
         folder.Write("tables/tenant.tsv", "id\tname\nu1\tTeam\n");
         folder.Write("tables/user_tenant.tsv", "user_id\ttenant_id\trole\nu1\tu1\towner\n");

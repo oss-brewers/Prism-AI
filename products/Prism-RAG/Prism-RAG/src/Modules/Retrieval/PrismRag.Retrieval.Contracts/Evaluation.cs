@@ -1,3 +1,4 @@
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Retrieval.Contracts;
@@ -16,7 +17,14 @@ public static class EvaluationErrors
 /// <param name="Question">The question.</param>
 /// <param name="Documents">The documents a relevant result comes from.</param>
 /// <param name="Passages">The passages a relevant result holds: a result matches one when it holds at least half of its words.</param>
-public sealed record EvaluationCase(string Question, IReadOnlyList<DocumentId>? Documents = null, IReadOnlyList<string>? Passages = null);
+public sealed record EvaluationCase(string Question, IReadOnlyList<DocumentId>? Documents = null, IReadOnlyList<string>? Passages = null)
+{
+    /// <summary>The expected answer, for the answer measures (C5.9); an empty one marks a question the datasets cannot answer.</summary>
+    public string? Answer { get; init; }
+
+    /// <summary>Statements a good answer makes, for the answer measures (C5.9).</summary>
+    public IReadOnlyList<string>? Statements { get; init; }
+}
 
 /// <summary>An evaluation set to create or replace.</summary>
 /// <param name="Name">Its name, 1 to 200 characters.</param>
@@ -29,7 +37,33 @@ public sealed record EvaluationSetDto(Guid Id, DatasetId Dataset, string Name, I
 /// <summary>A run of an evaluation set.</summary>
 /// <param name="Settings">The retrieval settings to run with; the defaults when left out.</param>
 /// <param name="K">The depth the metrics are taken at, 1 to 50; 10 when left out.</param>
-public sealed record EvaluationRunRequest(RetrievalSettings? Settings = null, int? K = null);
+public sealed record EvaluationRunRequest(RetrievalSettings? Settings = null, int? K = null)
+{
+    /// <summary>The retrieval template the cases are retrieved and answered under (C5.9), whose strategy the run uses unless <see cref="Strategy"/> is given.</summary>
+    public string? Template { get; init; }
+
+    /// <summary>The strategy the cases are retrieved with (C5.9); the template's, or <c>hybrid</c>, when none.</summary>
+    public string? Strategy { get; init; }
+
+    /// <summary>Whether each case is also answered, and the answer measured (C5.9).</summary>
+    public bool Answers { get; init; }
+}
+
+/// <summary>The answer measures of a run, each the mean over the cases it applies to, from 0 to 1; null where no case applies (C5.9).</summary>
+/// <param name="Groundedness">The share of an answer's sentences its supplied passages support.</param>
+/// <param name="CitationPrecision">The share of citations whose cited passages support the sentence they mark.</param>
+/// <param name="CitationCoverage">The share of an answer's sentences that carry a citation.</param>
+/// <param name="Unanswerable">For the cases with no answer to give, the share answered with the empty response or a refusal.</param>
+/// <param name="Statements">For the cases with expected statements, the share of them the answer states.</param>
+/// <param name="Grader">The grader the measures came from: the model's reference, or <c>lexical</c>.</param>
+public sealed record AnswerMeasures(double? Groundedness, double? CitationPrecision, double? CitationCoverage, double? Unanswerable, double? Statements, string Grader);
+
+/// <summary>What a run cost (C5.9).</summary>
+/// <param name="Cases">The cases run.</param>
+/// <param name="AnswerTokens">The tokens the answers' model calls reported, input and output.</param>
+/// <param name="GraderTokens">The tokens the grader's calls reported.</param>
+/// <param name="Milliseconds">How long the run took.</param>
+public sealed record EvaluationCost(int Cases, long AnswerTokens, long GraderTokens, long Milliseconds);
 
 /// <summary>The metrics of a run, the mean over its cases.</summary>
 /// <param name="K">The depth they are taken at.</param>
@@ -46,10 +80,33 @@ public sealed record EvaluationMetrics(int K, double Recall, double Mrr, double 
 /// <param name="ReciprocalRank">The reciprocal of <paramref name="Rank"/>; 0 without one.</param>
 /// <param name="Ndcg">Its normalised discounted cumulative gain.</param>
 /// <param name="Results">The chunks of the first results, best first.</param>
-public sealed record EvaluationCaseResult(int Case, string Question, int? Rank, double Recall, double ReciprocalRank, double Ndcg, IReadOnlyList<string> Results);
+public sealed record EvaluationCaseResult(int Case, string Question, int? Rank, double Recall, double ReciprocalRank, double Ndcg, IReadOnlyList<string> Results)
+{
+    /// <summary>The case's answer, when the run answered (C5.9).</summary>
+    public string? Answer { get; init; }
+
+    /// <summary>The case's answer measures, when the run answered (C5.9): the same names as the run's, for this case alone.</summary>
+    public AnswerMeasures? Measures { get; init; }
+
+    /// <summary>The tokens the case's answer reported (C5.9).</summary>
+    public long? Tokens { get; init; }
+}
 
 /// <summary>A run of an evaluation set: its settings, metrics and cases; runs are kept as the set's history.</summary>
-public sealed record EvaluationRunDto(Guid Id, Guid Set, RetrievalSettings Settings, EvaluationMetrics Metrics, IReadOnlyList<EvaluationCaseResult> Cases, DateTimeOffset RanAt);
+public sealed record EvaluationRunDto(Guid Id, Guid Set, RetrievalSettings Settings, EvaluationMetrics Metrics, IReadOnlyList<EvaluationCaseResult> Cases, DateTimeOffset RanAt)
+{
+    /// <summary>The strategy the run retrieved with (C5.9).</summary>
+    public string Strategy { get; init; } = "hybrid";
+
+    /// <summary>The retrieval template the run named, if any (C5.9).</summary>
+    public string? Template { get; init; }
+
+    /// <summary>The answer measures, when the run answered (C5.9).</summary>
+    public AnswerMeasures? Answers { get; init; }
+
+    /// <summary>What the run cost (C5.9).</summary>
+    public EvaluationCost? Cost { get; init; }
+}
 
 /// <summary>How one case ranked in two runs.</summary>
 /// <param name="Case">The case's place in the set, from 0.</param>

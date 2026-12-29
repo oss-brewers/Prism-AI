@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Retrieval.Contracts;
@@ -10,7 +11,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Retrieval.Evaluation;
 
 /// <summary>An evaluation set of a dataset (FR-RET-022): questions with what retrieval should find for them.</summary>
-internal sealed class EvaluationSet : IWorkspaceOwned
+internal sealed class EvaluationSet : ITenantOwned
 {
     public const int MaximumNameLength = 200;
 
@@ -20,7 +21,7 @@ internal sealed class EvaluationSet : IWorkspaceOwned
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -34,11 +35,11 @@ internal sealed class EvaluationSet : IWorkspaceOwned
 }
 
 /// <summary>A run of an evaluation set, kept as its history.</summary>
-internal sealed class EvaluationRun : IWorkspaceOwned
+internal sealed class EvaluationRun : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public Guid SetId { get; set; }
 
@@ -48,17 +49,29 @@ internal sealed class EvaluationRun : IWorkspaceOwned
 
     public List<EvaluationCaseResult> Cases { get; set; } = [];
 
+    /// <summary>The strategy the run retrieved with (C5.9).</summary>
+    public string Strategy { get; set; } = "hybrid";
+
+    /// <summary>The retrieval template the run named, if any (C5.9).</summary>
+    public string? Template { get; set; }
+
+    /// <summary>The answer measures, when the run answered its cases (C5.9).</summary>
+    public AnswerMeasures? Answers { get; set; }
+
+    /// <summary>What the run cost (C5.9).</summary>
+    public EvaluationCost? Cost { get; set; }
+
     public DateTimeOffset RanAt { get; set; }
 }
 
 /// <summary>A saved test query of a dataset (FR-RET-021).</summary>
-internal sealed class SavedQuery : IWorkspaceOwned
+internal sealed class SavedQuery : ITenantOwned
 {
     public const int MaximumNameLength = 200;
 
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -114,7 +127,7 @@ internal sealed class EvaluationSetConfiguration : IEntityTypeConfiguration<Eval
         builder.Property(set => set.Id).ValueGeneratedNever();
         builder.Property(set => set.Name).HasMaxLength(EvaluationSet.MaximumNameLength);
         builder.Property(set => set.Cases).AsJson();
-        builder.HasIndex(set => new { set.WorkspaceId, set.DatasetId });
+        builder.HasIndex(set => new { set.TenantId, set.DatasetId });
     }
 }
 
@@ -129,6 +142,10 @@ internal sealed class EvaluationRunConfiguration : IEntityTypeConfiguration<Eval
         builder.Property(run => run.Settings).AsJson();
         builder.Property(run => run.Metrics).AsJson();
         builder.Property(run => run.Cases).AsJson();
+        builder.Property(run => run.Strategy).HasMaxLength(64).HasDefaultValue("hybrid");
+        builder.Property(run => run.Template).HasMaxLength(300);
+        builder.Property(run => run.Answers!).AsJson();
+        builder.Property(run => run.Cost!).AsJson();
         builder.HasOne<EvaluationSet>().WithMany().HasForeignKey(run => run.SetId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(run => new { run.SetId, run.RanAt });
     }
@@ -145,6 +162,6 @@ internal sealed class SavedQueryConfiguration : IEntityTypeConfiguration<SavedQu
         builder.Property(query => query.Name).HasMaxLength(SavedQuery.MaximumNameLength);
         builder.Property(query => query.Question).HasMaxLength(EvaluationSet.MaximumQuestionLength);
         builder.Property(query => query.Settings).AsJson();
-        builder.HasIndex(query => new { query.WorkspaceId, query.DatasetId });
+        builder.HasIndex(query => new { query.TenantId, query.DatasetId });
     }
 }

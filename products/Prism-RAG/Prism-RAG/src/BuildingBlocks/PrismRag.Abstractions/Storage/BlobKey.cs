@@ -7,13 +7,13 @@ namespace PrismRag.Abstractions.Storage;
 
 /// <summary>
 /// The key of a blob. Callers never build one from text: the factory methods produce the documented layout,
-/// in which every key of a workspace starts with <c>ws/{workspace}/</c>, so a store can add its own
+/// in which every key of a workspace starts with <c>t/{tenant}/</c>, so a store can add its own
 /// isolation by prefix. Platform files, such as layout model packs, live under <c>platform/</c>.
 /// </summary>
 [JsonConverter(typeof(BlobKeyJsonConverter))]
 public readonly record struct BlobKey
 {
-    internal const string WorkspaceRoot = "ws";
+    internal const string WorkspaceRoot = "t";
     internal const string PlatformRoot = "platform";
     private const int MaximumLength = 1024;
 
@@ -26,7 +26,7 @@ public readonly record struct BlobKey
     public bool IsEmpty => string.IsNullOrEmpty(Value);
 
     /// <summary>The workspace the blob belongs to, or null for a platform file.</summary>
-    public WorkspaceId? Workspace
+    public TenantId? Workspace
     {
         get
         {
@@ -36,14 +36,14 @@ public readonly record struct BlobKey
             }
 
             var segments = Value.Split('/');
-            return segments.Length > 2 && segments[0] == WorkspaceRoot && WorkspaceId.TryParse(segments[1], out var workspace)
+            return segments.Length > 2 && segments[0] == WorkspaceRoot && TenantId.TryParse(segments[1], out var workspace)
                 ? workspace
                 : null;
         }
     }
 
-    /// <summary>An uploaded original, addressed by its content: <c>ws/{workspace}/cas/{first two digits}/{sha256}</c>.</summary>
-    public static BlobKey ContentAddressed(WorkspaceId workspace, ContentHash hash)
+    /// <summary>An uploaded original, addressed by its content: <c>t/{tenant}/cas/{first two digits}/{sha256}</c>.</summary>
+    public static BlobKey ContentAddressed(TenantId workspace, ContentHash hash)
     {
         if (hash.IsEmpty)
         {
@@ -57,9 +57,9 @@ public readonly record struct BlobKey
     /// <summary>
     /// The result of an ingestion stage for a document, kept by the idempotency key of the stage's work so that a retry,
     /// a resumed run or a new generation of unchanged content with unchanged settings finds it again:
-    /// <c>ws/{workspace}/doc/{document}/stage/{stage}/{key}/{file}</c>.
+    /// <c>t/{tenant}/doc/{document}/stage/{stage}/{key}/{file}</c>.
     /// </summary>
-    public static BlobKey StageResult(WorkspaceId workspace, DocumentId document, string stage, string key, string fileName)
+    public static BlobKey StageResult(TenantId workspace, DocumentId document, string stage, string key, string fileName)
     {
         RequireNotEmpty(document.IsEmpty, nameof(document));
         ArgumentException.ThrowIfNullOrWhiteSpace(stage);
@@ -68,8 +68,8 @@ public readonly record struct BlobKey
         return ForWorkspace(workspace, "doc", document.ToString(), "stage", stage, key, fileName);
     }
 
-    /// <summary>An image extracted from a document: <c>ws/{workspace}/doc/{document}/img/{hash}.{extension}</c>.</summary>
-    public static BlobKey DocumentImage(WorkspaceId workspace, DocumentId document, string hash, string extension)
+    /// <summary>An image extracted from a document: <c>t/{tenant}/doc/{document}/img/{hash}.{extension}</c>.</summary>
+    public static BlobKey DocumentImage(TenantId workspace, DocumentId document, string hash, string extension)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(hash);
         ArgumentException.ThrowIfNullOrWhiteSpace(extension);
@@ -77,25 +77,25 @@ public readonly record struct BlobKey
         return ForWorkspace(workspace, "doc", document.ToString(), "img", $"{hash}.{extension.TrimStart('.')}");
     }
 
-    /// <summary>A file of a large artifact: <c>ws/{workspace}/artifact/{artifact}/{path}</c>.</summary>
-    public static BlobKey Artifact(WorkspaceId workspace, string artifactId, string relativePath)
+    /// <summary>A file of a large artifact: <c>t/{tenant}/artifact/{artifact}/{path}</c>.</summary>
+    public static BlobKey Artifact(TenantId workspace, string artifactId, string relativePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(artifactId);
         return ForWorkspace(workspace, ["artifact", artifactId, .. SplitRelativePath(relativePath)]);
     }
 
-    /// <summary>A file of a run: <c>ws/{workspace}/run/{run}/{path}</c>.</summary>
-    public static BlobKey Run(WorkspaceId workspace, RunId run, string relativePath)
+    /// <summary>A file of a run: <c>t/{tenant}/run/{run}/{path}</c>.</summary>
+    public static BlobKey Run(TenantId workspace, RunId run, string relativePath)
     {
         RequireNotEmpty(run.IsEmpty, nameof(run));
         return ForWorkspace(workspace, ["run", run.ToString(), .. SplitRelativePath(relativePath)]);
     }
 
     /// <summary>
-    /// The avatar of a resource, such as an assistant: <c>ws/{workspace}/avatar/{kind}/{resource}/{version}</c>. Each new
+    /// The avatar of a resource, such as an assistant: <c>t/{tenant}/avatar/{kind}/{resource}/{version}</c>. Each new
     /// image is a new version, so that a cached image is never shown for its successor.
     /// </summary>
-    public static BlobKey Avatar(WorkspaceId workspace, string kind, string resource, string version)
+    public static BlobKey Avatar(TenantId workspace, string kind, string resource, string version)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
         ArgumentException.ThrowIfNullOrWhiteSpace(resource);
@@ -105,9 +105,9 @@ public readonly record struct BlobKey
 
     /// <summary>
     /// The preview of stored content (FR-FILE-007), converted once and kept by the content's SHA-256:
-    /// <c>ws/{workspace}/preview/{sha256}.{extension}</c>.
+    /// <c>t/{tenant}/preview/{sha256}.{extension}</c>.
     /// </summary>
-    public static BlobKey Preview(WorkspaceId workspace, string sha256, string extension)
+    public static BlobKey Preview(TenantId workspace, string sha256, string extension)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sha256);
         ArgumentException.ThrowIfNullOrWhiteSpace(extension);
@@ -116,16 +116,16 @@ public readonly record struct BlobKey
 
     /// <summary>
     /// An upload a content scanner flagged (FR-FILE-008), kept apart from every other content of the workspace and never
-    /// parsed or served: <c>ws/{workspace}/quarantine/{id}</c>.
+    /// parsed or served: <c>t/{tenant}/quarantine/{id}</c>.
     /// </summary>
-    public static BlobKey Quarantine(WorkspaceId workspace, string id)
+    public static BlobKey Quarantine(TenantId workspace, string id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         return ForWorkspace(workspace, "quarantine", id);
     }
 
-    /// <summary>A short-lived file, removed after a day: <c>ws/{workspace}/tmp/{id}</c>.</summary>
-    public static BlobKey Temporary(WorkspaceId workspace, string id)
+    /// <summary>A short-lived file, removed after a day: <c>t/{tenant}/tmp/{id}</c>.</summary>
+    public static BlobKey Temporary(TenantId workspace, string id)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         return ForWorkspace(workspace, "tmp", id);
@@ -145,7 +145,7 @@ public readonly record struct BlobKey
         TryParse(value, out var key)
             ? key
             : throw new ArgumentException(
-                "A blob key starts with 'ws/{workspace}/' or 'platform/' and has no empty, '.' or '..' segments, backslashes or control characters.",
+                "A blob key starts with 't/{tenant}/' or 'platform/' and has no empty, '.' or '..' segments, backslashes or control characters.",
                 nameof(value));
 
     /// <summary>Reads a key a store returned, and says whether it is valid.</summary>
@@ -165,7 +165,7 @@ public readonly record struct BlobKey
 
         var valid = segments[0] switch
         {
-            WorkspaceRoot => segments.Length > 2 && WorkspaceId.TryParse(segments[1], out _),
+            WorkspaceRoot => segments.Length > 2 && TenantId.TryParse(segments[1], out _),
             PlatformRoot => segments.Length > 1,
             _ => false,
         };
@@ -199,7 +199,7 @@ public readonly record struct BlobKey
         return true;
     }
 
-    private static BlobKey ForWorkspace(WorkspaceId workspace, params string[] segments)
+    private static BlobKey ForWorkspace(TenantId workspace, params string[] segments)
     {
         RequireNotEmpty(workspace.IsEmpty, nameof(workspace));
         return Create([WorkspaceRoot, workspace.ToString(), .. segments]);
@@ -271,22 +271,22 @@ public readonly record struct BlobPrefix
     public static IReadOnlyList<BlobPrefix> Roots { get; } = [new($"{BlobKey.WorkspaceRoot}/"), new($"{BlobKey.PlatformRoot}/")];
 
     /// <summary>Everything a workspace owns.</summary>
-    public static BlobPrefix ForWorkspace(WorkspaceId workspace) => Create(workspace);
+    public static BlobPrefix ForWorkspace(TenantId workspace) => Create(workspace);
 
     /// <summary>Everything stored for one document.</summary>
-    public static BlobPrefix ForDocument(WorkspaceId workspace, DocumentId document) =>
+    public static BlobPrefix ForDocument(TenantId workspace, DocumentId document) =>
         document.IsEmpty
             ? throw new ArgumentException("A prefix cannot be built from an empty id.", nameof(document))
             : Create(workspace, "doc", document.ToString());
 
     /// <summary>Everything stored for one run.</summary>
-    public static BlobPrefix ForRun(WorkspaceId workspace, RunId run) =>
+    public static BlobPrefix ForRun(TenantId workspace, RunId run) =>
         run.IsEmpty
             ? throw new ArgumentException("A prefix cannot be built from an empty id.", nameof(run))
             : Create(workspace, "run", run.ToString());
 
     /// <summary>The short-lived files of a workspace.</summary>
-    public static BlobPrefix Temporary(WorkspaceId workspace) => Create(workspace, "tmp");
+    public static BlobPrefix Temporary(TenantId workspace) => Create(workspace, "tmp");
 
     /// <summary>The files of one layout model pack.</summary>
     public static BlobPrefix ModelPack(string pack) =>
@@ -300,7 +300,7 @@ public readonly record struct BlobPrefix
     /// <inheritdoc />
     public override string ToString() => Value ?? string.Empty;
 
-    private static BlobPrefix Create(WorkspaceId workspace, params string[] segments) =>
+    private static BlobPrefix Create(TenantId workspace, params string[] segments) =>
         workspace.IsEmpty
             ? throw new ArgumentException("A prefix cannot be built from an empty id.", nameof(workspace))
             : new BlobPrefix(string.Join('/', [BlobKey.WorkspaceRoot, workspace.ToString(), .. segments]) + "/");

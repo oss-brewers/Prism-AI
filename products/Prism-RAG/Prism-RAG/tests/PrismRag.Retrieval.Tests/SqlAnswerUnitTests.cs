@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Sql;
@@ -132,13 +133,13 @@ public sealed class SqlAnswerUnitTests : IDisposable
     [Fact]
     public void The_prompt__describes_each_dataset_s_columns__with_samples_cut_short()
     {
-        var dataset = new SearchableDataset(DatasetId.New(), WorkspaceId.New(), "Orders", "en", RetrievalHarness.Model, RetrievalHarness.Dimensions, 0);
+        var dataset = new SearchableDataset(DatasetId.New(), TenantId.New(), "Orders", "en", RetrievalHarness.Model, RetrievalHarness.Dimensions, 0);
 
         var prompt = SqlAnswerService.Prompt("How many?", [(dataset, [new RowColumn("Note", "text", [new string('n', 80)]), new RowColumn("Empty", "text", [])])]);
 
         prompt.Should().Contain("Dataset 1: Orders").And.Contain($"- \"Note\" text (for example {new string('n', 60)})").And.Contain("- \"Empty\" text\n").And.EndWith("Question: How many?");
         SqlAnswerService.RowText(["a", "b"], ["1"]).Should().Be("a: 1; b: null");
-        SqlAnswerService.Translation(JsonDocument.Parse("""{"sql": "SELECT 1", "evidence": 3}""").RootElement, 1).Should().Be(((int, string, string?))(0, "SELECT 1", null));
+        SqlAnswerService.Translation(JsonElement.Parse("""{"sql": "SELECT 1", "evidence": 3}"""), 1).Should().Be(((int, string, string?))(0, "SELECT 1", null));
         SqlAnswerService.Translation(null, 1).Should().BeNull();
     }
 }

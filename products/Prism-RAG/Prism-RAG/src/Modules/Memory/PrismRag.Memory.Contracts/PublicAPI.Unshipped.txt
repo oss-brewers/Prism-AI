@@ -1,5 +1,6 @@
 #nullable enable
 PrismRag.Memory.Contracts.IMemoryService
+PrismRag.Memory.Contracts.IMemoryService.ForgetUserAsync(string! subject, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Memory.Contracts.UserForgetReport!>>!
 PrismRag.Memory.Contracts.IMemoryService.SearchAsync(PrismRag.Memory.Contracts.MemoryQuery! query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryHit!>!>>!
 PrismRag.Memory.Contracts.IMemoryService.WriteAsync(System.Guid memory, System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageInput!>! messages, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.Result<PrismRag.Memory.Contracts.MemoryWriteReceipt!>>!
 PrismRag.Memory.Contracts.MemoryDto
@@ -8,14 +9,14 @@ PrismRag.Memory.Contracts.MemoryDto.ChatModel.get -> string?
 PrismRag.Memory.Contracts.MemoryDto.ChatModel.init -> void
 PrismRag.Memory.Contracts.MemoryDto.CreatedAt.get -> System.DateTimeOffset
 PrismRag.Memory.Contracts.MemoryDto.CreatedAt.init -> void
-PrismRag.Memory.Contracts.MemoryDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out string! EmbeddingModel, out string? ChatModel, out System.Collections.Generic.IReadOnlyList<string!>! Types, out long SizeLimitBytes, out long SizeBytes, out string! ForgettingPolicy, out string! Isolation, out PrismRag.Memory.Contracts.MemoryExtractionDto! Extraction, out string! SharingScope, out PrismRag.SharedKernel.Ids.UserId OwnerUserId, out bool Locked, out long Messages, out long Items, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Memory.Contracts.MemoryDto.Deconstruct(out System.Guid Id, out string! Name, out string? Description, out string! EmbeddingModel, out string? ChatModel, out System.Collections.Generic.IReadOnlyList<string!>! Types, out long SizeLimitBytes, out long SizeBytes, out string! ForgettingPolicy, out string! Isolation, out string! ExtractionTemplate, out string! SharingScope, out string! OwnerSubject, out bool Locked, out long Messages, out long Items, out System.DateTimeOffset CreatedAt, out System.DateTimeOffset UpdatedAt) -> void
 PrismRag.Memory.Contracts.MemoryDto.Description.get -> string?
 PrismRag.Memory.Contracts.MemoryDto.Description.init -> void
 PrismRag.Memory.Contracts.MemoryDto.EmbeddingModel.get -> string!
 PrismRag.Memory.Contracts.MemoryDto.EmbeddingModel.init -> void
 PrismRag.Memory.Contracts.MemoryDto.Equals(PrismRag.Memory.Contracts.MemoryDto? other) -> bool
-PrismRag.Memory.Contracts.MemoryDto.Extraction.get -> PrismRag.Memory.Contracts.MemoryExtractionDto!
-PrismRag.Memory.Contracts.MemoryDto.Extraction.init -> void
+PrismRag.Memory.Contracts.MemoryDto.ExtractionTemplate.get -> string!
+PrismRag.Memory.Contracts.MemoryDto.ExtractionTemplate.init -> void
 PrismRag.Memory.Contracts.MemoryDto.ForgettingPolicy.get -> string!
 PrismRag.Memory.Contracts.MemoryDto.ForgettingPolicy.init -> void
 PrismRag.Memory.Contracts.MemoryDto.Id.get -> System.Guid
@@ -26,13 +27,13 @@ PrismRag.Memory.Contracts.MemoryDto.Items.get -> long
 PrismRag.Memory.Contracts.MemoryDto.Items.init -> void
 PrismRag.Memory.Contracts.MemoryDto.Locked.get -> bool
 PrismRag.Memory.Contracts.MemoryDto.Locked.init -> void
-PrismRag.Memory.Contracts.MemoryDto.MemoryDto(System.Guid Id, string! Name, string? Description, string! EmbeddingModel, string? ChatModel, System.Collections.Generic.IReadOnlyList<string!>! Types, long SizeLimitBytes, long SizeBytes, string! ForgettingPolicy, string! Isolation, PrismRag.Memory.Contracts.MemoryExtractionDto! Extraction, string! SharingScope, PrismRag.SharedKernel.Ids.UserId OwnerUserId, bool Locked, long Messages, long Items, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
+PrismRag.Memory.Contracts.MemoryDto.MemoryDto(System.Guid Id, string! Name, string? Description, string! EmbeddingModel, string? ChatModel, System.Collections.Generic.IReadOnlyList<string!>! Types, long SizeLimitBytes, long SizeBytes, string! ForgettingPolicy, string! Isolation, string! ExtractionTemplate, string! SharingScope, string! OwnerSubject, bool Locked, long Messages, long Items, System.DateTimeOffset CreatedAt, System.DateTimeOffset UpdatedAt) -> void
 PrismRag.Memory.Contracts.MemoryDto.Messages.get -> long
 PrismRag.Memory.Contracts.MemoryDto.Messages.init -> void
 PrismRag.Memory.Contracts.MemoryDto.Name.get -> string!
 PrismRag.Memory.Contracts.MemoryDto.Name.init -> void
-PrismRag.Memory.Contracts.MemoryDto.OwnerUserId.get -> PrismRag.SharedKernel.Ids.UserId
-PrismRag.Memory.Contracts.MemoryDto.OwnerUserId.init -> void
+PrismRag.Memory.Contracts.MemoryDto.OwnerSubject.get -> string!
+PrismRag.Memory.Contracts.MemoryDto.OwnerSubject.init -> void
 PrismRag.Memory.Contracts.MemoryDto.SharingScope.get -> string!
 PrismRag.Memory.Contracts.MemoryDto.SharingScope.init -> void
 PrismRag.Memory.Contracts.MemoryDto.SizeBytes.get -> long
@@ -44,23 +45,28 @@ PrismRag.Memory.Contracts.MemoryDto.Types.init -> void
 PrismRag.Memory.Contracts.MemoryDto.UpdatedAt.get -> System.DateTimeOffset
 PrismRag.Memory.Contracts.MemoryDto.UpdatedAt.init -> void
 PrismRag.Memory.Contracts.MemoryErrors
-PrismRag.Memory.Contracts.MemoryExtractionDto
-PrismRag.Memory.Contracts.MemoryExtractionDto.<Clone>$() -> PrismRag.Memory.Contracts.MemoryExtractionDto!
-PrismRag.Memory.Contracts.MemoryExtractionDto.Deconstruct(out double Temperature, out System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Memory.Contracts.MemoryPromptDto!>! Prompts) -> void
-PrismRag.Memory.Contracts.MemoryExtractionDto.Equals(PrismRag.Memory.Contracts.MemoryExtractionDto? other) -> bool
-PrismRag.Memory.Contracts.MemoryExtractionDto.MemoryExtractionDto(double Temperature, System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Memory.Contracts.MemoryPromptDto!>! Prompts) -> void
-PrismRag.Memory.Contracts.MemoryExtractionDto.Prompts.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Memory.Contracts.MemoryPromptDto!>!
-PrismRag.Memory.Contracts.MemoryExtractionDto.Prompts.init -> void
-PrismRag.Memory.Contracts.MemoryExtractionDto.Temperature.get -> double
-PrismRag.Memory.Contracts.MemoryExtractionDto.Temperature.init -> void
-PrismRag.Memory.Contracts.MemoryExtractionRequest
-PrismRag.Memory.Contracts.MemoryExtractionRequest.<Clone>$() -> PrismRag.Memory.Contracts.MemoryExtractionRequest!
-PrismRag.Memory.Contracts.MemoryExtractionRequest.Equals(PrismRag.Memory.Contracts.MemoryExtractionRequest? other) -> bool
-PrismRag.Memory.Contracts.MemoryExtractionRequest.MemoryExtractionRequest() -> void
-PrismRag.Memory.Contracts.MemoryExtractionRequest.Prompts.get -> System.Collections.Generic.IReadOnlyDictionary<string!, PrismRag.Memory.Contracts.MemoryPromptRequest!>?
-PrismRag.Memory.Contracts.MemoryExtractionRequest.Prompts.init -> void
-PrismRag.Memory.Contracts.MemoryExtractionRequest.Temperature.get -> double?
-PrismRag.Memory.Contracts.MemoryExtractionRequest.Temperature.init -> void
+PrismRag.Memory.Contracts.MemoryForgetCount
+PrismRag.Memory.Contracts.MemoryForgetCount.<Clone>$() -> PrismRag.Memory.Contracts.MemoryForgetCount!
+PrismRag.Memory.Contracts.MemoryForgetCount.Deconstruct(out System.Guid Id, out string! Name, out int Messages, out int Items) -> void
+PrismRag.Memory.Contracts.MemoryForgetCount.Equals(PrismRag.Memory.Contracts.MemoryForgetCount? other) -> bool
+PrismRag.Memory.Contracts.MemoryForgetCount.Id.get -> System.Guid
+PrismRag.Memory.Contracts.MemoryForgetCount.Id.init -> void
+PrismRag.Memory.Contracts.MemoryForgetCount.Items.get -> int
+PrismRag.Memory.Contracts.MemoryForgetCount.Items.init -> void
+PrismRag.Memory.Contracts.MemoryForgetCount.MemoryForgetCount(System.Guid Id, string! Name, int Messages, int Items) -> void
+PrismRag.Memory.Contracts.MemoryForgetCount.Messages.get -> int
+PrismRag.Memory.Contracts.MemoryForgetCount.Messages.init -> void
+PrismRag.Memory.Contracts.MemoryForgetCount.Name.get -> string!
+PrismRag.Memory.Contracts.MemoryForgetCount.Name.init -> void
+PrismRag.Memory.Contracts.MemoryForgetTotal
+PrismRag.Memory.Contracts.MemoryForgetTotal.<Clone>$() -> PrismRag.Memory.Contracts.MemoryForgetTotal!
+PrismRag.Memory.Contracts.MemoryForgetTotal.Deconstruct(out int Messages, out int Items) -> void
+PrismRag.Memory.Contracts.MemoryForgetTotal.Equals(PrismRag.Memory.Contracts.MemoryForgetTotal? other) -> bool
+PrismRag.Memory.Contracts.MemoryForgetTotal.Items.get -> int
+PrismRag.Memory.Contracts.MemoryForgetTotal.Items.init -> void
+PrismRag.Memory.Contracts.MemoryForgetTotal.MemoryForgetTotal(int Messages, int Items) -> void
+PrismRag.Memory.Contracts.MemoryForgetTotal.Messages.get -> int
+PrismRag.Memory.Contracts.MemoryForgetTotal.Messages.init -> void
 PrismRag.Memory.Contracts.MemoryHit
 PrismRag.Memory.Contracts.MemoryHit.<Clone>$() -> PrismRag.Memory.Contracts.MemoryHit!
 PrismRag.Memory.Contracts.MemoryHit.At.get -> System.DateTimeOffset?
@@ -169,26 +175,6 @@ PrismRag.Memory.Contracts.MemoryMessageInput.Role.get -> string!
 PrismRag.Memory.Contracts.MemoryMessageInput.Role.init -> void
 PrismRag.Memory.Contracts.MemoryMessageInput.SessionId.get -> string?
 PrismRag.Memory.Contracts.MemoryMessageInput.SessionId.init -> void
-PrismRag.Memory.Contracts.MemoryPromptDto
-PrismRag.Memory.Contracts.MemoryPromptDto.<Clone>$() -> PrismRag.Memory.Contracts.MemoryPromptDto!
-PrismRag.Memory.Contracts.MemoryPromptDto.Custom.get -> bool
-PrismRag.Memory.Contracts.MemoryPromptDto.Custom.init -> void
-PrismRag.Memory.Contracts.MemoryPromptDto.Deconstruct(out string! SystemPrompt, out string! UserPrompt, out bool Custom) -> void
-PrismRag.Memory.Contracts.MemoryPromptDto.Equals(PrismRag.Memory.Contracts.MemoryPromptDto? other) -> bool
-PrismRag.Memory.Contracts.MemoryPromptDto.MemoryPromptDto(string! SystemPrompt, string! UserPrompt, bool Custom) -> void
-PrismRag.Memory.Contracts.MemoryPromptDto.SystemPrompt.get -> string!
-PrismRag.Memory.Contracts.MemoryPromptDto.SystemPrompt.init -> void
-PrismRag.Memory.Contracts.MemoryPromptDto.UserPrompt.get -> string!
-PrismRag.Memory.Contracts.MemoryPromptDto.UserPrompt.init -> void
-PrismRag.Memory.Contracts.MemoryPromptRequest
-PrismRag.Memory.Contracts.MemoryPromptRequest.<Clone>$() -> PrismRag.Memory.Contracts.MemoryPromptRequest!
-PrismRag.Memory.Contracts.MemoryPromptRequest.Deconstruct(out string? SystemPrompt, out string? UserPrompt) -> void
-PrismRag.Memory.Contracts.MemoryPromptRequest.Equals(PrismRag.Memory.Contracts.MemoryPromptRequest? other) -> bool
-PrismRag.Memory.Contracts.MemoryPromptRequest.MemoryPromptRequest(string? SystemPrompt = null, string? UserPrompt = null) -> void
-PrismRag.Memory.Contracts.MemoryPromptRequest.SystemPrompt.get -> string?
-PrismRag.Memory.Contracts.MemoryPromptRequest.SystemPrompt.init -> void
-PrismRag.Memory.Contracts.MemoryPromptRequest.UserPrompt.get -> string?
-PrismRag.Memory.Contracts.MemoryPromptRequest.UserPrompt.init -> void
 PrismRag.Memory.Contracts.MemoryQuery
 PrismRag.Memory.Contracts.MemoryQuery.<Clone>$() -> PrismRag.Memory.Contracts.MemoryQuery!
 PrismRag.Memory.Contracts.MemoryQuery.AgentId.get -> string?
@@ -224,8 +210,8 @@ PrismRag.Memory.Contracts.MemoryRequest.Description.init -> void
 PrismRag.Memory.Contracts.MemoryRequest.EmbeddingModel.get -> string?
 PrismRag.Memory.Contracts.MemoryRequest.EmbeddingModel.init -> void
 PrismRag.Memory.Contracts.MemoryRequest.Equals(PrismRag.Memory.Contracts.MemoryRequest? other) -> bool
-PrismRag.Memory.Contracts.MemoryRequest.Extraction.get -> PrismRag.Memory.Contracts.MemoryExtractionRequest?
-PrismRag.Memory.Contracts.MemoryRequest.Extraction.init -> void
+PrismRag.Memory.Contracts.MemoryRequest.ExtractionTemplate.get -> string?
+PrismRag.Memory.Contracts.MemoryRequest.ExtractionTemplate.init -> void
 PrismRag.Memory.Contracts.MemoryRequest.Isolation.get -> string?
 PrismRag.Memory.Contracts.MemoryRequest.Isolation.init -> void
 PrismRag.Memory.Contracts.MemoryRequest.MemoryRequest(string! Name) -> void
@@ -279,6 +265,15 @@ PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Equals(PrismRag.Memory.Contrac
 PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Forgotten.get -> bool?
 PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Forgotten.init -> void
 PrismRag.Memory.Contracts.UpdateMemoryItemRequest.UpdateMemoryItemRequest(string? Content = null, bool? Forgotten = null) -> void
+PrismRag.Memory.Contracts.UserForgetReport
+PrismRag.Memory.Contracts.UserForgetReport.<Clone>$() -> PrismRag.Memory.Contracts.UserForgetReport!
+PrismRag.Memory.Contracts.UserForgetReport.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryForgetCount!>! Memories, out PrismRag.Memory.Contracts.MemoryForgetTotal! Total) -> void
+PrismRag.Memory.Contracts.UserForgetReport.Equals(PrismRag.Memory.Contracts.UserForgetReport? other) -> bool
+PrismRag.Memory.Contracts.UserForgetReport.Memories.get -> System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryForgetCount!>!
+PrismRag.Memory.Contracts.UserForgetReport.Memories.init -> void
+PrismRag.Memory.Contracts.UserForgetReport.Total.get -> PrismRag.Memory.Contracts.MemoryForgetTotal!
+PrismRag.Memory.Contracts.UserForgetReport.Total.init -> void
+PrismRag.Memory.Contracts.UserForgetReport.UserForgetReport(System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryForgetCount!>! Memories, PrismRag.Memory.Contracts.MemoryForgetTotal! Total) -> void
 PrismRag.Memory.Contracts.WriteMemoryRequest
 PrismRag.Memory.Contracts.WriteMemoryRequest.<Clone>$() -> PrismRag.Memory.Contracts.WriteMemoryRequest!
 PrismRag.Memory.Contracts.WriteMemoryRequest.Deconstruct(out System.Collections.Generic.IReadOnlyList<PrismRag.Memory.Contracts.MemoryMessageInput!>! Messages) -> void
@@ -304,12 +299,12 @@ const PrismRag.Memory.Contracts.MemoryTypes.Semantic = "semantic" -> string!
 override PrismRag.Memory.Contracts.MemoryDto.Equals(object? obj) -> bool
 override PrismRag.Memory.Contracts.MemoryDto.GetHashCode() -> int
 override PrismRag.Memory.Contracts.MemoryDto.ToString() -> string!
-override PrismRag.Memory.Contracts.MemoryExtractionDto.Equals(object? obj) -> bool
-override PrismRag.Memory.Contracts.MemoryExtractionDto.GetHashCode() -> int
-override PrismRag.Memory.Contracts.MemoryExtractionDto.ToString() -> string!
-override PrismRag.Memory.Contracts.MemoryExtractionRequest.Equals(object? obj) -> bool
-override PrismRag.Memory.Contracts.MemoryExtractionRequest.GetHashCode() -> int
-override PrismRag.Memory.Contracts.MemoryExtractionRequest.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryForgetCount.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryForgetCount.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryForgetCount.ToString() -> string!
+override PrismRag.Memory.Contracts.MemoryForgetTotal.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.MemoryForgetTotal.GetHashCode() -> int
+override PrismRag.Memory.Contracts.MemoryForgetTotal.ToString() -> string!
 override PrismRag.Memory.Contracts.MemoryHit.Equals(object? obj) -> bool
 override PrismRag.Memory.Contracts.MemoryHit.GetHashCode() -> int
 override PrismRag.Memory.Contracts.MemoryHit.ToString() -> string!
@@ -325,12 +320,6 @@ override PrismRag.Memory.Contracts.MemoryMessageDto.ToString() -> string!
 override PrismRag.Memory.Contracts.MemoryMessageInput.Equals(object? obj) -> bool
 override PrismRag.Memory.Contracts.MemoryMessageInput.GetHashCode() -> int
 override PrismRag.Memory.Contracts.MemoryMessageInput.ToString() -> string!
-override PrismRag.Memory.Contracts.MemoryPromptDto.Equals(object? obj) -> bool
-override PrismRag.Memory.Contracts.MemoryPromptDto.GetHashCode() -> int
-override PrismRag.Memory.Contracts.MemoryPromptDto.ToString() -> string!
-override PrismRag.Memory.Contracts.MemoryPromptRequest.Equals(object? obj) -> bool
-override PrismRag.Memory.Contracts.MemoryPromptRequest.GetHashCode() -> int
-override PrismRag.Memory.Contracts.MemoryPromptRequest.ToString() -> string!
 override PrismRag.Memory.Contracts.MemoryQuery.Equals(object? obj) -> bool
 override PrismRag.Memory.Contracts.MemoryQuery.GetHashCode() -> int
 override PrismRag.Memory.Contracts.MemoryQuery.ToString() -> string!
@@ -346,15 +335,18 @@ override PrismRag.Memory.Contracts.MemoryWriteReceipt.ToString() -> string!
 override PrismRag.Memory.Contracts.UpdateMemoryItemRequest.Equals(object? obj) -> bool
 override PrismRag.Memory.Contracts.UpdateMemoryItemRequest.GetHashCode() -> int
 override PrismRag.Memory.Contracts.UpdateMemoryItemRequest.ToString() -> string!
+override PrismRag.Memory.Contracts.UserForgetReport.Equals(object? obj) -> bool
+override PrismRag.Memory.Contracts.UserForgetReport.GetHashCode() -> int
+override PrismRag.Memory.Contracts.UserForgetReport.ToString() -> string!
 override PrismRag.Memory.Contracts.WriteMemoryRequest.Equals(object? obj) -> bool
 override PrismRag.Memory.Contracts.WriteMemoryRequest.GetHashCode() -> int
 override PrismRag.Memory.Contracts.WriteMemoryRequest.ToString() -> string!
 static PrismRag.Memory.Contracts.MemoryDto.operator !=(PrismRag.Memory.Contracts.MemoryDto? left, PrismRag.Memory.Contracts.MemoryDto? right) -> bool
 static PrismRag.Memory.Contracts.MemoryDto.operator ==(PrismRag.Memory.Contracts.MemoryDto? left, PrismRag.Memory.Contracts.MemoryDto? right) -> bool
-static PrismRag.Memory.Contracts.MemoryExtractionDto.operator !=(PrismRag.Memory.Contracts.MemoryExtractionDto? left, PrismRag.Memory.Contracts.MemoryExtractionDto? right) -> bool
-static PrismRag.Memory.Contracts.MemoryExtractionDto.operator ==(PrismRag.Memory.Contracts.MemoryExtractionDto? left, PrismRag.Memory.Contracts.MemoryExtractionDto? right) -> bool
-static PrismRag.Memory.Contracts.MemoryExtractionRequest.operator !=(PrismRag.Memory.Contracts.MemoryExtractionRequest? left, PrismRag.Memory.Contracts.MemoryExtractionRequest? right) -> bool
-static PrismRag.Memory.Contracts.MemoryExtractionRequest.operator ==(PrismRag.Memory.Contracts.MemoryExtractionRequest? left, PrismRag.Memory.Contracts.MemoryExtractionRequest? right) -> bool
+static PrismRag.Memory.Contracts.MemoryForgetCount.operator !=(PrismRag.Memory.Contracts.MemoryForgetCount? left, PrismRag.Memory.Contracts.MemoryForgetCount? right) -> bool
+static PrismRag.Memory.Contracts.MemoryForgetCount.operator ==(PrismRag.Memory.Contracts.MemoryForgetCount? left, PrismRag.Memory.Contracts.MemoryForgetCount? right) -> bool
+static PrismRag.Memory.Contracts.MemoryForgetTotal.operator !=(PrismRag.Memory.Contracts.MemoryForgetTotal? left, PrismRag.Memory.Contracts.MemoryForgetTotal? right) -> bool
+static PrismRag.Memory.Contracts.MemoryForgetTotal.operator ==(PrismRag.Memory.Contracts.MemoryForgetTotal? left, PrismRag.Memory.Contracts.MemoryForgetTotal? right) -> bool
 static PrismRag.Memory.Contracts.MemoryHit.operator !=(PrismRag.Memory.Contracts.MemoryHit? left, PrismRag.Memory.Contracts.MemoryHit? right) -> bool
 static PrismRag.Memory.Contracts.MemoryHit.operator ==(PrismRag.Memory.Contracts.MemoryHit? left, PrismRag.Memory.Contracts.MemoryHit? right) -> bool
 static PrismRag.Memory.Contracts.MemoryItemDto.operator !=(PrismRag.Memory.Contracts.MemoryItemDto? left, PrismRag.Memory.Contracts.MemoryItemDto? right) -> bool
@@ -365,10 +357,6 @@ static PrismRag.Memory.Contracts.MemoryMessageDto.operator !=(PrismRag.Memory.Co
 static PrismRag.Memory.Contracts.MemoryMessageDto.operator ==(PrismRag.Memory.Contracts.MemoryMessageDto? left, PrismRag.Memory.Contracts.MemoryMessageDto? right) -> bool
 static PrismRag.Memory.Contracts.MemoryMessageInput.operator !=(PrismRag.Memory.Contracts.MemoryMessageInput? left, PrismRag.Memory.Contracts.MemoryMessageInput? right) -> bool
 static PrismRag.Memory.Contracts.MemoryMessageInput.operator ==(PrismRag.Memory.Contracts.MemoryMessageInput? left, PrismRag.Memory.Contracts.MemoryMessageInput? right) -> bool
-static PrismRag.Memory.Contracts.MemoryPromptDto.operator !=(PrismRag.Memory.Contracts.MemoryPromptDto? left, PrismRag.Memory.Contracts.MemoryPromptDto? right) -> bool
-static PrismRag.Memory.Contracts.MemoryPromptDto.operator ==(PrismRag.Memory.Contracts.MemoryPromptDto? left, PrismRag.Memory.Contracts.MemoryPromptDto? right) -> bool
-static PrismRag.Memory.Contracts.MemoryPromptRequest.operator !=(PrismRag.Memory.Contracts.MemoryPromptRequest? left, PrismRag.Memory.Contracts.MemoryPromptRequest? right) -> bool
-static PrismRag.Memory.Contracts.MemoryPromptRequest.operator ==(PrismRag.Memory.Contracts.MemoryPromptRequest? left, PrismRag.Memory.Contracts.MemoryPromptRequest? right) -> bool
 static PrismRag.Memory.Contracts.MemoryQuery.operator !=(PrismRag.Memory.Contracts.MemoryQuery? left, PrismRag.Memory.Contracts.MemoryQuery? right) -> bool
 static PrismRag.Memory.Contracts.MemoryQuery.operator ==(PrismRag.Memory.Contracts.MemoryQuery? left, PrismRag.Memory.Contracts.MemoryQuery? right) -> bool
 static PrismRag.Memory.Contracts.MemoryRequest.operator !=(PrismRag.Memory.Contracts.MemoryRequest? left, PrismRag.Memory.Contracts.MemoryRequest? right) -> bool
@@ -382,5 +370,7 @@ static PrismRag.Memory.Contracts.MemoryWriteReceipt.operator !=(PrismRag.Memory.
 static PrismRag.Memory.Contracts.MemoryWriteReceipt.operator ==(PrismRag.Memory.Contracts.MemoryWriteReceipt? left, PrismRag.Memory.Contracts.MemoryWriteReceipt? right) -> bool
 static PrismRag.Memory.Contracts.UpdateMemoryItemRequest.operator !=(PrismRag.Memory.Contracts.UpdateMemoryItemRequest? left, PrismRag.Memory.Contracts.UpdateMemoryItemRequest? right) -> bool
 static PrismRag.Memory.Contracts.UpdateMemoryItemRequest.operator ==(PrismRag.Memory.Contracts.UpdateMemoryItemRequest? left, PrismRag.Memory.Contracts.UpdateMemoryItemRequest? right) -> bool
+static PrismRag.Memory.Contracts.UserForgetReport.operator !=(PrismRag.Memory.Contracts.UserForgetReport? left, PrismRag.Memory.Contracts.UserForgetReport? right) -> bool
+static PrismRag.Memory.Contracts.UserForgetReport.operator ==(PrismRag.Memory.Contracts.UserForgetReport? left, PrismRag.Memory.Contracts.UserForgetReport? right) -> bool
 static PrismRag.Memory.Contracts.WriteMemoryRequest.operator !=(PrismRag.Memory.Contracts.WriteMemoryRequest? left, PrismRag.Memory.Contracts.WriteMemoryRequest? right) -> bool
 static PrismRag.Memory.Contracts.WriteMemoryRequest.operator ==(PrismRag.Memory.Contracts.WriteMemoryRequest? left, PrismRag.Memory.Contracts.WriteMemoryRequest? right) -> bool

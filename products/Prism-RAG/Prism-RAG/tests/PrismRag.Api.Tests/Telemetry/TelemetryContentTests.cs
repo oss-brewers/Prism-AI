@@ -1,11 +1,9 @@
 using System.Diagnostics;
-using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using PrismRag.Abstractions.Security;
 using PrismRag.Infrastructure.Telemetry;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
@@ -51,7 +49,7 @@ public sealed class TelemetryContentTests(PostgresFixture server)
 
         // A record made in a workspace says which (NFR-OBS-005).
         var logger = host.Host.App.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PrismRag.Tests.Probe");
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(host.Team)))
+        using (WorkspaceScope.Begin(TenantId.Parse(host.Team)))
         {
             logger.Log(LogLevel.Information, new EventId(1), "A record made in the workspace", null, static (state, _) => state);
         }
@@ -60,58 +58,7 @@ public sealed class TelemetryContentTests(PostgresFixture server)
             && log.Attributes.Any(attribute => attribute.Key == TelemetryAttributes.Workspace && attribute.Value == host.Team));
     }
 
-    [Fact]
-    public async Task A_workspace_opt_in__without_the_deployment_switch_records_no_content()
-    {
-        await using var host = await TelemetryHost.StartAsync(server);
-        using var owner = await host.OwnerAsync();
-        await OptInAsync(host);
-
-        var (status, _, trace) = await TelemetryHost.PlaygroundAsync(owner, Question);
-        status.Should().Be(HttpStatusCode.OK);
-
-        var chat = await ChatSpanAsync(host, trace);
-        Leaks([TelemetryCapture.TextOf(chat)], _content).Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Content__is_recorded_with_both_switches_and_after_redaction()
-    {
-        await using var host = await TelemetryHost.StartAsync(
-            server,
-            new Dictionary<string, string?> { ["PrismRag:Models:Gateway:CaptureContent"] = "true" },
-            builder => builder.Services.AddSingleton<IRedactor>(new WordRedactor("vermilion")));
-        using var owner = await host.OwnerAsync();
-
-        // The deployment allows it, but the workspace has not opted in.
-        var (status, _, before) = await TelemetryHost.PlaygroundAsync(owner, Question);
-        status.Should().Be(HttpStatusCode.OK);
-        Leaks([TelemetryCapture.TextOf(await ChatSpanAsync(host, before))], _content).Should().BeEmpty();
-
-        await OptInAsync(host);
-        (status, _, var after) = await TelemetryHost.PlaygroundAsync(owner, $"{Question} It is vermilion.");
-        status.Should().Be(HttpStatusCode.OK);
-        var recorded = TelemetryCapture.TextOf(await ChatSpanAsync(host, after));
-        recorded.Should().Contain("hammock", "the prompt is recorded with both switches");
-        recorded.Should().NotContain("vermilion", "what is recorded is what was sent, after redaction");
-        recorded.Should().Contain(WordRedactor.Mask);
-    }
-
     private static bool IsChat(Activity span) => span.GetTagItem(TelemetryAttributes.GenAiOperation) as string == "chat";
-
-    private static async Task<Activity> ChatSpanAsync(TelemetryHost host, ActivityTraceId trace)
-    {
-        await Eventually.BecomesTrueAsync(() => host.Capture.Trace(trace).Any(IsChat), "the chat span", TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
-        return host.Capture.Trace(trace).First(IsChat);
-    }
-
-    // The workspace's runtime setting of the gateway (WP-2.3), which no route sets: an operator sets it on the platform's side.
-    private static async Task OptInAsync(TelemetryHost host)
-    {
-        var optIn = new SettingKey<bool>("telemetry.capture_model_content", false, SettingScope.Workspace, "The workspace's opt-in to recording model content.");
-        var result = await host.Host.App.Services.GetRequiredService<ISettings>().SetAsync(optIn, true, WorkspaceId.Parse(host.Team), TestContext.Current.CancellationToken);
-        result.IsSuccess.Should().BeTrue();
-    }
 
     private static List<string> Leaks(IEnumerable<string> texts, IReadOnlyList<string> forbidden) =>
         [.. texts.SelectMany(text => forbidden.Where(word => text.Contains(word, StringComparison.OrdinalIgnoreCase)).Select(word => $"'{word}' in: {Shorten(text)}"))];

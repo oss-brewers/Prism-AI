@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The kernel of Studio's modules (T0.6): results and errors, strongly typed identifiers, the clock, guards, paging and content hashes.
+       A fork of Prism-RAG's PrismRag.SharedKernel: ORIGIN.md records where it came from and what changed on arrival. -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Kernel</RootNamespace>
+    <Description>Results and errors, strongly typed identifiers and the other primitives that Prism AI Studio's modules are built on.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

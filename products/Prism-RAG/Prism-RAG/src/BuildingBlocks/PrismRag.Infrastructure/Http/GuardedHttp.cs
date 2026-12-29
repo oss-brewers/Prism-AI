@@ -15,7 +15,7 @@ namespace PrismRag.Infrastructure.Http;
 public sealed class OutboundHttpOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Http:Outbound";
+    public const string Section = "Prism:Rag:Http:Outbound";
 
     /// <summary>True to let calls reach private, loopback and link-local addresses; for a closed deployment only.</summary>
     public bool AllowPrivateNetworks { get; set; }
@@ -53,7 +53,7 @@ public interface IGuardedHttpClientFactory
 public sealed class GuardedHttpClientFactory(IHttpClientFactory clients, IOptions<OutboundHttpOptions> options) : IGuardedHttpClientFactory
 {
     /// <summary>The name of the guarded client in the host's client factory.</summary>
-    public const string ClientName = "prismrag.outbound";
+    public const string ClientName = "prism.rag.outbound";
 
     /// <inheritdoc />
     public OutboundHttpOptions Options { get; } = (options ?? throw new ArgumentNullException(nameof(options))).Value;

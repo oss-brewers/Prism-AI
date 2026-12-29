@@ -1,10 +1,7 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
-using PrismRag.Testing.Models;
 
 namespace PrismRag.Cli.Tests;
 
@@ -26,13 +23,13 @@ public sealed class RetrieveCommandTests(PostgresFixture server)
         {
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Host:Roles"] = "ingestion",
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "analysis.standard",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-                ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+                ["Prism:Rag:Host:Roles"] = "ingestion",
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "analysis.standard",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+                ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
             },
             Plugins =
             [
@@ -43,15 +40,10 @@ public sealed class RetrieveCommandTests(PostgresFixture server)
         }, TestContext.Current.CancellationToken);
         using var cli = new CliRunner(host.CreateHandler);
         var address = host.Address.ToString().TrimEnd('/');
-        (await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Searcher --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        (await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler() }))
+        var user = host.Identities.Register(Email, platformAdmin: true);
+        (await cli.RunAsync($"auth login --server {address} --token-stdin", host.Identities.Token(user))).ExitCode.Should().Be(0);
+        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()) }))
         {
-            await session.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
-            using var instance = await session.Http.PostAsJsonAsync(new Uri("api/v1/provider-instances", UriKind.Relative), new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey }, TestContext.Current.CancellationToken);
-            instance.EnsureSuccessStatusCode();
-            using var defaults = await session.Http.PutAsJsonAsync(new Uri("api/v1/default-models/embedding", UriKind.Relative), new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" }, TestContext.Current.CancellationToken);
-            defaults.EnsureSuccessStatusCode();
         }
 
         (await cli.RunAsync("dataset create --name Handbook")).ExitCode.Should().Be(0);

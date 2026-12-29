@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Infrastructure.Text;
-using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Ranking;
@@ -194,7 +194,7 @@ internal static partial class MarkerParser
             return false;
         }
 
-        var lineStart = answer.LastIndexOf('\n', Math.Max(0, match.Index - 1)) + 1;
+        var lineStart = answer.LastIndexOf('\n', Math.Max(0, match.Index - 1), StringComparison.Ordinal) + 1;
         return match.Index > lineStart && !string.IsNullOrWhiteSpace(answer[lineStart..match.Index]) && !ListLead().IsMatch(answer[lineStart..match.Index]);
     }
 
@@ -456,7 +456,7 @@ internal static class InlineMarkerRenderer
 internal sealed class CitationService(IModelResolver models, AnalyzerRegistry analyzers, AttributionOptions attribution) : ICitationService
 {
     /// <summary>The feature that model calls are counted against.</summary>
-    public const string Feature = "retrieval.citations";
+    public const string Feature = ModelFeatures.AnswersCite;
 
     public async Task<CitedAnswer> AttributeAsync(string answer, IReadOnlyList<SuppliedSource> sources, CitationOptions options, CancellationToken cancellationToken)
     {
@@ -529,11 +529,11 @@ internal sealed class CitationService(IModelResolver models, AnalyzerRegistry an
         GeneratedEmbeddings<Embedding<float>> embeddings;
         try
         {
-            var model = request.EmbeddingModel is { } named && ModelRef.TryParse(named, out var parsed) ? parsed : (ModelRef?)null;
-            var generator = await models.GetEmbeddingGeneratorAsync(model, new ModelUse(Feature), cancellationToken).ConfigureAwait(false);
+            var model = request.EmbeddingModel is { } named && ModelTarget.IsValid(named) ? named : null;
+            var generator = await models.EmbeddingAsync(new ModelUse(Feature), model, cancellationToken).ConfigureAwait(false);
             embeddings = await generator.GenerateAsync(inputs, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is ModelResolutionException or PortException or HttpRequestException)
+        catch (Exception exception) when (exception is ModelUnavailableException or PortException or HttpRequestException)
         {
             // Without the model the answer keeps the citations its markers gave.
             return;

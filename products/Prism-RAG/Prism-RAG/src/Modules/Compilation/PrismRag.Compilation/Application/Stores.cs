@@ -21,7 +21,7 @@ internal sealed class ArtifactStore(CompilationDbContext context, TimeProvider c
     /// Stages the artifacts of one compilation, and the removal of those of the same document and kind it no longer
     /// writes; returns how many were created or changed. The caller saves.
     /// </summary>
-    public async Task<(int Written, int Unchanged)> ReplaceAsync(WorkspaceId workspace, DatasetId dataset, DocumentId? document, string kind, IReadOnlyList<CompiledArtifact> artifacts, IReadOnlyCollection<string> deleted, int generation, bool regenerate, string reason, CancellationToken cancellationToken)
+    public async Task<(int Written, int Unchanged)> ReplaceAsync(TenantId workspace, DatasetId dataset, DocumentId? document, string kind, IReadOnlyList<CompiledArtifact> artifacts, IReadOnlyCollection<string> deleted, int generation, bool regenerate, string reason, CancellationToken cancellationToken)
     {
         var slugs = artifacts.Select(artifact => artifact.Key).ToHashSet(StringComparer.Ordinal);
         var existing = await context.Artifacts.Where(artifact => artifact.DatasetId == dataset && artifact.Kind == kind && artifact.DocumentId == document && (slugs.Contains(artifact.Slug) || deleted.Contains(artifact.Slug) || document != null))
@@ -38,7 +38,7 @@ internal sealed class ArtifactStore(CompilationDbContext context, TimeProvider c
                 context.Artifacts.Add(new Artifact
                 {
                     Id = IdFactory.System.NewGuid(),
-                    WorkspaceId = workspace,
+                    TenantId = workspace,
                     DatasetId = dataset,
                     DocumentId = document,
                     Kind = kind,
@@ -100,7 +100,7 @@ internal sealed class ArtifactStore(CompilationDbContext context, TimeProvider c
     /// Replaces the edges of a kind's artifacts (of one document's, when one is given) with those a compilation wrote, their
     /// ends found by key among the kind's artifacts; an edge whose end is not among them is left out. The caller saves.
     /// </summary>
-    public async Task<int> ReplaceEdgesAsync(WorkspaceId workspace, DatasetId dataset, string kind, DocumentId? document, IReadOnlyList<CompiledEdge> edges, CancellationToken cancellationToken)
+    public async Task<int> ReplaceEdgesAsync(TenantId workspace, DatasetId dataset, string kind, DocumentId? document, IReadOnlyList<CompiledEdge> edges, CancellationToken cancellationToken)
     {
         var stored = await context.Artifacts.Where(artifact => artifact.DatasetId == dataset && artifact.Kind == kind && artifact.DocumentId == document)
             .Select(artifact => new { artifact.Id, artifact.Slug }).ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -119,7 +119,7 @@ internal sealed class ArtifactStore(CompilationDbContext context, TimeProvider c
             context.Edges.Add(new ArtifactEdge
             {
                 Id = IdFactory.System.NewGuid(),
-                WorkspaceId = workspace,
+                TenantId = workspace,
                 DatasetId = dataset,
                 FromId = from,
                 ToId = to,
@@ -180,7 +180,7 @@ internal sealed class ArtifactStore(CompilationDbContext context, TimeProvider c
 /// <param name="Dataset">The dataset.</param>
 /// <param name="Kind">The kind of artifact.</param>
 /// <param name="Items">The changes.</param>
-internal sealed record BacklogClaim(WorkspaceId Workspace, DatasetId Dataset, string Kind, IReadOnlyList<CompileBacklogItem> Items);
+internal sealed record BacklogClaim(TenantId Workspace, DatasetId Dataset, string Kind, IReadOnlyList<CompileBacklogItem> Items);
 
 /// <summary>
 /// The compile backlog (table <c>compile_backlog</c>; design document 05, section 13.1): one item per dataset, kind and
@@ -190,16 +190,16 @@ internal sealed record BacklogClaim(WorkspaceId Workspace, DatasetId Dataset, st
 internal sealed class BacklogStore(CompilationDbContext context, SystemScope system)
 {
     /// <summary>Queues a change; one already waiting is brought up to date, and one being compiled is compiled again.</summary>
-    public async Task EnqueueAsync(WorkspaceId workspace, DatasetId dataset, DocumentId? document, string kind, Guid group, string? chatModel, string reason, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task EnqueueAsync(TenantId workspace, DatasetId dataset, DocumentId? document, string kind, Guid templateVersion, string reason, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var id = IdFactory.System.NewGuid();
         var documentValue = document?.Value;
         await context.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO compile_backlog (id, workspace_id, dataset_id, document_id, kind, template_group_id, reason, chat_model, enqueued_at, available_at, attempts, again)
-            VALUES ({id}, {workspace.Value}, {dataset.Value}, {documentValue}, {kind}, {group}, {reason}, {chatModel}, {now}, {now}, 0, false)
+            INSERT INTO compile_backlog (id, tenant_id, dataset_id, document_id, kind, template_version_id, reason, enqueued_at, available_at, attempts, again)
+            VALUES ({id}, {workspace.Value}, {dataset.Value}, {documentValue}, {kind}, {templateVersion}, {reason}, {now}, {now}, 0, false)
             ON CONFLICT (dataset_id, kind, document_id) DO UPDATE
-            SET reason = EXCLUDED.reason, template_group_id = EXCLUDED.template_group_id, chat_model = EXCLUDED.chat_model,
+            SET reason = EXCLUDED.reason, template_version_id = EXCLUDED.template_version_id,
                 enqueued_at = EXCLUDED.enqueued_at, available_at = EXCLUDED.available_at, attempts = 0,
                 again = compile_backlog.claimed_by IS NOT NULL
             """,
@@ -210,7 +210,7 @@ internal sealed class BacklogStore(CompilationDbContext context, SystemScope sys
     /// Claims every waiting change of the dataset and kind whose last change is older than the quiet period, oldest first,
     /// leaving out the workspaces given; null when nothing is ready. Two schedulers never claim the same dataset and kind.
     /// </summary>
-    public async Task<BacklogClaim?> ClaimAsync(string replica, DateTimeOffset now, TimeSpan quiet, TimeSpan lease, IReadOnlyCollection<Guid> busyWorkspaces, CancellationToken cancellationToken)
+    public async Task<BacklogClaim?> ClaimAsync(string replica, DateTimeOffset now, TimeSpan quiet, TimeSpan lease, IReadOnlyCollection<string> busyWorkspaces, CancellationToken cancellationToken)
     {
         using var scope = system.Begin("compilation: the backlog of every workspace");
         var settled = now - quiet;
@@ -218,10 +218,10 @@ internal sealed class BacklogStore(CompilationDbContext context, SystemScope sys
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var candidate = await context.Database.SqlQuery<ClaimCandidate>(
             $"""
-            SELECT b.workspace_id AS workspace, b.dataset_id AS dataset, b.kind AS kind
+            SELECT b.tenant_id AS workspace, b.dataset_id AS dataset, b.kind AS kind
             FROM compile_backlog b
-            WHERE NOT (b.workspace_id = ANY({busy}))
-            GROUP BY b.workspace_id, b.dataset_id, b.kind
+            WHERE NOT (b.tenant_id = ANY({busy}))
+            GROUP BY b.tenant_id, b.dataset_id, b.kind
             HAVING MAX(b.enqueued_at) <= {settled}
                AND MIN(b.available_at) <= {now}
                AND BOOL_AND(b.claimed_by IS NULL OR b.claimed_until < {now})
@@ -254,7 +254,7 @@ internal sealed class BacklogStore(CompilationDbContext context, SystemScope sys
         var items = await context.Backlog.AcrossWorkspaces().AsNoTracking()
             .Where(item => item.DatasetId == dataset && item.Kind == candidate.Kind && item.ClaimedBy == replica)
             .OrderBy(item => item.EnqueuedAt).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return items.Count == 0 ? null : new BacklogClaim(new WorkspaceId(candidate.Workspace), dataset, candidate.Kind, items);
+        return items.Count == 0 ? null : new BacklogClaim(new TenantId(candidate.Workspace), dataset, candidate.Kind, items);
     }
 
     /// <summary>The changes are compiled: they go, except those that changed again meanwhile, which wait once more.</summary>
@@ -286,5 +286,5 @@ internal sealed class BacklogStore(CompilationDbContext context, SystemScope sys
         await context.Database.ExecuteSqlAsync($"UPDATE compile_backlog SET claimed_until = {until} WHERE id = ANY({ids}) AND claimed_by = {replica}", cancellationToken).ConfigureAwait(false);
     }
 
-    private sealed record ClaimCandidate(Guid Workspace, Guid Dataset, string Kind);
+    private sealed record ClaimCandidate(string Workspace, Guid Dataset, string Kind);
 }

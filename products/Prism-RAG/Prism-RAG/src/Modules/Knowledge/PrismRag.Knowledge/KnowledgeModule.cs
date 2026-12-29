@@ -8,6 +8,7 @@ using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Resilience;
+using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Knowledge.Endpoints;
@@ -55,7 +56,12 @@ public static class KnowledgeModule
         services.AddScoped<DocumentAccessWriter>();
         services.AddScoped<DocumentReadAccess>();
         services.AddScoped<IDocumentReadCheck>(provider => provider.GetRequiredService<DocumentReadAccess>());
+        services.AddScoped<IDocumentAccessDirectory, DocumentAccessDirectory>();
         services.AddScoped<IDocumentLifecycle, DocumentLifecycle>();
+        services.AddScoped<DatasetTemplates>();
+        services.AddScoped<PrismRag.Abstractions.Functions.IReferenceData, ReferenceData>();
+        services.AddScoped<PrismRag.Templates.Contracts.ITemplateDatasets>(provider => provider.GetRequiredService<DatasetTemplates>());
+        services.AddSingleton<IIngestionTemplateModes, IngestionTemplateModes>();
         services.AddOptions<TransitionSetOptions>().Bind(configuration.GetSection(TransitionSetOptions.Section))
             .Validate(options => options.CacheLifetime > TimeSpan.Zero, $"{TransitionSetOptions.Section}: the cache lifetime is more than zero.").ValidateOnStart();
         services.AddSingleton<ITransitionSetProvider, TransitionSetProvider>();
@@ -105,13 +111,27 @@ public static class KnowledgeModule
         services.AddScoped<IResourceRefResolver, DatasetRefResolver>();
         services.AddScoped<IResourceRefResolver, DocumentRefResolver>();
         services.AddScoped<DocumentWorkspace>();
-        services.AddScoped<PrismRag.Identity.Contracts.IWorkspaceDataEraser, KnowledgeIndexEraser>();
+        // A tenant's erasure (C6.5): the index records of its datasets, then its rows, the referring tables first.
+        services.AddScoped<PrismRag.Abstractions.Operations.ITenantDataEraser, KnowledgeIndexEraser>();
+        services.AddTenantRowEraser(
+            "knowledge",
+            "chunk_overrides",
+            "dataset_rows",
+            "dataset_templates",
+            "document_generations",
+            "documents",
+            "files",
+            "folders",
+            "quarantined_uploads",
+            "upload_sessions",
+            "blobs",
+            "datasets");
 
         // Quotas, deletion checks and export (WP-9.3): storage and documents measured, what a deletion left looked for,
-        // and the datasets of a workspace export.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Platform.Contracts.IQuotaMeasure, KnowledgeQuotaMeasure>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IDeletionProbe, KnowledgeDeletionProbe>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Platform.Contracts.IWorkspaceExportContributor, KnowledgeExportContributor>());
+        // and the datasets of a tenant's export.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<PrismRag.Abstractions.Operations.IQuotaMeasure, KnowledgeQuotaMeasure>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.IDeletionProbe, KnowledgeDeletionProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.ITenantExportContributor, KnowledgeExportContributor>());
         services.AddEndpointModule<KnowledgeEndpointModule>();
         services.AddEndpointModule<FileEndpointModule>();
         return services;

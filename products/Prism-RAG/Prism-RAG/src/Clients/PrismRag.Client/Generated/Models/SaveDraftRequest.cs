@@ -8,18 +8,26 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// A draft to save; the agent&apos;s draft is replaced by it (FR-AGT-004).
+    /// A draft to save (L10, section 2).
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class SaveDraftRequest : IParsable
     {
-        /// <summary>The canvas document.</summary>
+        /// <summary>The hash of the draft the change starts from; null for a template&apos;s first draft.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public UntypedNode? Canvas { get; set; }
+        public string? BaseHash { get; set; }
 #nullable restore
 #else
-        public UntypedNode Canvas { get; set; }
+        public string BaseHash { get; set; }
+#endif
+        /// <summary>The document, as JSON.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public UntypedNode? Document { get; set; }
+#nullable restore
+#else
+        public UntypedNode Document { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -39,7 +47,8 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
-                { "canvas", n => { Canvas = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
+                { "baseHash", n => { BaseHash = n.GetStringValue(); } },
+                { "document", n => { Document = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -49,7 +58,8 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
-            writer.WriteObjectValue<UntypedNode>("canvas", Canvas);
+            writer.WriteStringValue("baseHash", BaseHash);
+            writer.WriteObjectValue<UntypedNode>("document", Document);
         }
     }
 }

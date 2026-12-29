@@ -21,6 +21,8 @@ namespace PrismRag.Client.Generated.Models
 #else
         public UntypedNode Datasets { get; set; }
 #endif
+        /// <summary>When the retrieval must have answered by; the template&apos;s or the deployment&apos;s limit when sooner.</summary>
+        public DateTimeOffset? Deadline { get; set; }
         /// <summary>The documents to restrict the search to; null for every document of the datasets (FR-RET-011).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -57,6 +59,30 @@ namespace PrismRag.Client.Generated.Models
 #else
         public global::PrismRag.Client.Generated.Models.RetrievalSettings Settings { get; set; }
 #endif
+        /// <summary>The strategy, without a template: `hybrid` when left out (L08, section 1).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Strategy { get; set; }
+#nullable restore
+#else
+        public string Strategy { get; set; }
+#endif
+        /// <summary>The strategy&apos;s own settings, without a template; the strategy&apos;s defaults when left out.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public UntypedNode? StrategySettings { get; set; }
+#nullable restore
+#else
+        public UntypedNode StrategySettings { get; set; }
+#endif
+        /// <summary>A retrieval template, `name@version` or `name` for the tenant&apos;s current version (L08, section 1); the request may only narrow it.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Template { get; set; }
+#nullable restore
+#else
+        public string Template { get; set; }
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -76,12 +102,16 @@ namespace PrismRag.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "datasets", n => { Datasets = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
+                { "deadline", n => { Deadline = n.GetDateTimeOffsetValue(); } },
                 { "documents", n => { Documents = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
                 { "history", n => { History = n.GetCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.RetrievalTurn>(global::PrismRag.Client.Generated.Models.RetrievalTurn.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "includeTrace", n => { IncludeTrace = n.GetBoolValue(); } },
                 { "offset", n => { Offset = n.GetIntValue(); } },
                 { "question", n => { Question = n.GetStringValue(); } },
                 { "settings", n => { Settings = n.GetObjectValue<global::PrismRag.Client.Generated.Models.RetrievalSettings>(global::PrismRag.Client.Generated.Models.RetrievalSettings.CreateFromDiscriminatorValue); } },
+                { "strategy", n => { Strategy = n.GetStringValue(); } },
+                { "strategySettings", n => { StrategySettings = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
+                { "template", n => { Template = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -92,12 +122,16 @@ namespace PrismRag.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<UntypedNode>("datasets", Datasets);
+            writer.WriteDateTimeOffsetValue("deadline", Deadline);
             writer.WriteObjectValue<UntypedNode>("documents", Documents);
             writer.WriteCollectionOfObjectValues<global::PrismRag.Client.Generated.Models.RetrievalTurn>("history", History);
             writer.WriteBoolValue("includeTrace", IncludeTrace);
             writer.WriteIntValue("offset", Offset);
             writer.WriteStringValue("question", Question);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.RetrievalSettings>("settings", Settings);
+            writer.WriteStringValue("strategy", Strategy);
+            writer.WriteObjectValue<UntypedNode>("strategySettings", StrategySettings);
+            writer.WriteStringValue("template", Template);
         }
     }
 }

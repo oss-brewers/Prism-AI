@@ -10,6 +10,7 @@
   "rateLimited": "Trop de requêtes.",
   "notImplemented": "Ceci n’est pas pris en charge.",
   "dependencyFailed": "Un service dont dépend cette requête n’est pas disponible.",
+  "gone": "La ressource n'existe plus.",
   "unexpected": "Une erreur inattendue s’est produite.",
   "unexpectedDetail": "La requête n’a pas pu aboutir. Indiquez l’identifiant de trace lorsque vous signalez ce problème."
 }

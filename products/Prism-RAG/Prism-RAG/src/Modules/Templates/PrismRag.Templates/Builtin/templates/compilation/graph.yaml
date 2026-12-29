@@ -1,0 +1,10 @@
+template: prism.rag/1.0
+kind: compilation
+name: builtin/graph
+description: 'A knowledge graph of the dataset: entities and relations under a domain ontology, resolved across documents.'
+compilers:
+  - compiler: compilation.graph
+    scope: dataset
+    extraction: builtin/entities-and-relations@1
+    ontology: builtin/general@1
+quietPeriodSeconds: 300

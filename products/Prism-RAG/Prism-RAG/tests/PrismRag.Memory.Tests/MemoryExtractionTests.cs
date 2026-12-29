@@ -114,30 +114,6 @@ public sealed class MemoryExtractionTests
     }
 
     [Fact]
-    public async Task A_custom_prompt_and_temperature__change_what_the_model_is_asked()
-    {
-        await using var harness = await MemoryHarness.CreateAsync();
-        var memory = await harness.MemoryAsync(new MemoryRequest("Drinks")
-        {
-            Extraction = new MemoryExtractionRequest
-            {
-                Temperature = 0.7,
-                Prompts = new Dictionary<string, MemoryPromptRequest> { [MemoryTypes.Semantic] = new("Note only the user's drinks.", "Drinks of these, as {type} items:") },
-            },
-        });
-        harness.Chat.Items["custom"] = [ExtractingChatClient.Item("Drinks: green tea.", [1])];
-        await harness.WriteAsync(memory.Id, User("I prefer green tea and I live in Leeds."));
-
-        await harness.ExtractAsync(memory.Id);
-
-        var request = harness.Chat.Requests.Should().ContainSingle().Subject;
-        request.System.Should().Be("Note only the user's drinks.");
-        request.User.Should().StartWith("Drinks of these, as semantic items:\n\n[1] user");
-        request.Temperature.Should().BeApproximately(0.7f, 0.0001f);
-        (await ItemsAsync(harness, memory.Id)).Should().ContainSingle().Which.Content.Should().Be("Drinks: green tea.");
-    }
-
-    [Fact]
     public async Task A_memory_over_its_limit__forgets_its_oldest_messages_until_it_is_within_it__and_their_records()
     {
         await using var harness = await MemoryHarness.CreateAsync();

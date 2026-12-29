@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using PrismRag.Client;
@@ -10,59 +9,59 @@ namespace PrismRag.E2E.Tests.Release;
 /// <summary>
 /// The upgrade harness (WP-9.12): the Minimal profile at the previous release, with two API containers behind a load
 /// balancer that sends each request to the first healthy one, as replicas behind an ingress are. The previous release's
-/// images are those of <c>PRISMRAG_UPGRADE_FROM</c>, pulled from <c>PRISMRAG_IMAGE_PREFIX</c> when this machine does not
-/// have them; the release under test is <c>PRISMRAG_VERSION</c>, whose images <c>./build.ps1 images</c> made. Without
-/// <c>PRISMRAG_UPGRADE_FROM</c> the harness rolls the release under test onto itself, which is what a first release can do.
+/// images are those of <c>PRISM_RAG_UPGRADE_FROM</c>, pulled from <c>PRISM_RAG_IMAGE_PREFIX</c> when this machine does not
+/// have them; the release under test is <c>PRISM_RAG_VERSION</c>, whose images <c>./build.ps1 images</c> made. Without
+/// <c>PRISM_RAG_UPGRADE_FROM</c> the harness rolls the release under test onto itself, which is what a first release can do.
 /// </summary>
 public sealed class UpgradeComposeFixture : ComposeFixture
 {
     /// <summary>The release under test.</summary>
-    public string Next { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+    public string Next { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
     /// <summary>The previous release, the one the deployment starts at.</summary>
-    public override string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_UPGRADE_FROM") is { Length: > 0 } from
+    public override string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_UPGRADE_FROM") is { Length: > 0 } from
         ? from
-        : Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+        : Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
-    private static string Prefix => Environment.GetEnvironmentVariable("PRISMRAG_IMAGE_PREFIX") is { Length: > 0 } prefix ? prefix : "prismrag";
+    private static string Prefix => Environment.GetEnvironmentVariable("PRISM_RAG_IMAGE_PREFIX") is { Length: > 0 } prefix ? prefix : ImagePrefix;
 
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
     {
-        ["PRISMRAG_NEXT_VERSION"] = Next,
-        ["PRISMRAG_IMAGE_PREFIX"] = Prefix,
-        ["PRISMRAG_INGESTION_CONCURRENCY"] = "1",
+        ["PRISM_RAG_NEXT_VERSION"] = Next,
+        ["PRISM_RAG_IMAGE_PREFIX"] = Prefix,
+        ["PRISM_RAG_INGESTION_CONCURRENCY"] = "1",
     };
 
     // The application's port moves from the API container to the load balancer; the migrator and a second API container of
     // the next release wait under the profile `next`.
-    protected override string TestOverride => """
+    protected override string TestOverride => $$"""
         services:
           prismrag:
             ports: !reset []
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+        {{ModelSettings}}
           migrator-next:
             extends: { file: compose.yaml, service: migrator }
-            image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/migrator:${PRISMRAG_NEXT_VERSION:?set PRISMRAG_NEXT_VERSION}
+            image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag-migrator:${PRISM_RAG_NEXT_VERSION:?set PRISM_RAG_NEXT_VERSION}
             profiles: [next]
             depends_on: !reset
               postgres: { condition: service_healthy }
           prismrag-next:
             extends: { file: compose.yaml, service: prismrag }
-            image: ${PRISMRAG_IMAGE_PREFIX:-prismrag}/api:${PRISMRAG_NEXT_VERSION:?set PRISMRAG_NEXT_VERSION}
+            image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag:${PRISM_RAG_NEXT_VERSION:?set PRISM_RAG_NEXT_VERSION}
             profiles: [next]
             depends_on: !reset
               postgres: { condition: service_healthy }
             ports: !reset []
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+        {{ModelSettings}}
           lb:
             image: ${CADDY_IMAGE:-caddy:2.11-alpine}
             depends_on:
               prismrag: { condition: service_healthy }
-            ports: ['${PRISMRAG_HTTP_PORT}:8080']
+            ports: ['${PRISM_RAG_HTTP_PORT}:8080']
             configs: [{ source: caddyfile, target: /etc/caddy/Caddyfile }]
             networks: [backend]
         configs:
@@ -86,7 +85,7 @@ public sealed class UpgradeComposeFixture : ComposeFixture
 
     public override async ValueTask InitializeAsync()
     {
-        foreach (var image in new[] { "api", "migrator" })
+        foreach (var image in new[] { "prism-rag", "prism-rag-migrator" })
         {
             await EnsureAsync($"{Prefix}/{image}:{Version}", pull: true);
             await EnsureAsync($"{Prefix}/{image}:{Next}", pull: false);
@@ -103,7 +102,7 @@ public sealed class UpgradeComposeFixture : ComposeFixture
             return;
         }
 
-        var pulled = pull ? await DockerAsync(["pull", image]) : new CommandResult(1, $"{image} is the release under test: build it with ./build.ps1 images (PRISMRAG_VERSION).");
+        var pulled = pull ? await DockerAsync(["pull", image]) : new CommandResult(1, $"{image} is the release under test: build it with ./build.ps1 images (PRISM_RAG_VERSION).");
         pulled.ExitCode.Should().Be(0, pulled.Output);
     }
 }
@@ -116,37 +115,36 @@ public sealed class UpgradeDeployment : ICollectionFixture<UpgradeComposeFixture
 
 /// <summary>
 /// The upgrade test (FR-ADM-011, NFR-AVAIL-004, NFR-COMP-003, NFR-COMP-005; WP-9.12, release tier; product E0-7): a
-/// deployment of the previous release with data, a suspended run and ingestion in flight is upgraded as the operator guide
-/// says: the new release's migrator runs while the old API serves, an API container of the new release starts, and the old
-/// one stops gracefully. Requests made all the while through the load balancer all succeed; the suspended run resumes on
-/// the new release and ends; every document in flight is indexed; and retrieval answers as before.
+/// deployment of the previous release with data, a published template pinned by a dataset, and ingestion in flight is
+/// upgraded as the operator guide says: the new release's migrator runs while the old API serves, an API container of the
+/// new release starts, and the old one stops gracefully. Requests made all the while through the load balancer all
+/// succeed; every document in flight is indexed; retrieval answers as before, and an answer cites the same passage; the
+/// pinned template stays pinned and ingests a document uploaded after the upgrade.
 /// </summary>
 [Trait("Category", "Release")]
 [Collection(UpgradeDeployment.Name)]
 public sealed class UpgradeTests(UpgradeComposeFixture fixture)
 {
+    private const string Question = "How many days of annual leave are there a year?";
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Upgrade__with_data__a_suspended_run_and_ingestion_in_flight__loses_no_request_and_no_work()
+    public async Task Upgrade__with_data__a_pinned_template_and_ingestion_in_flight__loses_no_request_and_no_work()
     {
         var session = await Journey.AdministratorAsync(fixture);
-        await Journey.ModelsAsync(session, fixture);
-        var key = await Journey.SendAsync(session, HttpMethod.Post, "api/v1/api-keys", new { name = "Upgrade", scopes = new[] { "datasets:read", "datasets:write", "chat:use", "agents:run" } });
+        var key = await Journey.SendAsync(session, HttpMethod.Post, "rag/v1/api-keys", new { name = "Upgrade", scopes = new[] { "datasets:read", "datasets:write" } });
         using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Address, ApiKey = key.GetProperty("secret").GetString(), MaxRetries = 0, Transport = fixture.CreateTransport() });
 
-        // Data, and what retrieval answers on it before the upgrade.
+        // Data, and what retrieval and an answer give on it before the upgrade.
         var dataset = await Journey.DatasetAsync(session, "Handbook", "leave.txt", "Annual leave is twenty-five days a year.");
         var before = await RetrieveAsync(client, dataset);
+        var answered = (await Journey.AnswerAsync(client, Question, dataset)).GetProperty("text").GetString();
 
-        // A run suspended for a person's input (the form-filling template asks for the dates).
-        var agent = (await Journey.SendAsync(session, HttpMethod.Post, "api/v1/agents", new { name = "Leave", template = "form-filling" })).GetProperty("id").GetString();
-        var started = await Journey.SendAsync(session, HttpMethod.Post, $"api/v1/agents/{agent}/runs", new { query = "I need some time off.", mode = "test", stream = false });
-        started.GetProperty("status").GetString().Should().Be("suspended", started.ToString());
-        var run = started.GetProperty("id").GetString();
-
-        // Documents queued behind one another, one worker slot: some are in flight when the hosts roll.
-        var inFlight = (await Journey.SendAsync(session, HttpMethod.Post, "api/v1/datasets", new { name = "In flight" })).GetProperty("id").GetString()!;
+        // Documents queued behind one another, one worker slot, in a dataset that pins a template of the tenant: some are
+        // in flight when the hosts roll.
+        var template = await Journey.TemplateAsync(session, "upgrade-policies", new { chunk = new { chunker = "token", chunkSize = 128, overlapPercent = 0 } });
+        var inFlight = (await Journey.SendAsync(session, HttpMethod.Post, "rag/v1/datasets", new { name = "In flight", templates = new[] { template } })).GetProperty("id").GetString()!;
         using (var body = new MultipartFormDataContent())
         {
             for (var index = 0; index < 12; index++)
@@ -154,7 +152,7 @@ public sealed class UpgradeTests(UpgradeComposeFixture fixture)
                 body.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(string.Join(' ', Enumerable.Repeat($"Clause {index} of the policy applies to every office.", 400)))), "files", $"policy-{index:D2}.txt");
             }
 
-            using var uploaded = await client.Http.PostAsync(new Uri($"api/v1/datasets/{inFlight}/documents?autoParse=true", UriKind.Relative), body, Cancellation);
+            using var uploaded = await client.Http.PostAsync(new Uri($"rag/v1/datasets/{inFlight}/documents?autoParse=true", UriKind.Relative), body, Cancellation);
             uploaded.StatusCode.Should().Be(HttpStatusCode.Created, await uploaded.Content.ReadAsStringAsync(Cancellation));
         }
 
@@ -169,7 +167,7 @@ public sealed class UpgradeTests(UpgradeComposeFixture fixture)
                 {
                     try
                     {
-                        using var response = await client.Http.GetAsync(new Uri("api/v1/datasets", UriKind.Relative), stop.Token);
+                        using var response = await client.Http.GetAsync(new Uri("rag/v1/datasets", UriKind.Relative), stop.Token);
                         Interlocked.Increment(ref requests);
                         if (!response.IsSuccessStatusCode)
                         {
@@ -211,81 +209,45 @@ public sealed class UpgradeTests(UpgradeComposeFixture fixture)
         requests.Should().BeGreaterThan(20);
         (await fixture.InspectAsync("prismrag-next")).GetProperty("Config").GetProperty("Image").GetString().Should().EndWith($":{fixture.Next}");
 
-        // The suspended run resumes on the new release.
-        var resumed = await client.Http.PostAsJsonAsync(new Uri($"api/v1/agents/{agent}/runs/{run}/responses", UriKind.Relative), new { requestId = await InputRequestAsync(client, agent!, run!), payload = new { from = "1 June", to = "5 June", kind = "annual" } }, Cancellation);
-        resumed.StatusCode.Should().Be(HttpStatusCode.OK, await resumed.Content.ReadAsStringAsync(Cancellation));
-        var ended = await EndedAsync(client, agent!, run!);
-        ended.GetProperty("status").GetString().Should().Be("succeeded", ended.ToString());
-
-        // Every document in flight is indexed, and retrieval answers as it did.
-        await IndexedAsync(client, inFlight);
+        // Every document in flight is indexed, retrieval answers as it did, and the answer is the same.
+        await IndexedAsync(client, inFlight, 12);
         (await RetrieveAsync(client, dataset)).Should().Equal(before);
-    }
+        (await Journey.AnswerAsync(client, Question, dataset)).GetProperty("text").GetString().Should().Be(answered, "the new release answers from the same passage");
 
+        // The template stays pinned, and ingests a document uploaded after the upgrade.
+        var pinned = await Journey.SendAsync(client, HttpMethod.Get, $"rag/v1/datasets/{inFlight}");
+        pinned.GetProperty("templates").EnumerateArray().Select(item => item.GetString()).Should().Contain(name => name!.Contains(template, StringComparison.Ordinal));
+        using (var body = new MultipartFormDataContent())
+        {
+            body.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Clause 12 of the policy was added after the upgrade.")), "files", "policy-12.txt");
+            using var uploaded = await client.Http.PostAsync(new Uri($"rag/v1/datasets/{inFlight}/documents?autoParse=true", UriKind.Relative), body, Cancellation);
+            uploaded.StatusCode.Should().Be(HttpStatusCode.Created, await uploaded.Content.ReadAsStringAsync(Cancellation));
+        }
+
+        await IndexedAsync(client, inFlight, 13);
+    }
 
     private static async Task<IReadOnlyList<string>> RetrieveAsync(PrismRagClient client, string dataset)
     {
-        using var response = await client.Http.PostAsJsonAsync(new Uri("api/v1/retrieval", UriKind.Relative), new { question = "How many days of annual leave are there a year?", datasets = new[] { dataset } }, Cancellation);
+        using var response = await client.Http.PostAsJsonAsync(new Uri("rag/v1/retrieval", UriKind.Relative), new { question = Question, datasets = new[] { dataset } }, Cancellation);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Cancellation));
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
         return [.. body.GetProperty("chunks").EnumerateArray().Select(chunk => chunk.GetProperty("text").GetString()!)];
     }
 
-    // The id of the input the suspended run waits for, from its events.
-    private static async Task<string> InputRequestAsync(PrismRagClient client, string agent, string run)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(TimeSpan.FromSeconds(60));
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"api/v1/agents/{agent}/runs/{run}/events", UriKind.Relative));
-        using var response = await client.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(timeout.Token));
-        string? type = null;
-        while (await reader.ReadLineAsync(timeout.Token) is { } line)
-        {
-            if (line.StartsWith("event: ", StringComparison.Ordinal))
-            {
-                type = line[7..];
-            }
-            else if (line.StartsWith("data: ", StringComparison.Ordinal) && type == "input.requested")
-            {
-                using var data = JsonDocument.Parse(line[6..]);
-                return data.RootElement.GetProperty("data").GetProperty("requestId").GetString()!;
-            }
-        }
-
-        throw new InvalidOperationException("The run's events ended without the input it waits for.");
-    }
-
-    private static async Task<JsonElement> EndedAsync(PrismRagClient client, string agent, string run)
+    private static async Task IndexedAsync(PrismRagClient client, string dataset, int count)
     {
         var waited = Stopwatch.StartNew();
         while (true)
         {
-            var state = await client.Http.GetFromJsonAsync<JsonElement>(new Uri($"api/v1/agents/{agent}/runs/{run}", UriKind.Relative), Cancellation);
-            if (state.GetProperty("status").GetString() is "succeeded" or "failed" or "cancelled")
-            {
-                return state;
-            }
-
-            waited.Elapsed.Should().BeLessThan(TimeSpan.FromMinutes(2), $"the run ends; it was last {state}");
-            await Task.Delay(500, Cancellation);
-        }
-    }
-
-    private static async Task IndexedAsync(PrismRagClient client, string dataset)
-    {
-        var waited = Stopwatch.StartNew();
-        while (true)
-        {
-            var documents = (await client.Http.GetFromJsonAsync<JsonElement>(new Uri($"api/v1/datasets/{dataset}/documents?limit=100", UriKind.Relative), Cancellation)).GetProperty("items").EnumerateArray().ToList();
+            var documents = (await client.Http.GetFromJsonAsync<JsonElement>(new Uri($"rag/v1/datasets/{dataset}/documents?limit=100", UriKind.Relative), Cancellation)).GetProperty("items").EnumerateArray().ToList();
             if (documents.Any(document => document.GetProperty("status").GetString() == "failed"))
             {
-                var runs = await client.Http.GetStringAsync(new Uri($"api/v1/datasets/{dataset}/ingestion-runs", UriKind.Relative), Cancellation);
+                var runs = await client.Http.GetStringAsync(new Uri($"rag/v1/datasets/{dataset}/ingestion-runs", UriKind.Relative), Cancellation);
                 documents.Where(document => document.GetProperty("status").GetString() == "failed").Should().BeEmpty($"no document in flight fails because the hosts rolled; the runs: {runs}");
             }
 
-            if (documents.Count == 12 && documents.All(document => document.GetProperty("status").GetString() == "succeeded"))
+            if (documents.Count == count && documents.All(document => document.GetProperty("status").GetString() == "succeeded"))
             {
                 return;
             }

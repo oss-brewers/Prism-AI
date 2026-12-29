@@ -1,96 +1,78 @@
 # Suite architecture
 
-**Level:** Intermediate → Advanced · **Status:** Partly available — each product's architecture as described is built where its own documentation says so; coupling over Prism-RAG's REST API works today for the routes that exist; Prism-RAG's runs on Prism Workflow are designed (WP-3.14, WP-3.15, WP-6.18; release R3)
+**Level:** Intermediate → Advanced · **Status:** Target architecture (the suite's draft 0.5, 2026-12-25), summarised for a reader of Prism-RAG. Where the owner has not decided, it says so
 
 ## In short
 
-Prism-RAG and Prism Workflow share one foundation (.NET 10, ASP.NET Core, and Microsoft Agent Framework's workflow engine) and keep separate responsibilities above it. Prism-RAG owns knowledge: content, its processing, retrieval, assistants and the meaning of an agent run. Prism Workflow owns process: keeping a workflow instance alive, gating its steps, and reacting to events. They meet at three seams: a workflow in Prism Workflow calling Prism-RAG's public API, an agent in Prism-RAG calling a Prism Workflow workflow, and Prism Workflow executing Prism-RAG's runs beneath the workflow host port. The first works today, the second needs no work package, and the third is designed for release R3.
+Five components, one direction of dependency, a short written contract that every component implements, and one of each thing for the operator: one mandatory dependency (PostgreSQL), one tenant, one console, one run host, one approval queue, one model ledger, one audit trail, one telemetry pipeline. This page summarises the suite's architecture with Prism-RAG's part in it. The authority is the [suite architecture](../../../../../design/architecture/prism-suite-architecture.md).
 
-## The suite in layers
+## The layers
 
-![The suite in layers](images/suite-layers.svg)
-
-Both products follow the same three habits, which is what makes them combinable:
-
-| Habit | In Prism-RAG | In Prism Workflow |
-|---|---|---|
-| **Every dependency is replaceable** | Ports with plugin implementations, each certified by a conformance kit (`TCK-…`) | Store interfaces, each held to a runnable contract of the `PrismAI.Workflow.Testing` package |
-| **The interface is the API** | The web client uses only the public, versioned API | The control plane reaches the runtime only through the HTTP API |
-| **The framework is used, not rebuilt** | Agents, ingestion pipelines and canvases compile to Agent Framework workflows; no engine of its own | Workflows are Agent Framework workflows; the runtime adds durability, gates and history around them |
-
-## Who owns what
-
-The governing rule comes from Prism Workflow's own embedding design: *the embedding host owns the definitions, the tenants and the database; Prism Workflow owns the run.*
-
-| Concern | Prism-RAG | Prism Workflow |
-|---|---|---|
-| Content, chunks, indexes, citations | Owns | — |
-| Model providers and the model registry | Owns, behind `IChatClient` and `IEmbeddingGenerator` | Calls models from its `LlmExecutor`, with cost and drift signals |
-| Users, workspaces, roles, API keys | Owns | Knows a tenant per request (`X-Tenant-Id` or the `tenant_id` claim) |
-| What a workflow *means*: agent canvas, its version, quotas, the public run record | Owns (`WorkflowRunService`, the `runs` table) | — |
-| Keeping a run *alive*: leases, recovery, event history, pending requests | The built-in host `workflowhost.inprocess` (designed, R1) | Its runtime, when selected as the host (designed, R3) |
-| Approval gates: quorum, expiry, escalation, segregation of duties, per-tenant policy | Approval nodes in a canvas (designed, R3) | Owns |
-| Business events between services | Outbox and event bus inside the platform | Topic broker: start on a message, park until one arrives |
-| Operations interface for runs | Run API and views (designed, R3) | Control plane and instance API |
-
-## The three seams
-
-![The three seams](images/three-seams.svg)
-
-| Seam | What it is | Status | Coupling |
+| Layer | Component | Owns | Does not own |
 |---|---|---|---|
-| **① Prism Workflow calls Prism-RAG** | A Prism Workflow workflow reaches Prism-RAG's REST API with an API key, through the DSL's `http` node (with `allowedHosts`) or a custom node built on the [.NET client](../guide/apis-sdks-and-cli.md) | Works today for the routes that exist (accounts, workspaces, keys, settings, audit); retrieval and chat routes arrive with R1 | Loose: HTTP only; versions of the two products are independent |
-| **② Prism-RAG calls Prism Workflow** | An agent's tool or canvas node starts a Prism Workflow workflow, signals it, or reads its state over Prism Workflow's HTTP API | No work package yet. ADR-028 keeps it as worth doing; Prism-RAG's HTTP and MCP tools are designed for R3 | Loose: HTTP only |
-| **③ Prism Workflow hosts Prism-RAG's runs** | Prism Workflow's runtime executes Prism-RAG's agent, ingestion and compilation runs beneath the `IWorkflowHost` port, on PostgreSQL stores in Prism-RAG's database | Designed: probe WP-3.14, port WP-3.15, provider WP-6.18 (release R3), selected by configuration | Tight: one process, one pinned Agent Framework version, shared database and tenancy. See [Prism Workflow as Prism-RAG's workflow host](prism-workflow-as-workflow-host.md) |
+| Experience and composition | Prism AI Studio | Accounts, sign-in, workspaces and roles; solutions, designs, versions and releases; the canvas language and its compilation into artefacts; apps (chat, API, webhooks, schedules, channels); the catalogue; one console for operators | Any engine: an agent runs in Prism-Agents, a flow in Prism AI Workflow, a model call passes Prism Gateway, knowledge comes from Prism-RAG |
+| Agents | Prism-Agents | The agent definition, loop controls, budgets and the step journal; tools, MCP connections and tool policy; the code sandbox; guardrails; tenant policy for agents; the deployment's audit store; the agent behind Prism-RAG's agentic retrieval | Model access, durable execution and approvals, retrieval and memory, authentication |
+| Runs | Prism AI Workflow | The life of a run (lease, checkpoints, resumption, retries, cancellation); approvals and the approval queue; a run's event history; triggers and waits on events; workflows in C# or as a JSON document | What an agent may do inside a step, model access, knowledge, identity |
+| Context | **Prism-RAG** | Content and connectors; parsing, chunking, enrichment, extraction; templates, skills and functions; compiled knowledge; retrieval with its strategies, citations and a stateless answer; memory; its REST API, MCP server, clients and command-line tool | Any screen, assistants or channels; users and workspaces; an agent loop, tools, a sandbox, a run host or approvals; model access, usage and cost |
+| Model access | Prism Gateway | Providers, connections and credentials, the catalogue, routes and defaults, retry, fallback and rate limits, usage and cost, quotas and a ledger | The agent loop, retrieval, workflows, identity |
 
-Seams ① and ② let the products run anywhere, at any version. Seam ③ trades that independence for one record of runs and one operations surface.
+A concern has one owner, and the others reach it through the owner's interface. For Prism-RAG that means: model access through Prism Gateway, the audit trail through Prism-Agents' store, agentic retrieval and skill scripts through host interfaces that Prism-Agents fills, and identity from the caller.
 
-## Deployment topologies
+## Where Prism-RAG meets the others
 
-### Side by side (works today)
+The suite numbers its seams. Loose (HTTP, independent versions) is the default; tight (one process) is chosen where one record of a run, or one ledger, is worth the coupling.
 
-Each product runs its own hosts and keeps its own data. Prism Workflow calls Prism-RAG over HTTPS.
+| # | From and to | What crosses | Contract | Coupling |
+|---|---|---|---|---|
+| S2 | Prism-Agents to Prism-RAG | Retrieval as a strategy, cited answers, the search and navigation toolset, memory, skills | The REST API with `PrismAI.RAG.Client`; the MCP server; or the same contracts in process (`PrismAI.Agents.PrismRag`) | Loose by default |
+| S5 | Prism AI Workflow to Prism-RAG | Cited evidence, or a cited answer, for a step | The REST API with a key | Loose |
+| S10 | Prism-RAG to Prism Gateway | Every chat, embedding and reranking model | `IModelGateway`, in process | Tight |
+| S14 | Prism AI Studio to Prism-RAG | Templates and skills at publication; the catalogue of stages, functions, strategies and profiles; management of datasets and sources; retrieval tests | `PrismAI.RAG.Client` over the published API, or the contracts in process | Loose by default; optional |
+| S15 | Prism-Agents to Prism-RAG, as its host | The agent behind the `agentic` strategy, and a runner for skill scripts | Prism-RAG's host interfaces `IAgenticRetriever` and `ISkillScriptRunner`, implemented in `PrismAI.Agents.PrismRag` | In process |
 
-![Side by side (works today)](images/side-by-side-works.svg)
+Seams S3 (an agent of Prism-RAG's own) and S4 (Prism AI Workflow as Prism-RAG's workflow host) are withdrawn: Prism-RAG runs no agent and no workflow.
 
-- Prism-RAG uses its [deployment profiles](../operate/deployment-profiles.md) (minimal, standard, scale), all on PostgreSQL.
-- Prism Workflow runs its reference host or its container image `ghcr.io/oss-brewers/prism-workflow`; with no connection strings it uses in-memory stores, which suit development only.
-- Each keeps its own identities: Prism Workflow holds a Prism-RAG API key scoped to the workspace it works in (`datasets:read`, `chat:use`, …).
+## A request, end to end
 
-### Embedded (designed, R3)
+An employee asks a chat app that Studio serves. Prism-Agents runs the published agent on a Prism AI Workflow instance, retrieves passages from Prism-RAG **as that employee**, so their access to documents applies, and calls the model through Prism Gateway. A tool call that policy says a person must approve parks the run; the approver decides in Studio's inbox, which is Prism AI Workflow's queue; the run resumes and answers with citations. One tenant, one run identifier and one trace connect all of it: Prism-RAG reads the run from the header `X-Prism-Run-Id`, puts it on its spans and passes it to Prism Gateway, so the retrievals and model calls made for the run are found by it. Without a context layer, the retrieval steps do not happen and nothing else changes.
 
-Prism Workflow's runtime runs inside Prism-RAG's hosts as the workflow host plugin. There is no second deployment and no second database.
+## The suite contract, as Prism-RAG implements it
 
-![Embedded (designed, R3)](images/embedded-designed-r3.svg)
-
-## Tenancy and identity
-
-| Prism-RAG | Prism Workflow | When Prism Workflow hosts Prism-RAG's runs (designed) |
+| Topic | Convention | In Prism-RAG |
 |---|---|---|
-| Workspace | Tenant | The workspace id is the instance's tenant |
-| Run (`runs` row, run id) | Instance | The run id is the instance's idempotency key, so a run is found by its id in Prism Workflow's instance interface |
-| Agent definition version | Workflow name and version | Resolved on demand from Prism-RAG's definitions, not registered at start-up |
-| Row-level security on every workspace-owned table (ADR-022) | Tenant-scoped queries | Prism Workflow's tables carry `workspace_id` under the same row-level policy |
-| Workspace roles (owner, admin, editor, viewer) | Approver principals and groups on a gate | Gate policies set per workspace outside the canvas (capability `ApprovalPolicies`) |
+| Tenant | One identifier, bound to the authenticated principal; a Studio workspace is the tenant in every component | The `tenant_id` claim of a configured issuer's token, or the tenant of an API key; an opaque string of 1 to 64 characters |
+| Run identifier and trace | One run id in every component; W3C `traceparent` on every call between components | `X-Prism-Run-Id` and `X-Prism-Session-Id` read, put on spans and passed to the gateway as tags; `traceparent` continued |
+| Telemetry names | Service names `prism-<component>`; attributes `prism.tenant.id`, `prism.run.id`; metrics under `prism.<component>.` | Service `prism-rag`; activity sources `Prism.Rag.*`; meter `Prism.Rag`; metrics `prism.rag.*` |
+| Configuration | Keys under `Prism:<Component>:` | `Prism:Rag:` (environment variables `Prism__Rag__…`); the gateway it carries reads `Prism:Gateway:` |
+| Errors | Problem details with a stable code and a retry flag; model refusals with Prism Gateway's codes | `code` and `retryable` on every problem; `model.*`, `quota.*` and `gateway.*` passed through |
+| Health | `/health/live` and `/health/ready`; readiness reflects required dependencies only | The same; the gateway's providers are not part of readiness |
+| Database | One PostgreSQL database, one schema for each component, row-level security on every tenant-owned table | Row-level security on every tenant-owned table; its tables are in `public` for now, with the application role `prism_rag_app`; taking its own schema `prism_rag` is an open item (the baseline of C7.1 is built) |
+| Outbound guard | The same refusal rules and test vectors in every component | Prism-RAG's guard, also registered as the gateway's endpoint guard |
+| Audit record | One shape, one trail for the deployment | `IKnowledgeAuditSink`; the default writes a log record, the suite's host writes to Prism-Agents' store |
 
-## Security
+The HTTP conventions (base paths, actions, permission names, OpenAPI with a Scalar reference) are a proposal of 2026-12-26 in the suite's API-surface report; Prism-RAG follows them with the root `/rag/v1`, actions as `POST /{resource}:{verb}` and permissions `rag.<resource>.<action>`. Whether its `access.*` error codes are renamed to the shared codes the proposal names is an open decision for the owner and the suite.
 
-- **Side by side:** each product authenticates its own callers. Prism Workflow calls Prism-RAG with a scoped API key, sent as a bearer token over HTTPS; Prism-RAG accepts credentials only over HTTPS outside development. Prism Workflow's `http` node enforces an egress allow-list (`allowedHosts`, and `WorkflowHost:Egress` host-wide).
-- **Embedded:** Prism Workflow's records fall under Prism-RAG's workspace isolation, migrations and audit, and no Prism Workflow HTTP route is exposed unless an operator maps its instance interface. See the [security model](../architecture/security-model.md).
+## Deployment shapes
 
-## Observability and operations
-
-| Signal | Prism-RAG | Prism Workflow |
+| | Prism-RAG alone | In the suite |
 |---|---|---|
-| Traces and metrics | OpenTelemetry through the service defaults, exported to the configured collector | OpenTelemetry middleware |
-| Run history | Public run events, projected from the host's events (designed) | Durable, gap-free event log per instance, with server-sent events and `Last-Event-ID` catch-up |
-| Model calls | Usage metering per model and workspace (designed, R1) | `llm.completed` per call: model, tokens, cost, latency, finish reason; a cost-drift signal |
-| Audit | Hash-chained, append-only audit log of privileged actions (built) | Audit records per workflow: plan, input and output sections |
-| Health | `/health/live`, `/health/ready` | `/health/live`, `/health/ready` |
+| Processes | The API host with every role (Minimal), or API hosts and workers by role | Studio's host with the role `context`, which runs Prism-RAG's API and workers, in process in the Minimal profile; Prism-RAG as its own deployment, over HTTP, at scale |
+| Composition | The reference host: `AddPrismRag`, `UsePrismRag`, `MapPrismRag`, `MapPrismRagMcp` | The same calls in Studio's host, once beside the other components, with the host interfaces filled by Prism-Agents and Studio |
+| Database | PostgreSQL | One PostgreSQL database, one schema for each component |
+| Models | Prism Gateway, in process | One registration of Prism Gateway shared by every component in the process: one set of connections, one price table, one ledger |
+
+## Decisions and their state
+
+| Decision | State |
+|---|---|
+| Five components, with Prism AI Studio above the other four; a solution complete with or without a context layer | Taken by the owner on 2026-12-24 |
+| Prism-RAG is the context layer only; its first release is the context layer, and the platform as built is tagged as the fixed point (`prism-rag-platform-fixed-point`) | The owner asked on 2026-12-26 for the change to be built. The suite architecture, dated a day earlier, still lists Prism-RAG's first release and the rest of its change as open; the Prism-RAG design records the owner's request in ADR-R13 |
+| Prism-RAG needs no workflow host (ADR-R03, replacing the platform's ADR-028 and the suite's earlier decision that Prism-RAG adopts Prism AI Workflow as its host) | Built in phase C3; the change document lists it for the owner's confirmation |
+| Every component targets .NET 11; PostgreSQL is the suite's SQL backend | Taken by the owner on 2026-12-23 |
+| Studio as the suite's identity and its one console | Proposed in Studio's requirements; open |
+| The simplification plan | Draft 0.4, written for four components and not yet revised for Studio |
 
 ## Related
 
-- [The Prism AI Suite](README.md) · [The offering](offering.md) · [Prism Workflow as Prism-RAG's workflow host](prism-workflow-as-workflow-host.md)
-- [System overview](../architecture/system-overview.md) · [AI runtime](../architecture/ai-runtime.md) · [Security model](../architecture/security-model.md) · [Deployment profiles](../operate/deployment-profiles.md)
-- Design: [plugin architecture §7.7](../../../design/03-plugin-architecture.md), [AI runtime §6.7](../../../design/04-ai-runtime-agent-framework.md), [ADR-028](../../../design/09-architecture-decision-records.md#adr-028--the-workflow-host-is-a-port-prism-workflow-is-an-optional-provider)
-- Prism Workflow: [README](https://github.com/oss-brewers/Prism-Workflow#readme), [Embedding Prism Workflow](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/wiki.md#embedding-prism-workflow)
+- [The Prism AI suite](README.md) · [The offering](offering.md) · [Embedding Prism-RAG in a host](../guide/embedding-in-a-host.md)
+- [Suite architecture](../../../../../design/architecture/prism-suite-architecture.md) · [Changes to Prism-RAG](../../../../../design/design-changes/prism-rag-changes.md) · [Prism-RAG's architecture](../../../design/architecture/prism-rag-architecture.md), section 11 (seams)

@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Cache.Redis;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:cache.redis</c> and from
-/// <c>PrismRag:Plugins:Cache:Options</c> and <c>PrismRag:Plugins:Leases:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:cache.redis</c> and from
+/// <c>Prism:Rag:Plugins:Cache:Options</c> and <c>Prism:Rag:Plugins:Leases:Options</c>.
 /// </summary>
 public sealed class RedisOptions
 {

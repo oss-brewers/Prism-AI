@@ -17,7 +17,7 @@ using PrismRag.SharedKernel.Ids;
 namespace PrismRag.Ingestion.Application;
 
 /// <summary>The job that makes the thumbnail of one document (FR-PARSE-032); its envelope names the document.</summary>
-internal sealed record ThumbnailJob(WorkspaceId Workspace, DocumentId Document) : IJobPayload<ThumbnailJob>
+internal sealed record ThumbnailJob(TenantId Workspace, DocumentId Document) : IJobPayload<ThumbnailJob>
 {
     private const string DocumentKey = "document";
 
@@ -29,7 +29,7 @@ internal sealed record ThumbnailJob(WorkspaceId Workspace, DocumentId Document) 
         return new ThumbnailJob(envelope.Workspace.GetValueOrDefault(), DocumentId.Parse(envelope.Routing[DocumentKey]));
     }
 
-    public static JobEnvelope Envelope(WorkspaceId workspace, DocumentId document, IdFactory ids)
+    public static JobEnvelope Envelope(TenantId workspace, DocumentId document, IdFactory ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
         return new JobEnvelope
@@ -56,7 +56,7 @@ internal sealed class ThumbnailOnUpload(IngestionDbContext context, IJobSchedule
         ArgumentNullException.ThrowIfNull(integrationEvent);
         foreach (var document in integrationEvent.DocumentIds)
         {
-            jobs.Schedule(context, ThumbnailJob.Envelope(integrationEvent.WorkspaceId, document, _ids));
+            jobs.Schedule(context, ThumbnailJob.Envelope(integrationEvent.TenantId, document, _ids));
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

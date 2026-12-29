@@ -16,10 +16,12 @@ public sealed class SchemaVersionPinTests
     /// </summary>
     private static readonly (string Version, string NewestMigration)[] _raised =
     [
-        ("1.16", "20261206174738_RunTraceParent"),
-        ("1.17", "20261207125525_DocumentAccess"),
-        ("1.18", "20261211160206_HostKeyRing"),
+        // The baseline of C7.1 replaced every migration before it; schema_info starts again at 1.0.
+        ("1.0", "20261228090537_Baseline"),
     ];
+
+    // Migrations whose versions were raised and whose files are gone: none since the baseline.
+    private static readonly string[] _withdrawn = [];
 
     [Fact]
     public void Current__newest_migration__is_the_one_the_current_version_was_raised_for()
@@ -31,16 +33,16 @@ public sealed class SchemaVersionPinTests
     }
 
     [Fact]
-    public void Raised__versions__go_up_one_minor_step_at_a_time()
+    public void Raised__versions__go_up_one_minor_step_at_a_time__or_one_major_step_for_a_change_that_is_not_only_additions()
     {
         for (var index = 1; index < _raised.Length; index++)
         {
             var previous = SchemaVersion.Parse(_raised[index - 1].Version);
-            SchemaVersion.Parse(_raised[index].Version).Should().Be(new SchemaVersion(previous.Major, previous.Minor + 1));
+            SchemaVersion.Parse(_raised[index].Version).Should().BeOneOf(new SchemaVersion(previous.Major, previous.Minor + 1), new SchemaVersion(previous.Major + 1, 0));
             string.CompareOrdinal(_raised[index].NewestMigration, _raised[index - 1].NewestMigration).Should().BePositive();
         }
 
-        Migrations().Should().Contain(_raised.Select(row => row.NewestMigration));
+        Migrations().Should().Contain(_raised.Select(row => row.NewestMigration).Except(_withdrawn));
     }
 
     private static List<string> Migrations()

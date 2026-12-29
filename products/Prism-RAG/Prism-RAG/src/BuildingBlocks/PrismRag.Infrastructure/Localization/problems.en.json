@@ -10,6 +10,7 @@
   "rateLimited": "Too many requests.",
   "notImplemented": "This is not supported.",
   "dependencyFailed": "A service this request depends on is not available.",
+  "gone": "The resource is gone.",
   "unexpected": "An unexpected error occurred.",
   "unexpectedDetail": "The request could not be completed. Quote the trace id when you report this."
 }

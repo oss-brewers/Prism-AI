@@ -1,0 +1,81 @@
+# The Minimal profile with context layers (T12.4; L11, section 7.2): the overlay that turns on Studio's context plane and adds Prism-RAG beside the
+# host, from Prism-RAG's own images, on the same PostgreSQL (with pgvector, which Prism-RAG's search needs) in a schema of its own. Studio reaches it
+# over HTTP as the person who asks, with service tokens of the audience prism-rag that Prism-RAG verifies by Studio's published keys; a workspace
+# binds a context layer to http://prism-rag:8080, the one address this deployment allows. Prism-RAG embedded in Studio's host (the role context)
+# waits for Prism-RAG's packages in the suite's feeds.
+#
+#   docker compose -f deploy/minimal/compose.yaml -f deploy/minimal/compose.context.yaml up -d --wait
+#
+# Prism-RAG's settings are its own (products/Prism-RAG/Prism-RAG/deploy/compose/minimal): its plugins, its key-encryption key (rag_key_encryption_key
+# under deploy/secrets, made by deploy/secrets.ps1) and its owner login.
+services:
+  db:
+    image: ${POSTGRES_CONTEXT_IMAGE:-pgvector/pgvector:pg17}
+
+  studio:
+    environment:
+      Prism__Studio__Planes__Context__Enabled: 'true'
+      Prism__Studio__Planes__Context__AllowedEndpoints__0: http://prism-rag:8080
+
+  prism-rag-migrate:
+    image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag-migrator:${PRISM_RAG_VERSION:-1.0.0}
+    restart: 'no'
+    depends_on:
+      db: { condition: service_healthy }
+    environment: &prism-rag-db
+      Prism__Rag__Database__Host: db
+      Prism__Rag__Database__Name: prism
+      Prism__Rag__Database__OwnerUser: prism_owner
+      Prism__Rag__Database__PasswordFile: /run/secrets/owner_password
+      Prism__Rag__Plugins__SearchIndex__Provider: postgres
+    secrets: [owner_password]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+
+  prism-rag:
+    image: ${PRISM_RAG_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-rag:${PRISM_RAG_VERSION:-1.0.0}
+    restart: unless-stopped
+    depends_on:
+      prism-rag-migrate: { condition: service_completed_successfully }
+    environment:
+      <<: *prism-rag-db
+      ASPNETCORE_HTTP_PORTS: '8080'
+      Prism__Rag__Host__Roles: all
+      Prism__Rag__PublicUrl: http://prism-rag:8080
+      Prism__Rag__Plugins__Load__Enabled__0: queue.postgres
+      Prism__Rag__Plugins__Load__Enabled__1: search.postgres
+      Prism__Rag__Plugins__Load__Enabled__2: storage.filesystem
+      Prism__Rag__Plugins__Load__Enabled__3: secrets.dataprotection
+      Prism__Rag__Plugins__Load__Enabled__4: analysis.standard
+      Prism__Rag__Plugins__Load__Enabled__5: parsing.text
+      Prism__Rag__Plugins__Load__Enabled__6: chunking.builtin
+      Prism__Rag__Plugins__Load__Enabled__7: functions.builtin
+      Prism__Rag__Plugins__Load__Enabled__8: strategies.builtin
+      Prism__Rag__Plugins__JobQueue__Provider: postgres
+      Prism__Rag__Plugins__EventBus__Provider: postgres
+      Prism__Rag__Plugins__Leases__Provider: postgres
+      Prism__Rag__Plugins__BlobStore__Provider: filesystem
+      Prism__Rag__Plugins__BlobStore__Options__Root: /tmp/prism-rag-blobs
+      Prism__Rag__Plugins__SecretStore__Provider: dataprotection
+      Prism__Rag__Security__KeyEncryptionKeyFile: /run/secrets/rag_key_encryption_key
+      Prism__Rag__Security__AllowPlainHttp: 'true'
+      # Studio is the issuer of the tokens Prism-RAG accepts: its discovery document and keys at the host's address. Its tokens carry Prism-RAG's
+      # own permissions (rag.knowledge.read and the rest, by the person's workspace role) in prism_permission, the claim Prism-RAG reads by
+      # default, so no claim names or role map are configured here.
+      Prism__Rag__Access__Issuers__0__Name: studio
+      Prism__Rag__Access__Issuers__0__Authority: http://studio:8080
+      Prism__Rag__Access__Issuers__0__Issuer: ${PRISM_STUDIO_PUBLIC_URL:-http://localhost:8080}
+      Prism__Rag__Access__Issuers__0__Audience: prism-rag
+    secrets: [owner_password, rag_key_encryption_key]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [backend]
+
+secrets:
+  rag_key_encryption_key:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/rag_key_encryption_key

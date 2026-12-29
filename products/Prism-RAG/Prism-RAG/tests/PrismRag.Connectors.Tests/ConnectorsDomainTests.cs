@@ -13,9 +13,9 @@ internal static class Domain
 {
     public static readonly DateTimeOffset Now = new(2026, 12, 4, 10, 0, 0, TimeSpan.Zero);
 
-    public static readonly WorkspaceId Workspace = new(new Guid("0b5a6a1e-0000-4000-8000-000000000001"));
+    public static readonly TenantId Workspace = TenantId.FromGuid(new Guid("0b5a6a1e-0000-4000-8000-000000000001"));
 
-    public static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
+    public static JsonElement Json(string json) => JsonElement.Parse(json).Clone();
 
     public static DataSource Source(string json = """{"folder":"/docs"}""") =>
         DataSource.Create(new Guid("0b5a6a1e-0000-4000-8000-000000000002"), Workspace, new DataSourceRequest("Docs", FakeConnector.Id) { Settings = Json(json) }, Now).Value;
@@ -358,8 +358,8 @@ public sealed class SyncRunEventTests
     [Fact]
     public void The_end_of_a_run__is_published_with_its_link__outcome_and_counters__once()
     {
-        var link = new Link { Id = IdFactory.System.NewGuid(), WorkspaceId = Domain.Workspace, DataSourceId = IdFactory.System.NewGuid(), DatasetId = DatasetId.New() };
-        var run = new SyncRun { Id = IdFactory.System.NewGuid(), WorkspaceId = Domain.Workspace, LinkId = link.Id, Status = SyncRunStatuses.Failed, Counters = new SyncCounters(1, 0, 0, 2, 1), Error = "The source refused the credential." };
+        var link = new Link { Id = IdFactory.System.NewGuid(), TenantId = Domain.Workspace, DataSourceId = IdFactory.System.NewGuid(), DatasetId = DatasetId.New() };
+        var run = new SyncRun { Id = IdFactory.System.NewGuid(), TenantId = Domain.Workspace, LinkId = link.Id, Status = SyncRunStatuses.Failed, Counters = new SyncCounters(1, 0, 0, 2, 1), Error = "The source refused the credential." };
 
         run.Ended(link, Domain.Now);
         var taken = run.TakeDomainEvents();

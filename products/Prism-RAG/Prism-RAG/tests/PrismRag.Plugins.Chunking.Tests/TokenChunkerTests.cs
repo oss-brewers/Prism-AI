@@ -195,7 +195,7 @@ public sealed class TokenChunkerOptionsTests
     public void No_settings__give_the_defaults()
     {
         TokenChunkerOptions.From(null).Should().Be(TokenChunkerOptions.Default);
-        TokenChunkerOptions.From(JsonDocument.Parse("[]").RootElement).Should().Be(TokenChunkerOptions.Default);
+        TokenChunkerOptions.From(JsonElement.Parse("[]")).Should().Be(TokenChunkerOptions.Default);
         TokenChunkerOptions.Default.Should().Be(new TokenChunkerOptions(512, 0, "\n!?;。！？；", 0, 0));
         TokenChunkerOptions.Default.Validate().Should().BeEmpty();
     }
@@ -203,7 +203,7 @@ public sealed class TokenChunkerOptionsTests
     [Fact]
     public void Settings__are_read()
     {
-        var options = TokenChunkerOptions.From(JsonDocument.Parse("""{"chunkSize":128,"overlapPercent":25,"delimiters":"`##`","tableContextWindow":64,"imageContextWindow":32}""").RootElement);
+        var options = TokenChunkerOptions.From(JsonElement.Parse("""{"chunkSize":128,"overlapPercent":25,"delimiters":"`##`","tableContextWindow":64,"imageContextWindow":32}"""));
 
         options.Should().Be(new TokenChunkerOptions(128, 25, "`##`", 64, 32));
         options.OverlapTokens.Should().Be(32);
@@ -222,7 +222,7 @@ public sealed class TokenChunkerOptionsTests
     [InlineData("""{"chunkSize":1.5}""", "*whole number*")]
     public void Settings_out_of_range_or_of_the_wrong_type__are_rejected(string settings, string message)
     {
-        var act = () => TokenChunkerOptions.From(JsonDocument.Parse(settings).RootElement);
+        var act = () => TokenChunkerOptions.From(JsonElement.Parse(settings));
 
         act.Should().Throw<PermanentPortException>().WithMessage(message);
     }
@@ -280,12 +280,12 @@ public sealed class TokenChunkerGoldenTests
         var actual = JsonSerializer.Serialize(chunks, _json).ReplaceLineEndings("\n") + "\n";
 
         var golden = path.Replace(".parsed.json", ".chunks.json", StringComparison.Ordinal);
-        if (Environment.GetEnvironmentVariable("PRISMRAG_UPDATE_GOLDEN") == "1")
+        if (Environment.GetEnvironmentVariable("PRISM_RAG_UPDATE_GOLDEN") == "1")
         {
             await File.WriteAllTextAsync(golden, actual, TestContext.Current.CancellationToken);
         }
 
-        File.Exists(golden).Should().BeTrue($"{fixture} has a golden chunk file; write it with PRISMRAG_UPDATE_GOLDEN=1 and review it");
+        File.Exists(golden).Should().BeTrue($"{fixture} has a golden chunk file; write it with PRISM_RAG_UPDATE_GOLDEN=1 and review it");
 
         // The formatter may lay the file out its own way; what counts is the JSON, read and written again alike.
         Canonical(actual).Should().Be(Canonical(await File.ReadAllTextAsync(golden, TestContext.Current.CancellationToken)), $"{fixture} chunks to its golden chunks");

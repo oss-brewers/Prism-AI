@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The end-to-end tier (document 00, section 4): the host as a process, with PostgreSQL in a container and, from T3.6, a scripted model
+       behind Prism Gateway. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Host\Prism.Studio.Host.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Migrator\Prism.Studio.Migrator.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <!-- The client and the command line, against the host (T12.1: ClientLibraryTests, CliTests). -->
+    <ProjectReference Include="..\..\src\Clients\Prism.Studio.Client\Prism.Studio.Client.csproj" />
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Cli\Prism.Studio.Cli.csproj" />
+    <!-- The sample extension, loaded by the host from the path of its file, and its kits (T12.2: SampleExtensionTests). -->
+    <ProjectReference Include="..\..\samples\Prism.Studio.Samples.Extension\Prism.Studio.Samples.Extension.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Extensions.Testing\Prism.Studio.Extensions.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+</Project>

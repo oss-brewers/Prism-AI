@@ -9,13 +9,13 @@ using PrismRag.Abstractions.Security;
 namespace PrismRag.Infrastructure.Security;
 
 /// <summary>
-/// The redaction hook (NFR-PRIV-005, design document 07, section 7.2), under <c>PrismRag:Redaction</c>: off by default; once
+/// The redaction hook (NFR-PRIV-005, design document 07, section 7.2), under <c>Prism:Rag:Redaction</c>: off by default; once
 /// on, the configured patterns are masked in what is sent to a model and, unless switched off, in what is logged.
 /// </summary>
 public sealed class RedactionOptions
 {
     /// <summary>The configuration section the options are read from.</summary>
-    public const string Section = "PrismRag:Redaction";
+    public const string Section = "Prism:Rag:Redaction";
 
     /// <summary>Whether the redactor is on. Off by default: nothing is masked.</summary>
     public bool Enabled { get; set; }
@@ -212,7 +212,7 @@ public sealed partial class PatternRedactor : IRedactor
         + @"|(?<![A-Za-z0-9_])AKIA[0-9A-Z]{16}(?![A-Za-z0-9_])"
         + @"|(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{30,}"
         + @"|(?<![A-Za-z0-9_])xox[baprs]-[A-Za-z0-9-]{10,}"
-        + @"|(?<![A-Za-z0-9_])prismrag_[A-Za-z0-9]+_[A-Za-z0-9_-]{16,}"
+        + @"|(?<![A-Za-z0-9_])(?:prismrag|prk)_[A-Za-z0-9]+_[A-Za-z0-9_-]{16,}"
         + @"|-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"
         + @"|(?i:(?<![A-Za-z0-9_])(?:password|passwd|pwd|secret|api[-_]?key|access[-_]?token|client[-_]?secret)(?![A-Za-z0-9_])\s*[:=]\s*)[^\s,;""']{4,}",
         RegexOptions.CultureInvariant,
@@ -224,7 +224,7 @@ public sealed partial class PatternRedactor : IRedactor
 public static class RedactionServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="PatternRedactor"/> as the deployment's <see cref="IRedactor"/> when <c>PrismRag:Redaction:Enabled</c>
+    /// Registers <see cref="PatternRedactor"/> as the deployment's <see cref="IRedactor"/> when <c>Prism:Rag:Redaction:Enabled</c>
     /// is true; a set or a pattern that is wrong stops the host at start-up, naming its key. A redactor a test or a plugin
     /// registered before stays.
     /// </summary>

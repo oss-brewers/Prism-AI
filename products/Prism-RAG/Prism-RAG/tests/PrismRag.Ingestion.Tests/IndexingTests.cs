@@ -8,7 +8,6 @@ using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Indexing;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Ingestion.Tests;
@@ -34,7 +33,7 @@ internal sealed class WordCounter : ITokenCounter, ITokenCounterProvider
 [Trait("Category", "Unit")]
 public sealed class ChunkEmbedderTests
 {
-    private static readonly DocumentIndexContext _document = new(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "annual-report.pdf", true, 2, "en", "embed@main@scripted", 16, 0);
+    private static readonly DocumentIndexContext _document = new(DocumentId.New(), TenantId.New(), DatasetId.New(), "annual-report.pdf", true, 2, "en", "embed@main@scripted", 16, 0);
 
     private static Chunk Chunk(int ordinal, string text) => new() { Id = $"c{ordinal}", Kind = ChunkKind.Text, Ordinal = ordinal, Text = text, TokenCount = 2 };
 
@@ -154,7 +153,7 @@ public sealed class IndexRecordMapperTests
     [Fact]
     public void Every_field__is_mapped__with_the_documents_availability_and_its_datasets_priority()
     {
-        var document = new DocumentIndexContext(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "guide.docx", false, 7, "de", "m@i@p", 4, 1);
+        var document = new DocumentIndexContext(DocumentId.New(), TenantId.New(), DatasetId.New(), "guide.docx", false, 7, "de", "m@i@p", 4, 1);
         var chunk = new Chunk
         {
             Id = "chunk-1",
@@ -205,7 +204,7 @@ public sealed class IndexRecordMapperTests
     [Fact]
     public void A_records_metadata__is_a_field_of_its_record__and_a_chunks_priority__is_a_share_of_the_datasets()
     {
-        var document = new DocumentIndexContext(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "prices.csv", true, 4, "en", "m@i@p", 4, 1);
+        var document = new DocumentIndexContext(DocumentId.New(), TenantId.New(), DatasetId.New(), "prices.csv", true, 4, "en", "m@i@p", 4, 1);
         var chunk = System.Text.Json.JsonSerializer.Deserialize<Chunk>("""{"id":"r1","kind":5,"ordinal":0,"text":"Name: Lamp","fields":{"metadata":{"Price":24.5},"priority":0.25}}""", _web)!;
 
         var record = IndexRecordMapper.Map(chunk, [1f, 0f, 0f, 0f], document, 1, DateTimeOffset.UnixEpoch);
@@ -244,7 +243,7 @@ public sealed class IndexRecordMapperTests
     [InlineData("""{}""", true)]
     public void A_parent_of_child_chunks__is_not_available_to_search__as_read_back_from_its_stage_result(string fields, bool available)
     {
-        var document = new DocumentIndexContext(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "guide.docx", true, 1, "en", "m@i@p", 4, 1);
+        var document = new DocumentIndexContext(DocumentId.New(), TenantId.New(), DatasetId.New(), "guide.docx", true, 1, "en", "m@i@p", 4, 1);
         var chunk = System.Text.Json.JsonSerializer.Deserialize<Chunk>($$"""{"id":"chunk-1","kind":0,"ordinal":0,"text":"Parent.","fields":{{fields}}}""", _web)!;
 
         IndexRecordMapper.Map(chunk, [1f, 0f, 0f, 0f], document, 1, DateTimeOffset.UnixEpoch).Fields["available"].Should().Be(available);

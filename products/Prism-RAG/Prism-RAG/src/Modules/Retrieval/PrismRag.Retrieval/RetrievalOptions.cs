@@ -1,10 +1,10 @@
 namespace PrismRag.Retrieval;
 
-/// <summary>The settings of retrieval (design document 06), under <c>PrismRag:Retrieval</c>.</summary>
+/// <summary>The settings of retrieval (design document 06), under <c>Prism:Rag:Retrieval</c>.</summary>
 internal sealed class RetrievalOptions
 {
     /// <summary>The configuration section.</summary>
-    public const string Section = "PrismRag:Retrieval";
+    public const string Section = "Prism:Rag:Retrieval";
 
     /// <summary>Query analysis, step 500 (design document 06, section 5).</summary>
     public QueryAnalysisOptions Analysis { get; set; } = new();

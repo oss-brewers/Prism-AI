@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +13,6 @@ using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Connectors.Tests;
 
@@ -58,29 +56,26 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
         var server = await ConnectorsServer.ServerAsync();
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
+            MapSourcePrincipals = true,
             Plugins = [typeof(Plugins.Parsing.Text.ParsingTextPlugin).Assembly, typeof(Plugins.Chunking.ChunkingPlugin).Assembly, typeof(Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Host:Roles"] = "ingestion",
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Jobs:Queues:connectors:Concurrency"] = "2",
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "analysis.standard",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
+                ["Prism:Rag:Host:Roles"] = "ingestion",
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Jobs:Queues:connectors:Concurrency"] = "2",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "analysis.standard",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400",
             },
             Configure = builder => builder.Services.AddSingleton<IDataSourceConnector>(provider => new FakeConnector(Source, provider.GetRequiredService<ISecretStore>())),
         }, cancellation);
 
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: cancellation);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
         using var owner = await SignedInAsync(Email);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Connectors team" }, cancellationToken: cancellation))!.Id!;
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
     }
 
     public async ValueTask DisposeAsync()
@@ -93,39 +88,31 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> SignedInAsync(string email, string? workspace = null)
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> SignedInAsync(string email, string? workspace = null)
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(email);
         client.Workspace = workspace;
-        return client;
+        return Task.FromResult(client);
     }
 
     public Task<PrismRagClient> OwnerAsync() => SignedInAsync(Email, Team);
 
     /// <summary>A user who joins the team workspace in the role given.</summary>
-    public async Task<PrismRagClient> MemberAsync(string role, string? email = null)
+    public Task<PrismRagClient> MemberAsync(string role, string? email = null)
     {
         email ??= $"member-{IdFactory.System.NewGuid():N}@example.com";
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Register.PostAsync(new Generated.RegisterRequest { Email = email, Password = ApiTestHost.Password, DisplayName = "Member" }, cancellationToken: TestContext.Current.CancellationToken);
-        }
-
-        using var owner = await OwnerAsync();
-        var invitation = await owner.V1.Workspaces[Team].Invitations.PostAsync(new Generated.InviteMemberRequest { Email = email, Role = role }, cancellationToken: TestContext.Current.CancellationToken);
-        var token = Uri.UnescapeDataString(invitation!.Link!.Split("token=")[1]);
-        var member = await SignedInAsync(email);
-        await member.V1.Invitations[token].Accept.PostAsync(cancellationToken: TestContext.Current.CancellationToken);
-        member.Workspace = Team;
-        return member;
+        Host.Identities.Join(Host.Identities.Register(email), Team, role);
+        return SignedInAsync(email, Team);
     }
 
     /// <summary>Runs work with the host's services in the team workspace.</summary>
     public async Task InTeamAsync(Func<IServiceProvider, Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(Team)))
+        using (WorkspaceScope.Begin(TenantId.Parse(Team)))
         {
             await using var scope = Host.App.Services.CreateAsyncScope();
             await work(scope.ServiceProvider);
@@ -154,9 +141,11 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
         return body.GetProperty("id").GetString()!;
     }
 
-    public static async Task<string> DataSourceAsync(PrismRagClient owner, object settings, object? credential = null)
+    /// <summary>A source of the fake connector. Its name is the workspace's own (C7.1), so each is named afresh unless given one.</summary>
+    public static async Task<string> DataSourceAsync(PrismRagClient owner, object settings, object? credential = null, string? name = null)
     {
-        var (status, body) = await SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name = "Fake", connectorId = FakeConnector.Id, settings, credential });
+        name ??= $"Fake {IdFactory.System.NewGuid():N}";
+        var (status, body) = await SendAsync(owner, HttpMethod.Post, "api/v1/data-sources", new { name, connectorId = FakeConnector.Id, settings, credential });
         status.Should().Be(HttpStatusCode.Created, body.ToString());
         return body.GetProperty("id").GetString()!;
     }
@@ -205,7 +194,7 @@ public sealed class ConnectorsApiHost : IAsyncLifetime
         };
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     /// <summary>Waits until the condition holds of what the path answers, and answers that.</summary>

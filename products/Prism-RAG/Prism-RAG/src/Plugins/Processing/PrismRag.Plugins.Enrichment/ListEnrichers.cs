@@ -26,6 +26,7 @@ public abstract class ListEnricher : IChunkEnricher
         Descriptor = new EnricherDescriptor
         {
             Id = id,
+            Skills = new Dictionary<string, string>(StringComparer.Ordinal) { ["prompt"] = "builtin/" + id },
             DisplayName = displayName,
             ProducesFields = [field],
             RequiredCapabilities = Abstractions.Models.ModelCapabilities.Chat,
@@ -59,7 +60,7 @@ public abstract class ListEnricher : IChunkEnricher
         }
 
         var chat = context.ChatModel ?? throw new InvalidOperationException($"The {Descriptor.DisplayName} enricher was given no chat model.");
-        var template = EnrichmentPrompts.Of(context.Settings, "prompt", _template);
+        var template = EnrichmentPrompts.Of(context, "prompt", _template);
         var pending = new List<(Chunk Chunk, ContentHash Key)>();
         foreach (var chunk in batch)
         {

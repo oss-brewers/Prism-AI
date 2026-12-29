@@ -1,0 +1,9 @@
+template: prism.rag/1.0
+kind: ingestion
+name: builtin/general
+description: 'Splits any document into chunks of about the chosen size, at the delimiters, keeping tables and figures whole.'
+stages:
+  parse: { parser: auto }
+  chunk: { chunker: token, chunkSize: 512, overlapPercent: 0, delimiters: "\n。！？.!?" }
+  embed: { fields: [text], filenameWeight: 0.1 }
+  index: {}

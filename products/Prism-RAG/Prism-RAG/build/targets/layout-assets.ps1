@@ -1,5 +1,5 @@
 # The assets the layout tests and the layout evaluation need, in .layout/ of the solution (WP-5.2): the default model pack,
-# installed with `prismrag admin models install` and verified against its SHA-256s, and the fonts of the generated page set,
+# installed with `prism-rag admin models install` and verified against its SHA-256s, and the fonts of the generated page set,
 # downloaded and checked against tests/fixtures/PrismRag.Fixtures.LayoutGolden/fonts.json. Nothing of it is committed.
 #
 #   ./build.ps1 layout-assets                  download what is missing (about 320 MB the first time)
@@ -7,7 +7,7 @@
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
-$root = if ($env:PRISMRAG_LAYOUT_ASSETS) { $env:PRISMRAG_LAYOUT_ASSETS } else { Join-Path $Context.SolutionRoot '.layout' }
+$root = if ($env:PRISM_RAG_LAYOUT_ASSETS) { $env:PRISM_RAG_LAYOUT_ASSETS } else { Join-Path $Context.SolutionRoot '.layout' }
 $models = Join-Path $root 'models'
 $fonts = Join-Path $root 'fonts'
 New-Item -ItemType Directory -Force -Path $models, $fonts | Out-Null

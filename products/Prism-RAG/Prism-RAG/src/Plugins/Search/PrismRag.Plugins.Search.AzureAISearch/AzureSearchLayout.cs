@@ -20,7 +20,7 @@ internal sealed class AzureSearchLayout
     public const char PathSeparator = '\u001f';
 
     /// <summary>The scope fields every index has: the id and the workspace, dataset and document ids, all keywords.</summary>
-    public static readonly IReadOnlyList<string> ScopeKeywords = [IndexFields.Id, IndexFields.WorkspaceId, IndexFields.DatasetId, IndexFields.DocumentId];
+    public static readonly IReadOnlyList<string> ScopeKeywords = [IndexFields.Id, IndexFields.TenantId, IndexFields.DatasetId, IndexFields.DocumentId];
 
     private const string LeavesSuffix = "__leaves";
     private const string PathsSuffix = "__paths";
@@ -52,7 +52,7 @@ internal sealed class AzureSearchLayout
     /// <summary>The field of a name, or null; a scope field is a keyword (the generation a whole number).</summary>
     public FieldSpec? Find(string field) => field switch
     {
-        IndexFields.Id or IndexFields.WorkspaceId or IndexFields.DatasetId or IndexFields.DocumentId => FieldSpec.Keyword(field),
+        IndexFields.Id or IndexFields.TenantId or IndexFields.DatasetId or IndexFields.DocumentId => FieldSpec.Keyword(field),
         IndexFields.Generation => FieldSpec.Integer(field),
         _ => _fields.GetValueOrDefault(field),
     };

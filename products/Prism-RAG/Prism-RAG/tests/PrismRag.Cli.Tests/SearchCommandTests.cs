@@ -1,7 +1,5 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using PrismRag.Client;
-using PrismRag.Client.Generated.Models;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
@@ -26,13 +24,13 @@ public sealed class SearchCommandTests(PostgresFixture server)
         {
             Settings = new Dictionary<string, string?>
             {
-                ["PrismRag:Host:Roles"] = "ingestion",
-                ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-                ["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text",
-                ["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin",
-                ["PrismRag:Plugins:Load:Enabled:3"] = "analysis.standard",
-                ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
-                ["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
+                ["Prism:Rag:Host:Roles"] = "ingestion",
+                ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+                ["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text",
+                ["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin",
+                ["Prism:Rag:Plugins:Load:Enabled:3"] = "analysis.standard",
+                ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+                ["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050",
             },
             Plugins =
             [
@@ -44,15 +42,10 @@ public sealed class SearchCommandTests(PostgresFixture server)
         SearchCommands.PollInterval = TimeSpan.FromMilliseconds(100);
         using var cli = new CliRunner(host.CreateHandler);
         var address = host.Address.ToString().TrimEnd('/');
-        (await cli.RunAsync($"admin bootstrap --server {address} --code {ApiTestHost.BootstrapCode} --email {Email} --display-name Maintainer --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        (await cli.RunAsync($"auth login --email {Email} --password-stdin", ApiTestHost.Password)).ExitCode.Should().Be(0);
-        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.CreateHandler() }))
+        var user = host.Identities.Register(Email, platformAdmin: true);
+        (await cli.RunAsync($"auth login --server {address} --token-stdin", host.Identities.Token(user))).ExitCode.Should().Be(0);
+        using (var session = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = host.Address, Transport = host.Identities.Handler(user, host.CreateHandler()) }))
         {
-            await session.V1.Auth.SignIn.PostAsync(new SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
-            using var instance = await session.Http.PostAsJsonAsync(new Uri("api/v1/provider-instances", UriKind.Relative), new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey }, TestContext.Current.CancellationToken);
-            instance.EnsureSuccessStatusCode();
-            using var defaults = await session.Http.PutAsJsonAsync(new Uri("api/v1/default-models/embedding", UriKind.Relative), new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" }, TestContext.Current.CancellationToken);
-            defaults.EnsureSuccessStatusCode();
         }
 
         (await cli.RunAsync("dataset create --name Handbook")).ExitCode.Should().Be(0);
@@ -80,6 +73,9 @@ public sealed class SearchCommandTests(PostgresFixture server)
             var reembedded = await cli.RunAsync($"dataset reembed Handbook --model {ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId} --wait");
             var started = await cli.RunAsync("admin search rebuild");
             var unknown = await cli.RunAsync("admin search migrate --target nowhere");
+            var schema = await cli.RunAsync("admin search migrate --schema --wait -o json");
+            var neither = await cli.RunAsync("admin search migrate");
+            var both = await cli.RunAsync("admin search migrate --schema --target qdrant");
             var same = await cli.RunAsync("admin search verify --target memory --wait");
 
             rebuilt.ExitCode.Should().Be(0, rebuilt.Error);
@@ -95,6 +91,17 @@ public sealed class SearchCommandTests(PostgresFixture server)
             started.Output.Should().Contain("started as the operation").And.Contain("--wait");
             unknown.ExitCode.Should().Be(1);
             unknown.Error.Should().Contain("search.unknown_target");
+
+            // C7.2: the store the hosts use reaches the schema of this version; the in-memory store adds fields in place.
+            schema.ExitCode.Should().Be(0, schema.Error);
+            using (var result = JsonDocument.Parse(schema.Output))
+            {
+                result.RootElement.GetProperty("collections").EnumerateArray().Select(collection => collection.GetProperty("mode").GetString()).Should().OnlyContain(mode => mode == "altered");
+            }
+
+            neither.ExitCode.Should().Be(1);
+            neither.Error.Should().Contain("--target").And.Contain("--schema");
+            both.ExitCode.Should().Be(1);
             same.ExitCode.Should().Be(1);
             same.Error.Should().Contain("search.same_store");
         }

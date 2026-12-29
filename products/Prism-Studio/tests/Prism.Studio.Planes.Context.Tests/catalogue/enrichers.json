@@ -1,0 +1,8 @@
+[
+  {"id": "keywords", "displayName": "Keywords", "producesFields": ["keywords"], "requiredCapabilities": "chat",
+   "optionsSchema": {"type": "object", "properties": {"topN": {"type": "integer", "minimum": 1, "maximum": 30, "default": 6}}}},
+  {"id": "questions", "displayName": "Questions", "producesFields": ["questions"], "requiredCapabilities": "chat",
+   "optionsSchema": {"type": "object", "properties": {"topN": {"type": "integer", "minimum": 1, "maximum": 10, "default": 3}}}},
+  {"id": "summary", "displayName": "Document summary", "producesFields": ["summary"], "requiredCapabilities": "chat",
+   "optionsSchema": {"type": "object", "properties": {"maxTokens": {"type": "integer", "minimum": 50, "default": 300}}}}
+]

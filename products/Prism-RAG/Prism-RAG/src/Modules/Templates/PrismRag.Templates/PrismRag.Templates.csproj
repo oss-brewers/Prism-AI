@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Templates module (design/Prism-RAG, design 04, low-level design L04; work packages C1.7 and C4.1 onwards): the
+    template engine (reading JSON and YAML, inheritance, canonical form and identity, defaults, the kinds' schemas), the
+    template store and life cycle, the skill library and the function catalogue. Everything here is internal except
+    TemplatesModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Templates.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Schemas/*.schema.json" LogicalName="PrismRag.Templates.Schemas.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Builtin/templates/**/*.yaml" LogicalName="PrismRag.Templates.Builtin.$([System.String]::Copy('%(RecursiveDir)').Replace('\','/').TrimEnd('/')).%(Filename)" />
+    <EmbeddedResource Include="Builtin/skills/**/*" LogicalName="PrismRag.Templates.BuiltinSkills/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Templates.Contracts/PrismRag.Templates.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

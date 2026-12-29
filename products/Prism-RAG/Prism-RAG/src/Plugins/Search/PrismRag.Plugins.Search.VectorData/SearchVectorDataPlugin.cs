@@ -16,10 +16,10 @@ namespace PrismRag.Plugins.Search.VectorData;
 /// <summary>The search store over a <c>Microsoft.Extensions.VectorData</c> connector, under the provider key <c>vectordata</c>.</summary>
 public sealed class SearchVectorDataPlugin() : PrismRagPluginBase(PluginId, "Vector store bridge search index", PortId.SearchIndex)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "search.vectordata";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SearchIndex:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SearchIndex:Provider</c>.</summary>
     public const string ProviderKey = "vectordata";
 
     /// <inheritdoc />

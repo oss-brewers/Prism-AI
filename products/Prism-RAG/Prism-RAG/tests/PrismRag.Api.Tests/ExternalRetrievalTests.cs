@@ -1,10 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
-using PrismRag.Api.ExternalRetrieval;
 using PrismRag.Api.Tests.Mcp;
+using PrismRag.Server.ExternalRetrieval;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Api.Tests;
@@ -27,7 +26,7 @@ public sealed class ExternalRetrievalTests(McpHost host) : IClassFixture<McpHost
 
         using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     [Fact]
@@ -67,7 +66,7 @@ public sealed class ExternalRetrievalTests(McpHost host) : IClassFixture<McpHost
     public async Task Errors__are_answered_in_the_contract_s_shape()
     {
         var key = await host.KeyAsync(host.First, "datasets:read");
-        var chatOnly = await host.KeyAsync(host.First, "chat:use");
+        var chatOnly = await host.KeyAsync(host.First, "agents:run");
 
         var (unknownStatus, unknown) = await PostAsync(key, new { knowledge_id = DatasetId.New().ToString(), query = "leave" });
         var (otherStatus, other) = await PostAsync(key, new { knowledge_id = host.Second.Dataset, query = "leave" });

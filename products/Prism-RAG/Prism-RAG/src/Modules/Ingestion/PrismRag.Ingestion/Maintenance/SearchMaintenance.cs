@@ -2,13 +2,14 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
 using PrismRag.Abstractions.Search;
 using PrismRag.Abstractions.Storage;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
@@ -20,10 +21,8 @@ using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Indexing;
 using PrismRag.Ingestion.Infrastructure;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -34,11 +33,11 @@ namespace PrismRag.Ingestion.Maintenance;
 /// that runs it reads it here, as a job's envelope carries no data. An unfinished re-embedding of a dataset keeps its
 /// documents from being parsed meanwhile.
 /// </summary>
-internal sealed class SearchOperation : IWorkspaceOwned
+internal sealed class SearchOperation : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     /// <summary>What it does, as <see cref="SearchOperationKinds"/> names it.</summary>
     public string Kind { get; set; } = string.Empty;
@@ -106,7 +105,7 @@ internal sealed class SearchMigrationConfiguration : IEntityTypeConfiguration<Se
 /// <summary>The job of a maintenance operation, in the ingestion queue; its request is the operation's row.</summary>
 /// <param name="Workspace">The workspace the operation was started in.</param>
 /// <param name="Operation">The operation.</param>
-internal sealed record SearchMaintenanceJob(WorkspaceId Workspace, Guid Operation) : IJobPayload<SearchMaintenanceJob>
+internal sealed record SearchMaintenanceJob(TenantId Workspace, Guid Operation) : IJobPayload<SearchMaintenanceJob>
 {
     private const string OperationKey = "operation";
 
@@ -118,7 +117,7 @@ internal sealed record SearchMaintenanceJob(WorkspaceId Workspace, Guid Operatio
         return new SearchMaintenanceJob(envelope.Workspace.GetValueOrDefault(), Guid.Parse(envelope.Routing[OperationKey]));
     }
 
-    public static JobEnvelope Envelope(WorkspaceId workspace, Guid operation, IdFactory ids)
+    public static JobEnvelope Envelope(TenantId workspace, Guid operation, IdFactory ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
         return new JobEnvelope
@@ -137,13 +136,21 @@ internal sealed record SearchMaintenanceJob(WorkspaceId Workspace, Guid Operatio
 /// Starts the maintenance operations (design document 03, section 13.1; FR-DS-004): each is an operation of the current
 /// workspace that a client follows, and a job that its row tells what to do.
 /// </summary>
-internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOperationTracker operations, IJobScheduler jobs, IServiceProvider services, ISearchIndexProvider search, IDocumentLifecycle documents, IModelResolver models, IWorkspaceContext workspace, TimeProvider clock)
+internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOperationTracker operations, IJobScheduler jobs, IServiceProvider services, ISearchIndexProvider search, IDocumentLifecycle documents, IModelResolver models, IKnowledgeContext workspace, TimeProvider clock)
 {
     private readonly IdFactory _ids = new(clock);
 
     public async Task<Result<SearchOperationAccepted>> MigrateAsync(SearchMigrationRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (request.Schema)
+        {
+            // A migration of the schema works on the store the hosts use: it names no other.
+            return string.IsNullOrWhiteSpace(request.Target)
+                ? await StartAsync(SearchOperationKinds.MigrateSchema, null, request, cancellationToken).ConfigureAwait(false)
+                : new ValidationError([new("target", "A migration of the schema works on the store the hosts use; name no target with it.")], SearchMaintenanceErrorCodes.Invalid);
+        }
+
         return SearchMaintenance.CheckTarget(services, search, request.Target) is { } refused
             ? refused
             : await StartAsync(SearchOperationKinds.Migrate, null, request, cancellationToken).ConfigureAwait(false);
@@ -163,7 +170,7 @@ internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOper
         }
 
         return services.GetKeyedService<IBlobStore>(request.Target) is null
-            ? Error.NotFound(SearchMaintenanceErrorCodes.StorageUnknownTarget, $"No enabled plugin registers a blob store under the key {request.Target}. Enable its plugin in PrismRag:Plugins:Load:Enabled and configure it.")
+            ? Error.NotFound(SearchMaintenanceErrorCodes.StorageUnknownTarget, $"No enabled plugin registers a blob store under the key {request.Target}. Enable its plugin in Prism:Rag:Plugins:Load:Enabled and configure it.")
             : await StartAsync(SearchOperationKinds.MigrateStorage, null, request, cancellationToken).ConfigureAwait(false);
     }
 
@@ -234,7 +241,7 @@ internal sealed class SearchMaintenanceStarter(IngestionDbContext context, IOper
         context.Set<SearchOperation>().Add(new SearchOperation
         {
             Id = operation,
-            WorkspaceId = current,
+            TenantId = current,
             Kind = kind,
             DatasetId = dataset,
             Request = JsonSerializer.Serialize(request, JsonSerializerOptions.Web),
@@ -264,6 +271,7 @@ internal sealed class SearchMaintenanceJobHandler(IngestionDbContext context, Se
             result = row.Kind switch
             {
                 SearchOperationKinds.Migrate => await maintenance.MigrateAsync(Read<SearchMigrationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
+                SearchOperationKinds.MigrateSchema => await maintenance.MigrateSchemaAsync(row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.Verify => await maintenance.VerifyAsync(Read<SearchVerificationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.Rebuild => await maintenance.RebuildAsync(Read<SearchRebuildRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
                 SearchOperationKinds.MigrateStorage => await maintenance.MigrateStorageAsync(Read<StorageMigrationRequest>(row), row.Id, cancellationToken).ConfigureAwait(false),
@@ -340,7 +348,7 @@ internal sealed class SearchMaintenance(
         var target = services.GetKeyedService<IBlobStore>(request.Target)
             ?? throw new PermanentPortException($"No enabled plugin registers a blob store under the key {request.Target}.");
         var source = services.GetRequiredService<PortSelectionOptions>().ProviderFor(PortId.BlobStore) ?? string.Empty;
-        IReadOnlyList<BlobPrefix> prefixes = request.WorkspaceId is { } only ? [BlobPrefix.ForWorkspace(only)] : BlobPrefix.Roots;
+        IReadOnlyList<BlobPrefix> prefixes = request.TenantId is { } only ? [BlobPrefix.ForWorkspace(only)] : BlobPrefix.Roots;
         var copied = await BlobMigrator.CopyAsync(
             blobs,
             target,
@@ -366,7 +374,7 @@ internal sealed class SearchMaintenance(
         }
 
         return services.GetKeyedService<ISearchIndexProvider>(target) is null
-            ? Error.NotFound(SearchMaintenanceErrorCodes.UnknownTarget, $"No enabled plugin registers a search store under the key {target}. Enable its plugin in PrismRag:Plugins:Load:Enabled and configure it.")
+            ? Error.NotFound(SearchMaintenanceErrorCodes.UnknownTarget, $"No enabled plugin registers a search store under the key {target}. Enable its plugin in Prism:Rag:Plugins:Load:Enabled and configure it.")
             : null;
     }
 
@@ -374,38 +382,50 @@ internal sealed class SearchMaintenance(
     public static async Task<Result<(string Model, int Dimensions)>> EmbeddingModelAsync(IModelResolver models, string? named, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(models);
-        if (named is null || !ModelRef.TryParse(named, out var reference))
+        if (named is not { } reference || !ModelTarget.IsValid(reference))
         {
-            return new ValidationError([new("model", "Write the model as model@instance@provider, such as text-embedding-3-small@main@openai.")], ModelsErrorCodes.ReferenceInvalid);
+            return new ValidationError([new("model", "Write the model as a target: route:<name>, default:embedding, connection/model or model@instance@provider.")], ModelErrorCodes.TargetInvalid);
         }
 
         try
         {
-            var descriptor = await models.DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
-            if (!descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding) || descriptor.EmbeddingDimensions is not > 0)
+            var facts = await models.DescribeAsync(reference, ModelKind.Embedding, cancellationToken).ConfigureAwait(false);
+            if (!facts.Descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding) || facts.Dimensions is not > 0)
             {
-                return Error.Unprocessable(ModelsErrorCodes.CapabilityMissing, $"{reference} is not an embedding model that says the width of its vectors.");
+                return Error.Unprocessable(ModelErrorCodes.CapabilityMissing, $"{reference} is not an embedding model that says the width of its vectors.");
             }
 
-            return (reference.ToString(), descriptor.EmbeddingDimensions.Value);
+            return (reference, facts.Dimensions.Value);
         }
-        catch (ModelResolutionException failure)
+        catch (ModelUnavailableException failure)
         {
             return failure.Error;
         }
+    }
+
+    /// <summary>
+    /// Brings every collection of the store the hosts use to the schema of this build (C7.2): see <see cref="SearchSchemaMigrator"/>.
+    /// The chunk collections of the widths of every dataset are the ones migrated by a store that cannot list its collections.
+    /// </summary>
+    public async Task<SearchSchemaMigrationResult> MigrateSchemaAsync(Guid operation, CancellationToken cancellationToken)
+    {
+        var widths = (await AllDatasetsAsync(cancellationToken).ConfigureAwait(false)).Select(dataset => dataset.EmbeddingDimensions).Distinct().ToList();
+        var migrator = new SearchSchemaMigrator(search, new SearchMigrationCursors(context, clock), clock, (message, token) => operations.ReportAsync(operation, 0, message, token));
+        return await migrator.MigrateAsync(widths, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Copies the records of every dataset not copied yet, with their vectors, into the target; a dataset at a time.</summary>
     public async Task<SearchMigrationResult> MigrateAsync(SearchMigrationRequest request, Guid operation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var target = Target(request.Target);
+        var key = request.Target ?? string.Empty;
+        var target = Target(key);
         var datasets = await AllDatasetsAsync(cancellationToken).ConfigureAwait(false);
-        var cursor = await context.Set<SearchMigration>().FirstOrDefaultAsync(migration => migration.Target == request.Target, cancellationToken).ConfigureAwait(false);
+        var cursor = await context.Set<SearchMigration>().FirstOrDefaultAsync(migration => migration.Target == key, cancellationToken).ConfigureAwait(false);
         var now = clock.GetUtcNow();
         if (cursor is null)
         {
-            cursor = new SearchMigration { Target = request.Target, StartedAt = now, UpdatedAt = now };
+            cursor = new SearchMigration { Target = key, StartedAt = now, UpdatedAt = now };
             context.Set<SearchMigration>().Add(cursor);
         }
         else if (cursor.FinishedAt is not null)
@@ -457,7 +477,7 @@ internal sealed class SearchMaintenance(
 
         cursor.FinishedAt = clock.GetUtcNow();
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return new SearchMigrationResult(search.Key, request.Target, copied, records, resumed);
+        return new SearchMigrationResult(search.Key, key, copied, records, resumed);
     }
 
     /// <summary>Compares each dataset's count of records in the two stores, and reads samples of it back from the other store.</summary>
@@ -471,14 +491,7 @@ internal sealed class SearchMaintenance(
         {
             var collection = CollectionName.Chunks(dataset.EmbeddingDimensions);
             var scope = new IndexScope(dataset.Workspace, dataset.Id);
-            var sourceExists = await ExistsAsync(search, collection, cancellationToken).ConfigureAwait(false);
-            var targetExists = await ExistsAsync(target, collection, cancellationToken).ConfigureAwait(false);
-            var sourceCount = sourceExists ? await CountAsync(search.GetIndex(collection), scope, cancellationToken).ConfigureAwait(false) : 0;
-            var targetCount = targetExists ? await CountAsync(target.GetIndex(collection), scope, cancellationToken).ConfigureAwait(false) : 0;
-            var (samples, mismatches) = sourceExists && targetExists
-                ? await SampleAsync(search.GetIndex(collection), target.GetIndex(collection), scope, request.Samples, cancellationToken).ConfigureAwait(false)
-                : (0, 0);
-            verified.Add(new DatasetVerification(dataset.Id, dataset.Workspace, sourceCount, targetCount, samples, mismatches));
+            verified.Add(await CompareAsync(search, target, collection, scope, request.Samples, cancellationToken).ConfigureAwait(false));
             await operations.ReportAsync(operation, Percent(verified.Count, datasets.Count), $"Compared {verified.Count} of {datasets.Count} datasets.", cancellationToken).ConfigureAwait(false);
         }
 
@@ -629,7 +642,7 @@ internal sealed class SearchMaintenance(
             var generation = old.EmbeddingDimensions == dimensions ? document.ActiveGeneration + 1 : document.ActiveGeneration;
             if (generation != document.ActiveGeneration)
             {
-                await documents.BeginGenerationAsync(document.Id, generation, EffectiveConfiguration.From(found.ParsingMode).ConfigHash, cancellationToken).ConfigureAwait(false);
+                await documents.BeginGenerationAsync(document.Id, generation, EffectiveConfiguration.Of(found).ConfigHash, cancellationToken).ConfigureAwait(false);
             }
 
             planned.Add((document, old with { EmbeddingModel = name, EmbeddingDimensions = dimensions }, old, generation));
@@ -649,7 +662,7 @@ internal sealed class SearchMaintenance(
             List<PrismRag.Abstractions.Documents.Chunk> chunks;
             try
             {
-                chunks = ChunkerNodeFactory.ReadChunks(await stages.ReadAsync(BlobKey.Parse(document.StageResults[^1]), null, cancellationToken).ConfigureAwait(false)).ToList();
+                chunks = ChunkStage.ReadChunks(await stages.ReadAsync(BlobKey.Parse(document.StageResults[^1]), null, cancellationToken).ConfigureAwait(false)).ToList();
             }
             catch (StageResultException failure)
             {
@@ -722,6 +735,25 @@ internal sealed class SearchMaintenance(
         }
 
         return new ReembedResult(name, dimensions, embedded);
+    }
+
+    /// <summary>
+    /// How one dataset compares in two stores: its count of records in each, and samples of it read back from the other by
+    /// their ids. A verification asks it of every dataset, and a migration of the schema is checked by it (C7.2).
+    /// </summary>
+    internal static async Task<DatasetVerification> CompareAsync(ISearchIndexProvider source, ISearchIndexProvider target, CollectionName collection, IndexScope scope, int samples, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(scope);
+        var sourceExists = await ExistsAsync(source, collection, cancellationToken).ConfigureAwait(false);
+        var targetExists = await ExistsAsync(target, collection, cancellationToken).ConfigureAwait(false);
+        var sourceCount = sourceExists ? await CountAsync(source.GetIndex(collection), scope, cancellationToken).ConfigureAwait(false) : 0;
+        var targetCount = targetExists ? await CountAsync(target.GetIndex(collection), scope, cancellationToken).ConfigureAwait(false) : 0;
+        var (sampled, mismatches) = sourceExists && targetExists
+            ? await SampleAsync(source.GetIndex(collection), target.GetIndex(collection), scope, samples, cancellationToken).ConfigureAwait(false)
+            : (0, 0);
+        return new DatasetVerification(scope.Datasets[0], scope.Workspace, sourceCount, targetCount, sampled, mismatches);
     }
 
     private static int Percent(int done, int total) => total == 0 ? 100 : (int)(done * 100L / total);

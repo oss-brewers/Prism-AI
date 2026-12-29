@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-mock/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo
+
+# Generated from openapi/v1.json by npm run api:types (L10, section 3.2)
+src/api/schema.gen.ts
+# Generated from the context component's description by npm run api:context-types (design 05, section 3.4)
+src/api/context.gen.ts

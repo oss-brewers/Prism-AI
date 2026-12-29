@@ -17,11 +17,11 @@ public static class DocumentAccess
     /// </summary>
     public const string Restricted = "restricted";
 
-    /// <summary>The principal of a user.</summary>
-    public static string User(UserId user) => $"user:{user.Value:D}";
+    /// <summary>The principal of a user, by the subject their credential names.</summary>
+    public static string User(string subject) => $"user:{subject}";
 
-    /// <summary>The principal of a group of the platform.</summary>
-    public static string Group(Guid group) => $"group:{group:D}";
+    /// <summary>The principal of a group, as the caller's credential names it.</summary>
+    public static string Group(string group) => $"group:{group}";
 
     /// <summary>
     /// The value of <see cref="IndexFields.AclPrincipals"/> for a document's principals: the marker and the principals,

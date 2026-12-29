@@ -6,7 +6,7 @@ using PrismRag.Abstractions.Plugins;
 namespace PrismRag.Infrastructure.Plugins;
 
 /// <summary>
-/// Which provider serves each infrastructure port, read from <c>PrismRag:Plugins:&lt;Port&gt;:Provider</c>.
+/// Which provider serves each infrastructure port, read from <c>Prism:Rag:Plugins:&lt;Port&gt;:Provider</c>.
 /// </summary>
 public sealed class PortSelectionOptions
 {
@@ -19,11 +19,10 @@ public sealed class PortSelectionOptions
     private readonly Dictionary<PortId, string> _providers = [];
 
     /// <summary>
-    /// The ports a host cannot run without. The sandbox and the usage sink are not among them: without a
-    /// sandbox the code tools are unavailable, and without a usage sink usage is not exported.
+    /// The ports a host cannot run without. The usage sink is not among them: without one, usage is not exported.
     /// </summary>
     public static IReadOnlyList<PortId> RequiredPorts { get; } =
-        [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore, PortId.WorkflowHost];
+        [PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore];
 
     /// <summary>Reads the selection from configuration.</summary>
     public static PortSelectionOptions FromConfiguration(IConfiguration configuration)

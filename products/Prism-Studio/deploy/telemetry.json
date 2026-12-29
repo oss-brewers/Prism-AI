@@ -1,0 +1,31 @@
+{
+  "comment": "The committed list of Prism AI Studio's telemetry (L11, section 5; design 09, section 4). TelemetryNamesTests compares what the host registers with it; the dashboards under deploy/dashboards draw these instruments. No attribute holds content, and no metric attribute names a workspace.",
+  "service": { "name": "prism-studio", "namespace": "prism" },
+  "sources": ["Prism.Studio.Design", "Prism.Studio.Publishing", "Prism.Studio.Apps", "Prism.Studio.Runtime", "Prism.Studio.Planes"],
+  "meter": "Prism.Studio",
+  "attributes": ["prism.tenant.id", "prism.run.id", "prism.session.id", "prism.studio.app", "prism.studio.design", "prism.studio.version"],
+  "instruments": [
+    { "name": "prism.studio.app.requests", "kind": "Counter", "unit": "{request}", "attributes": ["prism.studio.app.kind", "outcome"] },
+    { "name": "prism.studio.app.first_event.duration", "kind": "Histogram", "unit": "s", "attributes": ["prism.studio.app.kind"] },
+    { "name": "prism.studio.app.overhead.duration", "kind": "Histogram", "unit": "s", "attributes": ["prism.studio.app.kind"] },
+    { "name": "prism.studio.streams.open", "kind": "UpDownCounter", "unit": "{stream}", "attributes": [] },
+    { "name": "prism.studio.publications", "kind": "Counter", "unit": "{publication}", "attributes": ["prism.studio.kind", "outcome"] },
+    { "name": "prism.studio.publication.duration", "kind": "Histogram", "unit": "s", "attributes": ["prism.studio.kind"] },
+    { "name": "prism.studio.validation.findings", "kind": "Counter", "unit": "{finding}", "attributes": ["prism.studio.code"] },
+    { "name": "prism.studio.artefact.reads", "kind": "Counter", "unit": "{read}", "attributes": ["prism.studio.reader", "prism.studio.cache_hit"] },
+    { "name": "prism.studio.inbox.waiting", "kind": "Gauge", "unit": "{item}", "attributes": ["prism.studio.kind"] },
+    { "name": "prism.studio.inbox.wait.duration", "kind": "Histogram", "unit": "s", "attributes": ["prism.studio.kind"] },
+    { "name": "prism.studio.scheduler.lag", "kind": "Gauge", "unit": "s", "attributes": [] },
+    { "name": "prism.studio.provisioning.pending", "kind": "Gauge", "unit": "{projection}", "attributes": [] },
+    { "name": "prism.studio.plane.calls", "kind": "Counter", "unit": "{call}", "attributes": ["prism.studio.plane", "prism.studio.operation", "outcome"] }
+  ],
+  "spans": [
+    { "name": "studio.publish", "source": "Prism.Studio.Publishing", "attributes": ["prism.tenant.id", "prism.studio.design", "prism.studio.kind", "prism.studio.mode", "prism.studio.artefacts", "outcome"] },
+    { "name": "studio.validate", "source": "Prism.Studio.Design", "attributes": ["prism.tenant.id", "prism.studio.passes", "prism.studio.findings.error", "prism.studio.findings.warning"] },
+    { "name": "studio.app.run", "source": "Prism.Studio.Apps", "attributes": ["prism.tenant.id", "prism.run.id", "prism.session.id", "prism.studio.app", "prism.studio.design", "prism.studio.version", "prism.studio.trigger", "prism.studio.mode"] },
+    { "name": "studio.plane.call", "source": "Prism.Studio.Planes", "attributes": ["prism.tenant.id", "prism.studio.plane", "prism.studio.operation", "prism.studio.binding", "error.type"] },
+    { "name": "studio.runtime.build", "source": "Prism.Studio.Runtime", "attributes": ["prism.tenant.id", "prism.studio.artefact.kind", "prism.studio.artefact.name", "prism.studio.artefact.version", "prism.studio.cache_hit"] },
+    { "name": "studio.node.execute", "source": "Prism.Studio.Runtime", "attributes": ["prism.tenant.id", "prism.run.id", "prism.studio.node", "prism.studio.node.type", "prism.studio.step", "prism.studio.port", "prism.studio.retries"] },
+    { "name": "studio.projection.apply", "source": "Prism.Studio.Planes", "attributes": ["prism.tenant.id", "prism.studio.target", "prism.studio.wanted_version", "prism.studio.applied_version"] }
+  ]
+}

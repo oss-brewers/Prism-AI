@@ -1,0 +1,226 @@
+{
+  "kind": "team",
+  "descriptors": [
+    {
+      "typeId": "lead",
+      "typeVersion": "1",
+      "displayName": "Lead",
+      "description": "The member that delegates to the others (supervisor).",
+      "category": "team",
+      "kinds": [
+        "team"
+      ],
+      "role": "member",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "string",
+            "title": "Agent or team",
+            "x-accepts": "design:agent,team"
+          }
+        },
+        "required": [
+          "design"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": false,
+      "uiHints": {
+        "teamRole": "lead",
+        "icon": "person"
+      }
+    },
+    {
+      "typeId": "entry",
+      "typeVersion": "1",
+      "displayName": "Entry",
+      "description": "The member that takes the conversation first (handoff).",
+      "category": "team",
+      "kinds": [
+        "team"
+      ],
+      "role": "member",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "string",
+            "title": "Agent or team",
+            "x-accepts": "design:agent,team"
+          }
+        },
+        "required": [
+          "design"
+        ]
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": false,
+      "uiHints": {
+        "teamRole": "entry",
+        "icon": "person"
+      }
+    },
+    {
+      "typeId": "member",
+      "typeVersion": "1",
+      "displayName": "Member",
+      "description": "An agent or team of the solution.",
+      "category": "team",
+      "kinds": [
+        "team"
+      ],
+      "role": "member",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "string",
+            "title": "Agent or team",
+            "x-accepts": "design:agent,team"
+          }
+        },
+        "required": [
+          "design"
+        ]
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": true,
+      "uiHints": {
+        "teamRole": "member",
+        "icon": "person"
+      }
+    },
+    {
+      "typeId": "combine",
+      "typeVersion": "1",
+      "displayName": "Combine",
+      "description": "How the answers of concurrent members are merged.",
+      "category": "team",
+      "kinds": [
+        "team"
+      ],
+      "role": "member",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "concatenate",
+              "first",
+              "vote"
+            ],
+            "default": "concatenate"
+          },
+          "design": {
+            "type": "string",
+            "x-accepts": "design:agent"
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": false,
+      "uiHints": {
+        "teamRole": "combine",
+        "icon": "person"
+      }
+    },
+    {
+      "typeId": "manager",
+      "typeVersion": "1",
+      "displayName": "Manager",
+      "description": "Who speaks next in a group.",
+      "category": "team",
+      "kinds": [
+        "team"
+      ],
+      "role": "member",
+      "provider": "studio",
+      "configSchema": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "round-robin"
+            ],
+            "default": "round-robin"
+          },
+          "design": {
+            "type": "string",
+            "x-accepts": "design:agent"
+          }
+        }
+      },
+      "inputs": [
+        {
+          "name": "in",
+          "dataType": "any",
+          "allowsMultiple": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "default",
+          "dataType": "any"
+        }
+      ],
+      "outputValues": [],
+      "requires": [],
+      "repeatable": false,
+      "uiHints": {
+        "teamRole": "manager",
+        "icon": "person"
+      }
+    }
+  ]
+}

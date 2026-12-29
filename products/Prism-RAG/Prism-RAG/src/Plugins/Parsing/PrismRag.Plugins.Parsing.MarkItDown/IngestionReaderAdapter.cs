@@ -9,7 +9,7 @@ using PrismRag.SharedKernel;
 
 namespace PrismRag.Plugins.Parsing.MarkItDown;
 
-/// <summary>The settings of <c>parsing.markitdown</c>, read from <c>PrismRag:Plugins:Catalogue:parsing.markitdown</c>.</summary>
+/// <summary>The settings of <c>parsing.markitdown</c>, read from <c>Prism:Rag:Plugins:Catalogue:parsing.markitdown</c>.</summary>
 public sealed class MarkItDownOptions
 {
     /// <summary>The <c>markitdown</c> program; with <see cref="McpEndpoint"/> unset, the adapter is unavailable without one.</summary>

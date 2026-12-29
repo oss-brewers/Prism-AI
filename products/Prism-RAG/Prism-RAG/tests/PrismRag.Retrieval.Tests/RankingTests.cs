@@ -13,7 +13,7 @@ namespace PrismRag.Retrieval.Tests;
 /// <summary>Records and lists for the ranking tests.</summary>
 internal static class Records
 {
-    public static readonly WorkspaceId Workspace = WorkspaceId.New();
+    public static readonly TenantId Workspace = TenantId.New();
 
     public static readonly DatasetId Dataset = DatasetId.New();
 

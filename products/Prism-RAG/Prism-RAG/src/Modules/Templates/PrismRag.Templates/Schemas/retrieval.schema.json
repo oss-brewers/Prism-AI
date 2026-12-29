@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://prism.ai/schemas/rag/templates/retrieval.json",
+  "title": "Prism-RAG retrieval template",
+  "type": "object",
+  "properties": {
+    "template": {
+      "type": "string",
+      "pattern": "^prism\\.rag/1\\.[0-9]+$"
+    },
+    "kind": {
+      "const": "retrieval"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^(builtin/)?[a-z][a-z0-9._-]{0,99}$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "extends": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "labels": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "strategy": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]*$"
+    },
+    "datasets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "fallbackDatasets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "settings": {
+      "type": "object"
+    },
+    "graph": {
+      "type": "object"
+    },
+    "corrective": {
+      "type": "object"
+    },
+    "agentic": {
+      "type": "object"
+    },
+    "sql": {
+      "type": "object"
+    },
+    "answer": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "A model target: route:<name>, default:<kind>, connection/model"
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "maxOutputTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "citations": {
+          "type": "object",
+          "properties": {
+            "markers": {
+              "type": "boolean"
+            },
+            "attribute": {
+              "type": "boolean"
+            },
+            "check": {
+              "type": "boolean"
+            },
+            "inline": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "emptyResponse": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "historyTurns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        }
+      },
+      "additionalProperties": false
+    },
+    "postprocess": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_.-]*@[1-9][0-9]*$",
+        "description": "A function reference id@version"
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "maxModelCalls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["template", "kind"],
+  "additionalProperties": true
+}

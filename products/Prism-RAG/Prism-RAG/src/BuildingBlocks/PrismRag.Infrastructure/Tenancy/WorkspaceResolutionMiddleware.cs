@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -62,7 +62,7 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
 
-        var header = context.Request.Headers[WorkspaceHeaders.WorkspaceId].ToString();
+        var header = context.Request.Headers[WorkspaceHeaders.TenantId].ToString();
         var bound = context.User.FindFirstValue(PrismRagClaimTypes.Workspace);
         if (header.Length == 0 && bound is null)
         {
@@ -70,12 +70,12 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
             return;
         }
 
-        WorkspaceId? named = null;
+        TenantId? named = null;
         if (header.Length > 0)
         {
-            if (!WorkspaceId.TryParse(header, out var parsed))
+            if (!TenantId.TryParse(header, out var parsed))
             {
-                await RefuseAsync(context, StatusCodes.Status400BadRequest, WorkspaceResolutionCodes.Invalid, $"The {WorkspaceHeaders.WorkspaceId} header does not hold a workspace id.").ConfigureAwait(false);
+                await RefuseAsync(context, StatusCodes.Status400BadRequest, WorkspaceResolutionCodes.Invalid, $"The {WorkspaceHeaders.TenantId} header does not hold a workspace id.").ConfigureAwait(false);
                 return;
             }
 
@@ -83,16 +83,16 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
         }
 
         // A credential bound to a workspace may have no user (an embed token); a header needs a signed-in user.
-        UserId? user = UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var signedIn) ? signedIn : null;
+        var user = context.User.FindFirstValue(PrismRagClaimTypes.Subject) is { Length: > 0 } signedIn ? signedIn : null;
         if (context.User.Identity?.IsAuthenticated != true || (bound is null && user is null))
         {
             await RefuseAsync(context, StatusCodes.Status401Unauthorized, WorkspaceResolutionCodes.Unauthenticated, "A workspace can be named only by a signed-in user or a key.").ConfigureAwait(false);
             return;
         }
 
-        WorkspaceId workspace;
+        TenantId workspace;
         WorkspaceRole? role;
-        if (bound is not null && WorkspaceId.TryParse(bound, out var boundWorkspace))
+        if (bound is not null && TenantId.TryParse(bound, out var boundWorkspace))
         {
             if (named is { } other && other != boundWorkspace)
             {
@@ -147,7 +147,7 @@ public sealed class WorkspaceResolutionMiddleware : IMiddleware
     private static async Task PersonalAsync(HttpContext context, RequestDelegate next)
     {
         if (context.User.Identity?.IsAuthenticated == true
-            && UserId.TryParse(context.User.FindFirstValue(PrismRagClaimTypes.UserId), out var user)
+            && context.User.FindFirstValue(PrismRagClaimTypes.Subject) is { Length: > 0 } user
             && context.RequestServices.GetService<IMembershipLookup>() is { } lookup
             && await lookup.PersonalWorkspaceOfAsync(user, context.RequestAborted).ConfigureAwait(false) is { } personal
             && await lookup.RoleOfAsync(user, personal, context.RequestAborted).ConfigureAwait(false) is { } role)

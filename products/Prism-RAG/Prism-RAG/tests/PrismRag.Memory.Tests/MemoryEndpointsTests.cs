@@ -36,7 +36,7 @@ public sealed class MemoryEndpointsTests(MemoryApiHost host) : IClassFixture<Mem
         memory.GetProperty("isolation").GetString().Should().Be("shared");
         memory.GetProperty("forgettingPolicy").GetString().Should().Be("fifo");
         memory.GetProperty("locked").GetBoolean().Should().BeFalse();
-        memory.GetProperty("extraction").GetProperty("prompts").GetProperty("semantic").GetProperty("custom").GetBoolean().Should().BeFalse();
+        memory.GetProperty("extractionTemplate").GetString().Should().Be("builtin/memory-items@1", "a memory extracts with the built-in template unless it names one (C7.1)");
         read.Should().Be(HttpStatusCode.OK);
         Find(list, id).GetProperty("name").GetString().Should().Be("Preferences");
         changed.Should().Be(HttpStatusCode.OK, renamed.ToString());

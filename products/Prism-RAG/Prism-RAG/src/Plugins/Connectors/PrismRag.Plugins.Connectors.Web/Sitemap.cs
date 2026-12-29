@@ -143,7 +143,7 @@ public sealed class SitemapConnector(IGuardedHttpClientFactory clients, TimeProv
 
     private static bool Matches(string path, string pattern)
     {
-        var anchored = pattern.EndsWith('$');
+        var anchored = pattern.EndsWith('$', StringComparison.Ordinal);
         var parts = (anchored ? pattern[..^1] : pattern).Split('*');
         var position = 0;
         for (var index = 0; index < parts.Length; index++)

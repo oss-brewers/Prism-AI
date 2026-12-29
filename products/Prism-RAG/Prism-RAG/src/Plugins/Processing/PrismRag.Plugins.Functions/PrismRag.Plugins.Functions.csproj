@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The built-in supporting functions (plugin functions.builtin; L06, section 4.3; work package C4.5): twelve pure,
+    deterministic functions that templates name by id@version, each a thin class over the code it names: the compilation
+    plugin's date normaliser, entity keys and clusterer, the chunking plugin's delimiter splitter, heading detection and
+    column type inference, and the abstractions' text normal form, schema checker, tag vote and content hash.
+  -->
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Plugins.Sdk/PrismRag.Plugins.Sdk.csproj" />
+    <ProjectReference Include="../PrismRag.Plugins.Compilation/PrismRag.Plugins.Compilation.csproj" />
+    <ProjectReference Include="../PrismRag.Plugins.Chunking/PrismRag.Plugins.Chunking.csproj" />
+  </ItemGroup>
+
+</Project>

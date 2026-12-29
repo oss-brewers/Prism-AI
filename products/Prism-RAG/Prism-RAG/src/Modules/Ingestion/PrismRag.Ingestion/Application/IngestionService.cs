@@ -1,15 +1,15 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Messaging;
-using PrismRag.AI.Runs;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Ingestion.Contracts;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Ingestion.Infrastructure;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -37,7 +37,7 @@ internal static class IngestionViews
 
     public static IngestionStageDto ToDto(StageRun stage) => new(
         stage.Stage,
-        stage.Status switch { StageRunStatus.Running => "running", StageRunStatus.Succeeded => "succeeded", _ => "failed" },
+        stage.Status switch { StageRunStatus.Running => "running", StageRunStatus.Succeeded => "succeeded", StageRunStatus.Skipped => "skipped", _ => "failed" },
         stage.StartedAt,
         stage.FinishedAt,
         stage.DurationMs,
@@ -54,7 +54,7 @@ internal sealed class IngestionProgressPublisher(IEventBus bus, TimeProvider clo
     public async Task PublishAsync(IngestionRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
-        var progress = new IngestionProgress(run.WorkspaceId, IngestionViews.ToDto(run));
+        var progress = new IngestionProgress(run.TenantId, IngestionViews.ToDto(run));
         await bus.PublishAsync(
             new IntegrationEvent
             {
@@ -62,7 +62,7 @@ internal sealed class IngestionProgressPublisher(IEventBus bus, TimeProvider clo
                 Type = IngestionProgress.EventType,
                 OccurredAt = clock.GetUtcNow(),
                 Payload = JsonSerializer.Serialize(progress, JsonSerializerOptions.Web),
-                Workspace = run.WorkspaceId,
+                Workspace = run.TenantId,
             },
             cancellationToken).ConfigureAwait(false);
     }
@@ -162,7 +162,7 @@ internal sealed class IngestionRecorder(IngestionDbContext context, IDocumentLif
     public void Log(IngestionRun run, string level, string? stage, string text, DateTimeOffset at)
     {
         ArgumentNullException.ThrowIfNull(run);
-        context.Messages.Add(new IngestionMessage { RunId = run.Id, WorkspaceId = run.WorkspaceId, At = at, Level = level, Stage = stage, Text = text.Length > 2000 ? text[..2000] : text });
+        context.Messages.Add(new IngestionMessage { RunId = run.Id, TenantId = run.TenantId, At = at, Level = level, Stage = stage, Text = text.Length > 2000 ? text[..2000] : text });
     }
 }
 
@@ -177,12 +177,37 @@ internal sealed class IngestionService(
     IDocumentLifecycle documents,
     IJobScheduler jobs,
     IPipelineCatalog pipelines,
-    IWorkflowRunService runs,
-    IWorkspaceContext workspace,
+    IKnowledgeContext workspace,
     TimeProvider clock,
-    IQuotaService? quotas = null) : IIngestionService
+    IQuotaService? quotas = null,
+    IDatasetCatalog? datasets = null,
+    IKnowledgeAuthorizer? authorizer = null) : IIngestionService
 {
     private readonly IdFactory _ids = new(clock);
+
+    // The decision the routes take (Edit on the dataset, with a key's write scope), taken here too, so that an in-process
+    // caller (C6.6) is allowed or refused as the route is. Prism-RAG's own work (an upload's automatic parsing, a sync, the
+    // maintenance of the search store) has no caller, or runs in a system scope, and is not refused.
+    private async Task<Error?> RefusalAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        if (workspace.IsSystem || workspace.User is null || datasets is null || authorizer is null)
+        {
+            return null;
+        }
+
+        if (await datasets.ReadableAsync([dataset], cancellationToken).ConfigureAwait(false) is not [var found, ..])
+        {
+            return Error.NotFound(KnowledgeErrors.DatasetNotFound, "The dataset does not exist, or you cannot see it.");
+        }
+
+        var resource = new ResourceRef(found.Workspace, KnowledgeResources.Dataset, dataset.ToString(), found.Owner, found.Sharing);
+        return await authorizer.DecideAsync(Permission.Edit, resource, Endpoints.IngestionEndpointModule.WriteScope, cancellationToken).ConfigureAwait(false) switch
+        {
+            PermissionDecision.Allow => null,
+            PermissionDecision.DenyForbidden => Error.Forbidden(PermissionErrorCodes.Forbidden, "Your role, or your key's scope, does not allow this."),
+            _ => Error.NotFound(KnowledgeErrors.DatasetNotFound, "The dataset does not exist, or you cannot see it."),
+        };
+    }
 
     private IngestionDbContext Context => recorder.Context;
 
@@ -191,6 +216,11 @@ internal sealed class IngestionService(
         if (Validate(request) is { } invalid)
         {
             return invalid;
+        }
+
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } forbidden)
+        {
+            return forbidden;
         }
 
         if (await QuotaRefusalAsync(cancellationToken).ConfigureAwait(false) is { } refused)
@@ -222,7 +252,7 @@ internal sealed class IngestionService(
         var created = new List<IngestionRun>();
         foreach (var document in found)
         {
-            var configuration = EffectiveConfiguration.From(document.ParsingMode);
+            var configuration = EffectiveConfiguration.Of(document);
             var run = IngestionRun.Queue(_ids.NewGuid(), current, dataset, document.Id, trigger, pipelines.RefFor(configuration), configuration.ConfigHash, document.ActiveGeneration + 1, now);
             Context.Runs.Add(run);
             recorder.Log(run, "info", null, $"Queued ({trigger}).", now);
@@ -256,11 +286,70 @@ internal sealed class IngestionService(
             ? Error.Conflict(SearchMaintenanceErrorCodes.Reembedding, "The dataset is being embedded again with another model; its documents are parsed once that has finished.")
             : null;
 
+    /// <summary>
+    /// Ingests again the documents whose effective configuration's hash differs from the one of their last successful run
+    /// (L05, section 6), after a change of the dataset's pins, the templates they name, or a document's own settings. A dry
+    /// run only counts them.
+    /// </summary>
+    public async Task<Result<ReapplyResponse>> ReapplyAsync(DatasetId dataset, ReapplyRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } forbidden)
+        {
+            return forbidden;
+        }
+
+        var succeeded = Context.Runs.AsNoTracking().Where(run => run.DatasetId == dataset && run.Status == IngestionRunStatus.Succeeded);
+        if (request.DocumentIds is { Count: > 0 } only)
+        {
+            var wanted = only.ToList();
+            succeeded = succeeded.Where(run => wanted.Contains(run.DocumentId));
+        }
+
+        var latest = (await succeeded.Select(run => new { run.DocumentId, run.ConfigHash, run.FinishedAt }).ToListAsync(cancellationToken).ConfigureAwait(false))
+            .GroupBy(run => run.DocumentId).ToDictionary(group => group.Key, group => group.MaxBy(run => run.FinishedAt)!.ConfigHash);
+        var changed = new List<DocumentId>();
+        foreach (var batch in latest.Keys.Chunk(IngestionDocumentsRequest.MaximumDocuments))
+        {
+            foreach (var document in await documents.FindAsync(dataset, batch, cancellationToken).ConfigureAwait(false))
+            {
+                if (EffectiveConfiguration.Of(document).ConfigHash != latest[document.Id])
+                {
+                    changed.Add(document.Id);
+                }
+            }
+        }
+
+        if (request.DryRun || changed.Count == 0)
+        {
+            return new ReapplyResponse(changed, latest.Count - changed.Count, []);
+        }
+
+        var runs = new List<IngestionRunDto>();
+        foreach (var batch in changed.Chunk(IngestionDocumentsRequest.MaximumDocuments))
+        {
+            var started = await StartAsync(dataset, new IngestionDocumentsRequest(batch), IngestionTriggers.Reapply, cancellationToken).ConfigureAwait(false);
+            if (started.IsFailure)
+            {
+                return started.Error;
+            }
+
+            runs.AddRange(started.Value);
+        }
+
+        return new ReapplyResponse(changed, latest.Count - changed.Count, runs);
+    }
+
     public async Task<Result<IngestionCancelResponse>> CancelAsync(DatasetId dataset, IngestionDocumentsRequest request, CancellationToken cancellationToken)
     {
         if (Validate(request) is { } invalid)
         {
             return invalid;
+        }
+
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } forbidden)
+        {
+            return forbidden;
         }
 
         var wanted = request.DocumentIds.Distinct().ToList();
@@ -277,15 +366,7 @@ internal sealed class IngestionService(
         await recorder.SaveAsync(ended, DocumentIngestionStatus.Cancelled, cancellationToken).ConfigureAwait(false);
         await recorder.SaveAsync(active.Except(ended).ToList(), null, cancellationToken).ConfigureAwait(false);
 
-        // A running run is stopped at once through its workflow run; its worker also sees the flag within seconds.
-        foreach (var run in active.Except(ended))
-        {
-            if (run.WorkflowRunId is { } workflowRun)
-            {
-                await runs.CancelAsync(workflowRun, cancellationToken).ConfigureAwait(false);
-            }
-        }
-
+        // A running run's worker sees the flag within seconds and stops its stage (CancellationRegistry).
         return new IngestionCancelResponse(active.Count);
     }
 
@@ -294,6 +375,11 @@ internal sealed class IngestionService(
         if (Validate(request) is { } invalid)
         {
             return invalid;
+        }
+
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } forbidden)
+        {
+            return forbidden;
         }
 
         if (await QuotaRefusalAsync(cancellationToken).ConfigureAwait(false) is { } refused)
@@ -320,7 +406,7 @@ internal sealed class IngestionService(
         {
             run.Requeue();
             recorder.Log(run, "info", run.Stage, "Retry queued.", now);
-            jobs.Schedule(Context, IngestionJob.Envelope(run.WorkspaceId, run.Id, _ids));
+            jobs.Schedule(Context, IngestionJob.Envelope(run.TenantId, run.Id, _ids));
         }
 
         await recorder.SaveAsync(retried, DocumentIngestionStatus.Queued, cancellationToken).ConfigureAwait(false);

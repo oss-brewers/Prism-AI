@@ -1,0 +1,2435 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "settings": "RetrievalSettings.Default",
+  "embedding": "hash, 64 dimensions",
+  "questions": [
+    {
+      "id": "r01a",
+      "question": "How much does the Arden Field Recorder weigh?",
+      "results": [
+        {
+          "chunkId": "acp6rmmqhgisyaa4ueezfahihi",
+          "document": "arden-field-recorder-user-guide.docx",
+          "relevance": 0.780333,
+          "keyword": 0.815279,
+          "semantic": 0.698794
+        },
+        {
+          "chunkId": "pppzxrh7d3teyojlnsuknznnst",
+          "document": "arden-field-recorder-warranty.md",
+          "relevance": 0.775392,
+          "keyword": 0.815279,
+          "semantic": 0.682323
+        },
+        {
+          "chunkId": "zmuc6ookteu23uql7a5hoqri3w",
+          "document": "arden-field-recorder-release-notes.html",
+          "relevance": 0.592021,
+          "keyword": 0.588559,
+          "semantic": 0.600099
+        },
+        {
+          "chunkId": "lu5fs66wq4xc5k43vvjnbqi2ri",
+          "document": "arden-field-recorder-specifications.xlsx",
+          "relevance": 0.467463,
+          "keyword": 0.405359,
+          "semantic": 0.612372
+        },
+        {
+          "chunkId": "ftrnfn6furtxiu5izhjvgrxeqx",
+          "document": "arden-field-recorder-specifications.xlsx",
+          "relevance": 0.363929,
+          "keyword": 0.405359,
+          "semantic": 0.267261
+        }
+      ]
+    },
+    {
+      "id": "r01b",
+      "question": "How long do I hold the pairing button on the Arden Field Recorder?",
+      "results": [
+        {
+          "chunkId": "acp6rmmqhgisyaa4ueezfahihi",
+          "document": "arden-field-recorder-user-guide.docx",
+          "relevance": 0.614667,
+          "keyword": 0.587172,
+          "semantic": 0.678824
+        },
+        {
+          "chunkId": "pppzxrh7d3teyojlnsuknznnst",
+          "document": "arden-field-recorder-warranty.md",
+          "relevance": 0.475791,
+          "keyword": 0.480903,
+          "semantic": 0.463865
+        },
+        {
+          "chunkId": "zmuc6ookteu23uql7a5hoqri3w",
+          "document": "arden-field-recorder-release-notes.html",
+          "relevance": 0.414447,
+          "keyword": 0.347169,
+          "semantic": 0.571429
+        },
+        {
+          "chunkId": "lu5fs66wq4xc5k43vvjnbqi2ri",
+          "document": "arden-field-recorder-specifications.xlsx",
+          "relevance": 0.327731,
+          "keyword": 0.239106,
+          "semantic": 0.534522
+        },
+        {
+          "chunkId": "jqb6hho5ymac3ijn5itluplv2v",
+          "document": "penrith-weather-station-user-guide.pdf",
+          "relevance": 0.250981,
+          "keyword": 0.10896,
+          "semantic": 0.582364
+        },
+        {
+          "chunkId": "ftrnfn6furtxiu5izhjvgrxeqx",
+          "document": "arden-field-recorder-specifications.xlsx",
+          "relevance": 0.23736,
+          "keyword": 0.239106,
+          "semantic": 0.233285
+        },
+        {
+          "chunkId": "qfefthvqqmn3knpinx5nzzzda7",
+          "document": "rydal-pocket-projector-user-guide.pdf",
+          "relevance": 0.228912,
+          "keyword": 0.10896,
+          "semantic": 0.508798
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.225884,
+          "keyword": 0.10896,
+          "semantic": 0.498707
+        }
+      ]
+    },
+    {
+      "id": "r01c",
+      "question": "How long is the warranty on the Arden Field Recorder?",
+      "results": [
+        {
+          "chunkId": "pppzxrh7d3teyojlnsuknznnst",
+          "document": "arden-field-recorder-warranty.md",
+          "relevance": 0.800854,
+          "keyword": 0.853348,
+          "semantic": 0.678366
+        },
+        {
+          "chunkId": "acp6rmmqhgisyaa4ueezfahihi",
+          "document": "arden-field-recorder-user-guide.docx",
+          "relevance": 0.688333,
+          "keyword": 0.697936,
+          "semantic": 0.665927
+        },
+        {
+          "chunkId": "zmuc6ookteu23uql7a5hoqri3w",
+          "document": "arden-field-recorder-release-notes.html",
+          "relevance": 0.509829,
+          "keyword": 0.503848,
+          "semantic": 0.523785
+        },
+        {
+          "chunkId": "lu5fs66wq4xc5k43vvjnbqi2ri",
+          "document": "arden-field-recorder-specifications.xlsx",
+          "relevance": 0.378591,
+          "keyword": 0.347015,
+          "semantic": 0.452267
+        },
+        {
+          "chunkId": "ftrnfn6furtxiu5izhjvgrxeqx",
+          "document": "arden-field-recorder-specifications.xlsx",
+          "relevance": 0.302126,
+          "keyword": 0.347015,
+          "semantic": 0.197386
+        },
+        {
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "relevance": 0.27823,
+          "keyword": 0.159318,
+          "semantic": 0.555693
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.264679,
+          "keyword": 0.159318,
+          "semantic": 0.510523
+        },
+        {
+          "chunkId": "lmjqp2filatnmewbz5tv2cts6e",
+          "document": "nantwich-survey-drone-warranty.md",
+          "relevance": 0.258509,
+          "keyword": 0.159318,
+          "semantic": 0.489956
+        }
+      ]
+    },
+    {
+      "id": "r01d",
+      "question": "Which firmware version did the Arden Field Recorder get in January?",
+      "results": [
+        {
+          "chunkId": "acp6rmmqhgisyaa4ueezfahihi",
+          "document": "arden-field-recorder-user-guide.docx",
+          "relevance": 0.492325,
+          "keyword": 0.498385,
+          "semantic": 0.478183
+        },
+        {
+          "chunkId": "pppzxrh7d3teyojlnsuknznnst",
+          "document": "arden-field-recorder-warranty.md",
+          "relevance": 0.470779,
+          "keyword": 0.497578,
+          "semantic": 0.408248
+        },
+        {
+          "chunkId": "zmuc6ookteu23uql7a5hoqri3w",
+          "document": "arden-field-recorder-release-notes.html",
+          "relevance": 0.422953,
+          "keyword": 0.405829,
+          "semantic": 0.46291
+        },
+        {
+          "chunkId": "lu5fs66wq4xc5k43vvjnbqi2ri",
+          "document": "arden-field-recorder-specifications.xlsx",
+          "relevance": 0.303082,
+          "keyword": 0.247397,
+          "semantic": 0.433013
+        }
+      ]
+    },
+    {
+      "id": "r02a",
+      "question": "How much does the Bexley Air Purifier weigh?",
+      "results": [
+        {
+          "chunkId": "hnrslduyxvgeb37bbujesutqnl",
+          "document": "bexley-air-purifier-user-guide.pdf",
+          "relevance": 0.78262,
+          "keyword": 0.815279,
+          "semantic": 0.706417
+        },
+        {
+          "chunkId": "pr3nbtabsom7c7r4ma73raucni",
+          "document": "bexley-air-purifier-warranty.md",
+          "relevance": 0.772691,
+          "keyword": 0.815279,
+          "semantic": 0.673319
+        },
+        {
+          "chunkId": "xdhhf6ernx3wn55dvp7oriw4r6",
+          "document": "bexley-air-purifier-release-notes.txt",
+          "relevance": 0.567002,
+          "keyword": 0.587799,
+          "semantic": 0.518476
+        },
+        {
+          "chunkId": "trvykny2fmdxwncsdgzwl4bciq",
+          "document": "bexley-air-purifier-specifications.csv",
+          "relevance": 0.337203,
+          "keyword": 0.405359,
+          "semantic": 0.178174
+        }
+      ]
+    },
+    {
+      "id": "r02b",
+      "question": "How long do I hold the pairing button on the Bexley Air Purifier?",
+      "results": [
+        {
+          "chunkId": "hnrslduyxvgeb37bbujesutqnl",
+          "document": "bexley-air-purifier-user-guide.pdf",
+          "relevance": 0.619127,
+          "keyword": 0.587172,
+          "semantic": 0.693688
+        },
+        {
+          "chunkId": "pr3nbtabsom7c7r4ma73raucni",
+          "document": "bexley-air-purifier-warranty.md",
+          "relevance": 0.483562,
+          "keyword": 0.480903,
+          "semantic": 0.489767
+        },
+        {
+          "chunkId": "xdhhf6ernx3wn55dvp7oriw4r6",
+          "document": "bexley-air-purifier-release-notes.txt",
+          "relevance": 0.334348,
+          "keyword": 0.346721,
+          "semantic": 0.30548
+        },
+        {
+          "chunkId": "jqb6hho5ymac3ijn5itluplv2v",
+          "document": "penrith-weather-station-user-guide.pdf",
+          "relevance": 0.250981,
+          "keyword": 0.10896,
+          "semantic": 0.582364
+        },
+        {
+          "chunkId": "acp6rmmqhgisyaa4ueezfahihi",
+          "document": "arden-field-recorder-user-guide.docx",
+          "relevance": 0.226794,
+          "keyword": 0.10896,
+          "semantic": 0.501739
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.225884,
+          "keyword": 0.10896,
+          "semantic": 0.498707
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.224182,
+          "keyword": 0.10896,
+          "semantic": 0.493032
+        },
+        {
+          "chunkId": "htfrcirsla3ttndhcqxns2har7",
+          "document": "garston-pressure-washer-user-guide.docx",
+          "relevance": 0.217084,
+          "keyword": 0.10896,
+          "semantic": 0.469372
+        }
+      ]
+    },
+    {
+      "id": "r02c",
+      "question": "How long is the warranty on the Bexley Air Purifier?",
+      "results": [
+        {
+          "chunkId": "pr3nbtabsom7c7r4ma73raucni",
+          "document": "bexley-air-purifier-warranty.md",
+          "relevance": 0.807306,
+          "keyword": 0.853348,
+          "semantic": 0.699874
+        },
+        {
+          "chunkId": "hnrslduyxvgeb37bbujesutqnl",
+          "document": "bexley-air-purifier-user-guide.pdf",
+          "relevance": 0.684201,
+          "keyword": 0.697936,
+          "semantic": 0.652155
+        },
+        {
+          "chunkId": "xdhhf6ernx3wn55dvp7oriw4r6",
+          "document": "bexley-air-purifier-release-notes.txt",
+          "relevance": 0.478601,
+          "keyword": 0.503197,
+          "semantic": 0.421212
+        },
+        {
+          "chunkId": "trvykny2fmdxwncsdgzwl4bciq",
+          "document": "bexley-air-purifier-specifications.csv",
+          "relevance": 0.282388,
+          "keyword": 0.347015,
+          "semantic": 0.13159
+        },
+        {
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "relevance": 0.271562,
+          "keyword": 0.159318,
+          "semantic": 0.533465
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.264679,
+          "keyword": 0.159318,
+          "semantic": 0.510523
+        },
+        {
+          "chunkId": "pppzxrh7d3teyojlnsuknznnst",
+          "document": "arden-field-recorder-warranty.md",
+          "relevance": 0.239443,
+          "keyword": 0.159318,
+          "semantic": 0.426401
+        },
+        {
+          "chunkId": "yhahtzeosuolzu2wvmpphoa3uy",
+          "document": "garston-pressure-washer-warranty.md",
+          "relevance": 0.238564,
+          "keyword": 0.159318,
+          "semantic": 0.423471
+        }
+      ]
+    },
+    {
+      "id": "r02d",
+      "question": "Which firmware version did the Bexley Air Purifier get in February?",
+      "results": [
+        {
+          "chunkId": "hnrslduyxvgeb37bbujesutqnl",
+          "document": "bexley-air-purifier-user-guide.pdf",
+          "relevance": 0.531369,
+          "keyword": 0.498385,
+          "semantic": 0.60833
+        },
+        {
+          "chunkId": "pr3nbtabsom7c7r4ma73raucni",
+          "document": "bexley-air-purifier-warranty.md",
+          "relevance": 0.504071,
+          "keyword": 0.497578,
+          "semantic": 0.51922
+        },
+        {
+          "chunkId": "xdhhf6ernx3wn55dvp7oriw4r6",
+          "document": "bexley-air-purifier-release-notes.txt",
+          "relevance": 0.426631,
+          "keyword": 0.405365,
+          "semantic": 0.47625
+        }
+      ]
+    },
+    {
+      "id": "r03a",
+      "question": "How much does the Calder Smart Thermostat weigh?",
+      "results": [
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.779067,
+          "keyword": 0.815279,
+          "semantic": 0.694572
+        },
+        {
+          "chunkId": "rq7o23vawxlp4qp3mwqcux22rx",
+          "document": "calder-smart-thermostat-warranty.md",
+          "relevance": 0.771716,
+          "keyword": 0.815279,
+          "semantic": 0.67007
+        },
+        {
+          "chunkId": "qhl5hmwpowrijqghrh3tgtlurf",
+          "document": "calder-smart-thermostat-release-notes.html",
+          "relevance": 0.531508,
+          "keyword": 0.587799,
+          "semantic": 0.400163
+        },
+        {
+          "chunkId": "36ati5eu7w2pphvebscayjwdpg",
+          "document": "calder-smart-thermostat-specifications.xlsx",
+          "relevance": 0.467463,
+          "keyword": 0.405359,
+          "semantic": 0.612372
+        },
+        {
+          "chunkId": "qhdv4o7supt6mpiej72ttw574d",
+          "document": "calder-smart-thermostat-specifications.xlsx",
+          "relevance": 0.310477,
+          "keyword": 0.405359,
+          "semantic": 0.089087
+        },
+        {
+          "chunkId": "q57pwgzwre2ltd3n2abp7b75wz",
+          "document": "oakham-smart-lock-user-guide.docx",
+          "relevance": 0.303971,
+          "keyword": 0.274801,
+          "semantic": 0.372035
+        },
+        {
+          "chunkId": "ezo4xgyjkvzh2sto2bo2nm2d4x",
+          "document": "oakham-smart-lock-warranty.md",
+          "relevance": 0.291871,
+          "keyword": 0.274801,
+          "semantic": 0.331702
+        },
+        {
+          "chunkId": "hbeti7mfjuzu4rjdq44zzxjzfk",
+          "document": "oakham-smart-lock-release-notes.html",
+          "relevance": 0.20486,
+          "keyword": 0.18244,
+          "semantic": 0.257172
+        }
+      ]
+    },
+    {
+      "id": "r03b",
+      "question": "How long do I hold the pairing button on the Calder Smart Thermostat?",
+      "results": [
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.633293,
+          "keyword": 0.587172,
+          "semantic": 0.740909
+        },
+        {
+          "chunkId": "rq7o23vawxlp4qp3mwqcux22rx",
+          "document": "calder-smart-thermostat-warranty.md",
+          "relevance": 0.504048,
+          "keyword": 0.480903,
+          "semantic": 0.558052
+        },
+        {
+          "chunkId": "qhl5hmwpowrijqghrh3tgtlurf",
+          "document": "calder-smart-thermostat-release-notes.html",
+          "relevance": 0.370626,
+          "keyword": 0.364432,
+          "semantic": 0.385077
+        },
+        {
+          "chunkId": "36ati5eu7w2pphvebscayjwdpg",
+          "document": "calder-smart-thermostat-specifications.xlsx",
+          "relevance": 0.317374,
+          "keyword": 0.239106,
+          "semantic": 0.5
+        },
+        {
+          "chunkId": "q57pwgzwre2ltd3n2abp7b75wz",
+          "document": "oakham-smart-lock-user-guide.docx",
+          "relevance": 0.288365,
+          "keyword": 0.268364,
+          "semantic": 0.335035
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.214629,
+          "keyword": 0.10896,
+          "semantic": 0.461189
+        },
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.20529,
+          "keyword": 0.10896,
+          "semantic": 0.430061
+        },
+        {
+          "chunkId": "jqb6hho5ymac3ijn5itluplv2v",
+          "document": "penrith-weather-station-user-guide.pdf",
+          "relevance": 0.202343,
+          "keyword": 0.10896,
+          "semantic": 0.420237
+        }
+      ]
+    },
+    {
+      "id": "r03c",
+      "question": "How long is the warranty on the Calder Smart Thermostat?",
+      "results": [
+        {
+          "chunkId": "rq7o23vawxlp4qp3mwqcux22rx",
+          "document": "calder-smart-thermostat-warranty.md",
+          "relevance": 0.805193,
+          "keyword": 0.853348,
+          "semantic": 0.692832
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.687126,
+          "keyword": 0.697936,
+          "semantic": 0.661903
+        },
+        {
+          "chunkId": "qhl5hmwpowrijqghrh3tgtlurf",
+          "document": "calder-smart-thermostat-release-notes.html",
+          "relevance": 0.466232,
+          "keyword": 0.503197,
+          "semantic": 0.37998
+        },
+        {
+          "chunkId": "36ati5eu7w2pphvebscayjwdpg",
+          "document": "calder-smart-thermostat-specifications.xlsx",
+          "relevance": 0.378591,
+          "keyword": 0.347015,
+          "semantic": 0.452267
+        },
+        {
+          "chunkId": "ezo4xgyjkvzh2sto2bo2nm2d4x",
+          "document": "oakham-smart-lock-warranty.md",
+          "relevance": 0.36957,
+          "keyword": 0.390661,
+          "semantic": 0.320356
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.252427,
+          "keyword": 0.159318,
+          "semantic": 0.469681
+        },
+        {
+          "chunkId": "q57pwgzwre2ltd3n2abp7b75wz",
+          "document": "oakham-smart-lock-user-guide.docx",
+          "relevance": 0.251953,
+          "keyword": 0.235249,
+          "semantic": 0.290929
+        },
+        {
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "relevance": 0.224884,
+          "keyword": 0.159318,
+          "semantic": 0.377871
+        }
+      ]
+    },
+    {
+      "id": "r03d",
+      "question": "Which firmware version did the Calder Smart Thermostat get in March?",
+      "results": [
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.491458,
+          "keyword": 0.498385,
+          "semantic": 0.475293
+        },
+        {
+          "chunkId": "rq7o23vawxlp4qp3mwqcux22rx",
+          "document": "calder-smart-thermostat-warranty.md",
+          "relevance": 0.450648,
+          "keyword": 0.497578,
+          "semantic": 0.341144
+        },
+        {
+          "chunkId": "qhl5hmwpowrijqghrh3tgtlurf",
+          "document": "calder-smart-thermostat-release-notes.html",
+          "relevance": 0.429842,
+          "keyword": 0.406172,
+          "semantic": 0.485071
+        },
+        {
+          "chunkId": "36ati5eu7w2pphvebscayjwdpg",
+          "document": "calder-smart-thermostat-specifications.xlsx",
+          "relevance": 0.303082,
+          "keyword": 0.247397,
+          "semantic": 0.433013
+        }
+      ]
+    },
+    {
+      "id": "r04a",
+      "question": "How much does the Dunmore Cargo Bike weigh?",
+      "results": [
+        {
+          "chunkId": "nvvf2nt6xhhgwaokfetslg7a2w",
+          "document": "dunmore-cargo-bike-user-guide.pdf",
+          "relevance": 0.779697,
+          "keyword": 0.815279,
+          "semantic": 0.696673
+        },
+        {
+          "chunkId": "wovptgrxi5v2ex6smtqhhpsu3o",
+          "document": "dunmore-cargo-bike-warranty.md",
+          "relevance": 0.763155,
+          "keyword": 0.815279,
+          "semantic": 0.641533
+        },
+        {
+          "chunkId": "acgjlwdzqnw5vmr6y7fnj5lboc",
+          "document": "dunmore-cargo-bike-release-notes.txt",
+          "relevance": 0.594793,
+          "keyword": 0.587799,
+          "semantic": 0.611111
+        },
+        {
+          "chunkId": "glevfh4dxl5z6gasqw4nblpwlu",
+          "document": "dunmore-cargo-bike-specifications.csv",
+          "relevance": 0.385902,
+          "keyword": 0.405359,
+          "semantic": 0.340503
+        }
+      ]
+    },
+    {
+      "id": "r04b",
+      "question": "How long do I hold the pairing button on the Dunmore Cargo Bike?",
+      "results": [
+        {
+          "chunkId": "nvvf2nt6xhhgwaokfetslg7a2w",
+          "document": "dunmore-cargo-bike-user-guide.pdf",
+          "relevance": 0.622877,
+          "keyword": 0.587172,
+          "semantic": 0.706188
+        },
+        {
+          "chunkId": "wovptgrxi5v2ex6smtqhhpsu3o",
+          "document": "dunmore-cargo-bike-warranty.md",
+          "relevance": 0.47408,
+          "keyword": 0.480903,
+          "semantic": 0.458162
+        },
+        {
+          "chunkId": "acgjlwdzqnw5vmr6y7fnj5lboc",
+          "document": "dunmore-cargo-bike-release-notes.txt",
+          "relevance": 0.362724,
+          "keyword": 0.346721,
+          "semantic": 0.400066
+        },
+        {
+          "chunkId": "glevfh4dxl5z6gasqw4nblpwlu",
+          "document": "dunmore-cargo-bike-specifications.csv",
+          "relevance": 0.267684,
+          "keyword": 0.239106,
+          "semantic": 0.334367
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.221484,
+          "keyword": 0.10896,
+          "semantic": 0.48404
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.219699,
+          "keyword": 0.10896,
+          "semantic": 0.478091
+        },
+        {
+          "chunkId": "jqb6hho5ymac3ijn5itluplv2v",
+          "document": "penrith-weather-station-user-guide.pdf",
+          "relevance": 0.211048,
+          "keyword": 0.10896,
+          "semantic": 0.449252
+        },
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.210019,
+          "keyword": 0.10896,
+          "semantic": 0.445823
+        }
+      ]
+    },
+    {
+      "id": "r04c",
+      "question": "How long is the warranty on the Dunmore Cargo Bike?",
+      "results": [
+        {
+          "chunkId": "wovptgrxi5v2ex6smtqhhpsu3o",
+          "document": "dunmore-cargo-bike-warranty.md",
+          "relevance": 0.804094,
+          "keyword": 0.853348,
+          "semantic": 0.689169
+        },
+        {
+          "chunkId": "nvvf2nt6xhhgwaokfetslg7a2w",
+          "document": "dunmore-cargo-bike-user-guide.pdf",
+          "relevance": 0.687727,
+          "keyword": 0.697936,
+          "semantic": 0.663906
+        },
+        {
+          "chunkId": "acgjlwdzqnw5vmr6y7fnj5lboc",
+          "document": "dunmore-cargo-bike-release-notes.txt",
+          "relevance": 0.512257,
+          "keyword": 0.503197,
+          "semantic": 0.533396
+        },
+        {
+          "chunkId": "glevfh4dxl5z6gasqw4nblpwlu",
+          "document": "dunmore-cargo-bike-specifications.csv",
+          "relevance": 0.356076,
+          "keyword": 0.347015,
+          "semantic": 0.377217
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.234048,
+          "keyword": 0.159318,
+          "semantic": 0.408418
+        },
+        {
+          "chunkId": "sjngmiryqau7odgpie2su5ttsc",
+          "document": "tenbury-bread-maker-warranty.md",
+          "relevance": 0.222444,
+          "keyword": 0.159318,
+          "semantic": 0.369737
+        },
+        {
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "relevance": 0.204879,
+          "keyword": 0.159318,
+          "semantic": 0.311188
+        },
+        {
+          "chunkId": "frl36yf3gvs2tf2wswbosawqmc",
+          "document": "jesmond-robot-vacuum-warranty.md",
+          "relevance": 0.200219,
+          "keyword": 0.159318,
+          "semantic": 0.295656
+        }
+      ]
+    },
+    {
+      "id": "r04d",
+      "question": "Which firmware version did the Dunmore Cargo Bike get in April?",
+      "results": [
+        {
+          "chunkId": "nvvf2nt6xhhgwaokfetslg7a2w",
+          "document": "dunmore-cargo-bike-user-guide.pdf",
+          "relevance": 0.491889,
+          "keyword": 0.498385,
+          "semantic": 0.476731
+        },
+        {
+          "chunkId": "wovptgrxi5v2ex6smtqhhpsu3o",
+          "document": "dunmore-cargo-bike-warranty.md",
+          "relevance": 0.459651,
+          "keyword": 0.497578,
+          "semantic": 0.371154
+        },
+        {
+          "chunkId": "acgjlwdzqnw5vmr6y7fnj5lboc",
+          "document": "dunmore-cargo-bike-release-notes.txt",
+          "relevance": 0.401606,
+          "keyword": 0.405365,
+          "semantic": 0.392837
+        }
+      ]
+    },
+    {
+      "id": "r05a",
+      "question": "How much does the Elstow Coffee Grinder weigh?",
+      "results": [
+        {
+          "chunkId": "k4zclholgwk5onuaxzvw2qwbdp",
+          "document": "elstow-coffee-grinder-user-guide.docx",
+          "relevance": 0.782278,
+          "keyword": 0.815279,
+          "semantic": 0.705274
+        },
+        {
+          "chunkId": "telftj2yaaoqhz5oedalkritvp",
+          "document": "elstow-coffee-grinder-warranty.md",
+          "relevance": 0.768338,
+          "keyword": 0.815279,
+          "semantic": 0.658808
+        },
+        {
+          "chunkId": "pvuaogsdehormss7yls26bh2bs",
+          "document": "elstow-coffee-grinder-release-notes.html",
+          "relevance": 0.579691,
+          "keyword": 0.587799,
+          "semantic": 0.560772
+        },
+        {
+          "chunkId": "ipdk3gz3quedcmfnnl7xmucjn6",
+          "document": "elstow-coffee-grinder-specifications.xlsx",
+          "relevance": 0.467463,
+          "keyword": 0.405359,
+          "semantic": 0.612372
+        },
+        {
+          "chunkId": "xt7elomb2hitr2bnqhfumcbbru",
+          "document": "elstow-coffee-grinder-specifications.xlsx",
+          "relevance": 0.283751,
+          "keyword": 0.405359,
+          "semantic": 0
+        }
+      ]
+    },
+    {
+      "id": "r05b",
+      "question": "How long do I hold the pairing button on the Elstow Coffee Grinder?",
+      "results": [
+        {
+          "chunkId": "k4zclholgwk5onuaxzvw2qwbdp",
+          "document": "elstow-coffee-grinder-user-guide.docx",
+          "relevance": 0.616556,
+          "keyword": 0.587172,
+          "semantic": 0.685119
+        },
+        {
+          "chunkId": "telftj2yaaoqhz5oedalkritvp",
+          "document": "elstow-coffee-grinder-warranty.md",
+          "relevance": 0.47637,
+          "keyword": 0.480903,
+          "semantic": 0.465794
+        },
+        {
+          "chunkId": "pvuaogsdehormss7yls26bh2bs",
+          "document": "elstow-coffee-grinder-release-notes.html",
+          "relevance": 0.363851,
+          "keyword": 0.346721,
+          "semantic": 0.403823
+        },
+        {
+          "chunkId": "ipdk3gz3quedcmfnnl7xmucjn6",
+          "document": "elstow-coffee-grinder-specifications.xlsx",
+          "relevance": 0.287642,
+          "keyword": 0.239106,
+          "semantic": 0.400892
+        },
+        {
+          "chunkId": "dfempgthla2o7urjj46rwic63u",
+          "document": "nantwich-survey-drone-user-guide.pdf",
+          "relevance": 0.228016,
+          "keyword": 0.10896,
+          "semantic": 0.505814
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.225884,
+          "keyword": 0.10896,
+          "semantic": 0.498707
+        },
+        {
+          "chunkId": "yl33fv5bqjzpx2fb22nbl7t5ix",
+          "document": "lydney-solar-charger-user-guide.pdf",
+          "relevance": 0.225588,
+          "keyword": 0.10896,
+          "semantic": 0.49772
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.224182,
+          "keyword": 0.10896,
+          "semantic": 0.493032
+        }
+      ]
+    },
+    {
+      "id": "r05c",
+      "question": "How long is the warranty on the Elstow Coffee Grinder?",
+      "results": [
+        {
+          "chunkId": "telftj2yaaoqhz5oedalkritvp",
+          "document": "elstow-coffee-grinder-warranty.md",
+          "relevance": 0.795861,
+          "keyword": 0.853348,
+          "semantic": 0.661724
+        },
+        {
+          "chunkId": "k4zclholgwk5onuaxzvw2qwbdp",
+          "document": "elstow-coffee-grinder-user-guide.docx",
+          "relevance": 0.685145,
+          "keyword": 0.697936,
+          "semantic": 0.6553
+        },
+        {
+          "chunkId": "pvuaogsdehormss7yls26bh2bs",
+          "document": "elstow-coffee-grinder-release-notes.html",
+          "relevance": 0.501335,
+          "keyword": 0.503197,
+          "semantic": 0.496989
+        },
+        {
+          "chunkId": "ipdk3gz3quedcmfnnl7xmucjn6",
+          "document": "elstow-coffee-grinder-specifications.xlsx",
+          "relevance": 0.378591,
+          "keyword": 0.347015,
+          "semantic": 0.452267
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.258553,
+          "keyword": 0.159318,
+          "semantic": 0.490102
+        },
+        {
+          "chunkId": "jvhpf3swctctzrpcd3ytrkcmoo",
+          "document": "lydney-solar-charger-warranty.md",
+          "relevance": 0.257883,
+          "keyword": 0.159318,
+          "semantic": 0.487869
+        },
+        {
+          "chunkId": "lmjqp2filatnmewbz5tv2cts6e",
+          "document": "nantwich-survey-drone-warranty.md",
+          "relevance": 0.252856,
+          "keyword": 0.159318,
+          "semantic": 0.471111
+        },
+        {
+          "chunkId": "xt7elomb2hitr2bnqhfumcbbru",
+          "document": "elstow-coffee-grinder-specifications.xlsx",
+          "relevance": 0.242911,
+          "keyword": 0.347015,
+          "semantic": 0
+        }
+      ]
+    },
+    {
+      "id": "r05d",
+      "question": "Which firmware version did the Elstow Coffee Grinder get in May?",
+      "results": [
+        {
+          "chunkId": "k4zclholgwk5onuaxzvw2qwbdp",
+          "document": "elstow-coffee-grinder-user-guide.docx",
+          "relevance": 0.487588,
+          "keyword": 0.515292,
+          "semantic": 0.422944
+        },
+        {
+          "chunkId": "telftj2yaaoqhz5oedalkritvp",
+          "document": "elstow-coffee-grinder-warranty.md",
+          "relevance": 0.467913,
+          "keyword": 0.537225,
+          "semantic": 0.306186
+        },
+        {
+          "chunkId": "pvuaogsdehormss7yls26bh2bs",
+          "document": "elstow-coffee-grinder-release-notes.html",
+          "relevance": 0.367611,
+          "keyword": 0.413462,
+          "semantic": 0.260623
+        },
+        {
+          "chunkId": "ipdk3gz3quedcmfnnl7xmucjn6",
+          "document": "elstow-coffee-grinder-specifications.xlsx",
+          "relevance": 0.273921,
+          "keyword": 0.25579,
+          "semantic": 0.316228
+        }
+      ]
+    },
+    {
+      "id": "r06a",
+      "question": "How much does the Fenwick Label Printer weigh?",
+      "results": [
+        {
+          "chunkId": "sqbgwoaoo6rvkemyzg4sm3sr6u",
+          "document": "fenwick-label-printer-user-guide.pdf",
+          "relevance": 0.782003,
+          "keyword": 0.815279,
+          "semantic": 0.704361
+        },
+        {
+          "chunkId": "o565qnolwcnlck2uxul6nl42sa",
+          "document": "fenwick-label-printer-warranty.md",
+          "relevance": 0.765081,
+          "keyword": 0.815279,
+          "semantic": 0.647952
+        },
+        {
+          "chunkId": "ylxiarcwbz6t7iu3munkzmh6k6",
+          "document": "fenwick-label-printer-release-notes.txt",
+          "relevance": 0.592021,
+          "keyword": 0.588559,
+          "semantic": 0.600099
+        },
+        {
+          "chunkId": "zpcdav5iwemtn4y4efgkbsgoad",
+          "document": "fenwick-label-printer-specifications.csv",
+          "relevance": 0.357236,
+          "keyword": 0.405359,
+          "semantic": 0.244949
+        }
+      ]
+    },
+    {
+      "id": "r06b",
+      "question": "How long do I hold the pairing button on the Fenwick Label Printer?",
+      "results": [
+        {
+          "chunkId": "sqbgwoaoo6rvkemyzg4sm3sr6u",
+          "document": "fenwick-label-printer-user-guide.pdf",
+          "relevance": 0.618521,
+          "keyword": 0.587172,
+          "semantic": 0.691668
+        },
+        {
+          "chunkId": "o565qnolwcnlck2uxul6nl42sa",
+          "document": "fenwick-label-printer-warranty.md",
+          "relevance": 0.480486,
+          "keyword": 0.480903,
+          "semantic": 0.479512
+        },
+        {
+          "chunkId": "ylxiarcwbz6t7iu3munkzmh6k6",
+          "document": "fenwick-label-printer-release-notes.txt",
+          "relevance": 0.403733,
+          "keyword": 0.347169,
+          "semantic": 0.535714
+        },
+        {
+          "chunkId": "zpcdav5iwemtn4y4efgkbsgoad",
+          "document": "fenwick-label-printer-specifications.csv",
+          "relevance": 0.247553,
+          "keyword": 0.239106,
+          "semantic": 0.267261
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.230285,
+          "keyword": 0.10896,
+          "semantic": 0.513375
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.228664,
+          "keyword": 0.10896,
+          "semantic": 0.507972
+        },
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.218378,
+          "keyword": 0.10896,
+          "semantic": 0.473686
+        },
+        {
+          "chunkId": "jqb6hho5ymac3ijn5itluplv2v",
+          "document": "penrith-weather-station-user-guide.pdf",
+          "relevance": 0.211048,
+          "keyword": 0.10896,
+          "semantic": 0.449252
+        }
+      ]
+    },
+    {
+      "id": "r06c",
+      "question": "How long is the warranty on the Fenwick Label Printer?",
+      "results": [
+        {
+          "chunkId": "o565qnolwcnlck2uxul6nl42sa",
+          "document": "fenwick-label-printer-warranty.md",
+          "relevance": 0.809568,
+          "keyword": 0.853348,
+          "semantic": 0.707413
+        },
+        {
+          "chunkId": "sqbgwoaoo6rvkemyzg4sm3sr6u",
+          "document": "fenwick-label-printer-user-guide.pdf",
+          "relevance": 0.683632,
+          "keyword": 0.697936,
+          "semantic": 0.650256
+        },
+        {
+          "chunkId": "ylxiarcwbz6t7iu3munkzmh6k6",
+          "document": "fenwick-label-printer-release-notes.txt",
+          "relevance": 0.509829,
+          "keyword": 0.503848,
+          "semantic": 0.523785
+        },
+        {
+          "chunkId": "zpcdav5iwemtn4y4efgkbsgoad",
+          "document": "fenwick-label-printer-specifications.csv",
+          "relevance": 0.279092,
+          "keyword": 0.347015,
+          "semantic": 0.120605
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.234048,
+          "keyword": 0.159318,
+          "semantic": 0.408418
+        },
+        {
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "relevance": 0.211547,
+          "keyword": 0.159318,
+          "semantic": 0.333416
+        },
+        {
+          "chunkId": "frl36yf3gvs2tf2wswbosawqmc",
+          "document": "jesmond-robot-vacuum-warranty.md",
+          "relevance": 0.206132,
+          "keyword": 0.159318,
+          "semantic": 0.315367
+        },
+        {
+          "chunkId": "papwt7opv7io2bynnlzjcd4g56",
+          "document": "rydal-pocket-projector-warranty.md",
+          "relevance": 0.203796,
+          "keyword": 0.159318,
+          "semantic": 0.307579
+        }
+      ]
+    },
+    {
+      "id": "r06d",
+      "question": "Which firmware version did the Fenwick Label Printer get in June?",
+      "results": [
+        {
+          "chunkId": "sqbgwoaoo6rvkemyzg4sm3sr6u",
+          "document": "fenwick-label-printer-user-guide.pdf",
+          "relevance": 0.521787,
+          "keyword": 0.498385,
+          "semantic": 0.57639
+        },
+        {
+          "chunkId": "o565qnolwcnlck2uxul6nl42sa",
+          "document": "fenwick-label-printer-warranty.md",
+          "relevance": 0.47556,
+          "keyword": 0.497578,
+          "semantic": 0.424184
+        },
+        {
+          "chunkId": "ylxiarcwbz6t7iu3munkzmh6k6",
+          "document": "fenwick-label-printer-release-notes.txt",
+          "relevance": 0.444794,
+          "keyword": 0.405829,
+          "semantic": 0.535714
+        }
+      ]
+    },
+    {
+      "id": "r07a",
+      "question": "How much does the Garston Pressure Washer weigh?",
+      "results": [
+        {
+          "chunkId": "yhahtzeosuolzu2wvmpphoa3uy",
+          "document": "garston-pressure-washer-warranty.md",
+          "relevance": 0.785714,
+          "keyword": 0.815279,
+          "semantic": 0.716728
+        },
+        {
+          "chunkId": "htfrcirsla3ttndhcqxns2har7",
+          "document": "garston-pressure-washer-user-guide.docx",
+          "relevance": 0.779067,
+          "keyword": 0.815279,
+          "semantic": 0.694572
+        },
+        {
+          "chunkId": "rxpeeadzsrylawxcgcitu24tjz",
+          "document": "garston-pressure-washer-release-notes.html",
+          "relevance": 0.553762,
+          "keyword": 0.587799,
+          "semantic": 0.474342
+        },
+        {
+          "chunkId": "xvhhniijaqfc52sii2pq5opear",
+          "document": "garston-pressure-washer-specifications.xlsx",
+          "relevance": 0.467463,
+          "keyword": 0.405359,
+          "semantic": 0.612372
+        },
+        {
+          "chunkId": "4mc5vq2dhsmhjiqsy73icxw2wu",
+          "document": "garston-pressure-washer-specifications.xlsx",
+          "relevance": 0.337203,
+          "keyword": 0.405359,
+          "semantic": 0.178174
+        }
+      ]
+    },
+    {
+      "id": "r07b",
+      "question": "How long do I hold the pairing button on the Garston Pressure Washer?",
+      "results": [
+        {
+          "chunkId": "htfrcirsla3ttndhcqxns2har7",
+          "document": "garston-pressure-washer-user-guide.docx",
+          "relevance": 0.613437,
+          "keyword": 0.587172,
+          "semantic": 0.674722
+        },
+        {
+          "chunkId": "yhahtzeosuolzu2wvmpphoa3uy",
+          "document": "garston-pressure-washer-warranty.md",
+          "relevance": 0.486779,
+          "keyword": 0.480903,
+          "semantic": 0.500489
+        },
+        {
+          "chunkId": "rxpeeadzsrylawxcgcitu24tjz",
+          "document": "garston-pressure-washer-release-notes.html",
+          "relevance": 0.346214,
+          "keyword": 0.346721,
+          "semantic": 0.345033
+        },
+        {
+          "chunkId": "xvhhniijaqfc52sii2pq5opear",
+          "document": "garston-pressure-washer-specifications.xlsx",
+          "relevance": 0.287642,
+          "keyword": 0.239106,
+          "semantic": 0.400892
+        },
+        {
+          "chunkId": "4mc5vq2dhsmhjiqsy73icxw2wu",
+          "document": "garston-pressure-washer-specifications.xlsx",
+          "relevance": 0.254856,
+          "keyword": 0.239106,
+          "semantic": 0.291606
+        },
+        {
+          "chunkId": "jqb6hho5ymac3ijn5itluplv2v",
+          "document": "penrith-weather-station-user-guide.pdf",
+          "relevance": 0.250981,
+          "keyword": 0.10896,
+          "semantic": 0.582364
+        },
+        {
+          "chunkId": "3uvrdumpazs5uwuqvgvo3gmlq6",
+          "document": "marlow-dehumidifier-user-guide.docx",
+          "relevance": 0.234637,
+          "keyword": 0.10896,
+          "semantic": 0.527885
+        },
+        {
+          "chunkId": "6cia76uqdjupspna5qaycasdsd",
+          "document": "jesmond-robot-vacuum-user-guide.pdf",
+          "relevance": 0.230751,
+          "keyword": 0.10896,
+          "semantic": 0.514929
+        }
+      ]
+    },
+    {
+      "id": "r07c",
+      "question": "How long is the warranty on the Garston Pressure Washer?",
+      "results": [
+        {
+          "chunkId": "yhahtzeosuolzu2wvmpphoa3uy",
+          "document": "garston-pressure-washer-warranty.md",
+          "relevance": 0.809079,
+          "keyword": 0.853348,
+          "semantic": 0.705785
+        },
+        {
+          "chunkId": "htfrcirsla3ttndhcqxns2har7",
+          "document": "garston-pressure-washer-user-guide.docx",
+          "relevance": 0.682162,
+          "keyword": 0.697936,
+          "semantic": 0.645356
+        },
+        {
+          "chunkId": "rxpeeadzsrylawxcgcitu24tjz",
+          "document": "garston-pressure-washer-release-notes.html",
+          "relevance": 0.504045,
+          "keyword": 0.503197,
+          "semantic": 0.506024
+        },
+        {
+          "chunkId": "xvhhniijaqfc52sii2pq5opear",
+          "document": "garston-pressure-washer-specifications.xlsx",
+          "relevance": 0.378591,
+          "keyword": 0.347015,
+          "semantic": 0.452267
+        },
+        {
+          "chunkId": "4mc5vq2dhsmhjiqsy73icxw2wu",
+          "document": "garston-pressure-washer-specifications.xlsx",
+          "relevance": 0.321865,
+          "keyword": 0.347015,
+          "semantic": 0.263181
+        },
+        {
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "relevance": 0.298235,
+          "keyword": 0.159318,
+          "semantic": 0.622376
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.289185,
+          "keyword": 0.159318,
+          "semantic": 0.592207
+        },
+        {
+          "chunkId": "frl36yf3gvs2tf2wswbosawqmc",
+          "document": "jesmond-robot-vacuum-warranty.md",
+          "relevance": 0.283003,
+          "keyword": 0.159318,
+          "semantic": 0.571602
+        }
+      ]
+    },
+    {
+      "id": "r07d",
+      "question": "Which firmware version did the Garston Pressure Washer get in July?",
+      "results": [
+        {
+          "chunkId": "htfrcirsla3ttndhcqxns2har7",
+          "document": "garston-pressure-washer-user-guide.docx",
+          "relevance": 0.491458,
+          "keyword": 0.498385,
+          "semantic": 0.475293
+        },
+        {
+          "chunkId": "yhahtzeosuolzu2wvmpphoa3uy",
+          "document": "garston-pressure-washer-warranty.md",
+          "relevance": 0.485141,
+          "keyword": 0.497578,
+          "semantic": 0.456123
+        },
+        {
+          "chunkId": "rxpeeadzsrylawxcgcitu24tjz",
+          "document": "garston-pressure-washer-release-notes.html",
+          "relevance": 0.384378,
+          "keyword": 0.405365,
+          "semantic": 0.33541
+        },
+        {
+          "chunkId": "xvhhniijaqfc52sii2pq5opear",
+          "document": "garston-pressure-washer-specifications.xlsx",
+          "relevance": 0.303082,
+          "keyword": 0.247397,
+          "semantic": 0.433013
+        }
+      ]
+    },
+    {
+      "id": "r08a",
+      "question": "How much does the Hatherley Baby Monitor weigh?",
+      "results": [
+        {
+          "chunkId": "nqzvdbfrodcphwiymzhurenzgh",
+          "document": "hatherley-baby-monitor-user-guide.pdf",
+          "relevance": 0.785143,
+          "keyword": 0.815279,
+          "semantic": 0.714827
+        },
+        {
+          "chunkId": "zhskgkumf6dc4hdb6olnh7jwhr",
+          "document": "hatherley-baby-monitor-warranty.md",
+          "relevance": 0.764513,
+          "keyword": 0.815279,
+          "semantic": 0.646058
+        },
+        {
+          "chunkId": "qm2dftry3spmqkcyucr3bc56fg",
+          "document": "hatherley-baby-monitor-release-notes.txt",
+          "relevance": 0.583953,
+          "keyword": 0.587799,
+          "semantic": 0.574979
+        },
+        {
+          "chunkId": "tfqqidy6ppc4q5qjvkqekto3vu",
+          "document": "hatherley-baby-monitor-specifications.csv",
+          "relevance": 0.368044,
+          "keyword": 0.405359,
+          "semantic": 0.280976
+        }
+      ]
+    },
+    {
+      "id": "r08b",
+      "question": "How long do I hold the pairing button on the Hatherley Baby Monitor?",
+      "results": [
+        {
+          "chunkId": "nqzvdbfrodcphwiymzhurenzgh",
+          "document": "hatherley-baby-monitor-user-guide.pdf",
+          "relevance": 0.625991,
+          "keyword": 0.587172,
+          "semantic": 0.71657
+        },
+        {
+          "chunkId": "zhskgkumf6dc4hdb6olnh7jwhr",
+          "document": "hatherley-baby-monitor-warranty.md",
+          "relevance": 0.479376,
+          "keyword": 0.480903,
+          "semantic": 0.475812
+        },
+        {
+          "chunkId": "qm2dftry3spmqkcyucr3bc56fg",
+          "document": "hatherley-baby-monitor-release-notes.txt",
+          "relevance": 0.378292,
+          "keyword": 0.364432,
+          "semantic": 0.410632
+        },
+        {
+          "chunkId": "tfqqidy6ppc4q5qjvkqekto3vu",
+          "document": "hatherley-baby-monitor-specifications.csv",
+          "relevance": 0.240951,
+          "keyword": 0.239106,
+          "semantic": 0.245256
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.234685,
+          "keyword": 0.10896,
+          "semantic": 0.528043
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.233146,
+          "keyword": 0.10896,
+          "semantic": 0.522913
+        },
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.222558,
+          "keyword": 0.10896,
+          "semantic": 0.487618
+        },
+        {
+          "chunkId": "qfefthvqqmn3knpinx5nzzzda7",
+          "document": "rydal-pocket-projector-user-guide.pdf",
+          "relevance": 0.211467,
+          "keyword": 0.10896,
+          "semantic": 0.45065
+        }
+      ]
+    },
+    {
+      "id": "r08c",
+      "question": "How long is the warranty on the Hatherley Baby Monitor?",
+      "results": [
+        {
+          "chunkId": "zhskgkumf6dc4hdb6olnh7jwhr",
+          "document": "hatherley-baby-monitor-warranty.md",
+          "relevance": 0.78197,
+          "keyword": 0.853348,
+          "semantic": 0.615422
+        },
+        {
+          "chunkId": "nqzvdbfrodcphwiymzhurenzgh",
+          "document": "hatherley-baby-monitor-user-guide.pdf",
+          "relevance": 0.674595,
+          "keyword": 0.697936,
+          "semantic": 0.620132
+        },
+        {
+          "chunkId": "qm2dftry3spmqkcyucr3bc56fg",
+          "document": "hatherley-baby-monitor-release-notes.txt",
+          "relevance": 0.467471,
+          "keyword": 0.503197,
+          "semantic": 0.384111
+        },
+        {
+          "chunkId": "tfqqidy6ppc4q5qjvkqekto3vu",
+          "document": "hatherley-baby-monitor-specifications.csv",
+          "relevance": 0.288794,
+          "keyword": 0.347015,
+          "semantic": 0.152944
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.260525,
+          "keyword": 0.159318,
+          "semantic": 0.496676
+        },
+        {
+          "chunkId": "wovptgrxi5v2ex6smtqhhpsu3o",
+          "document": "dunmore-cargo-bike-warranty.md",
+          "relevance": 0.225808,
+          "keyword": 0.159318,
+          "semantic": 0.380952
+        },
+        {
+          "chunkId": "o565qnolwcnlck2uxul6nl42sa",
+          "document": "fenwick-label-printer-warranty.md",
+          "relevance": 0.221933,
+          "keyword": 0.159318,
+          "semantic": 0.368035
+        },
+        {
+          "chunkId": "jvhpf3swctctzrpcd3ytrkcmoo",
+          "document": "lydney-solar-charger-warranty.md",
+          "relevance": 0.219394,
+          "keyword": 0.159318,
+          "semantic": 0.359573
+        }
+      ]
+    },
+    {
+      "id": "r08d",
+      "question": "Which firmware version did the Hatherley Baby Monitor get in August?",
+      "results": [
+        {
+          "chunkId": "nqzvdbfrodcphwiymzhurenzgh",
+          "document": "hatherley-baby-monitor-user-guide.pdf",
+          "relevance": 0.505246,
+          "keyword": 0.498385,
+          "semantic": 0.521255
+        },
+        {
+          "chunkId": "zhskgkumf6dc4hdb6olnh7jwhr",
+          "document": "hatherley-baby-monitor-warranty.md",
+          "relevance": 0.451092,
+          "keyword": 0.497578,
+          "semantic": 0.342624
+        },
+        {
+          "chunkId": "qm2dftry3spmqkcyucr3bc56fg",
+          "document": "hatherley-baby-monitor-release-notes.txt",
+          "relevance": 0.439557,
+          "keyword": 0.406172,
+          "semantic": 0.517455
+        }
+      ]
+    },
+    {
+      "id": "r09a",
+      "question": "How much does the Ivinghoe Desk Lamp weigh?",
+      "results": [
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.787766,
+          "keyword": 0.815279,
+          "semantic": 0.723568
+        },
+        {
+          "chunkId": "yoepwfuhem6fa2hhneusjhepqu",
+          "document": "ivinghoe-desk-lamp-warranty.md",
+          "relevance": 0.775392,
+          "keyword": 0.815279,
+          "semantic": 0.682323
+        },
+        {
+          "chunkId": "epadvjfzf7ufv3at7c4hayrpzb",
+          "document": "ivinghoe-desk-lamp-release-notes.html",
+          "relevance": 0.578126,
+          "keyword": 0.587799,
+          "semantic": 0.555556
+        },
+        {
+          "chunkId": "qd7bhyqoym5ohzqwv4pvddinqq",
+          "document": "ivinghoe-desk-lamp-specifications.xlsx",
+          "relevance": 0.456956,
+          "keyword": 0.405359,
+          "semantic": 0.57735
+        },
+        {
+          "chunkId": "f5fdqzxwzil62krt3j3lib7jpw",
+          "document": "ivinghoe-desk-lamp-specifications.xlsx",
+          "relevance": 0.317719,
+          "keyword": 0.405359,
+          "semantic": 0.113228
+        }
+      ]
+    },
+    {
+      "id": "r09b",
+      "question": "How long do I hold the pairing button on the Ivinghoe Desk Lamp?",
+      "results": [
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.629961,
+          "keyword": 0.587172,
+          "semantic": 0.7298
+        },
+        {
+          "chunkId": "yoepwfuhem6fa2hhneusjhepqu",
+          "document": "ivinghoe-desk-lamp-warranty.md",
+          "relevance": 0.500552,
+          "keyword": 0.480903,
+          "semantic": 0.546401
+        },
+        {
+          "chunkId": "epadvjfzf7ufv3at7c4hayrpzb",
+          "document": "ivinghoe-desk-lamp-release-notes.html",
+          "relevance": 0.375385,
+          "keyword": 0.346721,
+          "semantic": 0.442269
+        },
+        {
+          "chunkId": "qd7bhyqoym5ohzqwv4pvddinqq",
+          "document": "ivinghoe-desk-lamp-specifications.xlsx",
+          "relevance": 0.27344,
+          "keyword": 0.239106,
+          "semantic": 0.353553
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.22857,
+          "keyword": 0.10896,
+          "semantic": 0.50766
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.223014,
+          "keyword": 0.10896,
+          "semantic": 0.48914
+        },
+        {
+          "chunkId": "jqb6hho5ymac3ijn5itluplv2v",
+          "document": "penrith-weather-station-user-guide.pdf",
+          "relevance": 0.216351,
+          "keyword": 0.10896,
+          "semantic": 0.46693
+        },
+        {
+          "chunkId": "f5fdqzxwzil62krt3j3lib7jpw",
+          "document": "ivinghoe-desk-lamp-specifications.xlsx",
+          "relevance": 0.208977,
+          "keyword": 0.239106,
+          "semantic": 0.138675
+        }
+      ]
+    },
+    {
+      "id": "r09c",
+      "question": "How long is the warranty on the Ivinghoe Desk Lamp?",
+      "results": [
+        {
+          "chunkId": "yoepwfuhem6fa2hhneusjhepqu",
+          "document": "ivinghoe-desk-lamp-warranty.md",
+          "relevance": 0.800854,
+          "keyword": 0.853348,
+          "semantic": 0.678366
+        },
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.686594,
+          "keyword": 0.697936,
+          "semantic": 0.660129
+        },
+        {
+          "chunkId": "epadvjfzf7ufv3at7c4hayrpzb",
+          "document": "ivinghoe-desk-lamp-release-notes.html",
+          "relevance": 0.499948,
+          "keyword": 0.503197,
+          "semantic": 0.492366
+        },
+        {
+          "chunkId": "qd7bhyqoym5ohzqwv4pvddinqq",
+          "document": "ivinghoe-desk-lamp-specifications.xlsx",
+          "relevance": 0.370831,
+          "keyword": 0.347015,
+          "semantic": 0.426401
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.258553,
+          "keyword": 0.159318,
+          "semantic": 0.490102
+        },
+        {
+          "chunkId": "f5fdqzxwzil62krt3j3lib7jpw",
+          "document": "ivinghoe-desk-lamp-specifications.xlsx",
+          "relevance": 0.242911,
+          "keyword": 0.347015,
+          "semantic": 0
+        },
+        {
+          "chunkId": "o565qnolwcnlck2uxul6nl42sa",
+          "document": "fenwick-label-printer-warranty.md",
+          "relevance": 0.23636,
+          "keyword": 0.159318,
+          "semantic": 0.416125
+        },
+        {
+          "chunkId": "jvhpf3swctctzrpcd3ytrkcmoo",
+          "document": "lydney-solar-charger-warranty.md",
+          "relevance": 0.227391,
+          "keyword": 0.159318,
+          "semantic": 0.38623
+        }
+      ]
+    },
+    {
+      "id": "r09d",
+      "question": "Which firmware version did the Ivinghoe Desk Lamp get in September?",
+      "results": [
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.502362,
+          "keyword": 0.498385,
+          "semantic": 0.51164
+        },
+        {
+          "chunkId": "yoepwfuhem6fa2hhneusjhepqu",
+          "document": "ivinghoe-desk-lamp-warranty.md",
+          "relevance": 0.459645,
+          "keyword": 0.497578,
+          "semantic": 0.371135
+        },
+        {
+          "chunkId": "epadvjfzf7ufv3at7c4hayrpzb",
+          "document": "ivinghoe-desk-lamp-release-notes.html",
+          "relevance": 0.389821,
+          "keyword": 0.405365,
+          "semantic": 0.353553
+        },
+        {
+          "chunkId": "qd7bhyqoym5ohzqwv4pvddinqq",
+          "document": "ivinghoe-desk-lamp-specifications.xlsx",
+          "relevance": 0.295652,
+          "keyword": 0.247397,
+          "semantic": 0.408248
+        }
+      ]
+    },
+    {
+      "id": "r10a",
+      "question": "How much does the Jesmond Robot Vacuum weigh?",
+      "results": [
+        {
+          "chunkId": "6cia76uqdjupspna5qaycasdsd",
+          "document": "jesmond-robot-vacuum-user-guide.pdf",
+          "relevance": 0.779697,
+          "keyword": 0.815279,
+          "semantic": 0.696673
+        },
+        {
+          "chunkId": "frl36yf3gvs2tf2wswbosawqmc",
+          "document": "jesmond-robot-vacuum-warranty.md",
+          "relevance": 0.770855,
+          "keyword": 0.815279,
+          "semantic": 0.667201
+        },
+        {
+          "chunkId": "a3kazorpawot7dijpy2jaxin3l",
+          "document": "jesmond-robot-vacuum-release-notes.txt",
+          "relevance": 0.568926,
+          "keyword": 0.587799,
+          "semantic": 0.524891
+        },
+        {
+          "chunkId": "drjy5tgxsmg65uyxyoawfxo5e3",
+          "document": "jesmond-robot-vacuum-specifications.csv",
+          "relevance": 0.357236,
+          "keyword": 0.405359,
+          "semantic": 0.244949
+        }
+      ]
+    },
+    {
+      "id": "r10b",
+      "question": "How long do I hold the pairing button on the Jesmond Robot Vacuum?",
+      "results": [
+        {
+          "chunkId": "6cia76uqdjupspna5qaycasdsd",
+          "document": "jesmond-robot-vacuum-user-guide.pdf",
+          "relevance": 0.618463,
+          "keyword": 0.587172,
+          "semantic": 0.691476
+        },
+        {
+          "chunkId": "frl36yf3gvs2tf2wswbosawqmc",
+          "document": "jesmond-robot-vacuum-warranty.md",
+          "relevance": 0.47815,
+          "keyword": 0.480903,
+          "semantic": 0.471728
+        },
+        {
+          "chunkId": "a3kazorpawot7dijpy2jaxin3l",
+          "document": "jesmond-robot-vacuum-release-notes.txt",
+          "relevance": 0.357245,
+          "keyword": 0.346721,
+          "semantic": 0.381802
+        },
+        {
+          "chunkId": "3uvrdumpazs5uwuqvgvo3gmlq6",
+          "document": "marlow-dehumidifier-user-guide.docx",
+          "relevance": 0.234637,
+          "keyword": 0.10896,
+          "semantic": 0.527885
+        },
+        {
+          "chunkId": "htfrcirsla3ttndhcqxns2har7",
+          "document": "garston-pressure-washer-user-guide.docx",
+          "relevance": 0.225884,
+          "keyword": 0.10896,
+          "semantic": 0.498707
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.224182,
+          "keyword": 0.10896,
+          "semantic": 0.493032
+        },
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.214198,
+          "keyword": 0.10896,
+          "semantic": 0.459755
+        },
+        {
+          "chunkId": "wfl2m54zjhavj4fzvwfvbbg37i",
+          "document": "selsey-heated-jacket-user-guide.docx",
+          "relevance": 0.211123,
+          "keyword": 0.10896,
+          "semantic": 0.449502
+        }
+      ]
+    },
+    {
+      "id": "r10c",
+      "question": "How long is the warranty on the Jesmond Robot Vacuum?",
+      "results": [
+        {
+          "chunkId": "frl36yf3gvs2tf2wswbosawqmc",
+          "document": "jesmond-robot-vacuum-warranty.md",
+          "relevance": 0.810216,
+          "keyword": 0.853348,
+          "semantic": 0.709575
+        },
+        {
+          "chunkId": "6cia76uqdjupspna5qaycasdsd",
+          "document": "jesmond-robot-vacuum-user-guide.pdf",
+          "relevance": 0.682747,
+          "keyword": 0.697936,
+          "semantic": 0.647308
+        },
+        {
+          "chunkId": "a3kazorpawot7dijpy2jaxin3l",
+          "document": "jesmond-robot-vacuum-release-notes.txt",
+          "relevance": 0.494379,
+          "keyword": 0.503197,
+          "semantic": 0.473804
+        },
+        {
+          "chunkId": "drjy5tgxsmg65uyxyoawfxo5e3",
+          "document": "jesmond-robot-vacuum-specifications.csv",
+          "relevance": 0.297183,
+          "keyword": 0.347015,
+          "semantic": 0.180907
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.252427,
+          "keyword": 0.159318,
+          "semantic": 0.469681
+        },
+        {
+          "chunkId": "srx3sivwisufzpig6676tvqx6x",
+          "document": "marlow-dehumidifier-warranty.md",
+          "relevance": 0.240174,
+          "keyword": 0.159318,
+          "semantic": 0.428839
+        },
+        {
+          "chunkId": "hkpnmmk4id6rfo35pghol7fl6h",
+          "document": "selsey-heated-jacket-warranty.md",
+          "relevance": 0.238605,
+          "keyword": 0.159318,
+          "semantic": 0.423608
+        },
+        {
+          "chunkId": "yhahtzeosuolzu2wvmpphoa3uy",
+          "document": "garston-pressure-washer-warranty.md",
+          "relevance": 0.23327,
+          "keyword": 0.159318,
+          "semantic": 0.405826
+        }
+      ]
+    },
+    {
+      "id": "r10d",
+      "question": "Which firmware version did the Jesmond Robot Vacuum get in October?",
+      "results": [
+        {
+          "chunkId": "6cia76uqdjupspna5qaycasdsd",
+          "document": "jesmond-robot-vacuum-user-guide.pdf",
+          "relevance": 0.491889,
+          "keyword": 0.498385,
+          "semantic": 0.476731
+        },
+        {
+          "chunkId": "frl36yf3gvs2tf2wswbosawqmc",
+          "document": "jesmond-robot-vacuum-warranty.md",
+          "relevance": 0.467194,
+          "keyword": 0.497578,
+          "semantic": 0.396297
+        },
+        {
+          "chunkId": "a3kazorpawot7dijpy2jaxin3l",
+          "document": "jesmond-robot-vacuum-release-notes.txt",
+          "relevance": 0.38273,
+          "keyword": 0.405365,
+          "semantic": 0.329914
+        }
+      ]
+    },
+    {
+      "id": "r11a",
+      "question": "How much does the Kelsall Water Filter weigh?",
+      "results": [
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.790078,
+          "keyword": 0.815279,
+          "semantic": 0.731277
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.779022,
+          "keyword": 0.815279,
+          "semantic": 0.694424
+        },
+        {
+          "chunkId": "di7jkuzygomnse6wrqek4ypk37",
+          "document": "kelsall-water-filter-release-notes.html",
+          "relevance": 0.603205,
+          "keyword": 0.588559,
+          "semantic": 0.637377
+        },
+        {
+          "chunkId": "frg7lsgbbukg56oraaglzunozg",
+          "document": "kelsall-water-filter-specifications.xlsx",
+          "relevance": 0.495883,
+          "keyword": 0.405359,
+          "semantic": 0.707107
+        },
+        {
+          "chunkId": "qh25h2ui7onbx7lbctut6sijst",
+          "document": "kelsall-water-filter-specifications.xlsx",
+          "relevance": 0.381084,
+          "keyword": 0.405359,
+          "semantic": 0.324443
+        }
+      ]
+    },
+    {
+      "id": "r11b",
+      "question": "How long do I hold the pairing button on the Kelsall Water Filter?",
+      "results": [
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.63323,
+          "keyword": 0.587172,
+          "semantic": 0.740698
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.49918,
+          "keyword": 0.480903,
+          "semantic": 0.541828
+        },
+        {
+          "chunkId": "di7jkuzygomnse6wrqek4ypk37",
+          "document": "kelsall-water-filter-release-notes.html",
+          "relevance": 0.43023,
+          "keyword": 0.347169,
+          "semantic": 0.624038
+        },
+        {
+          "chunkId": "frg7lsgbbukg56oraaglzunozg",
+          "document": "kelsall-water-filter-specifications.xlsx",
+          "relevance": 0.354874,
+          "keyword": 0.239106,
+          "semantic": 0.625
+        },
+        {
+          "chunkId": "qh25h2ui7onbx7lbctut6sijst",
+          "document": "kelsall-water-filter-specifications.xlsx",
+          "relevance": 0.270611,
+          "keyword": 0.239106,
+          "semantic": 0.344124
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.234819,
+          "keyword": 0.135527,
+          "semantic": 0.466498
+        },
+        {
+          "chunkId": "rz5zfjccfqcqkpmk2wtxd3whzf",
+          "document": "ivinghoe-desk-lamp-user-guide.docx",
+          "relevance": 0.219978,
+          "keyword": 0.135527,
+          "semantic": 0.417029
+        },
+        {
+          "chunkId": "qfefthvqqmn3knpinx5nzzzda7",
+          "document": "rydal-pocket-projector-user-guide.pdf",
+          "relevance": 0.217253,
+          "keyword": 0.135527,
+          "semantic": 0.407946
+        }
+      ]
+    },
+    {
+      "id": "r11c",
+      "question": "How long is the warranty on the Kelsall Water Filter?",
+      "results": [
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.817123,
+          "keyword": 0.853348,
+          "semantic": 0.732596
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.702515,
+          "keyword": 0.697936,
+          "semantic": 0.7132
+        },
+        {
+          "chunkId": "di7jkuzygomnse6wrqek4ypk37",
+          "document": "kelsall-water-filter-release-notes.html",
+          "relevance": 0.52577,
+          "keyword": 0.503848,
+          "semantic": 0.576923
+        },
+        {
+          "chunkId": "frg7lsgbbukg56oraaglzunozg",
+          "document": "kelsall-water-filter-specifications.xlsx",
+          "relevance": 0.409321,
+          "keyword": 0.347015,
+          "semantic": 0.5547
+        },
+        {
+          "chunkId": "qh25h2ui7onbx7lbctut6sijst",
+          "document": "kelsall-water-filter-specifications.xlsx",
+          "relevance": 0.300176,
+          "keyword": 0.347015,
+          "semantic": 0.190885
+        },
+        {
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "relevance": 0.203532,
+          "keyword": 0.159318,
+          "semantic": 0.306698
+        },
+        {
+          "chunkId": "o565qnolwcnlck2uxul6nl42sa",
+          "document": "fenwick-label-printer-warranty.md",
+          "relevance": 0.20339,
+          "keyword": 0.159318,
+          "semantic": 0.306224
+        },
+        {
+          "chunkId": "wovptgrxi5v2ex6smtqhhpsu3o",
+          "document": "dunmore-cargo-bike-warranty.md",
+          "relevance": 0.200671,
+          "keyword": 0.159318,
+          "semantic": 0.297161
+        }
+      ]
+    },
+    {
+      "id": "r11d",
+      "question": "Which firmware version did the Kelsall Water Filter get in November?",
+      "results": [
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.494107,
+          "keyword": 0.498385,
+          "semantic": 0.484123
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.459748,
+          "keyword": 0.497578,
+          "semantic": 0.371479
+        },
+        {
+          "chunkId": "di7jkuzygomnse6wrqek4ypk37",
+          "document": "kelsall-water-filter-release-notes.html",
+          "relevance": 0.428196,
+          "keyword": 0.405829,
+          "semantic": 0.480384
+        },
+        {
+          "chunkId": "frg7lsgbbukg56oraaglzunozg",
+          "document": "kelsall-water-filter-specifications.xlsx",
+          "relevance": 0.303082,
+          "keyword": 0.247397,
+          "semantic": 0.433013
+        }
+      ]
+    },
+    {
+      "id": "r12a",
+      "question": "How much does the Lydney Solar Charger weigh?",
+      "results": [
+        {
+          "chunkId": "yl33fv5bqjzpx2fb22nbl7t5ix",
+          "document": "lydney-solar-charger-user-guide.pdf",
+          "relevance": 0.778044,
+          "keyword": 0.815279,
+          "semantic": 0.691163
+        },
+        {
+          "chunkId": "jvhpf3swctctzrpcd3ytrkcmoo",
+          "document": "lydney-solar-charger-warranty.md",
+          "relevance": 0.768869,
+          "keyword": 0.815279,
+          "semantic": 0.660578
+        },
+        {
+          "chunkId": "4xiqfmfzsw3ja72c5intz6g5qn",
+          "document": "lydney-solar-charger-release-notes.txt",
+          "relevance": 0.550023,
+          "keyword": 0.587799,
+          "semantic": 0.46188
+        },
+        {
+          "chunkId": "r5azv6qmjqdyvgsfqqwpa6mu3y",
+          "document": "lydney-solar-charger-specifications.csv",
+          "relevance": 0.339946,
+          "keyword": 0.405359,
+          "semantic": 0.187317
+        }
+      ]
+    },
+    {
+      "id": "r12b",
+      "question": "How long do I hold the pairing button on the Lydney Solar Charger?",
+      "results": [
+        {
+          "chunkId": "yl33fv5bqjzpx2fb22nbl7t5ix",
+          "document": "lydney-solar-charger-user-guide.pdf",
+          "relevance": 0.619158,
+          "keyword": 0.587172,
+          "semantic": 0.693792
+        },
+        {
+          "chunkId": "jvhpf3swctctzrpcd3ytrkcmoo",
+          "document": "lydney-solar-charger-warranty.md",
+          "relevance": 0.482584,
+          "keyword": 0.480903,
+          "semantic": 0.486506
+        },
+        {
+          "chunkId": "4xiqfmfzsw3ja72c5intz6g5qn",
+          "document": "lydney-solar-charger-release-notes.txt",
+          "relevance": 0.333416,
+          "keyword": 0.346721,
+          "semantic": 0.302372
+        },
+        {
+          "chunkId": "dfempgthla2o7urjj46rwic63u",
+          "document": "nantwich-survey-drone-user-guide.pdf",
+          "relevance": 0.223681,
+          "keyword": 0.10896,
+          "semantic": 0.491362
+        },
+        {
+          "chunkId": "r5azv6qmjqdyvgsfqqwpa6mu3y",
+          "document": "lydney-solar-charger-specifications.csv",
+          "relevance": 0.222557,
+          "keyword": 0.239106,
+          "semantic": 0.183942
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.221484,
+          "keyword": 0.10896,
+          "semantic": 0.48404
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.219699,
+          "keyword": 0.10896,
+          "semantic": 0.478091
+        },
+        {
+          "chunkId": "k4zclholgwk5onuaxzvw2qwbdp",
+          "document": "elstow-coffee-grinder-user-guide.docx",
+          "relevance": 0.219253,
+          "keyword": 0.10896,
+          "semantic": 0.476604
+        }
+      ]
+    },
+    {
+      "id": "r12c",
+      "question": "How long is the warranty on the Lydney Solar Charger?",
+      "results": [
+        {
+          "chunkId": "jvhpf3swctctzrpcd3ytrkcmoo",
+          "document": "lydney-solar-charger-warranty.md",
+          "relevance": 0.804688,
+          "keyword": 0.853348,
+          "semantic": 0.691148
+        },
+        {
+          "chunkId": "yl33fv5bqjzpx2fb22nbl7t5ix",
+          "document": "lydney-solar-charger-user-guide.pdf",
+          "relevance": 0.682529,
+          "keyword": 0.697936,
+          "semantic": 0.64658
+        },
+        {
+          "chunkId": "4xiqfmfzsw3ja72c5intz6g5qn",
+          "document": "lydney-solar-charger-release-notes.txt",
+          "relevance": 0.480158,
+          "keyword": 0.503197,
+          "semantic": 0.426401
+        },
+        {
+          "chunkId": "r5azv6qmjqdyvgsfqqwpa6mu3y",
+          "document": "lydney-solar-charger-specifications.csv",
+          "relevance": 0.284414,
+          "keyword": 0.347015,
+          "semantic": 0.138343
+        },
+        {
+          "chunkId": "axff7kb4j2ucyzljvatf7po24q",
+          "document": "kelsall-water-filter-warranty.md",
+          "relevance": 0.246301,
+          "keyword": 0.159318,
+          "semantic": 0.44926
+        },
+        {
+          "chunkId": "lmjqp2filatnmewbz5tv2cts6e",
+          "document": "nantwich-survey-drone-warranty.md",
+          "relevance": 0.241549,
+          "keyword": 0.159318,
+          "semantic": 0.433423
+        },
+        {
+          "chunkId": "telftj2yaaoqhz5oedalkritvp",
+          "document": "elstow-coffee-grinder-warranty.md",
+          "relevance": 0.228297,
+          "keyword": 0.159318,
+          "semantic": 0.389249
+        },
+        {
+          "chunkId": "m6tlsxyuzmbkzpx7iabhuuppjr",
+          "document": "penrith-weather-station-warranty.md",
+          "relevance": 0.224884,
+          "keyword": 0.159318,
+          "semantic": 0.377871
+        }
+      ]
+    },
+    {
+      "id": "r12d",
+      "question": "Which firmware version did the Lydney Solar Charger get in December?",
+      "results": [
+        {
+          "chunkId": "yl33fv5bqjzpx2fb22nbl7t5ix",
+          "document": "lydney-solar-charger-user-guide.pdf",
+          "relevance": 0.514835,
+          "keyword": 0.498385,
+          "semantic": 0.553219
+        },
+        {
+          "chunkId": "jvhpf3swctctzrpcd3ytrkcmoo",
+          "document": "lydney-solar-charger-warranty.md",
+          "relevance": 0.463433,
+          "keyword": 0.497578,
+          "semantic": 0.383761
+        },
+        {
+          "chunkId": "4xiqfmfzsw3ja72c5intz6g5qn",
+          "document": "lydney-solar-charger-release-notes.txt",
+          "relevance": 0.391087,
+          "keyword": 0.405365,
+          "semantic": 0.357771
+        }
+      ]
+    },
+    {
+      "id": "r13a",
+      "question": "How much does the Marlow Dehumidifier weigh?",
+      "results": [
+        {
+          "chunkId": "3uvrdumpazs5uwuqvgvo3gmlq6",
+          "document": "marlow-dehumidifier-user-guide.docx",
+          "relevance": 0.727238,
+          "keyword": 0.746875,
+          "semantic": 0.681419
+        },
+        {
+          "chunkId": "srx3sivwisufzpig6676tvqx6x",
+          "document": "marlow-dehumidifier-warranty.md",
+          "relevance": 0.713634,
+          "keyword": 0.746875,
+          "semantic": 0.636072
+        },
+        {
+          "chunkId": "6bhqbn3zu4t5yvyzubhxztr4ve",
+          "document": "marlow-dehumidifier-release-notes.html",
+          "relevance": 0.530749,
+          "keyword": 0.558593,
+          "semantic": 0.465778
+        },
+        {
+          "chunkId": "hzsqim4h76v757bcc6qmiaqm2a",
+          "document": "marlow-dehumidifier-specifications.xlsx",
+          "relevance": 0.414138,
+          "keyword": 0.370312,
+          "semantic": 0.516398
+        },
+        {
+          "chunkId": "4dcptevysphymqrttwonadotyz",
+          "document": "marlow-dehumidifier-specifications.xlsx",
+          "relevance": 0.322464,
+          "keyword": 0.370312,
+          "semantic": 0.210819
+        }
+      ]
+    },
+    {
+      "id": "r13b",
+      "question": "How long do I hold the pairing button on the Marlow Dehumidifier?",
+      "results": [
+        {
+          "chunkId": "3uvrdumpazs5uwuqvgvo3gmlq6",
+          "document": "marlow-dehumidifier-user-guide.docx",
+          "relevance": 0.558128,
+          "keyword": 0.508887,
+          "semantic": 0.673026
+        },
+        {
+          "chunkId": "srx3sivwisufzpig6676tvqx6x",
+          "document": "marlow-dehumidifier-warranty.md",
+          "relevance": 0.391703,
+          "keyword": 0.382465,
+          "semantic": 0.413259
+        },
+        {
+          "chunkId": "6bhqbn3zu4t5yvyzubhxztr4ve",
+          "document": "marlow-dehumidifier-release-notes.html",
+          "relevance": 0.323307,
+          "keyword": 0.307119,
+          "semantic": 0.361079
+        },
+        {
+          "chunkId": "6cia76uqdjupspna5qaycasdsd",
+          "document": "jesmond-robot-vacuum-user-guide.pdf",
+          "relevance": 0.260206,
+          "keyword": 0.129622,
+          "semantic": 0.564902
+        },
+        {
+          "chunkId": "z6lf3n3vxusmxwdalopwby7zrj",
+          "document": "calder-smart-thermostat-user-guide.docx",
+          "relevance": 0.259695,
+          "keyword": 0.129622,
+          "semantic": 0.563198
+        },
+        {
+          "chunkId": "htfrcirsla3ttndhcqxns2har7",
+          "document": "garston-pressure-washer-user-guide.docx",
+          "relevance": 0.255129,
+          "keyword": 0.129622,
+          "semantic": 0.547976
+        },
+        {
+          "chunkId": "7lqw7tlrwswifspqlbw4fgq6yr",
+          "document": "kelsall-water-filter-user-guide.docx",
+          "relevance": 0.253531,
+          "keyword": 0.129622,
+          "semantic": 0.542652
+        },
+        {
+          "chunkId": "wfl2m54zjhavj4fzvwfvbbg37i",
+          "document": "selsey-heated-jacket-user-guide.docx",
+          "relevance": 0.248169,
+          "keyword": 0.129622,
+          "semantic": 0.524779
+        }
+      ]
+    }
+  ]
+}

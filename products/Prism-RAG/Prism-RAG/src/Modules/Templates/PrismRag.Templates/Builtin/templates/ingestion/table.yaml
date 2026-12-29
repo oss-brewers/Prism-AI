@@ -1,0 +1,9 @@
+template: prism.rag/1.0
+kind: ingestion
+name: builtin/table
+description: 'One chunk per row, its columns as "column: value" lines; each column''s role sets whether it is searched, filtered on, or both.'
+stages:
+  parse: { parser: auto }
+  chunk: { chunker: table }
+  embed: { fields: [text], filenameWeight: 0.1 }
+  index: {}

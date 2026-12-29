@@ -42,7 +42,7 @@ public sealed class GraphCompilerTests
 
         public async Task<(KitCompilationContext Context, CompilationOutcome Outcome)> CompileAsync(IReadOnlyList<Chunk> chunks, CompilationPlan plan, object? settings = null, RuleChatClient? chat = null)
         {
-            var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, settings is null ? null : System.Text.Json.JsonSerializer.SerializeToElement(settings), chat ?? new RuleChatClient(), chunks, plan) { Stored = [.. Artifacts.Values] };
+            var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, settings is null ? null : System.Text.Json.JsonSerializer.SerializeToElement(settings), chat ?? new RuleChatClient(), chunks, plan) { Stored = [.. Artifacts.Values] };
             var outcome = await new GraphCompiler().CompileAsync(context, TestContext.Current.CancellationToken);
             foreach (var key in context.Deleted)
             {
@@ -148,7 +148,7 @@ public sealed class GraphCompilerTests
     public async Task Entities_alike_in_meaning__are_one_with_the_embedding_model()
     {
         IReadOnlyList<Chunk> chunks = [Of(_first, 0, "E|Acme Holdings Group|organisation; E|Acme Holdings|organisation")];
-        var context = new KitCompilationContext(WorkspaceId.New(), DatasetId.New(), null, System.Text.Json.JsonSerializer.SerializeToElement(new { similarity = 0.5 }), new RuleChatClient(), chunks, null) { Embeddings = new HashEmbeddingGenerator() };
+        var context = new KitCompilationContext(TenantId.New(), DatasetId.New(), null, System.Text.Json.JsonSerializer.SerializeToElement(new { similarity = 0.5 }), new RuleChatClient(), chunks, null) { Embeddings = new HashEmbeddingGenerator() };
 
         await new GraphCompiler().CompileAsync(context, TestContext.Current.CancellationToken);
 

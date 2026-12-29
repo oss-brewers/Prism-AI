@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Prism.Agents.Memory;
 using Prism.Agents.Tenancy;
 using PrismRag.Client.Generated.Models;
+using TenantId = Prism.Agents.Tenancy.TenantId;
 
 namespace Prism.Agents.PrismRag;
 

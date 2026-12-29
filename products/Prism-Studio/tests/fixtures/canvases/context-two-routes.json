@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "context",
+  "settings": {
+    "binding": "main"
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "ds",
+      "type": "dataset",
+      "config": {
+        "dataset": "contracts",
+        "embedding": {
+          "route": "embeddings"
+        }
+      }
+    },
+    {
+      "id": "pdf",
+      "type": "route",
+      "config": {
+        "match": {
+          "all": [
+            {
+              "left": "{{item.mediaType}}",
+              "operator": "equals",
+              "right": "application/pdf"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "rest",
+      "type": "route"
+    },
+    {
+      "id": "p1",
+      "type": "parse",
+      "config": {
+        "parser": "layout"
+      }
+    },
+    {
+      "id": "c1",
+      "type": "chunk",
+      "config": {
+        "chunker": "title"
+      }
+    },
+    {
+      "id": "x1",
+      "type": "extract",
+      "config": {
+        "instructions": "Find the parties to the contract.",
+        "fields": [
+          {
+            "name": "party",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "i1",
+      "type": "index"
+    },
+    {
+      "id": "p2",
+      "type": "parse"
+    },
+    {
+      "id": "c2",
+      "type": "chunk",
+      "config": {
+        "chunker": "token"
+      }
+    },
+    {
+      "id": "i2",
+      "type": "index"
+    },
+    {
+      "id": "s",
+      "type": "strategy",
+      "config": {
+        "strategy": "graph"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "ds",
+      "to": "pdf"
+    },
+    {
+      "from": "ds",
+      "to": "rest"
+    },
+    {
+      "from": "pdf",
+      "to": "p1"
+    },
+    {
+      "from": "p1",
+      "to": "c1"
+    },
+    {
+      "from": "c1",
+      "to": "x1"
+    },
+    {
+      "from": "x1",
+      "to": "i1"
+    },
+    {
+      "from": "rest",
+      "to": "p2"
+    },
+    {
+      "from": "p2",
+      "to": "c2"
+    },
+    {
+      "from": "c2",
+      "to": "i2"
+    }
+  ],
+  "layout": {}
+}

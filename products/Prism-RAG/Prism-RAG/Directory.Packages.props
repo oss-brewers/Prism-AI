@@ -12,12 +12,13 @@
   -->
 
   <PropertyGroup Label="Family versions">
-    <AgentFrameworkVersion>1.28.0</AgentFrameworkVersion>
-    <!-- Microsoft.Extensions.* packages that version independently of the runtime. -->
-    <ExtensionsVersion>11.0.1</ExtensionsVersion>
-    <!-- Packages that ship with the runtime follow the 10.0.x servicing line to match net10.0. -->
-    <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
-    <EfCoreVersion>10.0.15</EfCoreVersion>
+    <!-- Microsoft.Extensions.* packages that version independently of the runtime: 11.1.0, which Prism Gateway needs (C0.6). -->
+    <ExtensionsVersion>11.1.0</ExtensionsVersion>
+    <!-- Packages that ship with the runtime follow the 11.0.x servicing line to match net11.0 (C0.6). -->
+    <AspNetCoreVersion>11.0.1</AspNetCoreVersion>
+    <EfCoreVersion>11.0.1</EfCoreVersion>
+    <!-- Prism Gateway, from build/local-feed of products/Prism-Gateway (build/gateway-feed.ps1) until it is published. -->
+    <PrismGatewayVersion>1.0.0</PrismGatewayVersion>
     <AspireVersion>17.0.0</AspireVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
     <McpVersion>2.4.0</McpVersion>
@@ -35,35 +36,15 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="$(RoslynAnalyzersVersion)" />
   </ItemGroup>
 
-  <ItemGroup Label="Agent Framework (stable)">
-    <PackageVersion Include="Microsoft.Agents.AI" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Abstractions" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Workflows.Generators" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Workflows.Declarative" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Anthropic" Version="$(AgentFrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Agents.AI.Harness" Version="$(AgentFrameworkVersion)" />
-  </ItemGroup>
-
-  <ItemGroup Label="Agent Framework (preview)">
-    <!-- The hosting of the protocol adapters (WP-10.6): previews, confined to PrismRag.Adapters.A2A and .AgUi (build/PreviewAdapters.txt). -->
-    <PackageVersion Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore" Version="1.28.0-preview.261106.1" />
-    <PackageVersion Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" Version="1.28.0-preview.261106.1" />
-  </ItemGroup>
-
   <ItemGroup Label="AI abstractions">
     <PackageVersion Include="Microsoft.Extensions.AI" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(ExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Quality" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.AI.Evaluation.Reporting" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.VectorData.Abstractions" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="ModelContextProtocol" Version="$(McpVersion)" />
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="$(McpVersion)" />
-    <!-- The container sandbox's client of the Docker Engine API (WP-6.10); the version Testcontainers resolves. -->
-    <PackageVersion Include="Docker.DotNet.Enhanced" Version="4.3.3" />
     <PackageVersion Include="Microsoft.ML.Tokenizers" Version="$(TokenizersVersion)" />
     <PackageVersion Include="Microsoft.ML.Tokenizers.Data.Cl100kBase" Version="$(TokenizersVersion)" />
     <PackageVersion Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="$(TokenizersVersion)" />
@@ -72,53 +53,48 @@
 
   <ItemGroup Label="Model provider SDKs (model plugins only)">
     <PackageVersion Include="OpenAI" Version="2.15.0" />
-    <PackageVersion Include="Azure.AI.OpenAI" Version="2.1.0" />
-    <PackageVersion Include="Anthropic" Version="13.13.0" />
-    <PackageVersion Include="OllamaSharp" Version="5.5.2" />
-    <PackageVersion Include="Google.GenAI" Version="2.2.0" />
-    <PackageVersion Include="AWSSDK.Extensions.Bedrock.MEAI" Version="4.0.101.8" />
   </ItemGroup>
 
-  <ItemGroup Label="Workflow hosts">
-    <!-- Prism Workflow as a workflow host (WP-6.18, ADR-028) is referenced from source until PrismAI.Workflow
-         and .Testing are on nuget.org: the plugin and its tests reference the projects under PrismWorkflowRoot
-         (Directory.Build.props). Pin both packages here again when they are published. -->
+  <ItemGroup Label="Prism Gateway (C0.6, C2.1)">
+    <PackageVersion Include="PrismAI.Gateway.Abstractions" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Stores.PostgreSql" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Testing" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.OpenAI" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.Ollama" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.Anthropic" Version="$(PrismGatewayVersion)" />
   </ItemGroup>
-
-  <ItemGroup Label="Framework-coupled (10.0.x line)">
+  <ItemGroup Label="Framework-coupled (11.0.x line)">
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfCoreVersion)" />
-    <PackageVersion Include="Npgsql" Version="10.0.4" />
-    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
-    <!-- The relational tier 2 on MySQL (WP-10.3): the maintained MIT fork of the Pomelo provider, the one built for EF Core 10. -->
-    <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
+    <!-- EF Core 11's design-time package depends on a pre-release of these analyzers; the migrations project pins the stable one (C0.6). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(AspNetCoreVersion)" />
+    <!-- Pinned above the version the token handlers bring (10.0.2), which has a known vulnerability (GHSA-jhxf-6qff-p2jg). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="$(AspNetCoreVersion)" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(AspNetCoreVersion)" />
   </ItemGroup>
 
   <ItemGroup Label="Platform">
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.JavaScript" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
-    <!-- The abstractions the plugin contract exposes. 11.0.0 is what the Agent Framework and Model Context Protocol packages resolve. -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="11.0.0" />
+    <!-- The abstractions the plugin contract exposes, on the 11.0.x line of ASP.NET Core 11 (C0.6). -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Caching.Hybrid" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(ExtensionsVersion)" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="$(ExtensionsVersion)" />
@@ -158,8 +134,6 @@
     <PackageVersion Include="NATS.Net" Version="3.4.1" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
-      <!-- The SQL tool's MySQL driver (WP-8.10); its PostgreSQL driver is Npgsql above. -->
-    <PackageVersion Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="Document processing (plugins only)">
@@ -172,15 +146,12 @@
     <PackageVersion Include="MimeKit" Version="5.0.0" />
     <PackageVersion Include="VersOne.Epub" Version="3.3.6" />
     <!-- A preview package, confined to the MarkItDown adapter (build/PreviewAdapters.txt; ADR-019). -->
-    <PackageVersion Include="Microsoft.Extensions.DataIngestion.MarkItDown" Version="11.0.0-preview.1.26560.3" />
+    <PackageVersion Include="Microsoft.Extensions.DataIngestion.MarkItDown" Version="11.1.0-preview.1.26607.12" />
     <PackageVersion Include="SkiaSharp" Version="4.157.0" />
     <!-- Must equal the SkiaSharp version: PDFtoImage brings an older one, which SkiaSharp refuses to load on Linux (WP-0.9). -->
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0" />
     <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="UTF.Unknown" Version="2.8.0" />
-    <PackageVersion Include="Jint" Version="4.18.1" />
-    <!-- The Liquid-compatible templates of canvas prompts and messages (WP-6.1; design 04 section 4). -->
-    <PackageVersion Include="Fluid.Core" Version="3.0.0" />
   </ItemGroup>
 
   <ItemGroup Label=".NET client generation">
@@ -201,7 +172,6 @@
     <PackageVersion Include="Testcontainers" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.Azurite" Version="$(TestcontainersVersion)" />
-    <PackageVersion Include="Testcontainers.MySql" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.Nats" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.RabbitMq" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Testcontainers.ServiceBus" Version="$(TestcontainersVersion)" />
@@ -209,8 +179,6 @@
     <PackageVersion Include="NetArchTest.eNhancedEdition" Version="1.4.5" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="$(ExtensionsVersion)" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.1" />
-    <PackageVersion Include="Deque.AxeCore.Playwright" Version="4.14.0" />
     <!-- The deployment tests read the Kubernetes manifests as YAML (WP-9.7); MIT, no dependencies; the version Aspire resolves. -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>

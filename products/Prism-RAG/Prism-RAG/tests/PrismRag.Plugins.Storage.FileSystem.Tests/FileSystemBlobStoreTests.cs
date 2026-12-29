@@ -64,7 +64,7 @@ public sealed class FileSystemBlobStoreConformance(FileSystemBlobStoreFixture fi
 public sealed class FileSystemBlobStoreTests : IDisposable
 {
     private readonly TemporaryDirectory _directory = new();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly FileSystemBlobStore _store;
 
     public FileSystemBlobStoreTests() => _store = new FileSystemBlobStore(new FileSystemBlobOptions { Root = _directory.Path, FsyncOnWrite = false }, TimeProvider.System);
@@ -73,9 +73,9 @@ public sealed class FileSystemBlobStoreTests : IDisposable
 
     [Theory]
     [InlineData("../outside")]
-    [InlineData("ws/../../outside")]
-    [InlineData("ws/./x")]
-    [InlineData("ws//x")]
+    [InlineData("t/../../outside")]
+    [InlineData("t/./x")]
+    [InlineData("t//x")]
     public void Path__a_key_with_dot_or_empty_segments__is_refused(string key)
     {
         BlobKey.TryParse(key, out _).Should().BeFalse("the port never makes such a key");
@@ -316,7 +316,7 @@ public sealed class FileSystemBlobStoreTests : IDisposable
     public void Plugin__the_host_serves_the_blob_store_from_it_and_requires_a_root()
     {
         var services = new ServiceCollection();
-        services.AddPrismRagPlugins(Settings(("PrismRag:Plugins:BlobStore:Options:Root", _directory.Path)), new Environment(), Catalog());
+        services.AddPrismRagPlugins(Settings(("Prism:Rag:Plugins:BlobStore:Options:Root", _directory.Path)), new Environment(), Catalog());
         using var provider = services.BuildServiceProvider();
         var missing = () => new ServiceCollection().AddPrismRagPlugins(Settings(), new Environment(), Catalog());
 
@@ -389,8 +389,8 @@ public sealed class FileSystemBlobStoreTests : IDisposable
     {
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = StorageFileSystemPlugin.PluginId,
-            ["PrismRag:Plugins:BlobStore:Provider"] = StorageFileSystemPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = StorageFileSystemPlugin.PluginId,
+            ["Prism:Rag:Plugins:BlobStore:Provider"] = StorageFileSystemPlugin.ProviderKey,
         };
         foreach (var (key, value) in more)
         {

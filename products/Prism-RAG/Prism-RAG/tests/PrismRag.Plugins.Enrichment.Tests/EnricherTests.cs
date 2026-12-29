@@ -15,7 +15,7 @@ internal sealed class TestEnrichment(string? settings, IChatClient? chat) : Enri
 
     public ConcurrentQueue<StageWarning> Warnings { get; } = new();
 
-    public override WorkspaceId Workspace { get; } = WorkspaceId.New();
+    public override TenantId Workspace { get; } = TenantId.New();
 
     public override DatasetId Dataset { get; } = DatasetId.New();
 
@@ -25,7 +25,7 @@ internal sealed class TestEnrichment(string? settings, IChatClient? chat) : Enri
 
     public override DateTimeOffset DocumentUpdatedAt => new(2026, 11, 29, 9, 30, 0, TimeSpan.Zero);
 
-    public override JsonElement? Settings { get; } = settings is null ? null : JsonDocument.Parse(settings).RootElement.Clone();
+    public override JsonElement? Settings { get; } = settings is null ? null : JsonElement.Parse(settings).Clone();
 
     public override IChatClient? ChatModel => chat;
 
@@ -179,7 +179,7 @@ public sealed class SummaryEnricherTests
 {
     private static FunctionChatClient Model() => new(prompt => prompt.StartsWith("Summarise", StringComparison.Ordinal)
         ? "A report on the energy of the region."
-        : "About " + prompt[(prompt.LastIndexOf('\n') + 1)..]);
+        : "About " + prompt[(prompt.LastIndexOf('\n', StringComparison.Ordinal) + 1)..]);
 
     [Fact]
     public async Task The_document_summary__is_made_once__and_each_chunk_call_carries_it()
@@ -244,10 +244,10 @@ public sealed class MetadataEnricherTests
     [Fact]
     public void The_schema__is_built_from_the_fields__with_their_types_descriptions_and_values()
     {
-        var schema = MetadataEnricher.Schema(MetadataEnricher.Fields(JsonDocument.Parse(Fields).RootElement)).ToJsonString();
+        var schema = MetadataEnricher.Schema(MetadataEnricher.Fields(JsonElement.Parse(Fields))).ToJsonString();
 
         schema.Should().Be("""{"type":"object","properties":{"department":{"type":"string","enum":["Finance","Legal"],"description":"The department that wrote it"},"pages":{"type":"number"},"published":{"type":"string","format":"date"},"draft":{"type":"boolean"},"topics":{"type":"array","items":{"type":"string","enum":["energy","water"]}}},"additionalProperties":false}""");
-        MetadataEnricher.Fields(JsonDocument.Parse("""{"fields":[{"name":"x","type":"colour"},{"type":"text"},7]}""").RootElement).Should().BeEmpty();
+        MetadataEnricher.Fields(JsonElement.Parse("""{"fields":[{"name":"x","type":"colour"},{"type":"text"},7]}""")).Should().BeEmpty();
         MetadataEnricher.Fields(null).Should().BeEmpty();
     }
 
@@ -302,16 +302,16 @@ public sealed class MetadataEnricherTests
     [InlineData("date", "\"2026-02-03T10:00:00Z\"", "2026-02-03")]
     public void A_value__is_read_as_its_fields_type(string type, string json, object expected)
     {
-        MetadataEnricher.Coerce(JsonDocument.Parse(json).RootElement, new MetadataField("f", string.Empty, type, [])).Should().Be(expected);
+        MetadataEnricher.Coerce(JsonElement.Parse(json), new MetadataField("f", string.Empty, type, [])).Should().Be(expected);
     }
 
     [Fact]
     public void A_list__takes_a_single_text_too__and_the_samples_spread_through_the_document()
     {
-        MetadataEnricher.Coerce(JsonDocument.Parse("\"energy\"").RootElement, new MetadataField("f", string.Empty, "list", [])).Should().BeEquivalentTo(new List<string> { "energy" });
-        MetadataEnricher.Coerce(JsonDocument.Parse("[]").RootElement, new MetadataField("f", string.Empty, "list", [])).Should().BeNull();
-        MetadataEnricher.Coerce(JsonDocument.Parse("true").RootElement, new MetadataField("f", string.Empty, "text", [])).Should().BeNull();
-        MetadataEnricher.Coerce(JsonDocument.Parse("\" \"").RootElement, new MetadataField("f", string.Empty, "text", [])).Should().BeNull();
+        MetadataEnricher.Coerce(JsonElement.Parse("\"energy\""), new MetadataField("f", string.Empty, "list", [])).Should().BeEquivalentTo(new List<string> { "energy" });
+        MetadataEnricher.Coerce(JsonElement.Parse("[]"), new MetadataField("f", string.Empty, "list", [])).Should().BeNull();
+        MetadataEnricher.Coerce(JsonElement.Parse("true"), new MetadataField("f", string.Empty, "text", [])).Should().BeNull();
+        MetadataEnricher.Coerce(JsonElement.Parse("\" \""), new MetadataField("f", string.Empty, "text", [])).Should().BeNull();
         var chunks = Enumerable.Range(0, 10).Select(index => Chunks.Of(index, $"Part {index}.")).ToList();
         MetadataEnricher.Sample(chunks, 3).Select(chunk => chunk.Ordinal).Should().Equal(0, 5, 9);
         MetadataEnricher.Sample(chunks, 1).Select(chunk => chunk.Ordinal).Should().Equal(0);
@@ -345,8 +345,8 @@ public sealed class EnrichmentPluginTests
         new EnrichmentPlugin().Manifest.Id.Should().Be(EnrichmentPlugin.PluginId);
         new SummaryEnricher().Descriptor.WholeDocument.Should().BeTrue();
         new KeywordEnricher().Descriptor.WholeDocument.Should().BeFalse();
-        EnrichmentPrompts.Of(JsonDocument.Parse($$"""{"prompt":"{{new string('x', EnrichmentPrompts.MaximumLength + 1)}}"}""").RootElement, "prompt", "default").Should().Be("default");
-        EnrichmentPrompts.Of(null, "prompt", "default").Should().Be("default");
+        EnrichmentPrompts.Of(JsonElement.Parse($$"""{"prompt":"{{new string('x', EnrichmentPrompts.MaximumLength + 1)}}"}"""), "prompt", "default").Should().Be("default");
+        EnrichmentPrompts.Of((JsonElement?)null, "prompt", "default").Should().Be("default");
         EnrichmentPrompts.Render("{{topn}} and {{ topn }}", new Dictionary<string, string> { ["topn"] = "5" }).Should().Be("5 and 5");
         StructuredCall.Parse("[1, 2]").Should().BeNull();
         StructuredCall.Parse("{ not json }").Should().BeNull();

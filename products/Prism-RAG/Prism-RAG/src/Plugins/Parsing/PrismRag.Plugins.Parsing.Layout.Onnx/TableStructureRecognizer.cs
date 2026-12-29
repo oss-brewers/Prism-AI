@@ -360,7 +360,7 @@ public static class TableGridBuilder
     private static int? SpanOf(string token)
     {
         var first = token.IndexOf('"', StringComparison.Ordinal);
-        var last = token.LastIndexOf('"');
+        var last = token.LastIndexOf('"', StringComparison.Ordinal);
         return first >= 0 && last > first && int.TryParse(token.AsSpan(first + 1, last - first - 1), NumberStyles.None, CultureInfo.InvariantCulture, out var count) && count > 0 ? count : null;
     }
 

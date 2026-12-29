@@ -31,7 +31,7 @@ public sealed class SearchPostgresPluginTests
         var services = new ServiceCollection();
         services.AddLogging();
 
-        services.AddPrismRagPlugins(Settings(("PrismRag:Plugins:Catalogue:search.postgres:ConnectionString", "Host=localhost;Database=never_opened")), new Environment(), Catalog());
+        services.AddPrismRagPlugins(Settings(("Prism:Rag:Plugins:Catalogue:search.postgres:ConnectionString", "Host=localhost;Database=never_opened")), new Environment(), Catalog());
         using var provider = services.BuildServiceProvider();
 
         var store = provider.GetRequiredService<PortResolver<ISearchIndexProvider>>().Resolve();
@@ -79,8 +79,8 @@ public sealed class SearchPostgresPluginTests
     {
         var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SearchPostgresPlugin.PluginId,
-            ["PrismRag:Plugins:SearchIndex:Provider"] = SearchPostgresPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SearchPostgresPlugin.PluginId,
+            ["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchPostgresPlugin.ProviderKey,
         };
         foreach (var (key, value) in more)
         {
@@ -134,7 +134,7 @@ public sealed class FieldCodecTests
             ["large"] = ulong.MaxValue,
             ["decimal"] = 1.25m,
             ["map"] = new System.Collections.Hashtable { ["k"] = "v" },
-            ["element"] = JsonDocument.Parse("{\"x\":1}").RootElement,
+            ["element"] = JsonElement.Parse("{\"x\":1}"),
             ["other"] = Guid.Empty,
             [IndexFields.Id] = "skipped",
         };
@@ -170,7 +170,7 @@ public sealed class FieldCodecTests
     [Fact]
     public void Facet_values__take_the_type_of_their_field()
     {
-        static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
+        static JsonElement Json(string text) => JsonElement.Parse(text);
 
         FieldCodec.ToFilterValue(Json("\"2026-01-01T00:00:00.0000000Z\""), FieldSpec.DateTime(IndexFields.UpdatedAt)).Should().Be((FilterValue)new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
         FieldCodec.ToFilterValue(Json("2"), FieldSpec.Float(IndexFields.Priority)).Should().Be((FilterValue)2.0);

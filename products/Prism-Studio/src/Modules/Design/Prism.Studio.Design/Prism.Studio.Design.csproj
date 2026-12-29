@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Design module (T5.6; L02, section 4; L09, sections 2.1, 2.2 and 5): solutions, designs and their drafts. Switched on by T5.6; the
+       authoring half of Prism-RAG's Agents module, moved by RAG-C3.3, waits in Received/ for T9.1 to reconcile (RECEIVING.md). -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Design</RootNamespace>
+    <Description>The Design module of Prism AI Studio: solutions, designs and drafts.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The gallery's built-in templates (T12.2): each folder a solution package's files, written into an archive at first use. -->
+    <EmbeddedResource Include="Gallery\Templates\**\*.json" LogicalName="gallery/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Prism.Studio.Design.Contracts\Prism.Studio.Design.Contracts.csproj" />
+    <ProjectReference Include="..\..\Workspaces\Prism.Studio.Workspaces.Contracts\Prism.Studio.Workspaces.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catalogue\Prism.Studio.Catalogue.Contracts\Prism.Studio.Catalogue.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\Prism.Studio.Identity.Contracts\Prism.Studio.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Stores\Prism.Studio.Stores.PostgreSql\Prism.Studio.Stores.PostgreSql.csproj" />
+    <ProjectReference Include="..\..\..\Canvas\Prism.Studio.Canvas\Prism.Studio.Canvas.csproj" />
+  </ItemGroup>
+</Project>

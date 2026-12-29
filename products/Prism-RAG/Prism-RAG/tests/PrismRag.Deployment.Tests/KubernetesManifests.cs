@@ -55,7 +55,8 @@ public static class KubernetesManifests
 
     private static List<ManifestDocument> Load()
     {
-        var deserializer = new DeserializerBuilder().Build();
+        // A repeated key is refused: kubectl refuses it too, where a lenient reader would keep the last value (C7.3).
+        var deserializer = new DeserializerBuilder().WithDuplicateKeyChecking().Build();
         var documents = new List<ManifestDocument>();
         foreach (var path in Directory.EnumerateFiles(Root, "*.yaml", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {

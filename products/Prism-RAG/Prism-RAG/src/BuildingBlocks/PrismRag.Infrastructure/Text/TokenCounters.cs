@@ -2,7 +2,6 @@ using System.Text;
 using Microsoft.Extensions.AI;
 using Microsoft.ML.Tokenizers;
 using PrismRag.Abstractions.Models;
-using PrismRag.Models.Contracts;
 
 namespace PrismRag.Infrastructure.Text;
 

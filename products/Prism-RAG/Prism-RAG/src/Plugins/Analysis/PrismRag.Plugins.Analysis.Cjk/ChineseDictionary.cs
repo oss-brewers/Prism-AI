@@ -47,7 +47,7 @@ internal sealed class ChineseDictionary
         long total = 0;
         while (words.ReadLine() is { } line)
         {
-            var space = line.LastIndexOf(' ');
+            var space = line.LastIndexOf(' ', StringComparison.Ordinal);
             if (space <= 0 || !int.TryParse(line.AsSpan(space + 1), out var frequency))
             {
                 continue;

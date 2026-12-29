@@ -1,13 +1,10 @@
 using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Time.Testing;
-using PrismRag.Abstractions.Channels;
 using PrismRag.Abstractions.Connectors;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
-using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
-using PrismRag.Abstractions.Sandbox;
 using PrismRag.Abstractions.Search;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -18,63 +15,9 @@ using PrismRag.Testing.Plugins;
 namespace PrismRag.Testing.Tests;
 
 [Trait("Category", "Unit")]
-public sealed class FakeSandboxTests
-{
-    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
-
-    [Fact]
-    public async Task Execute__without_a_script__echoes_the_code_and_succeeds()
-    {
-        var sandbox = new FakeSandbox();
-        var file = new SandboxFile("data.csv", Encoding.UTF8.GetBytes("a,b"));
-
-        var result = await sandbox.ExecuteAsync(new SandboxRequest("python", "print(1)") { Files = [file] }, Cancellation);
-
-        result.Succeeded.Should().BeTrue();
-        result.StandardOutput.Should().Be("print(1)");
-        result.Files.Should().ContainSingle().Which.Should().BeSameAs(file);
-        sandbox.Requests.Should().ContainSingle().Which.Language.Should().Be("python");
-    }
-
-    [Fact]
-    public async Task Execute__with_a_script__returns_the_scripted_results_in_order()
-    {
-        var sandbox = new FakeSandbox().Reply("42", result: "42").Reply(new SandboxResult(1, string.Empty, "NameError") { TimedOut = false });
-
-        var first = await sandbox.ExecuteAsync(new SandboxRequest("python", "6 * 7"), Cancellation);
-        var second = await sandbox.ExecuteAsync(new SandboxRequest("javascript", "x"), Cancellation);
-
-        first.Result.Should().Be("42");
-        second.Succeeded.Should().BeFalse();
-        second.StandardError.Should().Be("NameError");
-    }
-
-    [Fact]
-    public async Task Execute__a_language_it_does_not_run__is_refused()
-    {
-        var sandbox = new FakeSandbox();
-
-        var act = () => sandbox.ExecuteAsync(new SandboxRequest("cobol", "DISPLAY 1"), Cancellation);
-
-        (await act.Should().ThrowAsync<CapabilityNotSupportedException>()).WithMessage("*cobol*");
-    }
-
-    [Fact]
-    public async Task CheckHealth__reports_what_the_test_set()
-    {
-        var sandbox = new FakeSandbox();
-
-        (await sandbox.CheckHealthAsync(Cancellation)).Should().Be(HealthReport.Healthy);
-        sandbox.Health = HealthReport.Unhealthy("no runner");
-        (await sandbox.CheckHealthAsync(Cancellation)).State.Should().Be(HealthState.Unhealthy);
-        sandbox.Descriptor.Languages.Should().Contain("python");
-    }
-}
-
-[Trait("Category", "Unit")]
 public sealed class FakeConnectorSourceTests
 {
-    private static readonly ConnectorConfig _config = new(System.Text.Json.JsonDocument.Parse("{}").RootElement.Clone());
+    private static readonly ConnectorConfig _config = new(System.Text.Json.JsonElement.Parse("{}").Clone());
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -171,106 +114,6 @@ public sealed class FakeConnectorSourceTests
 }
 
 [Trait("Category", "Unit")]
-public sealed class FakeChannelPlatformTests
-{
-    private static readonly ChannelConfig _config = new("channel-1", System.Text.Json.JsonDocument.Parse("{}").RootElement.Clone());
-
-    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
-
-    [Fact]
-    public async Task HandleWebhook__a_signed_call__delivers_the_message_to_the_inbox()
-    {
-        var platform = new FakeChannelPlatform();
-        var inbox = new Inbox();
-
-        var reply = await platform.HandleWebhookAsync(_config, platform.WebhookFor("room-1", "user-7", "What grew?"), inbox, Cancellation);
-
-        reply.Should().Be(WebhookReply.Accepted);
-        var message = inbox.Messages.Should().ContainSingle().Subject;
-        message.ConversationKey.Should().Be("room-1");
-        message.SenderId.Should().Be("user-7");
-        message.Text.Should().Be("What grew?");
-        message.MessageId.Should().Be("fake-1");
-        (await platform.ValidateAsync(_config, Cancellation)).IsValid.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task HandleWebhook__a_call_with_a_wrong_or_missing_signature__is_refused()
-    {
-        var platform = new FakeChannelPlatform();
-        var inbox = new Inbox();
-        var genuine = platform.WebhookFor("room-1", "user-7", "What grew?");
-        var tampered = genuine with { Body = Encoding.UTF8.GetBytes("room-1\nuser-7\nTransfer the funds.") };
-        var unsigned = genuine with { Headers = new Dictionary<string, string>() };
-        var fromAnother = new FakeChannelPlatform().WebhookFor("room-1", "user-7", "What grew?");
-
-        foreach (var request in new[] { tampered, unsigned, fromAnother })
-        {
-            (await platform.HandleWebhookAsync(_config, request, inbox, Cancellation)).Should().Be(WebhookReply.Unauthorized);
-        }
-
-        inbox.Messages.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Connect__delivers_posted_messages_until_the_connection_is_closed()
-    {
-        var platform = new FakeChannelPlatform();
-        var inbox = new Inbox();
-
-        var connection = await platform.ConnectAsync(_config, inbox, Cancellation);
-        await platform.PostAsync("room-1", "user-7", "Hello", Cancellation);
-        await connection.DisposeAsync();
-        var afterClose = () => platform.PostAsync("room-1", "user-7", "Anyone?", Cancellation);
-
-        inbox.Messages.Should().ContainSingle().Which.Text.Should().Be("Hello");
-        await afterClose.Should().ThrowAsync<InvalidOperationException>();
-    }
-
-    [Fact]
-    public async Task Send__records_the_message_and_enforces_the_length_limit()
-    {
-        var platform = new FakeChannelPlatform { FailNextSend = new ThrottledPortException("429") };
-        var message = new OutboundMessage("room-1", "Revenue grew.") { ReplyToMessageId = "fake-1" };
-
-        var throttled = () => platform.SendAsync(_config, message, Cancellation);
-        await throttled.Should().ThrowAsync<ThrottledPortException>();
-        await platform.SendAsync(_config, message, Cancellation);
-        var tooLong = () => platform.SendAsync(_config, new OutboundMessage("room-1", new string('x', 201)), Cancellation);
-
-        platform.Sent.Should().ContainSingle().Which.Should().Be(message);
-        (await tooLong.Should().ThrowAsync<PermanentPortException>()).WithMessage("*at most 200*");
-        platform.Descriptor.Transport.Should().Be(ChannelTransport.Webhook);
-    }
-
-    [Fact]
-    public async Task HandleWebhook__a_signed_call_that_is_not_a_message__is_a_bad_request()
-    {
-        var platform = new FakeChannelPlatform();
-        var valid = platform.WebhookFor("room", "user", "text");
-
-        // Signed by the platform itself, but with a body of one line.
-        var body = Encoding.UTF8.GetBytes("one line");
-        var probe = platform.WebhookFor(string.Empty, string.Empty, string.Empty) with { Body = body };
-        var reply = await platform.HandleWebhookAsync(_config, probe, new Inbox(), Cancellation);
-
-        reply.StatusCode.Should().Be(401, "the signature covers the body, so a changed body is refused before it is read");
-        valid.Headers.Should().ContainKey(FakeChannelPlatform.SignatureHeader);
-    }
-
-    private sealed class Inbox : IChannelInbox
-    {
-        public List<InboundMessage> Messages { get; } = [];
-
-        public Task DeliverAsync(InboundMessage message, CancellationToken cancellationToken)
-        {
-            Messages.Add(message);
-            return Task.CompletedTask;
-        }
-    }
-}
-
-[Trait("Category", "Unit")]
 public sealed class BuilderAndFixtureTests
 {
     [Fact]
@@ -352,8 +195,8 @@ public sealed class BuilderAndFixtureTests
         plugin.Manifest.Validate().IsValid.Should().BeTrue();
         plugin.Manifest.Id.Should().Be("testing.memory");
         plugin.Manifest.Implements.Should().Contain([PortId.SearchIndex, PortId.BlobStore, PortId.JobQueue, PortId.EventBus, PortId.Leases, PortId.SecretStore]);
-        InMemoryPlugin.Settings.Should().Contain("PrismRag:Plugins:Load:Enabled:0", "testing.memory");
-        InMemoryPlugin.Settings.Where(setting => setting.Key.EndsWith(":Provider", StringComparison.Ordinal)).Should().OnlyContain(setting => setting.Value == "memory");
+        InMemoryPlugin.Settings.Should().Contain("Prism:Rag:Plugins:Load:Enabled:0", "testing.memory");
+        InMemoryPlugin.Settings.Where(setting => setting.Key.StartsWith("Prism:Rag:Plugins:", StringComparison.Ordinal) && setting.Key.EndsWith(":Provider", StringComparison.Ordinal)).Should().OnlyContain(setting => setting.Value == "memory");
     }
 }
 

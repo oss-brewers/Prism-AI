@@ -6,7 +6,7 @@ namespace PrismRag.Api.Tests.Telemetry;
 
 /// <summary>
 /// The metrics inventory (NFR-OBS-004; WP-9.8): the end-to-end path of the product (an upload ingested by the real
-/// pipeline, retrievals with and without hits, chat turns through the gateway, a request that fails) makes every
+/// pipeline, retrievals with and without hits, whose keyword analysis calls a chat model through the gateway, a request that fails) makes every
 /// instrument of the catalogue measure something, but those the catalogue marks as conditional, which only a
 /// condition the path does not create measures.
 /// </summary>
@@ -62,8 +62,8 @@ public sealed class MetricsInventoryTests(PostgresFixture server) : IAsyncLifeti
     public void The_catalogue__names_each_instrument_once_under_a_product_or_platform_meter()
     {
         TelemetryCatalog.Instruments.Select(instrument => (instrument.Meter, instrument.Name)).Should().OnlyHaveUniqueItems();
-        TelemetryCatalog.Meters.Should().OnlyContain(meter => meter.StartsWith("PrismRag.", StringComparison.Ordinal) || meter.StartsWith("Microsoft.", StringComparison.Ordinal));
+        TelemetryCatalog.Meters.Should().OnlyContain(meter => meter.StartsWith("Prism.Rag.", StringComparison.Ordinal) || meter == TelemetryCatalog.GatewayMeter || meter.StartsWith("Microsoft.", StringComparison.Ordinal));
         TelemetryCatalog.Instruments.Where(instrument => instrument.Conditional).Select(instrument => instrument.Name)
-            .Should().BeEquivalentTo(["prismrag.models.usage.dropped", "prismrag.provider.circuit.open", "prismrag.secrets.reveals"]);
+            .Should().BeEquivalentTo(["prism.gateway.model.errors", "prism.gateway.usage.dropped", "prism.rag.secrets.reveals", "prism.rag.retrieval.corrections", "prism.rag.retrieval.grades", "prism.rag.answers.unsupported"]);
     }
 }

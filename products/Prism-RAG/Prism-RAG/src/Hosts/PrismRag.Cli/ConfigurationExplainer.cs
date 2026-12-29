@@ -16,7 +16,7 @@ internal static partial class ConfigurationExplainer
     private const string Mask = "********";
 
     /// <summary>The roots of the keys an operator sets; other environment variables belong to the machine.</summary>
-    private static readonly string[] _roots = ["PrismRag", "ConnectionStrings", "Logging", "Kestrel", "OTEL_", "ASPNETCORE_", "DOTNET_"];
+    private static readonly string[] _roots = ["Prism", "ConnectionStrings", "Logging", "Kestrel", "OTEL_", "ASPNETCORE_", "DOTNET_"];
 
     public static IReadOnlyList<ExplainedSetting> Explain(string directory, string? environmentName, IReadOnlyDictionary<string, string> variables)
     {
@@ -55,7 +55,7 @@ internal static partial class ConfigurationExplainer
     /// <summary>A value as it may be shown: a secret is masked, and so is the password of a connection string.</summary>
     public static string Masked(string key, string value)
     {
-        var last = key[(key.LastIndexOf(':') + 1)..];
+        var last = key[(key.LastIndexOf(':', StringComparison.Ordinal) + 1)..];
         if (key.StartsWith("ConnectionStrings:", StringComparison.OrdinalIgnoreCase))
         {
             return ConnectionStringPassword().Replace(value, match => $"{match.Groups["name"].Value}={Mask}");

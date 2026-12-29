@@ -1,0 +1,139 @@
+{
+  "runId": "run_lead",
+  "status": "completed",
+  "component": "agents",
+  "nodes": [
+    {
+      "nodeId": "lead",
+      "activations": [
+        {
+          "status": "completed",
+          "durationMs": 7000,
+          "usage": {
+            "inputTokens": 400,
+            "outputTokens": 30,
+            "cost": "0.001",
+            "currency": "USD"
+          }
+        }
+      ]
+    },
+    {
+      "nodeId": "researcher",
+      "activations": [
+        {
+          "status": "completed",
+          "durationMs": 5000,
+          "usage": {
+            "inputTokens": 600,
+            "outputTokens": 150,
+            "cost": "0.0015",
+            "currency": "USD"
+          },
+          "childRunId": "run_research"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "run_lead",
+      "kind": "run",
+      "name": "lead",
+      "status": "completed",
+      "runId": "run_lead",
+      "durationMs": 7000,
+      "usage": {
+        "inputTokens": 400,
+        "outputTokens": 30,
+        "cost": "0.001",
+        "currency": "USD"
+      },
+      "steps": [
+        {
+          "id": "run_lead/step/1",
+          "kind": "node",
+          "name": "Step 1",
+          "status": "completed",
+          "nodeId": "lead",
+          "durationMs": 4000,
+          "usage": {
+            "inputTokens": 400,
+            "outputTokens": 30,
+            "cost": "0.001",
+            "currency": "USD"
+          },
+          "steps": [
+            {
+              "id": "run_lead/model/1/0",
+              "kind": "model",
+              "name": "openai/gpt-5",
+              "status": "completed",
+              "durationMs": 400,
+              "usage": {
+                "inputTokens": 400,
+                "outputTokens": 30,
+                "cost": "0.001",
+                "currency": "USD"
+              }
+            },
+            {
+              "id": "run_research",
+              "kind": "run",
+              "name": "researcher",
+              "status": "completed",
+              "nodeId": "researcher",
+              "runId": "run_research",
+              "durationMs": 5000,
+              "usage": {
+                "inputTokens": 600,
+                "outputTokens": 150,
+                "cost": "0.0015",
+                "currency": "USD"
+              },
+              "steps": [
+                {
+                  "id": "run_research/step/1",
+                  "kind": "node",
+                  "name": "Step 1",
+                  "status": "completed",
+                  "nodeId": "researcher",
+                  "durationMs": 2000,
+                  "usage": {
+                    "inputTokens": 600,
+                    "outputTokens": 150,
+                    "cost": "0.0015",
+                    "currency": "USD"
+                  },
+                  "steps": [
+                    {
+                      "id": "run_research/model/1/0",
+                      "kind": "model",
+                      "name": "openai/gpt-5-mini",
+                      "status": "completed",
+                      "durationMs": 500,
+                      "usage": {
+                        "inputTokens": 600,
+                        "outputTokens": 150,
+                        "cost": "0.0015",
+                        "currency": "USD"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "inputTokens": 400,
+    "outputTokens": 30,
+    "cost": "0.001",
+    "currency": "USD"
+  },
+  "dryRun": false,
+  "contentHidden": false
+}

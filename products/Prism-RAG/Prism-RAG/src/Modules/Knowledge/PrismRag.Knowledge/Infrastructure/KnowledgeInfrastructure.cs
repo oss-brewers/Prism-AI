@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
@@ -43,6 +43,8 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
     public DbSet<StoredFile> Files => Set<StoredFile>();
 
     public DbSet<QuarantinedUpload> QuarantinedUploads => Set<QuarantinedUpload>();
+
+    public DbSet<DatasetTemplatePin> DatasetTemplatePins => Set<DatasetTemplatePin>();
 }
 
 /// <summary>The datasets that are not deleted. A deleted one is gone from every query but the purge job's.</summary>
@@ -87,6 +89,21 @@ internal static class JsonColumn
 }
 
 [EntityConfigurationFor(typeof(KnowledgeDbContext))]
+internal sealed class DatasetTemplatePinConfiguration : IEntityTypeConfiguration<DatasetTemplatePin>
+{
+    public void Configure(EntityTypeBuilder<DatasetTemplatePin> builder)
+    {
+        builder.ToTable("dataset_templates");
+        builder.HasKey(pin => pin.Id);
+        builder.Property(pin => pin.Id).ValueGeneratedNever();
+        builder.Property(pin => pin.TenantId).HasColumnName("tenant_id");
+        builder.Property(pin => pin.Reference).HasMaxLength(200);
+        builder.HasOne<Dataset>().WithMany().HasForeignKey(pin => pin.DatasetId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(pin => new { pin.DatasetId, pin.Position }).IsUnique();
+    }
+}
+
+[EntityConfigurationFor(typeof(KnowledgeDbContext))]
 internal sealed class DatasetConfiguration : IEntityTypeConfiguration<Dataset>
 {
     public void Configure(EntityTypeBuilder<Dataset> builder)
@@ -99,14 +116,14 @@ internal sealed class DatasetConfiguration : IEntityTypeConfiguration<Dataset>
         builder.Property(dataset => dataset.NameKey).HasMaxLength(Dataset.MaximumNameLength);
         builder.Property(dataset => dataset.Description).HasMaxLength(Dataset.MaximumDescriptionLength);
         builder.Property(dataset => dataset.Language).HasMaxLength(35);
-        builder.Property(dataset => dataset.SharingScope).HasConversion<string>().HasMaxLength(20);
+        builder.Property(dataset => dataset.SharingScope).HasMaxLength(20);
         builder.Property(dataset => dataset.EmbeddingModel).HasMaxLength(500);
-        builder.Property(dataset => dataset.ParsingMode).AsJson();
+        builder.Property(dataset => dataset.Settings).HasColumnName("settings").AsJson();
         builder.Property(dataset => dataset.Stats).AsJson();
 
         // A name is unique among the owner's datasets that are not deleted, whatever its case (FR-DS-001).
-        builder.HasIndex(dataset => new { dataset.WorkspaceId, dataset.OwnerUserId, dataset.NameKey }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ix_datasets_owner_name");
-        builder.HasIndex(dataset => new { dataset.WorkspaceId, dataset.DeletedAt });
+        builder.HasIndex(dataset => new { dataset.TenantId, dataset.OwnerSubject, dataset.NameKey }).IsUnique().HasFilter("deleted_at IS NULL").HasDatabaseName("ix_datasets_owner_name");
+        builder.HasIndex(dataset => new { dataset.TenantId, dataset.DeletedAt });
     }
 }
 
@@ -123,7 +140,7 @@ internal sealed class BlobConfiguration : IEntityTypeConfiguration<Blob>
         builder.Property(blob => blob.StorageKey).HasMaxLength(1024);
 
         // Identical content is stored once per workspace (FR-FILE-004); the collector looks for the unreferenced.
-        builder.HasIndex(blob => new { blob.WorkspaceId, blob.Sha256 }).IsUnique();
+        builder.HasIndex(blob => new { blob.TenantId, blob.Sha256 }).IsUnique();
         builder.HasIndex(blob => blob.UnreferencedSince).HasFilter("ref_count = 0");
     }
 }
@@ -140,13 +157,14 @@ internal sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Name).HasMaxLength(Document.MaximumNameLength);
         builder.Property(document => document.SourceUrl).HasMaxLength(Document.MaximumSourceUrlLength);
         builder.Property(document => document.MediaType).HasMaxLength(200);
-        builder.Property(document => document.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(document => document.Status).HasMaxLength(20);
         builder.Property(document => document.Stats).AsJson();
         builder.Property(document => document.ThumbnailBlob).HasMaxLength(512);
         builder.Property(document => document.Overrides).AsNullableJson();
         builder.Property(document => document.Metadata).AsJson();
         builder.Property(document => document.Access).AsNullableJson();
-        builder.Property(document => document.AccessPrincipals);
+        // A primitive collection, not a property: EF Core 11 translates no array operator over a column mapped with Property.
+        builder.PrimitiveCollection(document => document.AccessPrincipals);
         builder.HasOne<Dataset>().WithMany().HasForeignKey(document => document.DatasetId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Blob>().WithMany().HasForeignKey(document => document.BlobId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(document => new { document.DatasetId, document.CreatedAt });
@@ -165,7 +183,7 @@ internal sealed class DocumentGenerationConfiguration : IEntityTypeConfiguration
         builder.ToTable("document_generations");
         builder.HasKey(generation => generation.Id);
         builder.Property(generation => generation.Id).ValueGeneratedNever();
-        builder.Property(generation => generation.State).HasConversion<string>().HasMaxLength(20);
+        builder.Property(generation => generation.State).HasMaxLength(20);
         builder.Property(generation => generation.ConfigHash).HasMaxLength(64);
         builder.Property(generation => generation.ContentHash).HasMaxLength(64);
         builder.Property(generation => generation.StageResults).AsJson();
@@ -204,7 +222,7 @@ internal sealed class QuarantinedUploadConfiguration : IEntityTypeConfiguration<
         builder.Property(record => record.Scanner).HasMaxLength(100);
         builder.Property(record => record.Source).HasMaxLength(20);
         builder.Property(record => record.StorageKey).HasMaxLength(1024);
-        builder.HasIndex(record => new { record.WorkspaceId, record.QuarantinedAt });
+        builder.HasIndex(record => new { record.TenantId, record.QuarantinedAt });
     }
 }
 
@@ -255,7 +273,7 @@ internal sealed class FolderConfiguration : IEntityTypeConfiguration<Folder>
         builder.HasOne<Folder>().WithMany().HasForeignKey(folder => folder.ParentId).OnDelete(DeleteBehavior.Restrict);
 
         // A name is unique in its folder whatever its case, the root counting as one folder.
-        builder.HasIndex(folder => new { folder.WorkspaceId, folder.ParentId, folder.NameKey }).IsUnique().AreNullsDistinct(false);
+        builder.HasIndex(folder => new { folder.TenantId, folder.ParentId, folder.NameKey }).IsUnique().AreNullsDistinct(false);
         builder.HasIndex(folder => folder.Path);
     }
 }
@@ -275,7 +293,7 @@ internal sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredF
         builder.Property(file => file.SourceUrl).HasMaxLength(2048);
         builder.HasOne<Folder>().WithMany().HasForeignKey(file => file.FolderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Blob>().WithMany().HasForeignKey(file => file.BlobId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(file => new { file.WorkspaceId, file.FolderId, file.NameKey }).IsUnique().AreNullsDistinct(false);
+        builder.HasIndex(file => new { file.TenantId, file.FolderId, file.NameKey }).IsUnique().AreNullsDistinct(false);
     }
 }
 
@@ -299,9 +317,9 @@ internal sealed class DatasetRefResolver(KnowledgeDbContext context) : IResource
         }
 
         var found = await context.Datasets.Live().Where(dataset => dataset.Id == id)
-            .Select(dataset => new { dataset.WorkspaceId, dataset.OwnerUserId, dataset.SharingScope })
+            .Select(dataset => new { dataset.TenantId, dataset.OwnerSubject, dataset.SharingScope })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return found is null ? null : new ResourceRef(found.WorkspaceId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope);
+        return found is null ? null : new ResourceRef(found.TenantId, Kind, id.ToString(), found.OwnerSubject, found.SharingScope);
     }
 }
 
@@ -334,16 +352,16 @@ internal sealed class DocumentRefResolver(KnowledgeDbContext context, SystemScop
             var found = await (from document in context.Documents.AcrossWorkspaces()
                                join dataset in context.Datasets.AcrossWorkspaces() on document.DatasetId equals dataset.Id
                                where document.Id == id && dataset.DeletedAt == null
-                               select new { dataset.WorkspaceId, DatasetId = dataset.Id, dataset.OwnerUserId, dataset.SharingScope, document.UploadedBy })
+                               select new { dataset.TenantId, DatasetId = dataset.Id, dataset.OwnerSubject, dataset.SharingScope, document.UploadedBy })
                 .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
             if (found is null)
             {
                 return null;
             }
 
-            httpContext.Items[DatasetItem] = (found.WorkspaceId, found.DatasetId);
+            httpContext.Items[DatasetItem] = (found.TenantId, found.DatasetId);
             // The dataset's grants decide for its documents (FR-ID-024).
-            return new ResourceRef(found.WorkspaceId, Kind, id.ToString(), found.OwnerUserId, found.SharingScope)
+            return new ResourceRef(found.TenantId, Kind, id.ToString(), found.OwnerSubject, found.SharingScope)
             {
                 Uploader = found.UploadedBy,
                 GrantSource = new ResourceKey(DatasetRefResolver.Kind, found.DatasetId.ToString()),
@@ -368,12 +386,12 @@ internal sealed class DocumentWorkspace(SystemScope system)
         ArgumentNullException.ThrowIfNull(httpContext);
         ArgumentNullException.ThrowIfNull(work);
         cancellationToken.ThrowIfCancellationRequested();
-        if (httpContext.Items[DocumentRefResolver.DatasetItem] is not (WorkspaceId workspace, DatasetId dataset))
+        if (httpContext.Items[DocumentRefResolver.DatasetItem] is not (TenantId workspace, DatasetId dataset))
         {
             return Application.Documents.NotFound.ToProblem();
         }
 
-        UserId? user = UserId.TryParse(httpContext.User.FindFirst(PrismRagClaimTypes.UserId)?.Value, out var caller) ? caller : null;
+        var user = httpContext.User.FindFirst(PrismRagClaimTypes.Subject)?.Value;
         using (system.Begin("Acting on a document by its id in its own workspace (FR-ID-022)"))
         using (WorkspaceScope.Begin(workspace, user))
         {
@@ -393,7 +411,10 @@ internal sealed class KnowledgeEventMapper : IIntegrationEventMapper
                 yield return OutgoingEvent.Of(new DatasetCreated(opened.Dataset, opened.Workspace, opened.Owner, opened.EmbeddingModel, opened.EmbeddingDimensions), opened.Workspace);
                 break;
             case DatasetChanged changed:
-                yield return OutgoingEvent.Of(new DatasetUpdated(changed.Dataset, changed.Workspace, changed.Scope, changed.SharingChanged, changed.ParsingChanged), changed.Workspace);
+                yield return OutgoingEvent.Of(new DatasetUpdated(changed.Dataset, changed.Workspace, changed.Scope, changed.SharingChanged, changed.SettingsChanged), changed.Workspace);
+                break;
+            case DatasetReapplyAsked asked:
+                yield return OutgoingEvent.Of(new DatasetReapplyRequested(asked.Workspace, asked.Dataset), asked.Workspace);
                 break;
             case DatasetRemoved removed:
                 yield return OutgoingEvent.Of(new DatasetDeleted(removed.Dataset, removed.Workspace), removed.Workspace);

@@ -6,7 +6,7 @@ namespace PrismRag.Plugins.Connectors.Productivity.Tests;
 [Trait("Category", "Unit")]
 public sealed class NotionRenderingTests
 {
-    private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
+    private static JsonElement Json(string json) => JsonElement.Parse(json).Clone();
 
     private static string Rich(string text) => $$"""{"rich_text":[{"plain_text":"{{text}}"}]}""";
 

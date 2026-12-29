@@ -22,4 +22,4 @@ The copies of Apache POI's files, by their names there:
 | `poi-sample-show.pptx` | `slideshow/SampleShow.pptx` |
 | `poi-shapes.pptx` | `slideshow/shapes.pptx` |
 
-Each file has its golden parsed document beside it (`.parsed.json`), written with `PRISMRAG_UPDATE_GOLDEN=1` and reviewed.
+Each file has its golden parsed document beside it (`.parsed.json`), written with `PRISM_RAG_UPDATE_GOLDEN=1` and reviewed.

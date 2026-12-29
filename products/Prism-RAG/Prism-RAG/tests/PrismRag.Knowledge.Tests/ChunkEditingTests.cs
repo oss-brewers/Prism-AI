@@ -12,7 +12,6 @@ using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.SharedKernel.Ids;
-using PrismRag.Testing.Models;
 using static PrismRag.Knowledge.Tests.KnowledgeHost;
 
 namespace PrismRag.Knowledge.Tests;
@@ -46,7 +45,7 @@ internal static class ChunkSeeds
                 return new IndexRecord
                 {
                     Id = indexer.RecordId(own, 1),
-                    Workspace = WorkspaceId.Parse(fixture.Team),
+                    Workspace = TenantId.Parse(fixture.Team),
                     Dataset = datasetId,
                     Document = documentId,
                     Generation = 1,
@@ -74,7 +73,7 @@ internal static class ChunkSeeds
     public static async Task<T> InWorkspaceAsync<T>(KnowledgeHost fixture, Func<IServiceProvider, Task<T>> work)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team));
         return await work(scope.ServiceProvider);
     }
 
@@ -89,7 +88,7 @@ internal static class ChunkSeeds
     /// <summary>The record of a chunk as the index holds it.</summary>
     public static Task<IndexRecord?> RecordAsync(KnowledgeHost fixture, Seeded seeded, string chunk) =>
         InWorkspaceAsync(fixture, services => services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64))
-            .GetAsync(new IndexScope(WorkspaceId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset)), chunk, FieldSelection.All, Cancellation));
+            .GetAsync(new IndexScope(TenantId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset)), chunk, FieldSelection.All, Cancellation));
 
     public static string Path(Seeded seeded) => $"api/v1/datasets/{seeded.Dataset}/documents/{seeded.Document}";
 }
@@ -282,7 +281,7 @@ public sealed class MetadataFieldCatalogTests(KnowledgeHost fixture) : IClassFix
     private static async Task ConfigureAsync(Client.PrismRagClient owner, string dataset)
     {
         using var tagged = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/datasets/{dataset}");
-        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{dataset}", new { enrichment = new { metadataFields = new[] { new { name = "department", type = "text", description = "The department" } } } }, ifMatch: tagged.Headers.ETag!.Tag);
+        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{dataset}", new { settings = new { metadataFields = new[] { new { name = "department", type = "text", description = "The department" } } } }, ifMatch: tagged.Headers.ETag!.Tag);
     }
 
     [Fact]
@@ -322,7 +321,7 @@ public sealed class MetadataFieldCatalogTests(KnowledgeHost fixture) : IClassFix
         var seeded = await ChunkSeeds.SeedAsync(fixture, "Types", "A note.");
         using var owner = await fixture.OwnerAsync();
         using var tagged = await SendRawAsync(owner, HttpMethod.Get, $"api/v1/datasets/{seeded.Dataset}");
-        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{seeded.Dataset}", new { enrichment = new { builtInMetadata = new[] { "file_name" }, metadataFields = new[] { new { name = "team", type = "text" } } } }, ifMatch: tagged.Headers.ETag!.Tag);
+        await SendAsync<JsonElement>(owner, HttpMethod.Patch, $"api/v1/datasets/{seeded.Dataset}", new { settings = new { builtInMetadata = new[] { "file_name" }, metadataFields = new[] { new { name = "team", type = "text" } } } }, ifMatch: tagged.Headers.ETag!.Tag);
         using var upload = await UploadAsync(owner, seeded.Dataset, [("other.txt", Uploads.Text($"other {IdFactory.System.NewGuid():N}"))]);
         var other = (await Uploads.JsonAsync(upload)).EnumerateArray().Single().GetProperty("id").GetString()!;
         var path = $"api/v1/datasets/{seeded.Dataset}/metadata";
@@ -419,13 +418,11 @@ public sealed class ChangeEmbeddingModelTests(KnowledgeHost fixture) : IClassFix
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    // A second embedding model of the dataset's width on the team's instance, which embeds as the first does.
-    private static async Task<string> TwinModelAsync(Client.PrismRagClient owner)
+    // A second embedding model of the dataset's width on the scripted provider, which embeds as the first does (C2.3).
+    private static Task<string> TwinModelAsync(Client.PrismRagClient owner)
     {
-        var instance = (await SendAsync<JsonElement>(owner, HttpMethod.Get, "api/v1/provider-instances")).EnumerateArray().Single(item => item.GetProperty("name").GetString() == Instance).GetProperty("id").GetString();
-        var model = $"twin-{IdFactory.System.NewGuid():N}"[..16];
-        await SendAsync<JsonElement>(owner, HttpMethod.Post, $"api/v1/provider-instances/{instance}/models", new { name = model, capabilities = new[] { "embedding" }, contextWindow = 512, embeddingDimensions = 64 }, HttpStatusCode.Created);
-        return $"{model}@{Instance}@{ScriptedModelProvider.ProviderId}";
+        ArgumentNullException.ThrowIfNull(owner);
+        return Task.FromResult($"{Instance}/" + $"twin-embed-x{IdFactory.System.NewGuid():N}"[..20]);
     }
 
     [Fact]
@@ -439,7 +436,7 @@ public sealed class ChangeEmbeddingModelTests(KnowledgeHost fixture) : IClassFix
         await ChunkSeeds.InWorkspaceAsync(fixture, async services =>
         {
             var index = services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64));
-            var scope = new IndexScope(WorkspaceId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset));
+            var scope = new IndexScope(TenantId.Parse(fixture.Team), DatasetId.Parse(seeded.Dataset));
             foreach (var chunk in seeded.Chunks)
             {
                 var record = await index.GetAsync(scope, chunk, FieldSelection.All, Cancellation);
@@ -508,7 +505,7 @@ public sealed class ParsedViewTests(KnowledgeHost fixture) : IClassFixture<Knowl
                 new ListItemBlock(2, false, "Carry-over") { Order = 2 },
             ],
         };
-        var key = BlobKey.StageResult(WorkspaceId.Parse(fixture.Team), document, "parse", "k1", "parsed.json");
+        var key = BlobKey.StageResult(TenantId.Parse(fixture.Team), document, "parse", "k1", "parsed.json");
         await ChunkSeeds.InWorkspaceAsync(fixture, async services =>
         {
             // As the parser stage stores its result: compressed, after the SHA-256 of the content.
@@ -565,9 +562,9 @@ public sealed class DocumentOverrideTests(KnowledgeHost fixture) : IClassFixture
 
         changed.GetProperty("overrides").GetProperty("pageRanges").GetString().Should().Be("2-4");
         bad.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        own.ParsingMode.Parser.PageRanges.Should().Be("2-4");
-        own.ParsingMode.Parser.Ocr.Should().BeFalse();
-        other.ParsingMode.Parser.PageRanges.Should().BeNull();
+        own.Configuration.Parser.PageRanges.Should().Be("2-4");
+        own.Configuration.Parser.Ocr.Should().BeFalse();
+        other.Configuration.Parser.PageRanges.Should().BeNull();
         cleared.GetProperty("overrides").ValueKind.Should().Be(JsonValueKind.Null);
     }
 }

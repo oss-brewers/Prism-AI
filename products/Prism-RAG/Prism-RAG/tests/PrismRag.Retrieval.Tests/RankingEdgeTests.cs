@@ -2,9 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
-using PrismRag.Platform.Contracts;
 using PrismRag.Retrieval.Analysis;
 using PrismRag.Retrieval.Ranking;
 using PrismRag.SharedKernel.Ids;
@@ -344,7 +344,7 @@ public sealed class RetrievalModuleTests
     [Fact]
     public void The_module_registers_query_analysis__fusion__ranking__and_its_setting()
     {
-        var services = Services(new() { ["PrismRag:Retrieval:Ranking:KeywordWeight"] = "0.4", ["PrismRag:Retrieval:Analysis:MaximumTerms"] = "8" });
+        var services = Services(new() { ["Prism:Rag:Retrieval:Ranking:KeywordWeight"] = "0.4", ["Prism:Rag:Retrieval:Analysis:MaximumTerms"] = "8" });
 
         Type[] registered = [typeof(ITermWeighter), typeof(ICorpusStatistics), typeof(BundledSynonymProvider), typeof(WorkspaceSynonymProvider), typeof(ISynonymProvider), typeof(IQueryAnalyzer), typeof(CandidateTokenCache), typeof(HybridRanker), typeof(RerankInvoker)];
         services.Select(descriptor => descriptor.ServiceType).Should().Contain(registered);
@@ -360,9 +360,9 @@ public sealed class RetrievalModuleTests
     [Fact]
     public void Settings_out_of_range__are_refused_when_read__and_the_arguments_are_required()
     {
-        using var provider = Services(new() { ["PrismRag:Retrieval:Ranking:KeywordWeight"] = "2" }).BuildServiceProvider();
+        using var provider = Services(new() { ["Prism:Rag:Retrieval:Ranking:KeywordWeight"] = "2" }).BuildServiceProvider();
 
-        FluentActions.Invoking(() => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value).Should().Throw<OptionsValidationException>().WithMessage("*PrismRag:Retrieval*");
+        FluentActions.Invoking(() => provider.GetRequiredService<IOptions<RetrievalOptions>>().Value).Should().Throw<OptionsValidationException>().WithMessage("*Prism:Rag:Retrieval*");
         FluentActions.Invoking(() => RetrievalModule.AddRetrievalModule(null!, new ConfigurationBuilder().Build())).Should().Throw<ArgumentNullException>();
         FluentActions.Invoking(() => new ServiceCollection().AddRetrievalModule(null!)).Should().Throw<ArgumentNullException>();
     }

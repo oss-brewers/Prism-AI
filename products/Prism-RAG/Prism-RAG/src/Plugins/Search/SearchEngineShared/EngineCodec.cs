@@ -20,10 +20,13 @@ internal static class EngineCodec
     /// <summary>The text an instant is stored and compared as.</summary>
     public static string Instant(DateTimeOffset value) => value.ToUniversalTime().ToString(InstantFormat, CultureInfo.InvariantCulture);
 
-    /// <summary>True for the fields that hold a scope id: the workspace, the dataset and the document.</summary>
-    public static bool IsScopeId(string field) => field is IndexFields.WorkspaceId or IndexFields.DatasetId or IndexFields.DocumentId;
+    /// <summary>
+    /// True for the fields that hold a uuid scope id: the dataset and the document. The tenant is not one: it is an opaque
+    /// string (C6.1), kept as a keyword as written, even when it is the text of a uuid.
+    /// </summary>
+    public static bool IsScopeId(string field) => field is IndexFields.DatasetId or IndexFields.DocumentId;
 
-    /// <summary>A scope id in the platform's spelling, whether it was given that way or as a plain uuid; other text as it is.</summary>
+    /// <summary>A dataset or document id in the platform's spelling, whether it was given that way or as a plain uuid; other text as it is.</summary>
     public static string PlatformId(string field, string text)
     {
         if (!Guid.TryParse(text, out var plain))
@@ -33,9 +36,9 @@ internal static class EngineCodec
 
         return field switch
         {
-            IndexFields.WorkspaceId => new WorkspaceId(plain).ToString(),
             IndexFields.DatasetId => new DatasetId(plain).ToString(),
-            _ => new DocumentId(plain).ToString(),
+            IndexFields.DocumentId => new DocumentId(plain).ToString(),
+            _ => text,
         };
     }
 
@@ -53,7 +56,7 @@ internal static class EngineCodec
         }
 
         document[IndexFields.Id] = record.Id;
-        document[IndexFields.WorkspaceId] = record.Workspace.ToString();
+        document[IndexFields.TenantId] = record.Workspace.Value;
         document[IndexFields.DatasetId] = record.Dataset.ToString();
         if (record.Document is { } source)
         {
@@ -125,7 +128,7 @@ internal static class EngineCodec
         return new IndexRecord
         {
             Id = source[IndexFields.Id]?.GetValue<string>() ?? string.Empty,
-            Workspace = WorkspaceId.TryParse(Text(source, IndexFields.WorkspaceId), out var workspace) ? workspace : new WorkspaceId(Guid.Parse(Text(source, IndexFields.WorkspaceId)!)),
+            Workspace = TenantId.Parse(Text(source, IndexFields.TenantId)!),
             Dataset = DatasetId.TryParse(Text(source, IndexFields.DatasetId), out var dataset) ? dataset : new DatasetId(Guid.Parse(Text(source, IndexFields.DatasetId)!)),
             Document = DocumentId.TryParse(Text(source, IndexFields.DocumentId), out var document) ? document : null,
             Generation = source[IndexFields.Generation] is JsonValue generation ? (int)generation.GetValue<long>() : 0,

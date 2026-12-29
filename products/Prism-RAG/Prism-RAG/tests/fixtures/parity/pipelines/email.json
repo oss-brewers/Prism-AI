@@ -1,0 +1,35 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "email",
+  "document": "parity/documents/service-notice.eml",
+  "documentSha256": "23699f30c6098fd5dade96da8d41131cf8da0144e7ee3ef43d22557802c4f4f9",
+  "documentId": "doc_0193f1a000017000800000000000000c",
+  "parser": "email.eml",
+  "chunker": "email",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "wsxcxcspnlc42ehrcwtzqlw5kl",
+      "kind": "Text",
+      "ordinal": 0,
+      "textSha256": "0947ded8c9c31f3b6eb8853b624c2be206807636eda0f55c53b47d92da69675a",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "hqtylldnafdw3uvh7lderm2hqa",
+      "kind": "Text",
+      "ordinal": 1,
+      "textSha256": "8b3415beab6243417c29ed5fac55661b69bc475c5e4132233d8c2deb496494b2",
+      "headingPath": [
+        "Planned maintenance of the recorder archive"
+      ],
+      "pages": []
+    }
+  ]
+}

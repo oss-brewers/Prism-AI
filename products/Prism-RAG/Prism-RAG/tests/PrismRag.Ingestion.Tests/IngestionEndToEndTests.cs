@@ -50,7 +50,7 @@ public sealed class IngestionEndToEndTests
         }
 
         var search = host.Host.App.Services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64));
-        var scope = new IndexScope(WorkspaceId.Parse(host.Team), DatasetId.Parse(host.Dataset));
+        var scope = new IndexScope(TenantId.Parse(host.Team), DatasetId.Parse(host.Dataset));
         var lexical = await search.SearchAsync(new SearchRequest(scope) { Lexical = new LexicalQuery { Terms = [new WeightedTerm("zanzibar")] } }, TestContext.Current.CancellationToken);
         var query = new HashEmbeddingGenerator(64).Embed("The quokka smiles at visitors on Rottnest Island.");
         var dense = await search.SearchAsync(new SearchRequest(scope) { Dense = new DenseQuery(query, K: 3) }, TestContext.Current.CancellationToken);
@@ -71,17 +71,11 @@ public sealed class FigureDescriptionEndToEndTests
     public async Task A_figure__is_chunked_with_its_image_and_its_description_and_the_image_is_served()
     {
         var completions = new PrismRag.Testing.ApiHost.ScriptedCompletions { ScriptRetrieval = false };
-        completions.Features.Add(PrismRag.Ingestion.Pipeline.VisionEnhancementStep.Feature);
+        completions.Features.Add(PrismRag.Ingestion.Stages.VisionEnhancementStep.Feature);
         completions.Chats.Enqueue(new ScriptedChatClient().Reply("A diagram of the cooling loop of the plant."));
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, configure: completions.Configure);
         using var owner = await host.OwnerAsync();
-        using (var read = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative), TestContext.Current.CancellationToken))
-        {
-            using var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative)) { Content = System.Net.Http.Json.JsonContent.Create(new { parser = new { vision = new { enabled = true } } }) };
-            patch.Headers.IfMatch.Add(read.Headers.ETag!);
-            using var patched = await owner.Http.SendAsync(patch, TestContext.Current.CancellationToken);
-            patched.StatusCode.Should().Be(HttpStatusCode.OK, await patched.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        }
+        await host.PinParseStageAsync(owner, "figure-descriptions", new { parser = "auto", vision = new { enabled = true } });
 
         var uploaded = await host.UploadFilesAsync(owner, [("plant.docx", await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "Fixtures", "image-header-footer.docx"), TestContext.Current.CancellationToken))]);
         var settled = await host.SettledAsync(owner);
@@ -122,7 +116,7 @@ public sealed class ReparseUnderLoadTests
         var services = host.Host.App.Services;
         var index = services.GetRequiredService<ISearchIndexProvider>().GetIndex(CollectionName.Chunks(64));
         var transitions = services.GetRequiredService<ITransitionSetProvider>();
-        var workspace = WorkspaceId.Parse(host.Team);
+        var workspace = TenantId.Parse(host.Team);
         var dataset = DatasetId.Parse(host.Dataset);
         var scope = new IndexScope(workspace, dataset);
         var documentId = DocumentId.Parse(document);

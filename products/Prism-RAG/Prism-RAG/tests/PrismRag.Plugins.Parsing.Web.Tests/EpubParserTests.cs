@@ -51,7 +51,7 @@ public sealed class EpubParserConformance(EpubFixture fixture) : DocumentParserC
     {
         await using var content = File.OpenRead(SolutionRoot.Combine($"{EpubFixture.Root}/{name}"));
         return await Fixture.Parser.ParseAsync(
-            new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = new SourceFileInfo(name, "epub", content.Length), Content = content },
+            new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = new SourceFileInfo(name, "epub", content.Length), Content = content },
             new Progress<StageProgress>(),
             TestContext.Current.CancellationToken);
     }

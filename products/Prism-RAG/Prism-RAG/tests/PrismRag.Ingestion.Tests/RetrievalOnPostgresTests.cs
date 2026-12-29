@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
@@ -22,21 +23,20 @@ public sealed class RetrievalOnPostgresTests
         ("leave.txt", Encoding.UTF8.GetBytes("Parental leave lasts twenty weeks and may be shared between parents.")),
     ];
 
-    private static async Task<(IngestionApiHost Host, Dictionary<string, string> Documents, UserId Owner)> CorpusAsync()
+    private static async Task<(IngestionApiHost Host, Dictionary<string, string> Documents, string Owner)> CorpusAsync()
     {
         var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true);
         using var owner = await host.OwnerAsync();
         var documents = await host.UploadFilesAsync(owner, _corpus);
         var settled = await host.SettledAsync(owner);
         settled.Values.Should().OnlyContain(document => document.GetProperty("status").GetString() == "succeeded");
-        var (_, profile) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/me");
-        return (host, documents, UserId.Parse(profile.GetProperty("id").GetString()!));
+        return (host, documents, host.Host.Identities[IngestionApiHost.Email].Id);
     }
 
-    private static async Task<RetrievalResponse> RetrieveAsync(IngestionApiHost host, UserId owner, string question, Func<RetrievalSettings, RetrievalSettings>? settings = null)
+    private static async Task<RetrievalResponse> RetrieveAsync(IngestionApiHost host, string owner, string question, Func<RetrievalSettings, RetrievalSettings>? settings = null)
     {
         await using var scope = host.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(host.Team), owner, WorkspaceRole.Owner);
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(host.Team), owner, WorkspaceRole.Owner);
         var request = new RetrievalRequest(question, [DatasetId.Parse(host.Dataset)]) { Settings = settings?.Invoke(RetrievalSettings.Default) ?? RetrievalSettings.Default };
         var result = await scope.ServiceProvider.GetRequiredService<IRetrievalService>().RetrieveAsync(request, TestContext.Current.CancellationToken);
         result.IsSuccess.Should().BeTrue(result.IsSuccess ? string.Empty : result.Error.Message);

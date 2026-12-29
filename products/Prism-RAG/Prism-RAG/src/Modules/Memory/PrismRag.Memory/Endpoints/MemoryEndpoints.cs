@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Memory.Application;
 using PrismRag.Memory.Contracts;
@@ -31,9 +31,11 @@ internal sealed class MemoryEndpointModule : IEndpointModule
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var memories = endpoints.MapApiGroup("memories", "Memory").Protected();
+        memories.MapDelete("/users/{subject}", ForgetUserAsync).WithName("ForgetMemoryUser").WithSummary("Forgets an end user across every memory of the tenant: their messages and items, and their messages among other users' sources. The user themselves, or a tenant administrator.")
+            .Produces<UserForgetReport>().RequirePermission(Permission.Read, UseScope);
         memories.MapGet("/", ListAsync).WithName("ListMemories").Produces<IReadOnlyList<MemoryDto>>().RequirePermission(Permission.Read, UseScope);
         memories.MapPost("/", CreateAsync).WithName("CreateMemory").Produces<MemoryDto>(StatusCodes.Status201Created)
-            .RequirePermission(Permission.Create, ManageScope).Audited("memory.create");
+            .RequirePermission(Permission.Create, ManageScope).RequireQuota(PrismRag.Abstractions.Operations.QuotaAdmissionPoint.MemoryCreate).Audited("memory.create");
         memories.MapGet("/{memoryId:guid}", GetAsync).WithName("GetMemory").Produces<MemoryDto>().RequirePermission(Permission.Read, UseScope, Kind);
         memories.MapPut("/{memoryId:guid}", UpdateAsync).WithName("UpdateMemory").Produces<MemoryDto>()
             .RequirePermission(Permission.Edit, ManageScope, Kind).Audited("memory.update", Kind, RouteValue);
@@ -61,7 +63,7 @@ internal sealed class MemoryEndpointModule : IEndpointModule
     private static async Task<IResult> CreateAsync(MemoryRequest request, Memories memories, HttpContext context)
     {
         var result = await memories.CreateAsync(request, context.RequestAborted).ConfigureAwait(false);
-        return result.Match(memory => Results.Created(new Uri($"/api/v1/memories/{memory.Id}", UriKind.Relative), memory), error => error.ToProblem());
+        return result.Match(memory => Results.Created(new Uri($"/rag/v1/memories/{memory.Id}", UriKind.Relative), memory), error => error.ToProblem());
     }
 
     private static async Task<IResult> GetAsync(Guid memoryId, Memories memories, HttpContext context) =>
@@ -105,4 +107,7 @@ internal sealed class MemoryEndpointModule : IEndpointModule
 
     private static async Task<IResult> SourceAsync(Guid memoryId, Guid itemId, Memories memories, HttpContext context) =>
         (await memories.SourceAsync(memoryId, itemId, context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
+
+    private static async Task<IResult> ForgetUserAsync(string subject, IMemoryService memories, HttpContext context) =>
+        (await memories.ForgetUserAsync(Uri.UnescapeDataString(subject ?? string.Empty), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 }

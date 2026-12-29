@@ -262,7 +262,7 @@ public abstract class EmailParserBase(IServiceProvider services, IBlobStore blob
             {
                 File = new SourceFileInfo("body.html", "html", bytes.Length, "text/html"),
                 Content = content,
-                Options = new ParserOptions { Settings = JsonDocument.Parse("""{"removeBoilerplate":false}""").RootElement },
+                Options = new ParserOptions { Settings = JsonElement.Parse("""{"removeBoilerplate":false}""") },
             },
             new Progress<StageProgress>(_ => { }),
             context.CancellationToken).ConfigureAwait(false);

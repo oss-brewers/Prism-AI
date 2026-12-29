@@ -9,7 +9,7 @@ namespace PrismRag.Plugins.Scanning.Clamd.Tests;
 /// <summary>The clamd-protocol scanner (FR-FILE-008, WP-9.10) against the fake daemon of the test kit.</summary>
 public sealed class ClamdScannerTests : IAsyncLifetime
 {
-    private static readonly ScanContext _context = new("report.pdf", "application/pdf", WorkspaceId.FromGuid(IdFactory.System.NewGuid()));
+    private static readonly ScanContext _context = new("report.pdf", "application/pdf", TenantId.FromGuid(IdFactory.System.NewGuid()));
 
     private FakeScanningDaemon _daemon = null!;
 

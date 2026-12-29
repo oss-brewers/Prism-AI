@@ -192,7 +192,7 @@ function Find-ReferenceClone {
                 $owner = Get-RepositoryOwner "$url"
                 if ($owner -and $owner -notin $script:OtherOwners) { $folder }
             })
-        if ($found.Count -gt 1) { throw "More than one clone under $candidate could be the reference implementation: $($found -join ', '). Set PRISMRAG_REFERENCE_PATH to the one to compare with." }
+        if ($found.Count -gt 1) { throw "More than one clone under $candidate could be the reference implementation: $($found -join ', '). Set PRISM_RAG_REFERENCE_PATH to the one to compare with." }
         if ($found.Count -eq 1) { return $found[0] }
     }
     return $null

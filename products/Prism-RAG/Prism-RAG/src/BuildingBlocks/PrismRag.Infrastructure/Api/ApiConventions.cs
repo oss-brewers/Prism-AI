@@ -7,9 +7,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Persistence;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
 
 namespace PrismRag.Infrastructure.Api;
@@ -30,8 +30,8 @@ public enum EndpointClass
     Webhook,
 
     /// <summary>
-    /// Inference: completions, agent runs, retrieval, the OpenAI-compatible API and the MCP server (WP-9.10). Limited per
-    /// credential and workspace, and in how many run at once in a workspace.
+    /// Inference: retrieval, answers and the MCP server (WP-9.10). Limited per credential and tenant, and in how many run at
+    /// once in a tenant.
     /// </summary>
     Inference,
 }
@@ -39,7 +39,7 @@ public enum EndpointClass
 /// <summary>What a request counts against in its workspace's limits of requests in flight (WP-9.10).</summary>
 public enum ConcurrencyClass
 {
-    /// <summary>An inference request: a completion, an agent run, a retrieval, a call of the compatible APIs.</summary>
+    /// <summary>An inference request: a retrieval, an answer, a call of an MCP tool.</summary>
     Inference,
 
     /// <summary>An upload: a route whose body is streamed.</summary>
@@ -124,7 +124,7 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
     public const string Code = ApiErrorCodes.RateLimitExceeded;
 
     /// <summary>The address prefixes the limits apply to.</summary>
-    public static IReadOnlyList<string> LimitedPrefixes { get; } = ["/api", "/openai", "/mcp"];
+    public static IReadOnlyList<string> LimitedPrefixes { get; } = ApiSurfaces.Prefixes;
 
     private static readonly TimeSpan _window = TimeSpan.FromMinutes(1);
 
@@ -147,7 +147,7 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
         var settings = context.RequestServices.GetService<ISettings>();
         var limit = settings is null ? Default(endpointClass) : await settings.GetAsync(Key(endpointClass), null, context.RequestAborted).ConfigureAwait(false);
         var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var credential = context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? context.User.FindFirstValue(PrismRagClaimTypes.UserId);
+        var credential = context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? context.User.FindFirstValue(PrismRagClaimTypes.Subject);
         var partition = endpointClass switch
         {
             EndpointClass.Authentication => address,
@@ -156,7 +156,7 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
             // stays in the window of its address.
             EndpointClass.PublicEmbed => (context.User.FindFirstValue(PrismRagClaimTypes.CredentialId) ?? "anonymous") + "@" + address,
             EndpointClass.Webhook => context.Request.Path.Value + "@" + address,
-            EndpointClass.Inference => (credential ?? address) + "|" + (context.User.FindFirstValue(PrismRagClaimTypes.Workspace) ?? context.Request.Headers[WorkspaceHeaders.WorkspaceId].ToString()),
+            EndpointClass.Inference => (credential ?? address) + "|" + (context.User.FindFirstValue(PrismRagClaimTypes.Workspace) ?? context.Request.Headers[WorkspaceHeaders.TenantId].ToString()),
             _ => credential ?? address,
         };
 
@@ -193,10 +193,8 @@ public sealed class RateLimitingMiddleware : IMiddleware, IDisposable
         }
 
         var path = context.Request.Path;
-        return path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Authentication
-            : path.StartsWithSegments("/api/v1/public", StringComparison.OrdinalIgnoreCase) ? EndpointClass.PublicEmbed
-            : path.StartsWithSegments("/api/v1/hooks", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Webhook
-            : path.StartsWithSegments("/openai", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Inference
+        // A route of another class declares it (EndpointClassMetadata); by path only MCP is inference.
+        return path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) ? EndpointClass.Inference
             : EndpointClass.Management;
     }
 
@@ -236,7 +234,7 @@ public sealed class WorkspaceConcurrencyMiddleware : IMiddleware, IDisposable
             ConcurrencyClass.Upload => ApiSettings.UploadConcurrencyPerWorkspace,
             _ => null,
         };
-        if (key is null || context.RequestServices.GetService<IWorkspaceContext>()?.Current is not { } workspace)
+        if (key is null || context.RequestServices.GetService<IKnowledgeContext>()?.Current is not { } workspace)
         {
             await next(context).ConfigureAwait(false);
             return;
@@ -269,7 +267,7 @@ public sealed class WorkspaceConcurrencyMiddleware : IMiddleware, IDisposable
         }
 
         var path = context.Request.Path;
-        if ((path.StartsWithSegments("/openai", StringComparison.OrdinalIgnoreCase) || path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase)) && HttpMethods.IsPost(context.Request.Method))
+        if (path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsPost(context.Request.Method))
         {
             return ConcurrencyClass.Inference;
         }
@@ -295,7 +293,7 @@ public sealed class RequestLimitsMiddleware : IMiddleware
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
-        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        if (ApiSurfaces.Includes(context.Request.Path))
         {
             var streamed = context.GetEndpoint()?.Metadata.GetMetadata<StreamedBodyMetadata>();
             var limit = streamed is not null
@@ -464,4 +462,17 @@ public static class ApiConventionExtensions
     public static TBuilder InClass<TBuilder>(this TBuilder builder, EndpointClass endpointClass)
         where TBuilder : IEndpointConventionBuilder =>
         builder.WithMetadata(new EndpointClassMetadata(endpointClass));
+}
+
+/// <summary>
+/// The paths of the API's surfaces, which the request limits, the rate limits, the no-store header and the database's
+/// readiness apply to: the REST API under <c>/rag</c> (C6.6), its older root <c>/api</c>, and MCP.
+/// </summary>
+public static class ApiSurfaces
+{
+    /// <summary>The prefixes, each a whole path segment.</summary>
+    public static IReadOnlyList<string> Prefixes { get; } = ["/rag", "/api", "/mcp"];
+
+    /// <summary>Whether a path is on one of the surfaces.</summary>
+    public static bool Includes(PathString path) => Prefixes.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
 }

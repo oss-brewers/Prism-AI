@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Models;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
@@ -41,7 +42,7 @@ public sealed class RetrievalFullPipelineTests
     public async Task Every_step__runs_on_the_postgres_store()
     {
         var completions = new PrismRag.Testing.ApiHost.ScriptedCompletions { ScriptRetrieval = false };
-        foreach (var feature in new[] { "retrieval.rewrite", "retrieval.keywords", "retrieval.translate", "retrieval.metadata-filter" })
+        foreach (var feature in new[] { PrismRag.Abstractions.Models.ModelFeatures.RetrievalRewrite, PrismRag.Abstractions.Models.ModelFeatures.RetrievalExpand, PrismRag.Abstractions.Models.ModelFeatures.RetrievalFilter })
         {
             completions.Features.Add(feature);
         }
@@ -50,17 +51,26 @@ public sealed class RetrievalFullPipelineTests
         completions.Reranker = reranker;
         await using var host = await IngestionApiHost.StartAsync(runsJobs: true, realPipeline: true, configure: completions.Configure, extra: new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
+            ["Prism:Rag:Plugins:Load:Enabled:7"] = "enrichment.builtin",
         }, plugins: [typeof(PrismRag.Plugins.Enrichment.EnrichmentPlugin).Assembly, .. PrismRag.Testing.ApiHost.ScriptedCompletions.Plugins]);
         using var owner = await host.OwnerAsync();
+        var (saved, draft) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, "api/v1/templates/ingestion/child-chunks/draft", new
+        {
+            baseHash = (string?)null,
+            document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general@1", stages = new { chunk = new { chunker = "token", chunkSize = 512, overlapPercent = 0, delimiters = "\n.", childDelimiters = "." } } },
+        });
+        saved.Should().Be(HttpStatusCode.OK, draft.ToString());
+        var (published, version) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/templates/ingestion/child-chunks:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
+        published.Should().Be(HttpStatusCode.OK, version.ToString());
+        var (pinned, pins) = await IngestionApiHost.SendAsync(owner, HttpMethod.Put, $"api/v1/datasets/{host.Dataset}/templates", new { templates = new[] { "child-chunks" } });
+        pinned.Should().Be(HttpStatusCode.OK, pins.ToString());
         using (var read = await owner.Http.GetAsync(new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative), TestContext.Current.CancellationToken))
         {
             using var patch = new HttpRequestMessage(HttpMethod.Patch, new Uri($"api/v1/datasets/{host.Dataset}", UriKind.Relative))
             {
                 Content = System.Net.Http.Json.JsonContent.Create(new
                 {
-                    chunker = new { chunkSize = 512, overlapPercent = 0, delimiters = new[] { "\n", "." }, childDelimiters = "." },
-                    enrichment = new { builtInMetadata = new[] { "file_name" } },
+                    settings = new { builtInMetadata = new[] { "file_name" } },
                 }),
             };
             patch.Headers.IfMatch.Add(read.Headers.ETag!);
@@ -70,13 +80,12 @@ public sealed class RetrievalFullPipelineTests
 
         await host.UploadFilesAsync(owner, _corpus);
         (await host.SettledAsync(owner)).Values.Should().OnlyContain(document => document.GetProperty("status").GetString() == "succeeded");
-        var (_, profile) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, "api/v1/me");
-        var user = UserId.Parse(profile.GetProperty("id").GetString()!);
+        var user = host.Host.Identities[IngestionApiHost.Email].Id;
 
         async Task<RetrievalResponse> RetrieveAsync(string question, Func<RetrievalSettings, RetrievalSettings> settings, IReadOnlyList<RetrievalTurn>? history = null)
         {
             await using var scope = host.Host.App.Services.CreateAsyncScope();
-            using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(host.Team), user, WorkspaceRole.Owner);
+            using var acting = WorkspaceScope.Begin(TenantId.Parse(host.Team), user, WorkspaceRole.Owner);
             var request = new RetrievalRequest(question, [DatasetId.Parse(host.Dataset)]) { Settings = settings(RetrievalSettings.Default with { SimilarityThreshold = 0 }), History = history, IncludeTrace = true };
             var result = await scope.ServiceProvider.GetRequiredService<IRetrievalService>().RetrieveAsync(request, TestContext.Current.CancellationToken);
             result.IsSuccess.Should().BeTrue(result.IsSuccess ? string.Empty : result.Error.Message);

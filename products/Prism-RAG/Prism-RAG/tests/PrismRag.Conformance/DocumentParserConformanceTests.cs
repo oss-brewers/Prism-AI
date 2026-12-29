@@ -49,7 +49,7 @@ public static class SolutionRoot
 public static class ParsedDocumentGolden
 {
     /// <summary>The environment variable that rewrites the golden files instead of comparing them.</summary>
-    public const string UpdateVariable = "PRISMRAG_UPDATE_GOLDEN";
+    public const string UpdateVariable = "PRISM_RAG_UPDATE_GOLDEN";
 
     /// <summary>The canonical JSON of a parsed document, with the keys of stored images scrubbed.</summary>
     public static string Canonical(ParsedDocument document) => Canonical(ParsedDocumentSerializer.Serialize(document));
@@ -174,14 +174,14 @@ public abstract class DocumentParserFixture : ConformanceFixture
 /// within a twentieth of a point; blocks are in
 /// reading order; positions lie inside their pages; progress is reported; cancellation is honoured; malformed input
 /// fails with <see cref="PermanentPortException"/>, never with another exception. A golden file is written, not
-/// compared, when the environment variable <c>PRISMRAG_UPDATE_GOLDEN</c> is <c>1</c>; it is then reviewed and
+/// compared, when the environment variable <c>PRISM_RAG_UPDATE_GOLDEN</c> is <c>1</c>; it is then reviewed and
 /// committed with the fixture.
 /// </summary>
 /// <typeparam name="TFixture">The fixture that creates the parser.</typeparam>
 public abstract class DocumentParserConformanceTests<TFixture>(TFixture fixture) : ConformanceTests<TFixture>(fixture)
     where TFixture : DocumentParserFixture
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
 
     [Fact]
     public async Task Golden__each_fixture_parses_to_its_golden_document()

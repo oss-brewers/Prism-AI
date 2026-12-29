@@ -75,7 +75,7 @@ public sealed class DocumentMetadataTests
         var chunk = new Chunk { Id = $"c{ordinal}", Kind = ChunkKind.Text, Ordinal = ordinal, Text = $"Chunk {ordinal}." };
         if (metadata is not null)
         {
-            chunk.Fields[IndexFields.Metadata] = JsonDocument.Parse(metadata).RootElement.Clone();
+            chunk.Fields[IndexFields.Metadata] = JsonElement.Parse(metadata).Clone();
         }
 
         if (!searchable)
@@ -105,9 +105,9 @@ public sealed class DocumentMetadataTests
     [Fact]
     public void A_record__carries_its_chunks_id__whether_it_was_changed_by_hand__and_the_documents_metadata_under_its_own()
     {
-        var document = new DocumentIndexContext(DocumentId.New(), WorkspaceId.New(), DatasetId.New(), "notes.txt", true, 1, "en", "m@i@p", 4, 1)
+        var document = new DocumentIndexContext(DocumentId.New(), TenantId.New(), DatasetId.New(), "notes.txt", true, 1, "en", "m@i@p", 4, 1)
         {
-            Metadata = new Dictionary<string, JsonElement> { ["department"] = JsonDocument.Parse("\"Finance\"").RootElement.Clone(), ["year"] = JsonDocument.Parse("2023").RootElement.Clone() },
+            Metadata = new Dictionary<string, JsonElement> { ["department"] = JsonElement.Parse("\"Finance\"").Clone(), ["year"] = JsonElement.Parse("2023").Clone() },
         };
         var chunk = Chunk(0, """{"year":2024}""");
         chunk.Fields[IndexFields.IsManual] = true;
@@ -204,7 +204,7 @@ public sealed class OverrideLifecycleTests
         var (added, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"{path}/chunks", new { text = "Parking is free on Fridays." });
         var (_, warning) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"{path}/edits");
         await using (var scope = host.Host.App.Services.CreateAsyncScope())
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(host.Team)))
+        using (WorkspaceScope.Begin(TenantId.Parse(host.Team)))
         {
             var started = await scope.ServiceProvider.GetRequiredService<IIngestionService>().StartAsync(DatasetId.Parse(host.Dataset), new IngestionDocumentsRequest([DocumentId.Parse(document)]), IngestionTriggers.Rebuild, TestContext.Current.CancellationToken);
             started.IsSuccess.Should().BeTrue();
@@ -235,7 +235,7 @@ public sealed class ChunkIndexerTests
     private static IndexRecord Record(IngestibleDocument document, object? text) => new()
     {
         Id = "manual",
-        Workspace = WorkspaceId.New(),
+        Workspace = TenantId.New(),
         Dataset = document.Dataset,
         Document = document.Id,
         Fields = new Dictionary<string, object?> { [IndexFields.Text] = text, [IndexFields.Kind] = "text" },
@@ -254,7 +254,7 @@ public sealed class ChunkIndexerTests
         var (vectors, again, none, written, empty, missing, unparsed, read, nonsense) = await stages.Harness.InAsync(async services =>
         {
             var indexer = services.GetRequiredService<IChunkIndexer>();
-            var record = Record(document, JsonDocument.Parse("\"alpha, by hand\"").RootElement.Clone());
+            var record = Record(document, JsonElement.Parse("\"alpha, by hand\"").Clone());
             return (
                 await indexer.EmbedAsync(document.Id, [record, Record(document, 42)], null, ct),
                 await indexer.EmbedAsync(document.Id, [record], document.EmbeddingModel, ct),

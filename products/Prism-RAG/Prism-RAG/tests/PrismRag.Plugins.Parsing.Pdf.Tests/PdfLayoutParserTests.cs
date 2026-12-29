@@ -33,7 +33,7 @@ internal static class LayoutFixtures
     public static string PathOf(string name) => SolutionRoot.Combine($"{Folder}/{name}");
 
     /// <summary>The models and fonts, as the layout analyser's tests find them, in <c>.layout</c> of the solution.</summary>
-    public static string Assets => Environment.GetEnvironmentVariable("PRISMRAG_LAYOUT_ASSETS") is { Length: > 0 } configured ? configured : SolutionRoot.Combine(".layout");
+    public static string Assets => Environment.GetEnvironmentVariable("PRISM_RAG_LAYOUT_ASSETS") is { Length: > 0 } configured ? configured : SolutionRoot.Combine(".layout");
 
     public static void RequireFonts()
     {
@@ -58,7 +58,7 @@ internal static class LayoutFixtures
         await using var content = File.OpenRead(PathOf(name));
         var request = new ParseRequest
         {
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Document = DocumentId.New(),
             File = new SourceFileInfo(name, "pdf", content.Length),
             Content = content,
@@ -242,7 +242,7 @@ public sealed class PdfLayoutParserTests
         parser.CanParse(file with { Extension = "docx" }, LayoutFixtures.Layout()).Should().BeFalse();
         without.CanParse(file, LayoutFixtures.Layout()).Should().BeFalse();
         parser.Descriptor.Isolation.Should().Be(IsolationMode.ParserHost);
-        var request = new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = file, Content = new MemoryStream([1]), Options = LayoutFixtures.Layout() };
+        var request = new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = file, Content = new MemoryStream([1]), Options = LayoutFixtures.Layout() };
         await FluentActions.Awaiting(() => without.ParseAsync(request, new Progress<StageProgress>(), TestContext.Current.CancellationToken)).Should().ThrowAsync<PermanentPortException>().WithMessage("*layout.onnx*");
         await FluentActions.Awaiting(() => parser.ParseAsync(request with { Options = LayoutFixtures.Layout(""","dpi":900""") }, new Progress<StageProgress>(), TestContext.Current.CancellationToken)).Should().ThrowAsync<PermanentPortException>().WithMessage("*dpi*");
     }
@@ -280,7 +280,7 @@ public sealed class PdfLayoutQualityTests
             var pdf = GoldenPdf.Write(fonts, [page]);
             var request = new ParseRequest
             {
-                Workspace = WorkspaceId.New(),
+                Workspace = TenantId.New(),
                 Document = DocumentId.New(),
                 File = new SourceFileInfo(page.Truth.Id + ".pdf", "pdf", pdf.Length),
                 Content = new MemoryStream(pdf),
@@ -315,7 +315,7 @@ public sealed class PdfLayoutThroughputBench
             var pages = set.Where(page => page.Truth.Scanned == scanned).Take(5).ToList();
             var pdf = GoldenPdf.Write(fonts, pages);
             var clock = Stopwatch.StartNew();
-            var request = new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = new SourceFileInfo("bench.pdf", "pdf", pdf.Length), Content = new MemoryStream(pdf), Options = LayoutFixtures.Layout() };
+            var request = new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = new SourceFileInfo("bench.pdf", "pdf", pdf.Length), Content = new MemoryStream(pdf), Options = LayoutFixtures.Layout() };
             await new PdfLayoutParser([analyzer], new InMemoryBlobStore()).ParseAsync(request, new Progress<StageProgress>(), TestContext.Current.CancellationToken);
             return pages.Count * 60 / clock.Elapsed.TotalSeconds;
         }

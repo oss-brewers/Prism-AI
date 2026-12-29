@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Domain;
 using PrismRag.Memory.Infrastructure;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
@@ -20,8 +22,14 @@ namespace PrismRag.Memory.Application;
 /// raw messages that are not forgotten, of the types asked for, confined to the end user where the memory keeps end users
 /// apart, and merges the memories' hits by score.
 /// </summary>
-internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, IJobScheduler jobs, TimeProvider clock) : IMemoryService
+internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, IJobScheduler jobs, TimeProvider clock, IServiceProvider? services = null) : IMemoryService
 {
+    /// <inheritdoc />
+    public Task<Result<UserForgetReport>> ForgetUserAsync(string subject, CancellationToken cancellationToken) =>
+        services?.GetService(typeof(UserForgetting)) is UserForgetting forgetting
+            ? forgetting.ForgetUserAsync(subject, cancellationToken)
+            : Task.FromResult<Result<UserForgetReport>>(Error.NotImplemented("memory.forget_unavailable", "This host cannot forget a user."));
+
     /// <summary>The most messages one write holds.</summary>
     public const int MaximumMessages = 100;
 
@@ -29,6 +37,23 @@ internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, 
     public const int MaximumTopN = 50;
 
     public static readonly Error NotFound = Error.NotFound(MemoryErrors.NotFound, "The memory does not exist, or you cannot see it.");
+
+    // The decision the route's permission filter takes on a write: edit the memory, with the scope a key needs to write.
+    private async Task<Error?> RefusalAsync(MemoryAggregate held, CancellationToken cancellationToken)
+    {
+        if (services?.GetService(typeof(IKnowledgeAuthorizer)) is not IKnowledgeAuthorizer authorizer)
+        {
+            return null;
+        }
+
+        var resource = new ResourceRef(held.TenantId, MemoryResources.Memory, held.Id.ToString(), held.OwnerSubject, held.SharingScope);
+        return await authorizer.DecideAsync(Permission.Edit, resource, Endpoints.MemoryEndpointModule.UseScope, cancellationToken).ConfigureAwait(false) switch
+        {
+            PermissionDecision.Allow => null,
+            PermissionDecision.DenyForbidden => Error.Forbidden(PermissionErrorCodes.Forbidden, "Your role, or your key's scope, does not allow this."),
+            _ => NotFound,
+        };
+    }
 
     public async Task<Result<MemoryWriteReceipt>> WriteAsync(Guid memory, IReadOnlyList<MemoryMessageInput> messages, CancellationToken cancellationToken)
     {
@@ -46,6 +71,12 @@ internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, 
                 return NotFound;
             }
 
+            // In process the contract decides as the route does (C6.6): the caller may edit the memory, or it is not found.
+            if (attempt == 1 && await RefusalAsync(held, cancellationToken).ConfigureAwait(false) is { } refused)
+            {
+                return refused;
+            }
+
             var now = clock.GetUtcNow();
             var seq = held.Append(messages.Count, now);
             var written = new List<Guid>(messages.Count);
@@ -54,7 +85,7 @@ internal sealed class MemoryService(MemoryDbContext context, MemoryIndex index, 
                 var message = new MemoryMessage
                 {
                     Id = IdFactory.System.NewGuid(),
-                    WorkspaceId = held.WorkspaceId,
+                    TenantId = held.TenantId,
                     MemoryId = held.Id,
                     Seq = seq++,
                     Role = input.Role,

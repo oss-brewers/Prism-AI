@@ -1,80 +1,74 @@
 # What works today
 
-**Level:** Beginner · **Status:** Snapshot of 2026-11-30. The live source of truth is [`implementation/STATUS.md`](../../implementation/STATUS.md)
+**Level:** Beginner · **Status:** On 2026-12-28: phases C0 to C6 of the context layer and C7.1 to C7.5 are done (57 of 58 work packages); C7.6, release 1.0, waits on the owner. Nothing is released
 
 ## In short
 
-Prism-RAG is being built one *work package* at a time, in the order set by the [implementation plan](../../implementation/README.md). The work of releases R1 (upload, then ask with citations) and R2 (document intelligence) is built: accounts and workspaces, model providers, datasets and ingestion, layout-aware parsing, every chunking template, enrichment, hybrid retrieval, chat assistants, the chunk editor, two search stores and two Docker Compose profiles. Agents and workflows (R3) and everything after them are fully designed but not yet built. This page explains how the work is organised, shows what you can use now, and shows how to check progress yourself.
+Prism-RAG was first built as a full platform: a web client, a canvas, chat assistants, agents, channels, accounts, a model gateway, a run host and a sandbox. The owner decided on 2026-12-24 that it is the **context layer** of the Prism AI suite only, and on 2026-12-26 asked for that change to be built. The platform as built was tagged `prism-rag-platform-fixed-point` and is not released.
 
-## How the work is organised
+The change is planned as 58 work packages in eight phases, C0 to C7. All but the last are done: what left the product has left, every model comes from Prism Gateway, templates, skills, functions, ontologies and profiles configure ingestion and retrieval, the five strategies and the answer operation are in place, callers are tenants and subjects from tokens and keys, the database has one schema baseline, every search provider carries the index schema, the deployment assets and images exist, and every test tier has run. Release 1.0 (C7.6) waits for steps only the owner can take.
 
-The plan cuts the product into **131 work packages** grouped in **eleven phases**. Phases ship as **releases**:
+## The phases
 
-| Release | Theme | Built by phases | What it gives you |
+| Phase | Work packages | What it did | State |
 |---|---|---|---|
-| **R1 — MVP** | Upload → ask with citations | 0 Foundations, 1 Platform core, 2 Model gateway, 3 Knowledge and ingestion, 4 Retrieval and chat | Accounts and workspaces, model providers, datasets, upload, the General and One templates, hybrid retrieval, retrieval testing, chat assistants with citations, an OpenAI-compatible chat API, a minimal web client, the Minimal Docker Compose profile |
-| **R2 — Document intelligence** | Hard documents done right | 5 | Layout-aware PDF parsing, OCR, tables, every chunking template, enrichment, parent-child chunks, the chunk editor, a second search store |
-| **R3 — Agents (general availability)** | Build and run workflows | 6 Agents and workflows, 9 General availability | The agent canvas, nodes, tools, MCP client, code sandbox, human-in-the-loop, publishing and embedding, custom ingestion pipelines, the admin console, the full CLI, the scale profile |
-| **R4 — Knowledge and reach** | Deeper answers, wider reach | 7 Knowledge depth, 8 Reach | Agentic retrieval, knowledge compilation, memory, search apps, data-source connectors and sync, chat channels, the MCP server |
-| **R5 — Enterprise hardening** | Operate at scale | 10 | Multi-factor authentication and provisioning, fine-grained permissions, quotas, more provider plugins, the migration toolkit |
+| C0 Fixed point and foundations | 8 | The fixed point and parity fixtures; .NET 11 and the suite's package versions; the suite's names (`Prism:Rag:`, `PRISM_RAG_*`, `prism.rag.*`); PostgreSQL alone, the MySQL path removed | Done |
+| C1 Seams | 8 | The caller as a knowledge context; the model resolver in the abstractions; the stage runner; the answer service; the toolset in the Retrieval module; the Templates module | Done |
+| C2 Models through Prism Gateway | 3 | The resolver over the gateway, and the platform's model gateway removed | Done |
+| C3 The carve-out | 7 | The web client, canvas, agents, conversations, channels, accounts and workspaces moved out; the run host, the sandbox and the agent runtime deleted; the Access module in place of Identity | Done |
+| C4 Templates, skills, functions and ontologies | 10 | The template document, store, validation and catalogue; ingestion templates with parity; supporting functions; the skill library; the extract stage; compilation templates; trying and exporting templates; domain ontologies | Done |
+| C5 Retrieval strategies, answers and profiles | 10 | The strategy port and retrieval templates; answers and citations as routes; `corrective`, `graph` (local and global, with communities), `agentic` through the host, `sql`; wiki pages as records; evaluation by strategy; RAG profiles | Done |
+| C6 Access and the contract | 6 | The tenant as a string; issuers, claims and `prk_` keys; document access with subjects on every path; the missing routes; limits, erasure and export; the server package, the routes under `/rag/v1` and the clients | Done |
+| C7 Baseline and release | 6 | C7.1 one migration baseline (datasets pin ingestion templates, the role `prism_rag_app`); C7.2 the index schema on every provider; C7.3 deployment assets and images, the engine packable; C7.4 the requirement suites; C7.5 these documents — all done. C7.6 release 1.0 | C7.6 in progress |
 
-A work package is named `WP-<phase>.<number>`; for example WP-4.9 is the ninth package of Phase 4 (the OpenAI-compatible API). Each one lists the tests to write first, the code to write, the coverage it must reach and the checks that prove it done. See [Specifications and work packages](contributing/specifications-and-work-packages.md) for how that works.
+The plan and the evidence of each work package are in the [implementation plan](../../design/implementation/README.md) and its [status](../../design/implementation/STATUS.md).
 
-## Where things stand
+## What you can use
 
-| Phase | Release | Work packages | Done | In review | Not started |
-|---|---|---|---|---|---|
-| 0 — Foundations | R1 | 10 | 7 | 3 | 0 |
-| 1 — Platform core | R1 | 12 | 1 | 11 | 0 |
-| 2 — Model gateway | R1 | 9 | 1 | 8 | 0 |
-| 3 — Knowledge and ingestion | R1 | 15 | 3 | 12 | 0 |
-| 4 — Retrieval and chat | R1 | 12 | 3 | 9 | 0 |
-| 5 — Document intelligence | R2 | 14 | 0 | 14 | 0 |
-| 6 — Agents and workflows | R3 | 18 | 0 | 0 | 18 |
-| 7 — Knowledge depth | R4 | 11 | 0 | 0 | 11 |
-| 8 — Reach | R4 | 11 | 0 | 0 | 11 |
-| 9 — General availability | R3 | 12 | 0 | 0 | 12 |
-| 10 — Enterprise hardening | R5 | 7 | 0 | 0 | 7 |
+On the branch where the work is committed, from the source:
 
-*In review* means the code is complete and its checks pass, but the package waits for a person: a report to read, a dashboard to look at, or a package it depends on that is itself in review. The code of every package in review is in the repository and can be used.
+- **The REST API** under `/rag/v1` (the reference host still answers `/api/v1` as an alias), described by `openapi/v1.json` (183 paths) and served with a Scalar reference at `/scalar`: datasets and documents, uploads and ingestion, templates and skills, the catalogue, compiled knowledge and the graph, retrieval, answers and citation attribution, the tool routes, evaluation, memory, data sources, keys and grants, administration.
+- **The MCP server** at `/mcp`, with the retrieval, answer, chunk, metadata, navigation, graph, memory and skill tools.
+- **The clients**: `PrismAI.RAG.Client` for .NET and `@prismrag/client` for TypeScript, both generated from the description, with helpers for resumable uploads, waiting for an ingestion and streaming an answer. The Python client is generated by `./build.ps1 python-client`, which needs Docker.
+- **The command-line tool** `prism-rag`: datasets, documents, sources, templates and skills, retrieval, keys, and administration.
+- **The server package** `PrismAI.RAG.Server` (project `PrismRag.Server`), to embed Prism-RAG in another host. It and the engine's projects are packable; the packages are published with the release (C7.6).
+- **The deployment assets**: the images `prism-rag`, `prism-rag-parser`, `prism-rag-migrator` and `prism-rag-cli`, the Compose profiles minimal and standard, and the Kubernetes manifests ([Deploying Prism-RAG](deploy/README.md)).
 
-## What you can use now
+The guides start at [Getting started as a backend](quickstart.md).
 
-| Area | What works | Where to read |
-|---|---|---|
-| **Run the platform** | The Minimal Docker Compose profile (one container) and the Standard profile (API and worker apart, with optional layout models and Qdrant); for development, one command starts everything with the Aspire dashboard | [Quick start](quickstart.md), [Deployment profiles](operate/deployment-profiles.md), [Run it locally](getting-started/run-locally.md) |
-| **Accounts, workspaces, keys** | Registration, sign-in, the first administrator's bootstrap; workspaces, members, roles and invitations; scoped API keys | [Workspaces and accounts](guide/workspaces-and-accounts.md) |
-| **Administration** | System information, runtime settings, a tamper-evident audit log, operation status, search store maintenance (migrate, verify, rebuild) | [Administration](guide/administration.md) |
-| **Model providers** | OpenAI, OpenAI-compatible and Ollama providers, default models per capability, metering, retries and rate limits, rerank models over HTTP | [Model providers](guide/model-providers.md) |
-| **Datasets and documents** | Datasets with parsing settings, resumable uploads, a file manager, URL import, metadata, ingestion with live progress, re-embedding with a new model | [Datasets and documents](guide/datasets-and-documents.md) |
-| **Parsing and chunking** | PDF (plain text and layout-aware, with OCR and table structure, on an installable model pack), Office, HTML, EPUB, e-mail, images, audio, alternative and remote parsers in an isolated parser host; all twelve templates, parent-child chunks; the chunk viewer and editor | [Parsing and chunking](guide/parsing-and-chunking.md) |
-| **Enrichment** | Keywords, questions, summaries and metadata generated per chunk by a language model | [Enrichment and knowledge compilation](guide/enrichment-and-knowledge-compilation.md) |
-| **Retrieval** | Hybrid search with fusion, rerank, query expansion, cross-language retrieval, metadata filters, the retrieval test page; Chinese, Japanese and Korean keyword matching; PostgreSQL or Qdrant as the search store | [Retrieval and search](guide/retrieval-and-search.md) |
-| **Chat** | Assistants over datasets, conversations with cited answers, streaming, an OpenAI-compatible chat API | [Chat assistants](guide/chat-assistants.md) |
-| **APIs, clients and the CLI** | The versioned REST API with its committed description, the .NET and TypeScript clients, and `prismrag` | [APIs, SDKs and the CLI](guide/apis-sdks-and-cli.md) |
-| **Plugin system** | Every port contract, compiled-in and allow-listed dynamic plugins, the plugin SDK, conformance kits packed as NuGet packages | [Extending Prism-RAG](extending/README.md) |
-| **Build and quality gates** | Formatting, analysers, coverage, mutation, architecture, API, licence, evaluation and release checks, run by `./build.ps1` and by the pipeline on every push | [Building and testing](contributing/building-and-testing.md), [Quality gates](contributing/quality-gates.md) |
+## What is not done yet
 
-## What is not built yet
+| Item | Where it is taken |
+|---|---|
+| Release 1.0: the merge to `master`, the release check and the evidence pack. Every product of the suite is at 1.0.0, Prism Gateway's packages included (2026-12-29), and ships under one tag of the repository, `v1.0.0`, kept local. The release check refuses until the traceability matrix matches the tests that exist and the attestations RC-3, RC-6, RC-7 and REVIEW are given | C7.6, the owner |
+| The latency gates of the load tier (retrieval p50, the answer's overhead p95, errors under a burst), which fail on the development laptop, and the 100,000-record search test: to be measured on the reference deployment | The owner (hardware) |
+| Each strategy's record under real models | The milestone *Four forms of RAG* |
+| Acceptance of agentic retrieval with Prism-Agents | Prism-Agents' side (AG-RAG) |
+| Forgetting a user as an operation above 10,000 rows (it runs in the request for now) | Not yet given to a package: the owner's choice |
+| The tables in the schema `prism_rag`: they stay in the connection's schema for now | Open item |
+| The import tool `tools/PrismRag.Migration` still calls routes that left with the re-scope and is not usable against the context layer; whether it is reworked or retired | The owner's decision |
+| A local orchestration host (AppHost), which needs the Aspire hosting packages pinned; a Prism Gateway connection's API key given as a file or kept in the default secret store | Open items |
 
-Everything below is specified in full and planned, but you cannot use it yet:
+## What ran on 2026-12-28
 
-| Capability | Release | First work packages |
-|---|---|---|
-| The agent canvas, nodes, tools, MCP client, sandbox, publishing, custom ingestion pipelines | R3 | WP-6.1 to WP-6.18 |
-| External sign-in, the admin console, quotas, the full CLI, Kubernetes assets, object storage and broker plugins | R3 | WP-9.1 to WP-9.12 |
-| Agentic retrieval, knowledge compilation, memory, search apps | R4 | WP-7.1 to WP-7.11 |
-| Connectors, chat channels, MCP server, external retrieval API, the Standard profile's remaining services | R4 | WP-8.1 to WP-8.11 |
-| Migration toolkit (two-step verification and SCIM provisioning are built, in review: WP-10.1; explicit grants on resources and document access lists from source permissions are built, in review: WP-10.2) | R5 | WP-10.1 to WP-10.7 |
+With Docker available, every test tier ran at the end of C7.4:
 
-## Check progress yourself
+| Tier | Result |
+|---|---|
+| Unit (`./build.ps1 test-unit`) | 5,204 passed, 12 skipped |
+| Component (776 tests) and integration | Pass |
+| Security | 245 tests pass |
+| Load (smoke profile) | The scenarios run end to end; the latency gates fail on the development laptop and are to be measured on the reference deployment |
+| End-to-end | 59 tests pass, on images built from the release's source |
+| Release | The upgrade test, the restore drill, and the npm and Python clients installed into clean environments pass |
 
-- Open [`implementation/STATUS.md`](../../implementation/STATUS.md). Its summary table is regenerated by `./build.ps1 status`, and every started work package has a record listing what was built, the tests that prove it, and any deviation from the plan.
-- Run `./build.ps1` with no arguments from the `Prism-RAG/` folder. Build targets that do not exist yet are marked with `-` and name the work package that will add them.
-- Call `GET /api/v1/system/info` on a running API host, or run `prismrag admin status`, to see the version, host roles and loaded plugins of a deployment.
+`./build.ps1 verify` passes. A few classes that met a busy database probe under the load of a whole tier pass when run alone. The details are in the C7.4 row of the [status](../../design/implementation/STATUS.md).
+
+## How to check progress yourself
+
+- Read the [status](../../design/implementation/STATUS.md): one row for each work package, with its state and the commit that completed it, the deviations from the plan and the open items.
+- From `Prism-RAG/`, `./build.ps1` with no arguments lists every build target; `./build.ps1 verify` and `./build.ps1 test-unit` run the checks a change must pass ([Building and testing](contributing/building-and-testing.md)).
 
 ## Related
 
-- [Roadmap and release criteria](../../product/06-roadmap-and-release-criteria.md): the capability checklist per release and each release's exit criteria
-- [Implementation plan](../../implementation/README.md): phases, milestones and effort
-- [FAQ](reference/faq.md)
+- [What is Prism-RAG?](getting-started/what-is-prism-rag.md) · [System overview](architecture/system-overview.md) · [The Prism AI suite](Prism-AI/README.md)

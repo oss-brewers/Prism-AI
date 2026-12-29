@@ -24,11 +24,11 @@ builder.AddServiceDefaults();
 var connectionString = builder.Configuration.GetConnectionString(PersistenceOptions.ConnectionStringName);
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    await Console.Error.WriteLineAsync($"No database is configured. Set the connection string ConnectionStrings:{PersistenceOptions.ConnectionStringName}, or PrismRag:Database:Host with its Name, OwnerUser and PasswordFile." + Environment.NewLine + Environment.NewLine + MigratorArguments.Usage);
+    await Console.Error.WriteLineAsync($"No database is configured. Set the connection string ConnectionStrings:{PersistenceOptions.ConnectionStringName}, or Prism:Rag:Database:Host with its Name, OwnerUser and PasswordFile." + Environment.NewLine + Environment.NewLine + MigratorArguments.Usage);
     return MigratorExitCodes.NoDatabase;
 }
 
-// PostgreSQL, or MySQL for the relational tier 2 (WP-10.3).
+// PostgreSQL, the only provider.
 RelationalProvider provider;
 try
 {
@@ -59,7 +59,7 @@ if (arguments.Wait is { } wait)
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ISeed, SearchCollectionsSeed>();
-builder.Services.AddSingleton<ISeed>(new AgentTemplatesSeed(connectionString, provider));
+builder.Services.AddSingleton<ISeed>(services => new GatewaySchemaSeed(builder.Configuration, connectionString, services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton(services => new MigrationRunner(
     connectionString,
     MigrationTargets.For(provider, connectionString),
@@ -84,6 +84,20 @@ try
         report.RecordedVersion is { } version ? $"Schema version {version} recorded."
         : report.KeptVersion is { } kept ? $"The schema is at {kept}, from a newer release of this major version, which this release runs against; it is kept."
         : "No schema version recorded.");
+
+    // --bootstrap: the first API key of a tenant, written on the last line for prism-rag admin bootstrap to read.
+    if (arguments.BootstrapTenant is { } tenant)
+    {
+        var key = await PrismRag.Access.AccessModule.CreateFirstKeyAsync(connectionString, new PrismRag.SharedKernel.Ids.TenantId(tenant), arguments.BootstrapKeyName, TimeProvider.System, CancellationToken.None);
+        if (key.IsFailure)
+        {
+            await Console.Error.WriteLineAsync($"No key was made: {key.Error.Message}");
+            return MigratorExitCodes.Failed;
+        }
+
+        Console.WriteLine($"{BootstrapOutput.Prefix}{key.Value.Value}");
+    }
+
     return MigratorExitCodes.Success;
 }
 catch (Exception exception) when (exception is not OperationCanceledException)

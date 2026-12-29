@@ -289,7 +289,7 @@ Describe 'Reading reports and thresholds' {
         $thresholds['changedLines']['line'] | Should -Be 90
         $thresholds['groups']['core']['line'] | Should -Be 95
         $thresholds['groups']['core']['assemblies'] | Should -Contain 'PrismRag.SharedKernel'
-        $thresholds['groups']['web']['paths'] | Should -Contain 'src/Web/prismrag-web/src/**'
+        $thresholds['groups']['web']['paths'] | Should -Contain 'src/Clients/prismrag-client-ts/src/**'
     }
 }
 

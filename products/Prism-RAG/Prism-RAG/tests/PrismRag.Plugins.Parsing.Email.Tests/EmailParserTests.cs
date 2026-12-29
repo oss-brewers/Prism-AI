@@ -38,7 +38,7 @@ internal static class Mail
     {
         using var stream = new MemoryStream(content);
         return await parser.ParseAsync(
-            new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = new SourceFileInfo($"mail.{extension}", extension, content.Length), Content = stream },
+            new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = new SourceFileInfo($"mail.{extension}", extension, content.Length), Content = stream },
             new Progress<StageProgress>(),
             TestContext.Current.CancellationToken);
     }

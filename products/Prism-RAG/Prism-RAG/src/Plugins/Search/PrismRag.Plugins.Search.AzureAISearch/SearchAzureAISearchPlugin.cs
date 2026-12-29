@@ -15,10 +15,10 @@ namespace PrismRag.Plugins.Search.AzureAISearch;
 /// <summary>The search store on Azure AI Search, under the provider key <c>azure-ai-search</c>.</summary>
 public sealed class SearchAzureAISearchPlugin() : PrismRagPluginBase(PluginId, "Azure AI Search index", PortId.SearchIndex)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "search.azure-ai-search";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:SearchIndex:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:SearchIndex:Provider</c>.</summary>
     public const string ProviderKey = "azure-ai-search";
 
     /// <summary>The name of the plugin's HTTP client.</summary>

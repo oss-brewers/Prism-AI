@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Queue.Nats;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:queue.nats</c> and from
-/// <c>PrismRag:Plugins:JobQueue:Options</c> and <c>PrismRag:Plugins:EventBus:Options</c>.
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:queue.nats</c> and from
+/// <c>Prism:Rag:Plugins:JobQueue:Options</c> and <c>Prism:Rag:Plugins:EventBus:Options</c>.
 /// </summary>
 public sealed class NatsQueueOptions
 {
@@ -24,7 +24,7 @@ public sealed class NatsQueueOptions
     /// <summary>
     /// What the plugin's subjects begin with, and, in capitals, its streams' names, so that one server can serve
     /// several deployments: <c>prismrag</c> gives the subjects <c>prismrag.jobs.…</c> and <c>prismrag.events</c> and the
-    /// streams <c>PRISMRAG_JOBS</c> and <c>PRISMRAG_EVENTS</c>.
+    /// streams <c>PRISM_RAG_JOBS</c> and <c>PRISM_RAG_EVENTS</c>.
     /// </summary>
     [Required]
     [RegularExpression("^[A-Za-z0-9_-]+$")]

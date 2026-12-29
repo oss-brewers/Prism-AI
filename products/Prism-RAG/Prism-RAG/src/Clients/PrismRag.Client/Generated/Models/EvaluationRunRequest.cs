@@ -13,6 +13,8 @@ namespace PrismRag.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class EvaluationRunRequest : IParsable
     {
+        /// <summary>Whether each case is also answered, and the answer measured (C5.9).</summary>
+        public bool? Answers { get; set; }
         /// <summary>The depth the metrics are taken at, 1 to 50; 10 when left out.</summary>
         public int? K { get; set; }
         /// <summary>The settings property</summary>
@@ -22,6 +24,22 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public global::PrismRag.Client.Generated.Models.RetrievalSettings Settings { get; set; }
+#endif
+        /// <summary>The strategy the cases are retrieved with (C5.9); the template&apos;s, or `hybrid`, when none.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Strategy { get; set; }
+#nullable restore
+#else
+        public string Strategy { get; set; }
+#endif
+        /// <summary>The retrieval template the cases are retrieved and answered under (C5.9), whose strategy the run uses unless string? EvaluationRunRequest.Strategy is given.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Template { get; set; }
+#nullable restore
+#else
+        public string Template { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -41,8 +59,11 @@ namespace PrismRag.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "answers", n => { Answers = n.GetBoolValue(); } },
                 { "k", n => { K = n.GetIntValue(); } },
                 { "settings", n => { Settings = n.GetObjectValue<global::PrismRag.Client.Generated.Models.RetrievalSettings>(global::PrismRag.Client.Generated.Models.RetrievalSettings.CreateFromDiscriminatorValue); } },
+                { "strategy", n => { Strategy = n.GetStringValue(); } },
+                { "template", n => { Template = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -52,8 +73,11 @@ namespace PrismRag.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteBoolValue("answers", Answers);
             writer.WriteIntValue("k", K);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.RetrievalSettings>("settings", Settings);
+            writer.WriteStringValue("strategy", Strategy);
+            writer.WriteStringValue("template", Template);
         }
     }
 }

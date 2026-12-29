@@ -134,7 +134,7 @@ public sealed class SyncJobHandlerTests(ConnectorsApiHost host) : IClassFixture<
         await host.InTeamAsync(async services =>
         {
             var context = services.GetRequiredService<ConnectorsDbContext>();
-            context.SourceItems.Add(new SourceItemRecord { Id = IdFactory.System.NewGuid(), WorkspaceId = WorkspaceId.Parse(host.Team), LinkId = Guid.Parse(link), ExternalId = ids[0], DocumentId = document, UpdatedAt = TimeProvider.System.GetUtcNow() });
+            context.SourceItems.Add(new SourceItemRecord { Id = IdFactory.System.NewGuid(), TenantId = TenantId.Parse(host.Team), LinkId = Guid.Parse(link), ExternalId = ids[0], DocumentId = document, UpdatedAt = TimeProvider.System.GetUtcNow() });
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
         await ConnectorsApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/data-sources/{source}/links/{link}:resume");
@@ -198,7 +198,7 @@ public sealed class SyncJobHandlerTests(ConnectorsApiHost host) : IClassFixture<
         await host.InTeamAsync(async services =>
         {
             var context = services.GetRequiredService<ConnectorsDbContext>();
-            context.SyncRuns.Add(new SyncRun { Id = running, WorkspaceId = WorkspaceId.Parse(host.Team), LinkId = Guid.Parse(link), StartedAt = TimeProvider.System.GetUtcNow() });
+            context.SyncRuns.Add(new SyncRun { Id = running, TenantId = TenantId.Parse(host.Team), LinkId = Guid.Parse(link), StartedAt = TimeProvider.System.GetUtcNow() });
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
         var whileRunning = await HandleAsync(link);
@@ -235,7 +235,7 @@ public sealed class SyncJobHandlerTests(ConnectorsApiHost host) : IClassFixture<
         await host.InTeamAsync(async services =>
         {
             var context = services.GetRequiredService<ConnectorsDbContext>();
-            context.SyncRuns.Add(new SyncRun { Id = left, WorkspaceId = WorkspaceId.Parse(host.Team), LinkId = Guid.Parse(link), JobId = "job-delivered-twice", StartedAt = TimeProvider.System.GetUtcNow() });
+            context.SyncRuns.Add(new SyncRun { Id = left, TenantId = TenantId.Parse(host.Team), LinkId = Guid.Parse(link), JobId = "job-delivered-twice", StartedAt = TimeProvider.System.GetUtcNow() });
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
         });
 
@@ -298,7 +298,7 @@ public sealed class SyncJobHandlerTests(ConnectorsApiHost host) : IClassFixture<
     private async Task<JobOutcome> HandleAsync(string link, string? jobId = null)
     {
         JobOutcome outcome = JobOutcome.Completed;
-        var workspace = WorkspaceId.Parse(host.Team);
+        var workspace = TenantId.Parse(host.Team);
         var envelope = new JobEnvelope
         {
             JobId = jobId ?? IdFactory.System.NewGuid().ToString("N"),

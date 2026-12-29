@@ -2,7 +2,7 @@
   "$schema": "http://json.schemastore.org/template",
   "author": "Prism-RAG",
   "classifications": ["Prism-RAG", "Plugin"],
-  "identity": "PrismRag.Plugin.Template",
+  "identity": "Prism.Rag.Plugin.Template",
   "name": "Prism-RAG plugin",
   "shortName": "prismrag-plugin",
   "description": "A Prism-RAG plugin for one port, with a test project that derives the conformance kit of that port.",
@@ -19,14 +19,9 @@
         { "choice": "search-index", "description": "A search store (ISearchIndexProvider)." },
         { "choice": "blob", "description": "A blob store (IBlobStore)." },
         { "choice": "queue", "description": "A job queue (IJobQueue)." },
-        { "choice": "model", "description": "A model provider (IModelProviderPlugin)." },
         { "choice": "parser", "description": "A document parser (IDocumentParser)." },
         { "choice": "chunker", "description": "A chunker (IChunker)." },
-        { "choice": "connector", "description": "A data-source connector (IDataSourceConnector)." },
-        { "choice": "channel", "description": "A chat channel (IChatChannel)." },
-        { "choice": "tool", "description": "A tool provider for agents (IAgentToolProvider)." },
-        { "choice": "node", "description": "A canvas node (IWorkflowNodeFactory)." },
-        { "choice": "sandbox", "description": "A code sandbox (ICodeSandbox)." }
+        { "choice": "connector", "description": "A data-source connector (IDataSourceConnector)." }
       ]
     },
     "key": {

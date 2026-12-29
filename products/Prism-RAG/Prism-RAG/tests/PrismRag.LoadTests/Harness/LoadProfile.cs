@@ -4,18 +4,18 @@ namespace PrismRag.LoadTests.Harness;
 /// How big a run is. <see cref="Weekly"/> and <see cref="Release"/> are the plan's scale, for the scheduled pipelines on
 /// the scale profile (design 10 §9 and §10); <see cref="Smoke"/> runs every scenario in minutes on one machine, with the
 /// same code and the same gates, but for those one machine cannot show, which it reports without enforcing. The
-/// environment variable <c>PRISMRAG_LOAD_PROFILE</c> names the profile, <c>smoke</c> when unset.
+/// environment variable <c>PRISM_RAG_LOAD_PROFILE</c> names the profile, <c>smoke</c> when unset.
 /// </summary>
 public sealed record LoadProfile
 {
     /// <summary>The variable that names the profile.</summary>
-    public const string Variable = "PRISMRAG_LOAD_PROFILE";
+    public const string Variable = "PRISM_RAG_LOAD_PROFILE";
 
     /// <summary>The variable that shortens or lengthens the soak, as a time span (<c>02:00:00</c>).</summary>
-    public const string SoakVariable = "PRISMRAG_LOAD_SOAK";
+    public const string SoakVariable = "PRISM_RAG_LOAD_SOAK";
 
     /// <summary>The variable that names another single-workspace corpus: <c>r1</c> or <c>postgres-scale</c>.</summary>
-    public const string CorpusVariable = "PRISMRAG_LOAD_CORPUS";
+    public const string CorpusVariable = "PRISM_RAG_LOAD_CORPUS";
 
     private IReadOnlySet<NfrGate> _reported = new HashSet<NfrGate>();
 
@@ -168,14 +168,21 @@ public sealed record LoadProfile
     public LoadProfile WithCorpus(ReferenceCorpusSpec corpus) => this with { Corpus = corpus };
 
     /// <summary>
-    /// The profile on a runner of the kind given: on GitHub's shared machines the speed targets (NFR-PERF) are reported,
+    /// The profile on a runner of the kind given: on GitHub's shared machines the speed targets (NFR-PERF, RAG-PERF) are reported,
     /// not enforced, since how fast such a machine is changes from run to run (D-R1-77). What does not depend on its speed
     /// stays enforced, such as the errors under a burst, the fair share and the growth of memory.
     /// </summary>
     /// <param name="environment">The value of <see cref="RunnerVariable"/>; null elsewhere than on GitHub Actions.</param>
     public LoadProfile OnRunner(string? environment) => string.Equals(environment, "github-hosted", StringComparison.Ordinal)
-        ? this with { _reported = Gates.All.Where(gate => !Enforces(gate) || gate.Requirement.StartsWith("NFR-PERF-", StringComparison.Ordinal)).ToHashSet() }
+        ? this with { _reported = Gates.All.Where(gate => !Enforces(gate) || IsSpeedTarget(gate)).ToHashSet() }
         : this;
+
+    /// <summary>Whether a gate is a speed target: the platform's NFR-PERF or the suite's RAG-PERF requirements.</summary>
+    public static bool IsSpeedTarget(NfrGate gate)
+    {
+        ArgumentNullException.ThrowIfNull(gate);
+        return gate.Requirement.StartsWith("NFR-PERF-", StringComparison.Ordinal) || gate.Requirement.StartsWith("RAG-PERF-", StringComparison.Ordinal);
+    }
 
     /// <summary>The profile with another soak duration.</summary>
     public LoadProfile WithSoak(TimeSpan duration) => this with { SoakDuration = duration };

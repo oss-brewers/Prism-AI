@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 namespace PrismRag.Plugins.Queue.AzureServiceBus;
 
 /// <summary>
-/// The settings of the plugin, read from <c>PrismRag:Plugins:Catalogue:queue.azure-service-bus</c> and from
-/// <c>PrismRag:Plugins:JobQueue:Options</c> and <c>PrismRag:Plugins:EventBus:Options</c>. Either a connection string or
+/// The settings of the plugin, read from <c>Prism:Rag:Plugins:Catalogue:queue.azure-service-bus</c> and from
+/// <c>Prism:Rag:Plugins:JobQueue:Options</c> and <c>Prism:Rag:Plugins:EventBus:Options</c>. Either a connection string or
 /// the namespace under a managed identity, which needs the Azure Service Bus Data Owner role to make the topics and
 /// subscriptions.
 /// </summary>

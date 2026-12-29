@@ -11,11 +11,13 @@ using Testcontainers.PostgreSql;
 
 namespace PrismRag.LoadTests.Harness;
 
-/// <summary>The administrator of a deployment, as the run signs in.</summary>
-/// <param name="Email">The email.</param>
-/// <param name="Password">The password.</param>
-/// <param name="BootstrapCode">The one-time code that creates the administrator when there is none yet.</param>
-public sealed record LoadAdministrator(string Email, string Password, string? BootstrapCode);
+/// <summary>
+/// The administrator the harness acts as (C3.4): Prism-RAG keeps no accounts, so the deployment's identity provider gives
+/// the administrator's access token for each tenant, and names the tenant of each workspace of the corpus.
+/// </summary>
+/// <param name="Token">The administrator's access token in a tenant; in their own when none is named.</param>
+/// <param name="Tenant">The tenant of a workspace of the corpus, by its name.</param>
+public sealed record LoadAdministrator(Func<string?, string> Token, Func<string, string> Tenant);
 
 /// <summary>The roles a load run scales.</summary>
 public enum ScaledRole
@@ -60,7 +62,7 @@ public interface ILoadDeployment : IAsyncDisposable
 public static class LoadDeployments
 {
     /// <summary>The variable naming a deployment to drive: its API's base address. Unset, the run starts its own.</summary>
-    public const string TargetVariable = "PRISMRAG_LOAD_TARGET";
+    public const string TargetVariable = "PRISM_RAG_LOAD_TARGET";
 
     /// <summary>
     /// The deployment <see cref="TargetVariable"/> names, or the API host started in this process with PostgreSQL in a
@@ -76,7 +78,7 @@ public static class LoadDeployments
             Tokens = profile.ModelTokens,
             Dimensions = profile.Corpus.Dimensions,
             EmbeddingLatency = profile.ModelEmbeddingLatency,
-            Port = int.TryParse(Environment.GetEnvironmentVariable("PRISMRAG_LOAD_MODEL_PORT"), CultureInfo.InvariantCulture, out var port) ? port : 0,
+            Port = int.TryParse(Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_MODEL_PORT"), CultureInfo.InvariantCulture, out var port) ? port : 0,
         };
         return Environment.GetEnvironmentVariable(TargetVariable) is { Length: > 0 } target
             ? await RemoteDeployment.StartAsync(new Uri(target.TrimEnd('/') + "/"), options, cancellationToken).ConfigureAwait(false)
@@ -102,6 +104,8 @@ public sealed class InProcessDeployment : ILoadDeployment
     private string _database = string.Empty;
 
     private readonly string _reports;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _tenants = new(StringComparer.Ordinal);
+    private LoadAdministrator? _administrator;
 
     private InProcessDeployment(LoadPostgres server, SimulatedModelEndpoint model, string reports)
     {
@@ -120,7 +124,7 @@ public sealed class InProcessDeployment : ILoadDeployment
     public Uri ModelAddressForDeployment => Model.BaseAddress;
 
     /// <inheritdoc />
-    public LoadAdministrator Administrator { get; } = new(Email, ApiTestHost.Password, ApiTestHost.BootstrapCode);
+    public LoadAdministrator Administrator => _administrator ??= Administer(_api[0].Identities);
 
     /// <inheritdoc />
     public IReadOnlyList<IResourceProbe> Probes { get; } = [new ThisProcessProbe()];
@@ -181,6 +185,13 @@ public sealed class InProcessDeployment : ILoadDeployment
     }
 
     /// <inheritdoc />
+    // The administrator of the test identity provider, whose tokens every replica trusts, and a tenant per workspace name.
+    private LoadAdministrator Administer(TestIdentities identities)
+    {
+        var administrator = identities.Register(Email, platformAdmin: true);
+        return new LoadAdministrator(tenant => identities.Token(administrator, tenant), name => _tenants.GetOrAdd(name, _ => identities.CreateTenant(administrator)));
+    }
+
     public async ValueTask DisposeAsync()
     {
         foreach (var host in _api.Concat(_workers).Reverse().ToList())
@@ -198,33 +209,46 @@ public sealed class InProcessDeployment : ILoadDeployment
 
     private Task<ApiTestHost> StartHostAsync(ScaledRole role, int index, CancellationToken cancellationToken)
     {
-        string[] plugins = ["parsing.text", "parsing.web", "parsing.office", "parsing.pdf", "chunking.builtin", "analysis.standard", "models.openai-compatible", "queue.postgres", "storage.filesystem", "secrets.dataprotection"];
+        string[] plugins = ["parsing.text", "parsing.web", "parsing.office", "parsing.pdf", "chunking.builtin", "analysis.standard", "strategies.builtin", "queue.postgres", "storage.filesystem", "secrets.dataprotection"];
         var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [HostRoleSetting] = role == ScaledRole.Worker ? "ingestion" : null,
-            ["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2",
-            ["PrismRag:Plugins:JobQueue:Provider"] = "postgres",
-            ["PrismRag:Plugins:JobQueue:Options:ConnectionString"] = _database,
-            ["PrismRag:Plugins:JobQueue:Options:PollInterval"] = "00:00:00.500",
-            ["PrismRag:Plugins:EventBus:Provider"] = "postgres",
-            ["PrismRag:Plugins:EventBus:Options:ConnectionString"] = _database,
-            ["PrismRag:Plugins:Leases:Provider"] = "postgres",
-            ["PrismRag:Plugins:Leases:Options:ConnectionString"] = _database,
-            ["PrismRag:Plugins:BlobStore:Provider"] = "filesystem",
-            ["PrismRag:Plugins:Catalogue:storage.filesystem:Root"] = _files.FullName,
-            ["PrismRag:Plugins:SecretStore:Provider"] = "dataprotection",
-            ["PrismRag:Plugins:SecretStore:Options:ConnectionString"] = _database,
-            ["PrismRag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
-            ["PrismRag:Plugins:SecretStore:Options:Key"] = _secretKey,
-            ["PrismRag:Models:Http:AllowPrivateNetworks"] = "true",
-            ["PrismRag:Models:Http:AllowedHosts:0"] = "localhost",
-            ["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
+            ["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2",
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:JobQueue:Options:ConnectionString"] = _database,
+            ["Prism:Rag:Plugins:JobQueue:Options:PollInterval"] = "00:00:00.500",
+            ["Prism:Rag:Plugins:EventBus:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:EventBus:Options:ConnectionString"] = _database,
+            ["Prism:Rag:Plugins:Leases:Provider"] = "postgres",
+            ["Prism:Rag:Plugins:Leases:Options:ConnectionString"] = _database,
+            ["Prism:Rag:Plugins:BlobStore:Provider"] = "filesystem",
+            ["Prism:Rag:Plugins:Catalogue:storage.filesystem:Root"] = _files.FullName,
+            ["Prism:Rag:Plugins:SecretStore:Provider"] = "dataprotection",
+            ["Prism:Rag:Plugins:SecretStore:Options:ConnectionString"] = _database,
+            ["Prism:Rag:Plugins:SecretStore:Options:KeyEncryption"] = "Key",
+            ["Prism:Rag:Plugins:SecretStore:Options:Key"] = _secretKey,
+            // The simulated model as the deployment's Prism Gateway connection and its default models (C2.3), the embedding
+            // model's width in the gateway's catalogue (its listing does not give it), and its address on this machine
+            // allowed by the outbound guard.
+            [$"Prism:Gateway:Connections:{LoadSession.Connection}:Provider"] = "openai-compatible",
+            [$"Prism:Gateway:Connections:{LoadSession.Connection}:Endpoint"] = Model.BaseAddress.ToString().TrimEnd('/'),
+            [$"Prism:Gateway:Connections:{LoadSession.Connection}:AllowInsecureTransport"] = "true",
+            ["Prism:Gateway:Defaults:Chat"] = $"{LoadSession.Connection}/{SimulatedModelEndpoint.ChatModel}",
+            ["Prism:Gateway:Defaults:Embedding"] = $"{LoadSession.Connection}/{SimulatedModelEndpoint.EmbeddingModel}",
+            [$"Prism:Gateway:Catalogue:{LoadSession.Connection}/{SimulatedModelEndpoint.ChatModel}:Kind"] = "Chat",
+            [$"Prism:Gateway:Catalogue:{LoadSession.Connection}/{SimulatedModelEndpoint.ChatModel}:Capabilities:0"] = "Streaming",
+            [$"Prism:Gateway:Catalogue:{LoadSession.Connection}/{SimulatedModelEndpoint.ChatModel}:Capabilities:1"] = "StructuredOutput",
+            [$"Prism:Gateway:Catalogue:{LoadSession.Connection}/{SimulatedModelEndpoint.ChatModel}:Capabilities:2"] = "Tools",
+            [$"Prism:Gateway:Catalogue:{LoadSession.Connection}/{SimulatedModelEndpoint.EmbeddingModel}:Kind"] = "Embedding",
+            [$"Prism:Gateway:Catalogue:{LoadSession.Connection}/{SimulatedModelEndpoint.EmbeddingModel}:EmbeddingDimensions"] = Model.Dimensions.ToString(CultureInfo.InvariantCulture),
+            ["Prism:Rag:Http:Outbound:AllowedHosts:0"] = Model.BaseAddress.Host,
+            ["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100",
             ["Logging:LogLevel:Default"] = "Warning",
             ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Warning",
         };
         for (var plugin = 0; plugin < plugins.Length; plugin++)
         {
-            settings[string.Create(CultureInfo.InvariantCulture, $"PrismRag:Plugins:Load:Enabled:{plugin + 1}")] = plugins[plugin];
+            settings[string.Create(CultureInfo.InvariantCulture, $"Prism:Rag:Plugins:Load:Enabled:{plugin + 1}")] = plugins[plugin];
         }
 
         return ApiTestHost.StartAsync(
@@ -243,7 +267,7 @@ public sealed class InProcessDeployment : ILoadDeployment
                     typeof(PrismRag.Plugins.Parsing.Pdf.ParsingPdfPlugin).Assembly,
                     typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly,
                     typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly,
-                    typeof(PrismRag.Plugins.Models.OpenAICompatible.ModelsOpenAICompatiblePlugin).Assembly,
+                    typeof(PrismRag.Plugins.Strategies.StrategiesPlugin).Assembly,
                     typeof(QueuePostgresPlugin).Assembly,
                     typeof(PrismRag.Plugins.Storage.FileSystem.StorageFileSystemPlugin).Assembly,
                     typeof(SecretsDataProtectionPlugin).Assembly,
@@ -252,7 +276,7 @@ public sealed class InProcessDeployment : ILoadDeployment
             cancellationToken);
     }
 
-    private const string HostRoleSetting = "PrismRag:Host:Roles";
+    private const string HostRoleSetting = "Prism:Rag:Host:Roles";
 
     /// <summary>
     /// PostgreSQL with <c>pgvector</c> for a load run: a container of this run's own, labelled and named
@@ -270,12 +294,12 @@ public sealed class InProcessDeployment : ILoadDeployment
         public string Name { get; } = name;
 
         // Statements slower than a quarter of a second are logged, for a run to say where its time went; with
-        // PRISMRAG_LOAD_EXPLAIN set, with their plans.
+        // PRISM_RAG_LOAD_EXPLAIN set, with their plans.
         private static PostgreSqlBuilder Configure(PostgreSqlBuilder builder, string name) => builder
             .WithName(name)
-            .WithLabel("prismrag.test", "load")
+            .WithLabel("prism.rag.test", "load")
             .WithCommand("-c", "shared_buffers=512MB", "-c", "work_mem=16MB", "-c", "log_min_duration_statement=250")
-            .WithCommand(Environment.GetEnvironmentVariable("PRISMRAG_LOAD_EXPLAIN") is { Length: > 0 }
+            .WithCommand(Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_EXPLAIN") is { Length: > 0 }
                 ? ["-c", "shared_preload_libraries=auto_explain", "-c", "auto_explain.log_min_duration=250", "-c", "auto_explain.log_analyze=on", "-c", "auto_explain.log_buffers=on"]
                 : [])
             .WithCreateParameterModifier(parameters =>
@@ -291,10 +315,13 @@ public sealed class InProcessDeployment : ILoadDeployment
 
 /// <summary>
 /// A deployment the run does not start, such as the scale profile in a cluster: <see cref="LoadDeployments.TargetVariable"/>
-/// is its API's address (behind its balancer), <c>PRISMRAG_LOAD_MODEL_URL</c> how it reaches the simulated model on this
-/// machine (its port fixed with <c>PRISMRAG_LOAD_MODEL_PORT</c>), <c>PRISMRAG_LOAD_ADMIN_EMAIL</c>,
-/// <c>PRISMRAG_LOAD_ADMIN_PASSWORD</c> and, for a new deployment, <c>PRISMRAG_LOAD_BOOTSTRAP_CODE</c> its administrator,
-/// <c>PRISMRAG_LOAD_CONTAINERS</c> the containers to probe (comma-separated), and <c>PRISMRAG_LOAD_SCALE_COMMAND</c> the
+/// is its API's address (behind its balancer), <c>PRISM_RAG_LOAD_MODEL_URL</c> how it reaches the simulated model on this
+/// machine (its port fixed with <c>PRISM_RAG_LOAD_MODEL_PORT</c>; the deployment's Prism Gateway connection must name it as
+/// its endpoint, with its chat and embedding models as the defaults, as <see cref="InProcessDeployment"/> sets them, since a
+/// tenant does not make models through Prism-RAG), <c>PRISM_RAG_LOAD_ADMIN_TOKEN</c> an administrator's
+/// access token from its identity provider, valid in the tenant <c>PRISM_RAG_LOAD_TENANT</c>, in which every workspace of
+/// the corpus then is,
+/// <c>PRISM_RAG_LOAD_CONTAINERS</c> the containers to probe (comma-separated), and <c>PRISM_RAG_LOAD_SCALE_COMMAND</c> the
 /// command that sets the replicas of a role, with <c>{role}</c> (<c>api</c> or <c>worker</c>) and <c>{replicas}</c> in it.
 /// </summary>
 public sealed class RemoteDeployment : ILoadDeployment
@@ -333,22 +360,22 @@ public sealed class RemoteDeployment : ILoadDeployment
     public static async Task<RemoteDeployment> StartAsync(Uri address, SimulatedModelOptions options, CancellationToken cancellationToken)
     {
         var model = await SimulatedModelEndpoint.StartAsync(options, TimeProvider.System, cancellationToken).ConfigureAwait(false);
-        var advertised = Environment.GetEnvironmentVariable("PRISMRAG_LOAD_MODEL_URL") is { Length: > 0 } url ? new Uri(url.TrimEnd('/') + "/") : model.BaseAddress;
-        var administrator = new LoadAdministrator(
-            Required("PRISMRAG_LOAD_ADMIN_EMAIL"),
-            Required("PRISMRAG_LOAD_ADMIN_PASSWORD"),
-            Environment.GetEnvironmentVariable("PRISMRAG_LOAD_BOOTSTRAP_CODE"));
-        var probes = (Environment.GetEnvironmentVariable("PRISMRAG_LOAD_CONTAINERS") ?? string.Empty)
+        var advertised = Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_MODEL_URL") is { Length: > 0 } url ? new Uri(url.TrimEnd('/') + "/") : model.BaseAddress;
+        // A remote deployment's identity provider issues the token outside the harness: one token, valid in one tenant.
+        var token = Required("PRISM_RAG_LOAD_ADMIN_TOKEN");
+        var tenant = Required("PRISM_RAG_LOAD_TENANT");
+        var administrator = new LoadAdministrator(_ => token, _ => tenant);
+        var probes = (Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_CONTAINERS") ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(container => (IResourceProbe)new ContainerProbe(container))
             .ToList();
-        return new RemoteDeployment(address, model, advertised, administrator, probes, Environment.GetEnvironmentVariable("PRISMRAG_LOAD_SCALE_COMMAND") is { Length: > 0 } command ? command : null);
+        return new RemoteDeployment(address, model, advertised, administrator, probes, Environment.GetEnvironmentVariable("PRISM_RAG_LOAD_SCALE_COMMAND") is { Length: > 0 } command ? command : null);
     }
 
     /// <inheritdoc />
     public async Task ScaleAsync(ScaledRole role, int replicas, CancellationToken cancellationToken)
     {
-        var command = (_scaleCommand ?? throw new InvalidOperationException("PRISMRAG_LOAD_SCALE_COMMAND is not set; the deployment cannot be scaled."))
+        var command = (_scaleCommand ?? throw new InvalidOperationException("PRISM_RAG_LOAD_SCALE_COMMAND is not set; the deployment cannot be scaled."))
             .Replace("{role}", role == ScaledRole.Api ? "api" : "worker", StringComparison.Ordinal)
             .Replace("{replicas}", replicas.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
         var shell = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? new ProcessStartInfo("pwsh", ["-NoProfile", "-Command", command]) : new ProcessStartInfo("sh", ["-c", command]);

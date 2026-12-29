@@ -1,0 +1,12 @@
+{
+  "name": "support-orders",
+  "agent": "support",
+  "cases": [
+    {
+      "id": "where-is-my-order",
+      "input": "Where is order 42?",
+      "tags": ["orders"],
+      "expect": { "status": "completed", "tools": { "called": ["find_order"] }, "output": { "contains": ["shipped"] }, "maxSteps": 2 }
+    }
+  ]
+}

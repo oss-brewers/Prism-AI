@@ -19,13 +19,14 @@ public sealed partial class ObservabilityAssetsTests
     // The attributes of the instruments, as labels, which an expression names beside the metrics.
     private static readonly HashSet<string> _labels = [.. TelemetryCatalog.Instruments.SelectMany(instrument => instrument.Attributes).Select(attribute => attribute.Replace('.', '_'))];
 
-    public static TheoryData<string> Dashboards => [.. new[] { "requests", "queues", "ingestion", "retrieval", "models", "runs" }];
+    // Cut to knowledge (C7.3): the runs of agents and workflows left with them; the ingestion runs are on the ingestion dashboard.
+    public static TheoryData<string> Dashboards => [.. new[] { "requests", "queues", "ingestion", "retrieval", "sources", "models" }];
 
     [Theory]
     [MemberData(nameof(Dashboards))]
     public void A_dashboard__reads_only_metrics_of_the_catalogue(string name)
     {
-        var dashboard = JsonDocument.Parse(File.ReadAllText(Path.Combine(_root, "grafana", "dashboards", $"{name}.json"))).RootElement;
+        var dashboard = JsonElement.Parse(File.ReadAllText(Path.Combine(_root, "grafana", "dashboards", $"{name}.json")));
         dashboard.GetProperty("uid").GetString().Should().Be($"prismrag-{name}");
         var expressions = dashboard.GetProperty("panels").EnumerateArray()
             .SelectMany(panel => panel.GetProperty("targets").EnumerateArray())
@@ -39,7 +40,7 @@ public sealed partial class ObservabilityAssetsTests
     public void Every_instrument_of_the_catalogue__is_on_a_dashboard()
     {
         var used = Directory.GetFiles(Path.Combine(_root, "grafana", "dashboards"), "*.json")
-            .SelectMany(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetProperty("panels").EnumerateArray())
+            .SelectMany(file => JsonElement.Parse(File.ReadAllText(file)).GetProperty("panels").EnumerateArray())
             .SelectMany(panel => panel.GetProperty("targets").EnumerateArray())
             .SelectMany(target => Metrics(target.GetProperty("expr").GetString()!))
             .ToHashSet(StringComparer.Ordinal);
@@ -62,7 +63,7 @@ public sealed partial class ObservabilityAssetsTests
         var alerts = rules.ToDictionary(rule => rule["alert"].ToString(), rule => rule["expr"].ToString(), StringComparer.Ordinal);
 
         // Queue age, error rate, provider breaker open, dead letters, disk and memory (the plan's list).
-        alerts.Keys.Should().Contain(["PrismRagQueueAgeHigh", "PrismRagApiErrorRateHigh", "PrismRagProviderCircuitOpen", "PrismRagDeadLetters", "PrismRagDiskSpaceLow", "PrismRagMemoryHigh"]);
+        alerts.Keys.Should().Contain(["PrismRagQueueAgeHigh", "PrismRagApiErrorRateHigh", "PrismRagDeadLetters", "PrismRagDiskSpaceLow", "PrismRagMemoryHigh", "PrismRagIngestionFailuresHigh", "PrismRagExtractionFailing"]);
         alerts.Values.SelectMany(Metrics).Should().OnlyContain(metric => _known.Contains(metric));
         rules.Should().OnlyContain(rule => ((YamlMappingNode)rule["labels"]).Children.ContainsKey(new YamlScalarNode("severity")) && ((YamlMappingNode)rule["annotations"]).Children.ContainsKey(new YamlScalarNode("summary")));
     }
@@ -82,6 +83,6 @@ public sealed partial class ObservabilityAssetsTests
 
     private static IEnumerable<string> Metrics(string expression) => MetricName().Matches(expression).Select(match => match.Value).Where(name => !_labels.Contains(name));
 
-    [GeneratedRegex(@"\b(?:prismrag|gen_ai|http_server)_[a-z0-9_]+\b")]
+    [GeneratedRegex(@"\b(?:prism_rag|prism_gateway|gen_ai|http_server)_[a-z0-9_]+\b")]
     private static partial Regex MetricName();
 }

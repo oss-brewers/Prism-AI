@@ -1,0 +1,107 @@
+<Project>
+  <!-- Central package management with transitive pinning (document 00, section 5). A version is changed here and nowhere else.
+       The suite's versions are Prism-Agents' (design/Prism-Agents/implementation/00-solution-structure-and-bootstrap.md, section 4.1):
+       Microsoft Agent Framework 1.29.0, Microsoft.Extensions 11.0.1, Microsoft.Extensions.AI 11.1.0 (as Prism Gateway 1.0.0 needs). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+    <FrameworkVersion>1.29.0</FrameworkVersion>
+    <ExtensionsAiVersion>11.1.0</ExtensionsAiVersion>
+    <MsExtVersion>11.0.1</MsExtVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Microsoft Agent Framework and Microsoft.Extensions.AI: the runtime pack and the planes only (design 01, section 3, rule 5). -->
+    <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <PackageVersion Include="Microsoft.Agents.AI" Version="$(FrameworkVersion)" />
+    <PackageVersion Include="Microsoft.Agents.AI.Abstractions" Version="$(FrameworkVersion)" />
+    <PackageVersion Include="Microsoft.Agents.AI.Workflows" Version="$(FrameworkVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="$(ExtensionsAiVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="$(ExtensionsAiVersion)" />
+    <!-- The suite's components, from build/feeds (GW, PW, AG). -->
+    <PackageVersion Include="PrismAI.Gateway.Abstractions" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Stores.PostgreSql" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.Anthropic" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.OpenAI" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Providers.Ollama" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Gateway.Testing" Version="$(PrismGatewayVersion)" />
+    <!-- The components' HTTP APIs, which a runtime host serves to the planes of the parts that run apart from it (T12.3): the host only. -->
+    <PackageVersion Include="PrismAI.Gateway.Server" Version="$(PrismGatewayVersion)" />
+    <PackageVersion Include="PrismAI.Agents.Server" Version="$(PrismAgentsVersion)" />
+    <PackageVersion Include="PrismAI.Workflow" Version="$(PrismWorkflowVersion)" />
+    <PackageVersion Include="PrismAI.Workflow.Stores.PostgreSql" Version="$(PrismWorkflowVersion)" />
+    <PackageVersion Include="PrismAI.Workflow.Messaging.PostgreSql" Version="$(PrismWorkflowVersion)" />
+    <PackageVersion Include="PrismAI.Workflow.Testing" Version="$(PrismWorkflowVersion)" />
+    <PackageVersion Include="PrismAI.Agents.Abstractions" Version="$(PrismAgentsVersion)" />
+    <PackageVersion Include="PrismAI.Agents" Version="$(PrismAgentsVersion)" />
+    <PackageVersion Include="PrismAI.Agents.Stores.PostgreSql" Version="$(PrismAgentsVersion)" />
+    <PackageVersion Include="PrismAI.Agents.PrismWorkflow" Version="$(PrismAgentsVersion)" />
+    <PackageVersion Include="PrismAI.Agents.Tools" Version="$(PrismAgentsVersion)" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
+    <PackageVersion Include="PrismAI.Agents.Mcp" Version="$(PrismAgentsVersion)" />
+    <PackageVersion Include="PrismAI.Agents.Testing" Version="$(PrismAgentsVersion)" />
+    <!-- The evaluation form of Prism-Agents, read by Studio's tests only (T11.5): a module may not reference a component's package. -->
+    <PackageVersion Include="PrismAI.Agents.Evaluation" Version="$(PrismAgentsVersion)" />
+    <!-- Hosting -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="$(MsExtVersion)" />
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
+    <!-- Templates of the canvas (L03, section 2.5): a Liquid subset, rendered by the canvas library with no I/O (T5.4). -->
+    <PackageVersion Include="Fluid.Core" Version="3.0.0" />
+    <!-- Cron expressions in a time zone, for schedules (T9.4; L07, section 7.1). -->
+    <PackageVersion Include="Cronos" Version="0.13.0" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MsExtVersion)" />
+    <!-- PostgreSQL: the only store (STU-PLT-2), at the version Prism-Agents uses. -->
+    <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <!-- EF Core, for the Identity module received from Prism-RAG (T4.1) and its persistence base, at Prism-RAG's versions. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
+    <!-- Argon2id password hashing of the Identity module (T4.1). -->
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
+    <!-- Telemetry, at the suite's version. -->
+    <PackageVersion Include="OpenTelemetry" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(MsExtVersion)" />
+    <!-- Analyzers -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+    <!-- Tests -->
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(MsExtVersion)" />
+    <!-- OpenAI's own client library, pinned, which the OpenAI form's tests call it with (T9.5): the version Prism Gateway's OpenAI provider takes. -->
+    <PackageVersion Include="OpenAI" Version="2.15.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
+    <PackageVersion Include="xunit.v3.assert" Version="4.0.3" />
+    <PackageVersion Include="AwesomeAssertions" Version="9.6.0" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="CsCheck" Version="5.0.1" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <!-- The .NET client, generated from openapi/v1.json by Kiota (.config/dotnet-tools.json), and the command line (T12.1). -->
+    <PackageVersion Include="Microsoft.Kiota.Bundle" Version="2.2.0" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
+  </ItemGroup>
+</Project>

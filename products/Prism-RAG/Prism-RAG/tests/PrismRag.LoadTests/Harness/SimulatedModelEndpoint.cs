@@ -50,7 +50,9 @@ public sealed record ModelCall(long Received, IReadOnlyList<long> TokensEmitted)
 /// <see cref="SimulatedModelOptions.FirstToken"/> and each next one after the interval; embeddings from the test
 /// toolkit's hash embeddings. A question carrying <see cref="Marker"/> has its arrival and its tokens' writes recorded on
 /// the run's clock, from which the platform's overhead before the model and its relay delay per token are computed in
-/// the same process as the client's reads. A deployment in containers reaches it at the address the run advertises.
+/// the same process as the client's reads. A request for JSON of the grades or the rewritten query of <c>corrective</c> is
+/// answered in that shape (<see cref="JsonAnswer"/>). A deployment in containers reaches it at the address the run
+/// advertises.
 /// </summary>
 public sealed partial class SimulatedModelEndpoint : IAsyncDisposable
 {
@@ -152,7 +154,7 @@ public sealed partial class SimulatedModelEndpoint : IAsyncDisposable
             await Task.Delay(options.FirstToken, timeProvider, context.RequestAborted).ConfigureAwait(false);
             if (request?["stream"]?.GetValue<bool>() != true)
             {
-                var answer = string.Concat(Enumerable.Range(0, options.Tokens).Select(Token));
+                var answer = JsonAnswer(request, question) ?? string.Concat(Enumerable.Range(0, options.Tokens).Select(Token));
                 emitted.Add(timeProvider.GetTimestamp());
                 await context.Response.WriteAsJsonAsync(new { id = "chatcmpl-simulated", @object = "chat.completion", created = 0, model = ChatModel, choices = new[] { new { index = 0, message = new { role = "assistant", content = answer }, finish_reason = "stop" } }, usage }, context.RequestAborted).ConfigureAwait(false);
                 return;
@@ -208,11 +210,48 @@ public sealed partial class SimulatedModelEndpoint : IAsyncDisposable
         await _app.DisposeAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The answer to a request for JSON of a schema the strategies ask for, so that their model steps run as under a real
+    /// model: <c>corrective</c>'s grades (every passage irrelevant, so that a correction round follows) and its rewritten
+    /// query. Null for any other request, which gets the usual words.
+    /// </summary>
+    internal static string? JsonAnswer(JsonNode? request, string question)
+    {
+        var format = request?["response_format"];
+        if (format?["type"]?.GetValue<string>() != "json_schema")
+        {
+            return null;
+        }
+
+        var properties = format["json_schema"]?["schema"]?["properties"];
+        if (properties?["grades"] is not null)
+        {
+            var passages = PassagePattern().Count(question);
+            return JsonSerializer.Serialize(new { grades = Enumerable.Range(1, passages).Select(n => new { n, grade = "irrelevant", score = 0.05 }) });
+        }
+
+        if (properties?["query"] is not null)
+        {
+            var asked = QuestionPattern().Match(question) is { Success: true } line ? line.Groups[1].Value.Trim() : question;
+            return JsonSerializer.Serialize(new { query = $"{asked} in more detail" });
+        }
+
+        return null;
+    }
+
     // A word a token, each ending in a space, so that the client can count them.
     private static string Token(int index) => string.Create(CultureInfo.InvariantCulture, $"word{index} ");
 
     [GeneratedRegex(@"\[load:([A-Za-z0-9\-]+)\]")]
     private static partial Regex MarkerPattern();
+
+    // The numbered passages of a grading prompt.
+    [GeneratedRegex(@"<passage n=""[0-9]+"">")]
+    private static partial Regex PassagePattern();
+
+    // The question of a strategy's prompt, on its first line.
+    [GeneratedRegex(@"Question: ([^\n]*)")]
+    private static partial Regex QuestionPattern();
 
     // A question carrying [hold:milliseconds] is answered over that time, for a test of streams held open.
     [GeneratedRegex(@"\[hold:([0-9]{1,7})\]")]

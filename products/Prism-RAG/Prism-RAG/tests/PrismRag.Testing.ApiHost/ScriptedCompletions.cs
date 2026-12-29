@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
-using PrismRag.Models.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -21,7 +20,7 @@ namespace PrismRag.Testing.ApiHost;
 public sealed class ScriptedCompletions
 {
     /// <summary>The feature the completion service counts its model calls against.</summary>
-    public const string CompletionFeature = "chat.completion";
+    public const string CompletionFeature = PrismRag.Abstractions.Models.ModelFeatures.AnswersGenerate;
 
     private int _chatRequests;
 
@@ -61,7 +60,7 @@ public sealed class ScriptedCompletions
     /// <summary>The settings that enable <see cref="Plugins"/>.</summary>
     public static IReadOnlyDictionary<string, string?> Settings { get; } = new Dictionary<string, string?>
     {
-        ["PrismRag:Plugins:Load:Enabled:5"] = "analysis.standard",
+        ["Prism:Rag:Plugins:Load:Enabled:5"] = "analysis.standard",
     };
 
     /// <summary>Replaces the host's model resolver and retrieval with the scripted ones.</summary>
@@ -69,9 +68,9 @@ public sealed class ScriptedCompletions
     {
         ArgumentNullException.ThrowIfNull(builder);
         var services = builder.Services;
-        var resolver = services.Last(descriptor => descriptor.ServiceType == typeof(IModelResolver));
-        services.Remove(resolver);
-        services.AddScoped<IModelResolver>(provider => new ScriptedChatResolver((IModelResolver)ActivatorUtilities.CreateInstance(provider, resolver.ImplementationType!), this));
+        // The host's resolver is Prism Gateway's (C2.3); the scripted one stands in front of it for the scripted features.
+        services.RemoveAll<PrismRag.Abstractions.Models.IModelResolver>();
+        services.AddScoped<PrismRag.Abstractions.Models.IModelResolver>(provider => new ScriptedChatResolver(ActivatorUtilities.CreateInstance<PrismRag.Infrastructure.Models.GatewayModelResolver>(provider), this));
         services.AddSingleton<IEnumerable<IWebSearchProvider>>(provider => WebSearch);
         if (ScriptRetrieval)
         {
@@ -105,14 +104,14 @@ public sealed class ScriptedCompletions
         Interlocked.Exchange(ref _chatRequests, 0);
     }
 
-    private sealed class ScriptedChatResolver(IModelResolver inner, ScriptedCompletions script) : IModelResolver
+    private sealed class ScriptedChatResolver(PrismRag.Abstractions.Models.IModelResolver inner, ScriptedCompletions script) : PrismRag.Abstractions.Models.IModelResolver, PrismRag.Abstractions.Models.IDocumentModels
     {
-        public ValueTask<IChatClient> GetChatClientAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default)
+        public ValueTask<IChatClient> ChatAsync(ModelUse use, string? target, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(use);
             if (!script.Features.Contains(use.Feature))
             {
-                return inner.GetChatClientAsync(model, use, cancellationToken);
+                return inner.ChatAsync(use, target, cancellationToken);
             }
 
             Interlocked.Increment(ref script._chatRequests);
@@ -121,31 +120,29 @@ public sealed class ScriptedCompletions
                 : throw new InvalidOperationException("The test scripted no answer.");
         }
 
-        public async ValueTask<ModelDescriptor> DescribeAsync(ModelRef model, CancellationToken cancellationToken = default)
+        public ValueTask<IEmbeddingGenerator<string, Embedding<float>>> EmbeddingAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+            inner.EmbeddingAsync(use, target, cancellationToken);
+
+        public ValueTask<IReranker> RerankerAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+            script.Reranker is { } reranker ? ValueTask.FromResult(reranker) : inner.RerankerAsync(use, target, cancellationToken);
+
+        public async ValueTask<ModelFacts> DescribeAsync(string? target, ModelKind kind, CancellationToken cancellationToken = default)
         {
-            var descriptor = await inner.DescribeAsync(model, cancellationToken).ConfigureAwait(false);
-            return script.ContextWindow is { } window ? descriptor with { ContextWindow = window } : descriptor;
+            var facts = await inner.DescribeAsync(target, kind, cancellationToken).ConfigureAwait(false);
+            return script.ContextWindow is { } window && kind == ModelKind.Chat ? facts with { Descriptor = facts.Descriptor with { ContextWindow = window } } : facts;
         }
 
-        public IModelResolver InWorkspace(WorkspaceId owningWorkspace) => new ScriptedChatResolver(inner.InWorkspace(owningWorkspace), script);
+        // The ingestion stage asks its resolver for the parsers' speech model (IngestionParserModels): the scripted one when given.
+        public ValueTask<ISpeechToText> SpeechToTextAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+            script.Speech is { } speech ? ValueTask.FromResult(speech)
+            : inner is PrismRag.Abstractions.Models.IDocumentModels models ? models.SpeechToTextAsync(use, target, cancellationToken)
+            : throw new InvalidOperationException("The test scripted no speech model.");
 
-        public ValueTask<IEmbeddingGenerator<string, Embedding<float>>> GetEmbeddingGeneratorAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetEmbeddingGeneratorAsync(model, use, cancellationToken);
-
-        public ValueTask<IReranker> GetRerankerAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-            script.Reranker is { } reranker ? ValueTask.FromResult(reranker) : inner.GetRerankerAsync(model, use, cancellationToken);
-
-        public ValueTask<ISpeechToText> GetSpeechToTextAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-            script.Speech is { } speech ? ValueTask.FromResult(speech) : inner.GetSpeechToTextAsync(model, use, cancellationToken);
-
-        public ValueTask<ITextToSpeech> GetTextToSpeechAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) =>
-            script.TextToSpeech is { } speaker ? ValueTask.FromResult(speaker) : inner.GetTextToSpeechAsync(model, use, cancellationToken);
-
-        public ValueTask<IDocumentOcr> GetDocumentOcrAsync(ModelRef? model, ModelUse use, CancellationToken cancellationToken = default) => inner.GetDocumentOcrAsync(model, use, cancellationToken);
-
-        public ValueTask<ModelRef> ResolveDefaultAsync(ModelCapabilities capability, CancellationToken cancellationToken = default) => inner.ResolveDefaultAsync(capability, cancellationToken);
+        public ValueTask<PrismRag.Abstractions.Models.IDocumentOcr> DocumentOcrAsync(ModelUse use, string? target, CancellationToken cancellationToken = default) =>
+            inner is PrismRag.Abstractions.Models.IDocumentModels models ? models.DocumentOcrAsync(use, target, cancellationToken)
+            : throw new InvalidOperationException("The test scripted no document recogniser.");
     }
 
-    // The service disposes the client it was given; the test reads its requests afterwards.
     private sealed class Undisposed(IChatClient inner) : IChatClient
     {
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>

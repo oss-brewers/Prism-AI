@@ -7,7 +7,6 @@ using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Hosting;
 using PrismRag.Infrastructure.Plugins;
-using PrismRag.Infrastructure.Resilience;
 
 namespace PrismRag.Platform.Endpoints;
 
@@ -40,34 +39,21 @@ internal sealed record TelemetryInfo(bool Exporting, string ServiceName);
 /// <param name="Health">Its last health report, when it has one: <c>healthy</c>, <c>degraded</c> or <c>unhealthy</c>.</param>
 internal sealed record PluginInfo(string Id, string DisplayName, string Version, string Status, IReadOnlyList<string> Implements, string? Health);
 
-/// <summary>The health of one model provider instance, as its circuit breaker reports it (WP-2.8).</summary>
-/// <param name="Instance">The instance's id.</param>
-/// <param name="State">The state of its circuit: <c>closed</c>, <c>open</c> or <c>half-open</c>.</param>
-/// <param name="Since">When it took that state.</param>
-internal sealed record ProviderHealthResponse(string Instance, string State, DateTimeOffset Since);
-
-/// <summary>The endpoints under <c>/api/v1/system</c>.</summary>
+/// <summary>The endpoints under <c>/rag/v1/system</c>.</summary>
 internal static class SystemEndpoints
 {
-    /// <summary>Maps <c>GET /api/v1/system/info</c>.</summary>
+    /// <summary>Maps <c>GET /rag/v1/system/info</c>.</summary>
     public static IEndpointRouteBuilder MapSystemEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
 
-        endpoints.MapGet("/api/v1/system/info", GetInfo)
+        endpoints.MapGet("/rag/v1/system/info", GetInfo)
             .WithName("GetSystemInfo")
             .WithTags("System")
             .AllowAnonymousBecause("The version, roles and plugins of the host, which the web client reads before sign-in.")
             .WithSummary("The version, the roles and the plugins of this host.")
             .Produces<SystemInfo>();
 
-        // The provider instances belong to workspaces, so only a platform administrator sees their health.
-        endpoints.MapApiGroup("system/providers", "System").Protected()
-            .MapGet("/", GetProviders)
-            .WithName("GetProviderHealth")
-            .WithSummary("The health of the model provider instances whose circuit has changed state.")
-            .Produces<IReadOnlyList<ProviderHealthResponse>>()
-            .RequirePlatformAdmin("The health of every workspace's model provider instances.");
         return endpoints;
     }
 
@@ -86,17 +72,6 @@ internal static class SystemEndpoints
         new TelemetryInfo(
             !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]),
             configuration["OTEL_SERVICE_NAME"] is { Length: > 0 } name ? name : environment.ApplicationName));
-
-    // A host without the Models module tracks no provider.
-    internal static IReadOnlyList<ProviderHealthResponse> GetProviders(IServiceProvider services) =>
-        services.GetService(typeof(ProviderHealthTracker)) is ProviderHealthTracker tracker
-            ? [.. tracker.All.Select(health => new ProviderHealthResponse(health.Instance, health.State switch
-            {
-                ProviderCircuitState.Open => "open",
-                ProviderCircuitState.HalfOpen => "half-open",
-                _ => "closed",
-            }, health.Since))]
-            : [];
 
     private static string? HealthName(HealthState? state) => state switch
     {

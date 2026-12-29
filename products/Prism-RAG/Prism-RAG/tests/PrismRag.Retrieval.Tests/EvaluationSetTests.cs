@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using PrismRag.Abstractions.Retrieval;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Evaluation;
 using PrismRag.SharedKernel.Ids;
@@ -131,6 +132,23 @@ public sealed class EvaluationSetTests(RetrievalApiHost fixture) : IClassFixture
         metrics.GetProperty("mrr").GetDouble().Should().BeApproximately(2.0 / 3, 1e-6);
         metrics.GetProperty("ndcg").GetDouble().Should().BeApproximately(2.0 / 3, 1e-6);
         again.GetProperty("metrics").ToString().Should().Be(metrics.ToString(), "unchanged data and settings measure the same");
+    }
+
+    [Fact]
+    public async Task A_run_under_a_template__uses_its_strategy__and_answers_with_measures_and_cost_when_asked()
+    {
+        using var owner = await fixture.OwnerAsync(fixture.Team);
+        var set = await SetAsync(owner);
+
+        var (status, structured) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { template = "builtin/structured@1" });
+        var (_, named) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { settings = Loose, strategy = "sql" });
+        var (_, plain) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, $"{Sets}/{set}/runs", new { settings = Loose });
+
+        status.Should().Be(HttpStatusCode.Created, structured.ToString());
+        (structured.GetProperty("strategy").GetString(), structured.GetProperty("template").GetString()).Should().Be(("sql", "builtin/structured@1"));
+        named.GetProperty("strategy").GetString().Should().Be("sql");
+        plain.GetProperty("strategy").GetString().Should().Be("hybrid");
+        plain.GetProperty("cost").GetProperty("cases").GetInt32().Should().Be(3);
     }
 
     [Fact]

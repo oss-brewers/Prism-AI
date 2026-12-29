@@ -1,0 +1,57 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "qa",
+  "document": "parity/documents/faq.csv",
+  "documentSha256": "5b4e5c9b35c7d025e0102d0865bf8547970778e64af046c4c03e8973b408610f",
+  "documentId": "doc_0193f1a0000170008000000000000003",
+  "parser": "text.csv",
+  "chunker": "qa",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "vs5luxytwdfuuuprlpwja5od3i",
+      "kind": "QuestionAnswer",
+      "ordinal": 0,
+      "textSha256": "3238ce2d7a310a021bf51146c8c2526557608d372309cb3b76e59ba84c7f2d60",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "cnn75qraw4wq5rhde3p5ohj5ng",
+      "kind": "QuestionAnswer",
+      "ordinal": 1,
+      "textSha256": "8c4afcead26070d278d76594b0050ede108ae50e92e8464d7a2631e63c627c86",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "dmgjczn2bavle4pufmeby3yebm",
+      "kind": "QuestionAnswer",
+      "ordinal": 2,
+      "textSha256": "7d90afc65c34d202bdf4ba56d7aee55d06b94d3b1e052f31a6a1b29e84917b53",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "kkur5xawunjho2y6636zwv7sug",
+      "kind": "QuestionAnswer",
+      "ordinal": 3,
+      "textSha256": "b553dfbb0f96c321aca5578252f7524c0cc202104975c87733cf986b0f564ded",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "wfehpoe4c2txb5fnmzgaj4rztf",
+      "kind": "QuestionAnswer",
+      "ordinal": 4,
+      "textSha256": "85495af74e6633bcc5a3a840a7f723e89431bcf062ce9730dabbc9529ab0cb9c",
+      "headingPath": [],
+      "pages": []
+    }
+  ]
+}

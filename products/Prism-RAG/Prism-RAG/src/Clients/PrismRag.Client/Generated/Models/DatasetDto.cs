@@ -62,21 +62,21 @@ namespace PrismRag.Client.Generated.Models
         /// <summary>The user who created it.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? OwnerUserId { get; set; }
+        public string? OwnerSubject { get; set; }
 #nullable restore
 #else
-        public string OwnerUserId { get; set; }
-#endif
-        /// <summary>How its documents are parsed and chunked.</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public global::PrismRag.Client.Generated.Models.ParsingMode? ParsingMode { get; set; }
-#nullable restore
-#else
-        public global::PrismRag.Client.Generated.Models.ParsingMode ParsingMode { get; set; }
+        public string OwnerSubject { get; set; }
 #endif
         /// <summary>Its retrieval priority, 0 to 100 (FR-DS-005).</summary>
         public int? Priority { get; set; }
+        /// <summary>What it keeps beside its pins: metadata fields, built-in metadata, tag source.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::PrismRag.Client.Generated.Models.DatasetSettings? Settings { get; set; }
+#nullable restore
+#else
+        public global::PrismRag.Client.Generated.Models.DatasetSettings Settings { get; set; }
+#endif
         /// <summary>Who in the workspace sees it: `private` or `workspace`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -92,6 +92,14 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public global::PrismRag.Client.Generated.Models.DatasetStats Stats { get; set; }
+#endif
+        /// <summary>Its ingestion template pins, in order, as pinned (`name@sha256:…`); the last takes every document.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? Templates { get; set; }
+#nullable restore
+#else
+        public List<string> Templates { get; set; }
 #endif
         /// <summary>When it last changed.</summary>
         public DateTimeOffset? UpdatedAt { get; set; }
@@ -121,11 +129,12 @@ namespace PrismRag.Client.Generated.Models
                 { "isTagSource", n => { IsTagSource = n.GetBoolValue(); } },
                 { "language", n => { Language = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
-                { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
-                { "parsingMode", n => { ParsingMode = n.GetObjectValue<global::PrismRag.Client.Generated.Models.ParsingMode>(global::PrismRag.Client.Generated.Models.ParsingMode.CreateFromDiscriminatorValue); } },
+                { "ownerSubject", n => { OwnerSubject = n.GetStringValue(); } },
                 { "priority", n => { Priority = n.GetIntValue(); } },
+                { "settings", n => { Settings = n.GetObjectValue<global::PrismRag.Client.Generated.Models.DatasetSettings>(global::PrismRag.Client.Generated.Models.DatasetSettings.CreateFromDiscriminatorValue); } },
                 { "sharingScope", n => { SharingScope = n.GetStringValue(); } },
                 { "stats", n => { Stats = n.GetObjectValue<global::PrismRag.Client.Generated.Models.DatasetStats>(global::PrismRag.Client.Generated.Models.DatasetStats.CreateFromDiscriminatorValue); } },
+                { "templates", n => { Templates = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "updatedAt", n => { UpdatedAt = n.GetDateTimeOffsetValue(); } },
             };
         }
@@ -144,11 +153,12 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("isTagSource", IsTagSource);
             writer.WriteStringValue("language", Language);
             writer.WriteStringValue("name", Name);
-            writer.WriteStringValue("ownerUserId", OwnerUserId);
-            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.ParsingMode>("parsingMode", ParsingMode);
+            writer.WriteStringValue("ownerSubject", OwnerSubject);
             writer.WriteIntValue("priority", Priority);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.DatasetSettings>("settings", Settings);
             writer.WriteStringValue("sharingScope", SharingScope);
             writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.DatasetStats>("stats", Stats);
+            writer.WriteCollectionOfPrimitiveValues<string>("templates", Templates);
             writer.WriteDateTimeOffsetValue("updatedAt", UpdatedAt);
         }
     }

@@ -134,7 +134,7 @@ A dashboard for these, a view for one workspace and a drill-down for one run shi
 | Contract | Each plane binding against the component it binds | The real component in process; and its HTTP form in a test host. The same suite runs on both bindings (STU-PLT-9) |
 | End to end | The six solution templates, built through the API, published and run | The whole host in a container, with a scripted model |
 | Client | Components and screens; the canvas's state; accessibility | Vitest, the testing library, a mock server generated from the OpenAPI description |
-| Browser | The timed journeys STU-UX-1 and STU-UX-2; hostile content | A browser driver against the end-to-end host |
+| Browser | The timed journeys STU-UX-1 and STU-UX-2; hostile content; the host's content policy; passkey registration and sign-in with a real authenticator | A browser driver against the end-to-end host; Chromium's virtual authenticator for the passkey ceremonies |
 
 ### 5.2 Tests that hold the architecture
 
@@ -163,4 +163,4 @@ A dashboard for these, a view for one workspace and a drill-down for one run shi
 
 ### 5.4 Gates
 
-A change merges when formatting and analysis pass with warnings as errors, the unit, golden, component, runtime and client tiers pass, coverage holds at the thresholds of the moved code, the architecture tests pass, and the OpenAPI description shows no breaking difference. The contract and end-to-end tiers run on every push to the main branch and before a release.
+A change merges when formatting and analysis pass with warnings as errors, the unit, golden, component, runtime and client tiers pass, coverage holds at the thresholds of the moved code, the architecture tests pass, and the OpenAPI description shows no breaking difference. The contract and end-to-end tiers run on every push to the main branch and before a release. Coverage is the merge of the tiers' reports of the current code: a report counts only while every source of the assemblies it measured is as it was compiled, which the checksums in their symbol files tell, so a tier the change did not reach keeps its report and a run over binaries older than the source counts for nothing ([implementation document 00](../implementation/00-solution-structure-and-bootstrap.md), section 4).

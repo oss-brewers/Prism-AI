@@ -75,11 +75,11 @@ public sealed class PluginManifestTests
     }
 
     [Fact]
-    public void ContractVersion__the_current_version_is_1_0()
+    public void ContractVersion__the_current_version_is_2_2()
     {
-        ContractVersion.Current.Should().Be("1.0");
+        ContractVersion.Current.Should().Be("2.2", "C3.6 removed ports, a major change, and C4.5 and C5.1 added the function and strategy ports, minor ones");
         ContractVersion.TryParse(ContractVersion.Current, out var version).Should().BeTrue();
-        version.Should().Be(new Version(1, 0));
+        version.Should().Be(new Version(2, 2));
     }
 
     [Theory]
@@ -101,7 +101,8 @@ public sealed class PluginManifestTests
     [InlineData("1.3", "1.3", true)]
     [InlineData("1.4", "1.3", false)]
     [InlineData("2.0", "1.3", false)]
-    [InlineData("1.0", "2.0", false)]
+    [InlineData("1.0", "2.0", true)]
+    [InlineData("1.0", "3.0", false)]
     [InlineData("junk", "1.0", false)]
     [InlineData("1.0", "junk", false)]
     public void ContractVersion__a_plugin_is_compatible_with_the_same_major_and_a_minor_the_host_has(string plugin, string host, bool expected)
@@ -121,11 +122,10 @@ public sealed class PluginManifestTests
     {
         PortId.SearchIndex.IsInfrastructure.Should().BeTrue();
         PortId.UsageSink.IsInfrastructure.Should().BeTrue();
-        PortId.WorkflowHost.IsInfrastructure.Should().BeTrue();
         PortId.Cache.IsInfrastructure.Should().BeTrue("the distributed cache is an optional infrastructure port (WP-9.6)");
-        PortId.ModelProvider.IsInfrastructure.Should().BeFalse();
-        PortId.WorkflowNode.IsInfrastructure.Should().BeFalse();
-        PortId.Infrastructure.Should().HaveCount(10).And.OnlyHaveUniqueItems();
+        PortId.GatewayProvider.IsInfrastructure.Should().BeFalse();
+        PortId.Chunker.IsInfrastructure.Should().BeFalse();
+        PortId.Infrastructure.Should().HaveCount(8).And.OnlyHaveUniqueItems();
         PortId.BlobStore.ToString().Should().Be("BlobStore");
         PortId.BlobStore.Should().Be(new PortId("BlobStore"));
     }
@@ -138,7 +138,7 @@ public sealed class PluginManifestTests
             .Select(property => (Name: property.Name, Port: (PortId)property.GetValue(null)!))
             .ToArray();
 
-        ports.Should().HaveCount(27, "the protocol adapters joined the catalogue ports with WP-10.6");
+        ports.Should().HaveCount(22, "C2.3 added the gateway provider, C3.6 removed the eight ports of PortId.Removed, C4.5 added the function port and C5.1 the strategy port");
         ports.Should().OnlyContain(entry => entry.Port.Value == entry.Name);
     }
 

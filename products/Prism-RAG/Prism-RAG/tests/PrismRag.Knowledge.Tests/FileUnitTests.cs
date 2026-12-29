@@ -5,6 +5,7 @@ using PrismRag.Knowledge.Application;
 using PrismRag.Knowledge.Domain;
 using PrismRag.Knowledge.Endpoints;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Testing.Infrastructure;
 
 namespace PrismRag.Knowledge.Tests;
 
@@ -143,10 +144,10 @@ public sealed class FileItemTests
     public void A_folder__contains_those_below_it__and_takes_a_new_path_when_it_moves()
     {
         var now = DateTimeOffset.UnixEpoch;
-        var root = Folder.Create(Guid.CreateVersion7(), WorkspaceId.New(), null, "Root", UserId.New(), now).Value;
-        var child = Folder.Create(Guid.CreateVersion7(), root.WorkspaceId, root, "Child", UserId.New(), now).Value;
-        var grandchild = Folder.Create(Guid.CreateVersion7(), root.WorkspaceId, child, "Grandchild", UserId.New(), now).Value;
-        var other = Folder.Create(Guid.CreateVersion7(), root.WorkspaceId, null, "Other", UserId.New(), now).Value;
+        var root = Folder.Create(Guid.CreateVersion7(), TenantId.New(), null, "Root", TestSubjects.New(), now).Value;
+        var child = Folder.Create(Guid.CreateVersion7(), root.TenantId, root, "Child", TestSubjects.New(), now).Value;
+        var grandchild = Folder.Create(Guid.CreateVersion7(), root.TenantId, child, "Grandchild", TestSubjects.New(), now).Value;
+        var other = Folder.Create(Guid.CreateVersion7(), root.TenantId, null, "Other", TestSubjects.New(), now).Value;
 
         root.Contains(grandchild).Should().BeTrue();
         root.Contains(root).Should().BeTrue();
@@ -157,7 +158,7 @@ public sealed class FileItemTests
         other.Contains(grandchild).Should().BeTrue();
         grandchild.Path.Should().StartWith(other.Path);
         child.Rename("a/b", now).IsFailure.Should().BeTrue();
-        Folder.Create(Guid.CreateVersion7(), root.WorkspaceId, null, "", UserId.New(), now).IsFailure.Should().BeTrue();
+        Folder.Create(Guid.CreateVersion7(), root.TenantId, null, "", TestSubjects.New(), now).IsFailure.Should().BeTrue();
     }
 
     [Fact]
@@ -172,21 +173,21 @@ public sealed class FileItemTests
     [Fact]
     public void The_positions_of_a_record__are_read_whatever_the_case_of_their_names()
     {
-        var pascal = JsonDocument.Parse("""[{"PageIndex":2,"Box":{"Left":1,"Top":2,"Right":3,"Bottom":4}}]""").RootElement;
-        var camel = JsonDocument.Parse("""[{"pageIndex":0,"box":{"left":5,"top":6,"right":7}}, {"pageIndex":"x"}, 7]""").RootElement;
+        var pascal = JsonElement.Parse("""[{"PageIndex":2,"Box":{"Left":1,"Top":2,"Right":3,"Bottom":4}}]""");
+        var camel = JsonElement.Parse("""[{"pageIndex":0,"box":{"left":5,"top":6,"right":7}}, {"pageIndex":"x"}, 7]""");
 
         IndexValues.Positions(pascal).Should().BeEquivalentTo([new Contracts.ChunkPosition(2, [1, 2, 3, 4])]);
         IndexValues.Positions(camel)!.Single().Box.Should().Equal(5, 6, 7, 0);
         IndexValues.Positions(new[] { new Position(1, new BoundingBox(1, 1, 2, 2)) })!.Single().Page.Should().Be(1);
         IndexValues.Positions(null).Should().BeNull();
-        IndexValues.Positions(JsonDocument.Parse("{}").RootElement).Should().BeNull();
-        IndexValues.Positions(JsonDocument.Parse("[]").RootElement).Should().BeNull();
+        IndexValues.Positions(JsonElement.Parse("{}")).Should().BeNull();
+        IndexValues.Positions(JsonElement.Parse("[]")).Should().BeNull();
     }
 
     [Fact]
     public void The_values_of_a_record__read_as_texts_numbers_lists_and_flags__from_JSON_or_from_CLR_values()
     {
-        static JsonElement J(string json) => JsonDocument.Parse(json).RootElement.Clone();
+        static JsonElement J(string json) => JsonElement.Parse(json).Clone();
 
         IndexValues.Text(null).Should().BeNull();
         IndexValues.Text("a").Should().Be("a");

@@ -72,6 +72,9 @@ public record Error
     /// <summary>Creates a <see cref="ErrorKind.DependencyFailed"/> error.</summary>
     public static Error DependencyFailed(string code, string message) => new(code, ErrorKind.DependencyFailed, message);
 
+    /// <summary>Creates a <see cref="ErrorKind.Gone"/> error.</summary>
+    public static Error Gone(string code, string message) => new(code, ErrorKind.Gone, message);
+
     /// <summary>Creates an <see cref="ErrorKind.Unexpected"/> error.</summary>
     public static Error Unexpected(string code, string message) => new(code, ErrorKind.Unexpected, message);
 

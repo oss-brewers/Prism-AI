@@ -1,0 +1,202 @@
+#nullable enable
+PrismRag.Access.Contracts.AccessErrorCodes
+PrismRag.Access.Contracts.ApiKeyResponse
+PrismRag.Access.Contracts.ApiKeyResponse.<Clone>$() -> PrismRag.Access.Contracts.ApiKeyResponse!
+PrismRag.Access.Contracts.ApiKeyResponse.ApiKeyResponse(System.Guid Id, string! Name, string! Prefix, System.Collections.Generic.IReadOnlyList<string!>! Scopes, System.Collections.Generic.IReadOnlyList<string!>? ResourceScope, string! Role, System.DateTimeOffset? ExpiresAt, System.DateTimeOffset? LastUsedAt, System.DateTimeOffset? RevokedAt, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Access.Contracts.ApiKeyResponse.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Access.Contracts.ApiKeyResponse.CreatedAt.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.Deconstruct(out System.Guid Id, out string! Name, out string! Prefix, out System.Collections.Generic.IReadOnlyList<string!>! Scopes, out System.Collections.Generic.IReadOnlyList<string!>? ResourceScope, out string! Role, out System.DateTimeOffset? ExpiresAt, out System.DateTimeOffset? LastUsedAt, out System.DateTimeOffset? RevokedAt, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Access.Contracts.ApiKeyResponse.Equals(PrismRag.Access.Contracts.ApiKeyResponse? other) -> bool
+PrismRag.Access.Contracts.ApiKeyResponse.ExpiresAt.get -> System.DateTimeOffset?
+PrismRag.Access.Contracts.ApiKeyResponse.ExpiresAt.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.Id.get -> System.Guid
+PrismRag.Access.Contracts.ApiKeyResponse.Id.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.LastUsedAt.get -> System.DateTimeOffset?
+PrismRag.Access.Contracts.ApiKeyResponse.LastUsedAt.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.Name.get -> string!
+PrismRag.Access.Contracts.ApiKeyResponse.Name.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.Prefix.get -> string!
+PrismRag.Access.Contracts.ApiKeyResponse.Prefix.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.ResourceScope.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Access.Contracts.ApiKeyResponse.ResourceScope.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.RevokedAt.get -> System.DateTimeOffset?
+PrismRag.Access.Contracts.ApiKeyResponse.RevokedAt.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.Role.get -> string!
+PrismRag.Access.Contracts.ApiKeyResponse.Role.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Access.Contracts.ApiKeyResponse.Scopes.init -> void
+PrismRag.Access.Contracts.BootstrappedKey
+PrismRag.Access.Contracts.BootstrappedKey.<Clone>$() -> PrismRag.Access.Contracts.BootstrappedKey!
+PrismRag.Access.Contracts.BootstrappedKey.BootstrappedKey(System.Guid Id, string! Tenant, string! Prefix, string! Value) -> void
+PrismRag.Access.Contracts.BootstrappedKey.Deconstruct(out System.Guid Id, out string! Tenant, out string! Prefix, out string! Value) -> void
+PrismRag.Access.Contracts.BootstrappedKey.Equals(PrismRag.Access.Contracts.BootstrappedKey? other) -> bool
+override PrismRag.Access.Contracts.BootstrappedKey.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.BootstrappedKey.GetHashCode() -> int
+PrismRag.Access.Contracts.BootstrappedKey.Id.get -> System.Guid
+PrismRag.Access.Contracts.BootstrappedKey.Id.init -> void
+PrismRag.Access.Contracts.BootstrappedKey.Prefix.get -> string!
+PrismRag.Access.Contracts.BootstrappedKey.Prefix.init -> void
+PrismRag.Access.Contracts.BootstrappedKey.Tenant.get -> string!
+PrismRag.Access.Contracts.BootstrappedKey.Tenant.init -> void
+override PrismRag.Access.Contracts.BootstrappedKey.ToString() -> string!
+PrismRag.Access.Contracts.BootstrappedKey.Value.get -> string!
+PrismRag.Access.Contracts.BootstrappedKey.Value.init -> void
+static PrismRag.Access.Contracts.BootstrappedKey.operator !=(PrismRag.Access.Contracts.BootstrappedKey? left, PrismRag.Access.Contracts.BootstrappedKey? right) -> bool
+static PrismRag.Access.Contracts.BootstrappedKey.operator ==(PrismRag.Access.Contracts.BootstrappedKey? left, PrismRag.Access.Contracts.BootstrappedKey? right) -> bool
+PrismRag.Access.Contracts.CreateApiKeyRequest
+PrismRag.Access.Contracts.CreateApiKeyRequest.<Clone>$() -> PrismRag.Access.Contracts.CreateApiKeyRequest!
+PrismRag.Access.Contracts.CreateApiKeyRequest.Equals(PrismRag.Access.Contracts.CreateApiKeyRequest? other) -> bool
+PrismRag.Access.Contracts.CreateApiKeyRequest.ExpiresAt.get -> System.DateTimeOffset?
+PrismRag.Access.Contracts.CreateApiKeyRequest.ExpiresAt.init -> void
+PrismRag.Access.Contracts.CreateApiKeyRequest.Name.get -> string!
+PrismRag.Access.Contracts.CreateApiKeyRequest.Name.init -> void
+PrismRag.Access.Contracts.CreateApiKeyRequest.ResourceScope.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Access.Contracts.CreateApiKeyRequest.ResourceScope.init -> void
+PrismRag.Access.Contracts.CreateApiKeyRequest.Scopes.init -> void
+PrismRag.Access.Contracts.CreatedApiKeyResponse
+PrismRag.Access.Contracts.CreatedApiKeyResponse.<Clone>$() -> PrismRag.Access.Contracts.CreatedApiKeyResponse!
+PrismRag.Access.Contracts.CreatedApiKeyResponse.CreatedApiKeyResponse(PrismRag.Access.Contracts.ApiKeyResponse! Key, string! Secret) -> void
+PrismRag.Access.Contracts.CreatedApiKeyResponse.Deconstruct(out PrismRag.Access.Contracts.ApiKeyResponse! Key, out string! Secret) -> void
+PrismRag.Access.Contracts.CreatedApiKeyResponse.Equals(PrismRag.Access.Contracts.CreatedApiKeyResponse? other) -> bool
+PrismRag.Access.Contracts.CreatedApiKeyResponse.Key.get -> PrismRag.Access.Contracts.ApiKeyResponse!
+PrismRag.Access.Contracts.CreatedApiKeyResponse.Key.init -> void
+PrismRag.Access.Contracts.CreatedApiKeyResponse.Secret.get -> string!
+PrismRag.Access.Contracts.CreatedApiKeyResponse.Secret.init -> void
+PrismRag.Access.Contracts.GrantableResources
+PrismRag.Access.Contracts.ResourceGrantDto
+PrismRag.Access.Contracts.ResourceGrantDto.<Clone>$() -> PrismRag.Access.Contracts.ResourceGrantDto!
+PrismRag.Access.Contracts.ResourceGrantDto.CreatedAt.get -> System.DateTimeOffset
+PrismRag.Access.Contracts.ResourceGrantDto.CreatedAt.init -> void
+PrismRag.Access.Contracts.ResourceGrantDto.Deconstruct(out System.Guid Id, out string! ResourceKind, out string! ResourceId, out string! PrincipalKind, out string! PrincipalId, out string! Role, out System.DateTimeOffset CreatedAt) -> void
+PrismRag.Access.Contracts.ResourceGrantDto.Equals(PrismRag.Access.Contracts.ResourceGrantDto? other) -> bool
+PrismRag.Access.Contracts.ResourceGrantDto.Id.get -> System.Guid
+PrismRag.Access.Contracts.ResourceGrantDto.Id.init -> void
+PrismRag.Access.Contracts.ResourceGrantDto.PrincipalId.get -> string!
+PrismRag.Access.Contracts.ResourceGrantDto.PrincipalId.init -> void
+PrismRag.Access.Contracts.ResourceGrantDto.PrincipalKind.get -> string!
+PrismRag.Access.Contracts.ResourceGrantDto.PrincipalKind.init -> void
+PrismRag.Access.Contracts.ResourceGrantDto.ResourceGrantDto(System.Guid Id, string! ResourceKind, string! ResourceId, string! PrincipalKind, string! PrincipalId, string! Role, System.DateTimeOffset CreatedAt) -> void
+PrismRag.Access.Contracts.ResourceGrantDto.ResourceId.get -> string!
+PrismRag.Access.Contracts.ResourceGrantDto.ResourceId.init -> void
+PrismRag.Access.Contracts.ResourceGrantDto.ResourceKind.get -> string!
+PrismRag.Access.Contracts.ResourceGrantDto.ResourceKind.init -> void
+PrismRag.Access.Contracts.ResourceGrantDto.Role.get -> string!
+PrismRag.Access.Contracts.ResourceGrantDto.Role.init -> void
+PrismRag.Access.Contracts.ResourceGrantRequest
+PrismRag.Access.Contracts.ResourceGrantRequest.<Clone>$() -> PrismRag.Access.Contracts.ResourceGrantRequest!
+PrismRag.Access.Contracts.ResourceGrantRequest.Deconstruct(out string! PrincipalKind, out string! PrincipalId, out string! Role) -> void
+PrismRag.Access.Contracts.ResourceGrantRequest.Equals(PrismRag.Access.Contracts.ResourceGrantRequest? other) -> bool
+PrismRag.Access.Contracts.ResourceGrantRequest.PrincipalId.get -> string!
+PrismRag.Access.Contracts.ResourceGrantRequest.PrincipalId.init -> void
+PrismRag.Access.Contracts.ResourceGrantRequest.PrincipalKind.get -> string!
+PrismRag.Access.Contracts.ResourceGrantRequest.PrincipalKind.init -> void
+PrismRag.Access.Contracts.ResourceGrantRequest.ResourceGrantRequest(string! PrincipalKind, string! PrincipalId, string! Role) -> void
+PrismRag.Access.Contracts.ResourceGrantRequest.Role.get -> string!
+PrismRag.Access.Contracts.ResourceGrantRequest.Role.init -> void
+const PrismRag.Access.Contracts.AccessErrorCodes.CredentialRequired = "access.credential_required" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.KeyExpired = "access.key_expired" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.KeyInvalid = "access.key_invalid" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.KeyRevoked = "access.key_revoked" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.NotFound = "access.not_found" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.SubjectMissing = "access.subject_missing" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.TenantMissing = "access.tenant_missing" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.TenantErasing = "access.tenant_erasing" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.TenantSuspended = "access.tenant_suspended" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.TokenInvalid = "access.token_invalid" -> string!
+const PrismRag.Access.Contracts.AccessErrorCodes.TokenRequired = "access.token_required" -> string!
+const PrismRag.Access.Contracts.GrantableResources.Dataset = "dataset" -> string!
+const PrismRag.Access.Contracts.GrantableResources.Memory = "memory" -> string!
+override PrismRag.Access.Contracts.ApiKeyResponse.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.ApiKeyResponse.GetHashCode() -> int
+override PrismRag.Access.Contracts.ApiKeyResponse.ToString() -> string!
+override PrismRag.Access.Contracts.CreateApiKeyRequest.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.CreateApiKeyRequest.GetHashCode() -> int
+override PrismRag.Access.Contracts.CreateApiKeyRequest.ToString() -> string!
+override PrismRag.Access.Contracts.CreatedApiKeyResponse.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.CreatedApiKeyResponse.GetHashCode() -> int
+override PrismRag.Access.Contracts.CreatedApiKeyResponse.ToString() -> string!
+override PrismRag.Access.Contracts.ResourceGrantDto.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.ResourceGrantDto.GetHashCode() -> int
+override PrismRag.Access.Contracts.ResourceGrantDto.ToString() -> string!
+override PrismRag.Access.Contracts.ResourceGrantRequest.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.ResourceGrantRequest.GetHashCode() -> int
+override PrismRag.Access.Contracts.ResourceGrantRequest.ToString() -> string!
+static PrismRag.Access.Contracts.ApiKeyResponse.operator !=(PrismRag.Access.Contracts.ApiKeyResponse? left, PrismRag.Access.Contracts.ApiKeyResponse? right) -> bool
+static PrismRag.Access.Contracts.ApiKeyResponse.operator ==(PrismRag.Access.Contracts.ApiKeyResponse? left, PrismRag.Access.Contracts.ApiKeyResponse? right) -> bool
+static PrismRag.Access.Contracts.CreateApiKeyRequest.operator !=(PrismRag.Access.Contracts.CreateApiKeyRequest? left, PrismRag.Access.Contracts.CreateApiKeyRequest? right) -> bool
+static PrismRag.Access.Contracts.CreateApiKeyRequest.operator ==(PrismRag.Access.Contracts.CreateApiKeyRequest? left, PrismRag.Access.Contracts.CreateApiKeyRequest? right) -> bool
+static PrismRag.Access.Contracts.CreatedApiKeyResponse.operator !=(PrismRag.Access.Contracts.CreatedApiKeyResponse? left, PrismRag.Access.Contracts.CreatedApiKeyResponse? right) -> bool
+static PrismRag.Access.Contracts.CreatedApiKeyResponse.operator ==(PrismRag.Access.Contracts.CreatedApiKeyResponse? left, PrismRag.Access.Contracts.CreatedApiKeyResponse? right) -> bool
+static PrismRag.Access.Contracts.GrantableResources.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static PrismRag.Access.Contracts.GrantableResources.Takes(string! kind) -> bool
+static PrismRag.Access.Contracts.ResourceGrantDto.operator !=(PrismRag.Access.Contracts.ResourceGrantDto? left, PrismRag.Access.Contracts.ResourceGrantDto? right) -> bool
+static PrismRag.Access.Contracts.ResourceGrantDto.operator ==(PrismRag.Access.Contracts.ResourceGrantDto? left, PrismRag.Access.Contracts.ResourceGrantDto? right) -> bool
+static PrismRag.Access.Contracts.ResourceGrantRequest.operator !=(PrismRag.Access.Contracts.ResourceGrantRequest? left, PrismRag.Access.Contracts.ResourceGrantRequest? right) -> bool
+static PrismRag.Access.Contracts.ResourceGrantRequest.operator ==(PrismRag.Access.Contracts.ResourceGrantRequest? left, PrismRag.Access.Contracts.ResourceGrantRequest? right) -> bool
+PrismRag.Access.Contracts.ApiKeyResponse.CreatedBy.get -> string?
+PrismRag.Access.Contracts.ApiKeyResponse.CreatedBy.init -> void
+PrismRag.Access.Contracts.ApiKeyResponse.Permissions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Access.Contracts.ApiKeyResponse.Permissions.init -> void
+PrismRag.Access.Contracts.CreateApiKeyRequest.CreateApiKeyRequest(string! Name, System.Collections.Generic.IReadOnlyList<string!>? Scopes = null, System.DateTimeOffset? ExpiresAt = null, System.Collections.Generic.IReadOnlyList<string!>? ResourceScope = null, System.Collections.Generic.IReadOnlyList<string!>? Permissions = null, System.Collections.Generic.IReadOnlyList<string!>? DatasetScope = null) -> void
+PrismRag.Access.Contracts.CreateApiKeyRequest.DatasetScope.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Access.Contracts.CreateApiKeyRequest.DatasetScope.init -> void
+PrismRag.Access.Contracts.CreateApiKeyRequest.Deconstruct(out string! Name, out System.Collections.Generic.IReadOnlyList<string!>? Scopes, out System.DateTimeOffset? ExpiresAt, out System.Collections.Generic.IReadOnlyList<string!>? ResourceScope, out System.Collections.Generic.IReadOnlyList<string!>? Permissions, out System.Collections.Generic.IReadOnlyList<string!>? DatasetScope) -> void
+PrismRag.Access.Contracts.CreateApiKeyRequest.Permissions.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Access.Contracts.CreateApiKeyRequest.Permissions.init -> void
+PrismRag.Access.Contracts.CreateApiKeyRequest.Scopes.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Access.Contracts.CreatedApiKeyResponse.Value.get -> string!
+PrismRag.Access.Contracts.GrantRequest
+PrismRag.Access.Contracts.GrantRequest.<Clone>$() -> PrismRag.Access.Contracts.GrantRequest!
+PrismRag.Access.Contracts.GrantRequest.Deconstruct(out PrismRag.Access.Contracts.GrantResource! Resource, out string! Principal, out string! Role) -> void
+PrismRag.Access.Contracts.GrantRequest.Equals(PrismRag.Access.Contracts.GrantRequest? other) -> bool
+PrismRag.Access.Contracts.GrantRequest.GrantRequest(PrismRag.Access.Contracts.GrantResource! Resource, string! Principal, string! Role) -> void
+PrismRag.Access.Contracts.GrantRequest.Principal.get -> string!
+PrismRag.Access.Contracts.GrantRequest.Principal.init -> void
+PrismRag.Access.Contracts.GrantRequest.Resource.get -> PrismRag.Access.Contracts.GrantResource!
+PrismRag.Access.Contracts.GrantRequest.Resource.init -> void
+PrismRag.Access.Contracts.GrantRequest.Role.get -> string!
+PrismRag.Access.Contracts.GrantRequest.Role.init -> void
+PrismRag.Access.Contracts.GrantResource
+PrismRag.Access.Contracts.GrantResource.<Clone>$() -> PrismRag.Access.Contracts.GrantResource!
+PrismRag.Access.Contracts.GrantResource.Deconstruct(out string! Kind, out string! Id) -> void
+PrismRag.Access.Contracts.GrantResource.Equals(PrismRag.Access.Contracts.GrantResource? other) -> bool
+PrismRag.Access.Contracts.GrantResource.GrantResource(string! Kind, string! Id) -> void
+PrismRag.Access.Contracts.GrantResource.Id.get -> string!
+PrismRag.Access.Contracts.GrantResource.Id.init -> void
+PrismRag.Access.Contracts.GrantResource.Kind.get -> string!
+PrismRag.Access.Contracts.GrantResource.Kind.init -> void
+PrismRag.Access.Contracts.ResourceGrantDto.Principal.get -> string?
+PrismRag.Access.Contracts.ResourceGrantDto.Principal.init -> void
+PrismRag.Access.Contracts.WhoAmIResponse
+PrismRag.Access.Contracts.WhoAmIResponse.<Clone>$() -> PrismRag.Access.Contracts.WhoAmIResponse!
+PrismRag.Access.Contracts.WhoAmIResponse.DatasetScope.get -> System.Collections.Generic.IReadOnlyList<string!>?
+PrismRag.Access.Contracts.WhoAmIResponse.DatasetScope.init -> void
+PrismRag.Access.Contracts.WhoAmIResponse.Deconstruct(out string! Tenant, out string! Kind, out string! Subject, out System.Collections.Generic.IReadOnlyList<string!>! Groups, out System.Collections.Generic.IReadOnlyList<string!>! Permissions, out System.Collections.Generic.IReadOnlyList<string!>? DatasetScope) -> void
+PrismRag.Access.Contracts.WhoAmIResponse.Equals(PrismRag.Access.Contracts.WhoAmIResponse? other) -> bool
+PrismRag.Access.Contracts.WhoAmIResponse.Groups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Access.Contracts.WhoAmIResponse.Groups.init -> void
+PrismRag.Access.Contracts.WhoAmIResponse.Kind.get -> string!
+PrismRag.Access.Contracts.WhoAmIResponse.Kind.init -> void
+PrismRag.Access.Contracts.WhoAmIResponse.Permissions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+PrismRag.Access.Contracts.WhoAmIResponse.Permissions.init -> void
+PrismRag.Access.Contracts.WhoAmIResponse.Subject.get -> string!
+PrismRag.Access.Contracts.WhoAmIResponse.Subject.init -> void
+PrismRag.Access.Contracts.WhoAmIResponse.Tenant.get -> string!
+PrismRag.Access.Contracts.WhoAmIResponse.Tenant.init -> void
+PrismRag.Access.Contracts.WhoAmIResponse.WhoAmIResponse(string! Tenant, string! Kind, string! Subject, System.Collections.Generic.IReadOnlyList<string!>! Groups, System.Collections.Generic.IReadOnlyList<string!>! Permissions, System.Collections.Generic.IReadOnlyList<string!>? DatasetScope) -> void
+const PrismRag.Access.Contracts.AccessErrorCodes.TenantUnknown = "access.tenant_unknown" -> string!
+override PrismRag.Access.Contracts.GrantRequest.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.GrantRequest.GetHashCode() -> int
+override PrismRag.Access.Contracts.GrantRequest.ToString() -> string!
+override PrismRag.Access.Contracts.GrantResource.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.GrantResource.GetHashCode() -> int
+override PrismRag.Access.Contracts.GrantResource.ToString() -> string!
+override PrismRag.Access.Contracts.WhoAmIResponse.Equals(object? obj) -> bool
+override PrismRag.Access.Contracts.WhoAmIResponse.GetHashCode() -> int
+override PrismRag.Access.Contracts.WhoAmIResponse.ToString() -> string!
+static PrismRag.Access.Contracts.GrantRequest.operator !=(PrismRag.Access.Contracts.GrantRequest? left, PrismRag.Access.Contracts.GrantRequest? right) -> bool
+static PrismRag.Access.Contracts.GrantRequest.operator ==(PrismRag.Access.Contracts.GrantRequest? left, PrismRag.Access.Contracts.GrantRequest? right) -> bool
+static PrismRag.Access.Contracts.GrantResource.operator !=(PrismRag.Access.Contracts.GrantResource? left, PrismRag.Access.Contracts.GrantResource? right) -> bool
+static PrismRag.Access.Contracts.GrantResource.operator ==(PrismRag.Access.Contracts.GrantResource? left, PrismRag.Access.Contracts.GrantResource? right) -> bool
+static PrismRag.Access.Contracts.WhoAmIResponse.operator !=(PrismRag.Access.Contracts.WhoAmIResponse? left, PrismRag.Access.Contracts.WhoAmIResponse? right) -> bool
+static PrismRag.Access.Contracts.WhoAmIResponse.operator ==(PrismRag.Access.Contracts.WhoAmIResponse? left, PrismRag.Access.Contracts.WhoAmIResponse? right) -> bool

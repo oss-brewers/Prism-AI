@@ -2,14 +2,13 @@ using System.Collections.Concurrent;
 using System.Diagnostics.Tracing;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PrismRag.Abstractions.Search;
-using PrismRag.Identity.Contracts;
+using PrismRag.Access.Contracts;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
 
@@ -17,8 +16,8 @@ namespace PrismRag.Security.Tests;
 
 /// <summary>
 /// The egress inventory (NFR-PRIV-001, NFR-PRIV-006, WP-9.10): while the API host serves a journey through its public
-/// surfaces (sign-up, a team, a provider, a dataset and its documents, retrieval, an assistant's completion, the
-/// OpenAI-compatible API and the MCP server), every name the process resolves and every connection it opens is recorded
+/// surfaces (a tenant, a dataset pinned to a template and its documents, retrieval, an answer through a Prism Gateway
+/// connection, and the MCP server), every name the process resolves and every connection it opens is recorded
 /// from the runtime's own networking events. The only destinations are the ones the deployment configured: here, its
 /// database. No usage beacon, no update check, no telemetry endpoint it was not given. The journey runs on the in-process
 /// host rather than the end-to-end suite's containers, whose traffic this process cannot see.
@@ -32,7 +31,7 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
     // With the standard text analyser, which retrieval needs, as a deployment has it.
     public async ValueTask InitializeAsync() => _host = await SecurityHost.StartAsync(server, new SecurityHostOptions
     {
-        Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard" },
+        Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
         Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
     });
 
@@ -51,7 +50,7 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
         EvidenceOutput.Write("data-flow/egress-observed.json", JsonSerializer.Serialize(
             new
             {
-                journey = "sign-up, a team, a provider, a dataset and a document, retrieval, a completion of an assistant, the OpenAI-compatible API, the MCP server",
+                journey = "a tenant, a dataset pinned to a template and a document, retrieval, an answer through a Prism Gateway connection, the MCP server",
                 configured = new[] { $"database {database.Host}:{database.Port}" },
                 resolved = recorder.Resolved.Order(StringComparer.OrdinalIgnoreCase),
                 connected = recorder.Connected.Select(endpoint => endpoint.ToString()).Order(StringComparer.Ordinal),
@@ -82,24 +81,18 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
         using (var form = new MultipartFormDataContent())
         {
             form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("# Leave\n\nAnnual leave is twenty-five days.\n")), "files", "leave.md");
-            (await owner.SendAsync(HttpMethod.Post, $"/api/v1/datasets/{dataset}/documents?autoParse=true", form, team)).StatusCode.Should().Be(HttpStatusCode.Created);
+            (await owner.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{dataset}/documents?autoParse=true", form, team)).StatusCode.Should().Be(HttpStatusCode.Created);
         }
 
         // The index's collection exists once a first document of the dimension is indexed; made here, as the ingestion would.
         await _host.App.Services.GetRequiredService<ISearchIndexProvider>().EnsureCollectionAsync(ChunkCollection.Spec(64), TestContext.Current.CancellationToken);
-        (await owner.SendAsync(HttpMethod.Post, "/api/v1/retrieval", new { question = "How long is annual leave?", datasets = new[] { dataset } }, team)).StatusCode.Should().Be(HttpStatusCode.OK);
-        // An assistant on a provider instance that echoes, so that the completion runs end to end in this process.
-        using var echo = await owner.SendAsync(HttpMethod.Post, "/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "echo", apiKey = ScriptedModelProvider.ValidKey, settings = new Dictionary<string, string> { ["mode"] = "echo" } }, team);
-        echo.StatusCode.Should().Be(HttpStatusCode.Created);
-        using var made = await owner.SendAsync(HttpMethod.Post, "/api/v1/assistants", new { name = "Echo", chatModel = $"{ScriptedModelProvider.ChatModel}@echo@{ScriptedModelProvider.ProviderId}" }, team);
-        var assistant = (await SecurityHost.ReadAsync<System.Text.Json.JsonElement>(made)).GetProperty("id").GetString()!;
-        using (var completion = await owner.SendAsync(HttpMethod.Post, $"/api/v1/assistants/{assistant}/completions", new { question = "How long is annual leave?", stream = false }, team))
+        (await owner.SendAsync(HttpMethod.Post, "/rag/v1/retrieval", new { question = "How long is annual leave?", datasets = new[] { dataset } }, team)).StatusCode.Should().Be(HttpStatusCode.OK);
+        // An answer through the gateway's connection that echoes, so that the answer runs end to end in this process.
+        using (var answer = await owner.SendAsync(HttpMethod.Post, "/rag/v1/answers", new { question = "How long is annual leave?", datasets = new[] { dataset }, stream = false, answer = new { model = "echo/" + ScriptedModelProvider.ChatModel } }, team))
         {
-            completion.StatusCode.Should().Be(HttpStatusCode.OK, await completion.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }
 
-        var key = await _host.KeyAsync(owner, team, "datasets:read", "chat:use");
-        (await key.SendAsync(HttpMethod.Get, "/openai/v1/models")).StatusCode.Should().Be(HttpStatusCode.OK);
         using var client = _host.App.GetTestClient();
         client.BaseAddress = new Uri("https://localhost");
         using var initialize = new HttpRequestMessage(HttpMethod.Post, "/mcp")
@@ -108,7 +101,7 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
         };
         initialize.Headers.Accept.ParseAdd("application/json");
         initialize.Headers.Accept.ParseAdd("text/event-stream");
-        var secret = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await owner.SendAsync(HttpMethod.Post, "/api/v1/api-keys", new CreateApiKeyRequest("egress mcp", ["datasets:read"]), team))).Secret;
+        var secret = (await SecurityHost.ReadAsync<CreatedApiKeyResponse>(await owner.SendAsync(HttpMethod.Post, "/rag/v1/api-keys", new CreateApiKeyRequest("egress mcp", ["datasets:read"]), team))).Secret;
         initialize.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", secret);
         using (var mcp = await client.SendAsync(initialize, TestContext.Current.CancellationToken))
         {
@@ -133,7 +126,7 @@ public sealed class EgressInventoryTests(PostgresFixture server) : IAsyncLifetim
         public static IPEndPoint? Parse(string address)
         {
             var parts = address.Split(':', 3);
-            if (parts.Length < 3 || !parts[2].StartsWith('{'))
+            if (parts.Length < 3 || !parts[2].StartsWith('{', StringComparison.Ordinal))
             {
                 return null;
             }

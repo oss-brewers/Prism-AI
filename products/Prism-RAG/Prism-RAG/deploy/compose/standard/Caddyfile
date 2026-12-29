@@ -3,8 +3,8 @@
 	admin 127.0.0.1:2019
 }
 
-{$PRISMRAG_DOMAIN} {
-	tls {$PRISMRAG_TLS}
+{$PRISM_RAG_DOMAIN} {
+	tls {$PRISM_RAG_TLS}
 
 	# Uploads up to 1 GiB, as the API takes them.
 	request_body {

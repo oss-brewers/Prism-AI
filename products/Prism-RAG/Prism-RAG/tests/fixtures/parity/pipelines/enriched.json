@@ -1,0 +1,22 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "enriched",
+  "document": "corpus/documents/calder-smart-thermostat-user-guide.docx",
+  "documentSha256": "64ea0d15ca526802756b66befe11a5b63df5b8d1aef08cb8cc3012e4341155e6",
+  "documentId": "doc_0193f1a000017000800000000000000d",
+  "note": "No template names this pipeline: it is resolved as a custom pipeline of a General dataset.",
+  "parser": "office.docx",
+  "chunker": "title",
+  "chunkerSettings": {},
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "dfqtr7els4fqjufmosqmp3bmxd",
+      "kind": "Text",
+      "ordinal": 0,
+      "textSha256": "e197696806792f2439034100af3ab05780981a0a63f39975812f20de239d36ff",
+      "headingPath": [],
+      "pages": []
+    }
+  ]
+}

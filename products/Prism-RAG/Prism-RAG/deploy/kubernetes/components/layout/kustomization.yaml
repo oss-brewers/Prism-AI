@@ -8,5 +8,5 @@ patches:
   - path: model-pack.yaml
 
 images:
-  - name: prismrag/cli
-    newTag: 0.1.0
+  - name: ghcr.io/oss-brewers/prism-rag-cli
+    newTag: 1.0.0

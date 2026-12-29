@@ -16,10 +16,10 @@ namespace PrismRag.Migrator;
 internal sealed class SearchCollectionsSeed(IConfiguration configuration) : ISeed
 {
     /// <summary>The setting that selects the search store.</summary>
-    public const string ProviderSetting = "PrismRag:Plugins:SearchIndex:Provider";
+    public const string ProviderSetting = "Prism:Rag:Plugins:SearchIndex:Provider";
 
     /// <summary>The section of the search store's options.</summary>
-    public const string OptionsSection = "PrismRag:Plugins:SearchIndex:Options";
+    public const string OptionsSection = "Prism:Rag:Plugins:SearchIndex:Options";
 
     /// <inheritdoc />
     public string Name => "search-collections";
@@ -31,8 +31,8 @@ internal sealed class SearchCollectionsSeed(IConfiguration configuration) : ISee
     public async Task ApplyAsync(DbConnection connection, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
-        // The PostgreSQL search store keeps its collections in the platform's database, so a MySQL database has none:
-        // the hosts create a collection when its first dataset needs it.
+        // Only the PostgreSQL search store keeps its collections in the platform's database; other stores' collections
+        // are created by the hosts when a dataset first needs one.
         if (connection is not NpgsqlConnection postgres
             || !string.Equals(configuration[ProviderSetting], SearchPostgresPlugin.ProviderKey, StringComparison.Ordinal))
         {

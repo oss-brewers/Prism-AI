@@ -17,7 +17,15 @@ namespace PrismRag.Client.Generated.Models
         public DateTimeOffset? CreatedAt { get; set; }
         /// <summary>The grant&apos;s id.</summary>
         public Guid? Id { get; set; }
-        /// <summary>The user&apos;s or the group&apos;s id.</summary>
+        /// <summary>The principal as L09 writes it: `user:&amp;lt;subject&amp;gt;` or `group:&amp;lt;group&amp;gt;`.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Principal { get; set; }
+#nullable restore
+#else
+        public string Principal { get; set; }
+#endif
+        /// <summary>The user&apos;s subject or the group&apos;s name, as the identity provider&apos;s tokens name them.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? PrincipalId { get; set; }
@@ -32,14 +40,6 @@ namespace PrismRag.Client.Generated.Models
 #nullable restore
 #else
         public string PrincipalKind { get; set; }
-#endif
-        /// <summary>The user&apos;s display name and address, or the group&apos;s name.</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public string? PrincipalName { get; set; }
-#nullable restore
-#else
-        public string PrincipalName { get; set; }
 #endif
         /// <summary>The resource&apos;s id.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -85,9 +85,9 @@ namespace PrismRag.Client.Generated.Models
             {
                 { "createdAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "principal", n => { Principal = n.GetStringValue(); } },
                 { "principalId", n => { PrincipalId = n.GetStringValue(); } },
                 { "principalKind", n => { PrincipalKind = n.GetStringValue(); } },
-                { "principalName", n => { PrincipalName = n.GetStringValue(); } },
                 { "resourceId", n => { ResourceId = n.GetStringValue(); } },
                 { "resourceKind", n => { ResourceKind = n.GetStringValue(); } },
                 { "role", n => { Role = n.GetStringValue(); } },
@@ -102,9 +102,9 @@ namespace PrismRag.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteDateTimeOffsetValue("createdAt", CreatedAt);
             writer.WriteGuidValue("id", Id);
+            writer.WriteStringValue("principal", Principal);
             writer.WriteStringValue("principalId", PrincipalId);
             writer.WriteStringValue("principalKind", PrincipalKind);
-            writer.WriteStringValue("principalName", PrincipalName);
             writer.WriteStringValue("resourceId", ResourceId);
             writer.WriteStringValue("resourceKind", ResourceKind);
             writer.WriteStringValue("role", Role);

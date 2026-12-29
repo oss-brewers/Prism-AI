@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Access module (design/Prism-RAG, design 08 and low-level design L09; work package C3.4): who the caller is, read
+    from a token of a configured issuer or from an API key; what they may do, by the role their credential carries in
+    their tenant and the grants on each resource; API keys and grants with their routes; and the hosts' Data Protection
+    key ring. It replaces the platform's Identity module, which moved to Prism AI Studio. Everything here is internal
+    except AccessModule, which a host calls.
+  -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrismRag.Infrastructure.Migrations.Postgres" />
+    <InternalsVisibleTo Include="PrismRag.Access.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../PrismRag.Access.Contracts/PrismRag.Access.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

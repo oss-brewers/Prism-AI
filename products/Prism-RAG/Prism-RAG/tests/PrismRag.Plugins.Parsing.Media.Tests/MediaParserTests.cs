@@ -48,13 +48,13 @@ internal static class Media
         return bytes;
     }
 
-    public static ParserOptions Settings(string json) => new() { Settings = JsonDocument.Parse(json).RootElement };
+    public static ParserOptions Settings(string json) => new() { Settings = JsonElement.Parse(json) };
 
     public static async Task<ParsedDocument> ParseAsync(IDocumentParser parser, byte[] content, string extension, ParserOptions? options = null, IParserModels? models = null)
     {
         using var stream = new MemoryStream(content);
         return await parser.ParseAsync(
-            new ParseRequest { Workspace = WorkspaceId.New(), Document = DocumentId.New(), File = new SourceFileInfo($"file.{extension}", extension, content.Length), Content = stream, Options = options ?? new ParserOptions(), Models = models },
+            new ParseRequest { Workspace = TenantId.New(), Document = DocumentId.New(), File = new SourceFileInfo($"file.{extension}", extension, content.Length), Content = stream, Options = options ?? new ParserOptions(), Models = models },
             new Progress<StageProgress>(),
             TestContext.Current.CancellationToken);
     }

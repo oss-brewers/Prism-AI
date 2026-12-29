@@ -15,7 +15,7 @@ namespace PrismRag.Plugins.Parsing.Media;
 /// <c>maximumSegmentSeconds</c> is cut where it is quietest near each limit, and the times of each piece are moved on by
 /// where it starts. Other formats are sent whole, up to <see cref="MaximumUploadBytes"/>.
 /// </summary>
-public sealed class AudioParser : IDocumentParser
+public sealed class AudioParser(IHttpClientFactory? clients = null, MediaParsingOptions? options = null) : IDocumentParser
 {
     /// <summary>The largest recording the parser reads.</summary>
     public const long MaximumBytes = 512L * 1024 * 1024;
@@ -73,7 +73,9 @@ public sealed class AudioParser : IDocumentParser
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(progress);
         cancellationToken.ThrowIfCancellationRequested();
-        var models = request.Models ?? throw new PermanentPortException("Audio is transcribed by a speech-to-text model, which the parser stage gives the parser; none was given.");
+        // The plugin's own transcription service when one is configured (C2.2); the host's document models otherwise.
+        var own = clients is not null && options?.TranscriptionEndpoint is not null ? new HttpSpeechToText(clients, options) : null;
+        var models = own is null ? request.Models ?? throw new PermanentPortException("Audio is transcribed by a speech-to-text model, which the parser stage gives the parser; none was given.") : null;
         var settings = request.Options.Settings is { ValueKind: JsonValueKind.Object } given ? given : default;
         string? Setting(string name) => settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
         var limit = TimeSpan.FromSeconds(settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty("maximumSegmentSeconds", out var seconds) && seconds.TryGetInt32(out var configured) ? configured : DefaultSegmentSeconds);
@@ -103,7 +105,7 @@ public sealed class AudioParser : IDocumentParser
         }
 
         progress.Report(new StageProgress(Stage, 0.05, string.Create(CultureInfo.InvariantCulture, $"{pieces.Count} piece{(pieces.Count == 1 ? string.Empty : "s")} to transcribe")));
-        var speech = await models.GetSpeechToTextAsync(Setting("speechModel"), cancellationToken).ConfigureAwait(false);
+        var speech = own ?? await models!.GetSpeechToTextAsync(Setting("speechModel"), cancellationToken).ConfigureAwait(false);
         var blocks = new List<Block>();
         string? language = null;
         for (var index = 0; index < pieces.Count; index++)

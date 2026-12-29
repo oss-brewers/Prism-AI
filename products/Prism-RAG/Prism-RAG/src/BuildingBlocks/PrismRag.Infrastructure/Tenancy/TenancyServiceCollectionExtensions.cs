@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 
 namespace PrismRag.Infrastructure.Tenancy;
 
@@ -12,7 +12,9 @@ public static class TenancyServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IWorkspaceContext, WorkspaceContext>();
+        services.TryAddSingleton<WorkspaceContext>();
+        services.TryAddSingleton<IKnowledgeContext>(provider => provider.GetRequiredService<WorkspaceContext>());
+        services.TryAddSingleton<PrismRag.Abstractions.Access.IWorkspaceContext>(provider => provider.GetRequiredService<WorkspaceContext>());
         services.TryAddSingleton<ISystemScopeAuditor, LoggingSystemScopeAuditor>();
         services.TryAddSingleton<SystemScope>();
         services.TryAddSingleton<WorkspaceResolutionMiddleware>();

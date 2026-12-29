@@ -172,7 +172,7 @@ public sealed class GoogleCloudStorageConnector(IGuardedHttpClientFactory client
                 foreach (var item in items.EnumerateArray())
                 {
                     var name = item.GetProperty("name").GetString()!;
-                    if (name.EndsWith('/'))
+                    if (name.EndsWith('/', StringComparison.Ordinal))
                     {
                         continue;
                     }

@@ -8,22 +8,22 @@ namespace PrismRag.Plugins.Search.AzureAISearch.Tests;
 
 /// <summary>
 /// The real service the search kit runs against, when an owner names one. There is no emulator of Azure AI Search, and
-/// the tests never hold an account: set <c>PRISMRAG_TEST_AZURE_SEARCH_ENDPOINT</c> (such as
-/// <c>https://my-service.search.windows.net</c>) and <c>PRISMRAG_TEST_AZURE_SEARCH_API_KEY</c> (an admin key) to run it,
-/// and optionally <c>PRISMRAG_TEST_AZURE_SEARCH_DELAY_SECONDS</c> (2 unless set), the time a write waits to be
+/// the tests never hold an account: set <c>PRISM_RAG_TEST_AZURE_SEARCH_ENDPOINT</c> (such as
+/// <c>https://my-service.search.windows.net</c>) and <c>PRISM_RAG_TEST_AZURE_SEARCH_API_KEY</c> (an admin key) to run it,
+/// and optionally <c>PRISM_RAG_TEST_AZURE_SEARCH_DELAY_SECONDS</c> (2 unless set), the time a write waits to be
 /// searchable. Each fixture makes indexes under a prefix of its own and drops them when it is done. Without the endpoint
 /// and the key, every case of the kit is skipped.
 /// </summary>
 internal static class AzureAISearchServer
 {
     /// <summary>The variable that names the service's endpoint.</summary>
-    public const string EndpointVariable = "PRISMRAG_TEST_AZURE_SEARCH_ENDPOINT";
+    public const string EndpointVariable = "PRISM_RAG_TEST_AZURE_SEARCH_ENDPOINT";
 
     /// <summary>The variable that holds an admin key of the service.</summary>
-    public const string KeyVariable = "PRISMRAG_TEST_AZURE_SEARCH_API_KEY";
+    public const string KeyVariable = "PRISM_RAG_TEST_AZURE_SEARCH_API_KEY";
 
     /// <summary>The variable that sets how long a write waits to be searchable, in seconds.</summary>
-    public const string DelayVariable = "PRISMRAG_TEST_AZURE_SEARCH_DELAY_SECONDS";
+    public const string DelayVariable = "PRISM_RAG_TEST_AZURE_SEARCH_DELAY_SECONDS";
 
     private static readonly ServiceProvider _services = new ServiceCollection().AddHttpClient().BuildServiceProvider();
 

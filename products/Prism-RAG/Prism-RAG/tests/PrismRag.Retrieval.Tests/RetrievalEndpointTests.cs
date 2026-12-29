@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Search;
@@ -8,7 +7,6 @@ using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Retrieval.Tests;
 
@@ -40,20 +38,15 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
     {
         _host = await ApiTestHost.StartAsync(server, new ApiTestHostOptions
         {
-            Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
             Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, TestContext.Current.CancellationToken);
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
         using var owner = await OwnerAsync(workspace: null);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Retrieval team" }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
         var model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}";
-        await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model });
         var (_, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Handbook" });
         Dataset = dataset.GetProperty("id").GetString()!;
 
@@ -63,7 +56,7 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
         IndexRecord Chunk(string id, string text) => new()
         {
             Id = id,
-            Workspace = WorkspaceId.Parse(Team),
+            Workspace = TenantId.Parse(Team),
             Dataset = DatasetId.Parse(Dataset),
             Document = DocumentId.New(),
             Generation = 1,
@@ -85,12 +78,14 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync(string? workspace)
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync(string? workspace)
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = workspace;
-        return client;
+        return Task.FromResult(client);
     }
 
     public static async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PrismRagClient client, HttpMethod method, string path, object? body = null)
@@ -99,7 +94,7 @@ public sealed class RetrievalApiHost(PostgresFixture server) : IAsyncLifetime
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body is null ? null : JsonContent.Create(body) };
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 }
 
@@ -124,7 +119,7 @@ public sealed class RetrievalEndpointTests(RetrievalApiHost fixture) : IClassFix
         first.GetProperty("relevance").GetDouble().Should().BePositive();
         first.GetProperty("keywordSimilarity").GetDouble().Should().BePositive();
         first.GetProperty("highlightedText").GetString().Should().Contain("<em>");
-        body.GetProperty("trace").GetProperty("steps").GetArrayLength().Should().Be(14, "the built-in steps, the document access lists of slot 150 among them");
+        body.GetProperty("trace").GetProperty("steps").GetArrayLength().Should().Be(15, "the built-in steps, the document access lists of slot 150 and compiled access of slot 690 among them");
     }
 
     [Theory]
@@ -157,7 +152,7 @@ public sealed class RetrievalEndpointTests(RetrievalApiHost fixture) : IClassFix
     public async Task A_key_without_datasets_read__is_403()
     {
         using var owner = await fixture.OwnerAsync(fixture.Team);
-        var (created, key) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/api-keys", new { name = "chat only", scopes = new[] { "chat:use" } });
+        var (created, key) = await RetrievalApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/api-keys", new { name = "administration only", scopes = new[] { "admin" } });
         created.Should().Be(HttpStatusCode.Created, key.ToString());
         using var client = PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = fixture.Host.Address, Transport = fixture.Host.CreateHandler(), MaxRetries = 0, ApiKey = key.GetProperty("secret").GetString(), Workspace = fixture.Team });
 

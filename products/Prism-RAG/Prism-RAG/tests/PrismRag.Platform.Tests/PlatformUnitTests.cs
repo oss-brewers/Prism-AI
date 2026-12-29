@@ -7,13 +7,12 @@ using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Plugins;
-using PrismRag.Infrastructure.Http;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Plugins;
 using PrismRag.Platform.Administration;
 using PrismRag.Platform.Application;
-using PrismRag.Platform.Contracts;
 using PrismRag.Platform.Tests;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
@@ -22,131 +21,6 @@ using PrismRag.Testing.Plugins;
 [assembly: PrismRagPlugin(typeof(SickQueuePlugin))]
 
 namespace PrismRag.Platform.Tests;
-
-/// <summary>
-/// The checks of a workspace's trace export endpoint and headers (FR-ADM-009) before anything is stored: an absolute
-/// HTTPS address without credentials, query or fragment and off the private networks, unless the deployment allows
-/// them; at most twenty headers, each a token name the exporter does not set itself, with a value on one line.
-/// </summary>
-[Trait("Category", "Unit")]
-public sealed class TraceExportCheckTests
-{
-    private static readonly Dictionary<string, string> _noHeaders = [];
-
-    [Theory]
-    [InlineData("https://collector.example.test/v1")]
-    [InlineData("  https://collector.example.test  ")]
-    [InlineData("https://203.0.113.10:4318")]
-    public void Check__accepts_a_public_https_address(string endpoint) =>
-        TraceExportService.Check(endpoint, _noHeaders, new OutboundHttpOptions()).Should().BeNull();
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("collector.example.test")]
-    [InlineData("https://user:pass@collector.example.test")]
-    [InlineData("https://collector.example.test/?token=x")]
-    [InlineData("https://collector.example.test/#part")]
-    [InlineData("http://collector.example.test")]
-    [InlineData("ftp://collector.example.test")]
-    [InlineData("https://localhost:4318")]
-    [InlineData("https://10.1.2.3:4318")]
-    public void Check__refuses_an_address_that_is_not_absolute_https_public_and_plain(string? endpoint)
-    {
-        var refused = TraceExportService.Check(endpoint, _noHeaders, new OutboundHttpOptions());
-
-        refused!.Code.Should().Be(TraceExportErrorCodes.Invalid);
-        refused.Errors.Should().ContainSingle().Which.Key.Should().Be("endpoint");
-    }
-
-    [Fact]
-    public void Check__refuses_an_address_longer_than_the_limit() =>
-        TraceExportService.Check("https://collector.example.test/" + new string('a', TraceExportService.MaximumEndpointLength), _noHeaders, new OutboundHttpOptions())!.Errors.Should().ContainSingle();
-
-    [Fact]
-    public void Check__lets_a_closed_deployment_reach_http_and_private_addresses__or_one_allowed_host()
-    {
-        var closed = new OutboundHttpOptions { AllowPrivateNetworks = true };
-        var allowed = new OutboundHttpOptions();
-        allowed.AllowedHosts.Add("Collector.Internal");
-
-        TraceExportService.Check("http://10.1.2.3:4318", _noHeaders, closed).Should().BeNull();
-        TraceExportService.Check("http://collector.internal:4318", _noHeaders, allowed).Should().BeNull();
-        TraceExportService.Check("http://other.internal:4318", _noHeaders, allowed).Should().NotBeNull();
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("Bad Name")]
-    [InlineData("Host")]
-    [InlineData("content-type")]
-    public void Check__refuses_a_header_name_that_is_not_a_token_or_is_the_exporter_s_own(string name)
-    {
-        var refused = TraceExportService.Check("https://collector.example.test", new Dictionary<string, string> { [name] = "value" }, new OutboundHttpOptions());
-
-        refused!.Errors.Should().ContainSingle().Which.Key.Should().Be("headers");
-    }
-
-    [Fact]
-    public void Check__refuses_a_header_name_longer_than_a_hundred_characters() =>
-        TraceExportService.Check("https://collector.example.test", new Dictionary<string, string> { [new string('x', 101)] = "value" }, new OutboundHttpOptions())!.Errors.Should().ContainSingle();
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("two\r\nlines")]
-    [InlineData("nul\0byte")]
-    [InlineData(TraceExportHeaders.Mask)]
-    public void Check__refuses_a_header_value_that_is_empty_on_two_lines_or_the_mask__naming_the_header_only(string value)
-    {
-        var refused = TraceExportService.Check("https://collector.example.test", new Dictionary<string, string> { ["x-api-key"] = value }, new OutboundHttpOptions());
-
-        refused!.Errors.Should().ContainSingle().Which.Key.Should().Be("headers.x-api-key");
-    }
-
-    [Fact]
-    public void Check__refuses_a_header_value_longer_than_the_limit__and_more_headers_than_allowed()
-    {
-        var tooLong = TraceExportService.Check("https://collector.example.test", new Dictionary<string, string> { ["x-long"] = new string('v', TraceExportService.MaximumHeaderLength + 1) }, new OutboundHttpOptions());
-        var tooMany = TraceExportService.Check("https://collector.example.test", Enumerable.Range(0, TraceExportHeaders.MaximumCount + 1).ToDictionary(index => $"x-h{index}", _ => "v"), new OutboundHttpOptions());
-
-        tooLong!.Errors.Should().ContainSingle();
-        tooMany!.Errors.Should().ContainSingle().Which.Key.Should().Be("headers");
-    }
-
-    [Theory]
-    [InlineData("not json")]
-    [InlineData("""{ "Endpoint": "" }""")]
-    [InlineData("null")]
-    public void Parse__a_row_it_cannot_read__is_nothing(string json) =>
-        TraceExportService.Parse(json).Should().BeNull();
-
-    [Fact]
-    public async Task A_path_naming_another_workspace_than_the_request_s__is_refused_before_anything_is_read()
-    {
-        var acting = WorkspaceId.New();
-        var named = WorkspaceId.New();
-
-        // Nothing but the request's workspace is given: the refusal comes before the database, the secrets or the registry.
-        var service = new TraceExportService(null!, null!, new Acting(acting), null!, null!, Microsoft.Extensions.Options.Options.Create(new OutboundHttpOptions()), TimeProvider.System);
-
-        var read = await service.GetAsync(named, TestContext.Current.CancellationToken);
-        var set = await service.SetAsync(named, new SetTraceExportRequest("https://collector.example.test", null), TestContext.Current.CancellationToken);
-        var deleted = await service.DeleteAsync(named, TestContext.Current.CancellationToken);
-        var tested = await service.TestAsync(named, TestContext.Current.CancellationToken);
-
-        new[] { read.Error, set.Error, deleted.Error, tested.Error }.Should().AllSatisfy(error => error.Code.Should().Be(TraceExportErrorCodes.WorkspaceMismatch));
-    }
-
-    private sealed class Acting(WorkspaceId workspace) : Identity.Contracts.IWorkspaceContext
-    {
-        public WorkspaceId? Current => workspace;
-
-        public UserId? User => null;
-
-        public WorkspaceRole? Role => null;
-
-        public bool IsSystem => false;
-    }
-}
 
 /// <summary>The archive of a workspace export (NFR-PRIV-004): paths made safe for any file system, and names that come twice kept with a suffix.</summary>
 [Trait("Category", "Unit")]
@@ -217,8 +91,9 @@ public sealed class PlatformWithoutDatabaseTests
     public async Task Quotas__admit_everything__and_show_every_quota_without_limits()
     {
         using var services = new ServiceCollection().BuildServiceProvider();
-        var quotas = new QuotaService(services.GetRequiredService<IServiceScopeFactory>(), new NoSettings(), [], TimeProvider.System, NullLogger<QuotaService>.Instance);
-        var workspace = WorkspaceId.New();
+        var scopes = services.GetRequiredService<IServiceScopeFactory>();
+        var quotas = new QuotaService(scopes, new NoSettings(), new TenantLimits(scopes, new NoSettings(), new TenantLimitsOptions(), TimeProvider.System), [], TimeProvider.System, NullLogger<QuotaService>.Instance);
+        var workspace = TenantId.New();
 
         var admitted = await quotas.AdmitAsync(workspace, QuotaAdmissionPoint.Upload, new QuotaDemand(StorageBytes: long.MaxValue, Documents: 1), Cancellation);
         var shown = await quotas.GetAsync(workspace, Cancellation);
@@ -235,15 +110,15 @@ public sealed class PlatformWithoutDatabaseTests
         var purger = new TemporaryBlobPurger();
 
         (await purger.WorkspacesWithDataBeforeAsync(DateTimeOffset.UnixEpoch, Cancellation)).Should().BeEmpty();
-        (await purger.PurgeAsync(WorkspaceId.New(), DateTimeOffset.UnixEpoch, Cancellation)).Should().Be(0);
+        (await purger.PurgeAsync(TenantId.New(), DateTimeOffset.UnixEpoch, Cancellation)).Should().Be(0);
         (await new TemporaryBlobPurger(new InMemoryBlobStore()).WorkspacesWithDataBeforeAsync(DateTimeOffset.UnixEpoch, Cancellation)).Should().BeEmpty("without the workspace directory nothing is listed");
     }
 
     private sealed class NoSettings : ISettings
     {
-        public Task<T> GetAsync<T>(SettingKey<T> key, WorkspaceId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
+        public Task<T> GetAsync<T>(SettingKey<T> key, TenantId? workspace, CancellationToken cancellationToken) => Task.FromResult(key.Default);
 
-        public Task<Result> SetAsync<T>(SettingKey<T> key, T value, WorkspaceId? workspace, CancellationToken cancellationToken) => Task.FromResult(Result.Success());
+        public Task<Result> SetAsync<T>(SettingKey<T> key, T value, TenantId? workspace, CancellationToken cancellationToken) => Task.FromResult(Result.Success());
     }
 }
 
@@ -258,22 +133,12 @@ public sealed class RetentionAndQuotaSettingsTests
 
     public static TheoryData<string, int, bool> Values => new()
     {
-        { RetentionPolicy.ConversationsDays.Name, 0, true },
-        { RetentionPolicy.ConversationsDays.Name, 36501, false },
-        { RetentionPolicy.ConversationsDays.Name, -1, false },
-        { RetentionPolicy.RunHistoryDays.Name, 30, true },
-        { RetentionPolicy.RunHistoryDays.Name, 36501, false },
-        { RetentionPolicy.RunHistoryDays.Name, -1, false },
         { RetentionPolicy.LogsDays.Name, 0, false },
+        { RetentionPolicy.LogsDays.Name, 30, true },
         { RetentionPolicy.LogsDays.Name, 3651, false },
-        { RetentionPolicy.AuditMonths.Name, 0, true },
-        { RetentionPolicy.AuditMonths.Name, 1201, false },
-        { RetentionPolicy.AuditMonths.Name, -1, false },
         { RetentionPolicy.TemporaryBlobHours.Name, 0, false },
+        { RetentionPolicy.TemporaryBlobHours.Name, 24, true },
         { RetentionPolicy.TemporaryBlobHours.Name, 8761, false },
-        { RetentionPolicy.SoftDeletedDays.Name, 0, true },
-        { RetentionPolicy.SoftDeletedDays.Name, 3651, false },
-        { RetentionPolicy.SoftDeletedDays.Name, -1, false },
         { QuotaSettings.SoftWarningPercent.Name, 0, false },
         { QuotaSettings.SoftWarningPercent.Name, 101, false },
         { QuotaSettings.SoftWarningPercent.Name, 80, true },
@@ -295,30 +160,29 @@ public sealed class RetentionAndQuotaSettingsTests
     {
         QuotaSettings.DefaultFor(QuotaKind.Documents).Check(0L).Should().BeNull();
         QuotaSettings.DefaultFor(QuotaKind.Storage).Check(-1L).Should().NotBeNull();
-        QuotaSettings.DefaultFor(QuotaKind.ConcurrentRuns).Check("ten").Should().Contain("Int64");
+        QuotaSettings.DefaultFor(QuotaKind.ConcurrentIngestion).Check("ten").Should().Contain("Int64");
     }
 
     [Fact]
     public void Names__that_are_no_category_or_kind__are_not_parsed()
     {
-        RetentionPolicy.TryParse("SOFTDELETED", out var category).Should().BeTrue();
-        category.Should().Be(RetentionCategory.SoftDeleted);
+        RetentionPolicy.TryParse("TEMPORARYBLOBS", out var category).Should().BeTrue();
+        category.Should().Be(RetentionCategory.TemporaryBlobs);
+        RetentionPolicy.TryParse("conversations", out _).Should().BeFalse("the conversations left with the assistants (C3.3)");
         RetentionPolicy.TryParse("backups", out _).Should().BeFalse();
         RetentionPolicy.TryParse(null, out _).Should().BeFalse();
-        QuotaKinds.TryParse("tokensPerMonth", out var kind).Should().BeTrue();
-        kind.Should().Be(QuotaKind.TokensPerMonth);
+        QuotaKinds.TryParse("CONCURRENTINGESTION", out var kind).Should().BeTrue();
+        kind.Should().Be(QuotaKind.ConcurrentIngestion);
+        QuotaKinds.TryParse("tokensPerMonth", out _).Should().BeFalse("the monthly limits went with the models and the runs (C3.5)");
         QuotaKinds.TryParse("seats", out _).Should().BeFalse();
     }
 
     [Fact]
     public void Cutoff__counts_back_from_now_in_the_category_s_unit__and_keeps_for_ever_at_zero()
     {
-        RetentionPolicy.CutoffOf(RetentionCategory.Conversations, 30, _now).Should().Be(_now.AddDays(-30));
-        RetentionPolicy.CutoffOf(RetentionCategory.Conversations, 0, _now).Should().BeNull();
+        RetentionPolicy.CutoffOf(RetentionCategory.Logs, 30, _now).Should().Be(_now.AddDays(-30));
+        RetentionPolicy.CutoffOf(RetentionCategory.Logs, 0, _now).Should().BeNull();
         RetentionPolicy.CutoffOf(RetentionCategory.TemporaryBlobs, 24, _now).Should().Be(_now.AddHours(-24));
-        RetentionPolicy.CutoffOf(RetentionCategory.SoftDeleted, 0, _now).Should().Be(_now, "a period of 0 removes deleted resources at once");
-        RetentionPolicy.CutoffOf(RetentionCategory.Audit, 3, _now).Should().Be(new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero));
-        RetentionPolicy.CutoffOf(RetentionCategory.Audit, 0, _now).Should().BeNull("0 keeps the whole log");
     }
 }
 
@@ -337,8 +201,8 @@ public sealed class DependencyHealthTests
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SickQueuePlugin.PluginId,
-            ["PrismRag:Plugins:JobQueue:Provider"] = SickQueuePlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SickQueuePlugin.PluginId,
+            ["Prism:Rag:Plugins:JobQueue:Provider"] = SickQueuePlugin.ProviderKey,
         }).Build();
         var services = new ServiceCollection();
         var registry = PluginHost.Load(services, configuration, new HostingEnvironment { EnvironmentName = "Test", ContentRootPath = AppContext.BaseDirectory }, PluginCatalog.FromAssemblies(typeof(SickQueuePlugin).Assembly), PluginLoadOptions.FromConfiguration(configuration));
@@ -488,20 +352,4 @@ public sealed class ThrowingCheck : IHealthCheck
 {
     public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("The check itself broke.");
-}
-
-/// <summary>A number in a provider's settings schema without bounds takes any value of its type (FR-ADM-004).</summary>
-[Trait("Category", "Unit")]
-public sealed class UnboundedSettingTests
-{
-    [Fact]
-    public void A_number_without_a_minimum_or_maximum__takes_any_number__and_a_bounded_one_only_its_range()
-    {
-        var schema = System.Text.Json.JsonDocument.Parse("""{"type":"object","properties":{"n":{"type":"number"},"floor":{"type":"integer","minimum":0},"ceiling":{"type":"integer","maximum":9}}}""").RootElement;
-
-        Infrastructure.SettingsSchemaCheck.Check(schema, Parse("""{"n":-1000000.5,"floor":12,"ceiling":-4}""")).Should().BeEmpty();
-        Infrastructure.SettingsSchemaCheck.Check(schema, Parse("""{"floor":-1,"ceiling":10}""")).Select(failure => failure.Key).Should().BeEquivalentTo(["floor", "ceiling"]);
-    }
-
-    private static System.Text.Json.Nodes.JsonObject Parse(string json) => System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
 }

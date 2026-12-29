@@ -149,13 +149,13 @@ internal sealed class ChunkEditor(KnowledgeDbContext context, ISearchIndexProvid
             fields[IndexFields.Metadata] = System.Text.Json.JsonSerializer.SerializeToElement(place.Document.Metadata);
         }
 
-        var record = new IndexRecord { Id = id, Workspace = place.Document.WorkspaceId, Dataset = dataset, Document = document, Generation = place.Generation, Fields = fields };
+        var record = new IndexRecord { Id = id, Workspace = place.Document.TenantId, Dataset = dataset, Document = document, Generation = place.Generation, Fields = fields };
         if (!await indexer.WriteAsync(document, [record], cancellationToken).ConfigureAwait(false))
         {
             return _noGeneration;
         }
 
-        context.ChunkOverrides.Add(ChunkOverride.Create(new IdFactory(timeProvider).NewGuid(), place.Document.WorkspaceId, dataset, document, place.Generation, own, ChunkOverrideKinds.Add, patch.Value with { Ordinal = ordinal }, now));
+        context.ChunkOverrides.Add(ChunkOverride.Create(new IdFactory(timeProvider).NewGuid(), place.Document.TenantId, dataset, document, place.Generation, own, ChunkOverrideKinds.Add, patch.Value with { Ordinal = ordinal }, now));
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ChunkStore.View(record);
     }
@@ -399,7 +399,7 @@ internal sealed class ChunkEditor(KnowledgeDbContext context, ISearchIndexProvid
         }
         else
         {
-            context.ChunkOverrides.Add(ChunkOverride.Create(new IdFactory(timeProvider).NewGuid(), place.Document.WorkspaceId, place.Document.DatasetId, place.Document.Id, place.Generation, chunkId, ChunkOverrideKinds.Edit, patch, now));
+            context.ChunkOverrides.Add(ChunkOverride.Create(new IdFactory(timeProvider).NewGuid(), place.Document.TenantId, place.Document.DatasetId, place.Document.Id, place.Generation, chunkId, ChunkOverrideKinds.Edit, patch, now));
         }
     }
 
@@ -412,7 +412,7 @@ internal sealed class ChunkEditor(KnowledgeDbContext context, ISearchIndexProvid
         }
         else if (!available && disabled is null)
         {
-            context.ChunkOverrides.Add(ChunkOverride.Create(new IdFactory(timeProvider).NewGuid(), place.Document.WorkspaceId, place.Document.DatasetId, place.Document.Id, place.Generation, chunkId, ChunkOverrideKinds.Disable, new ChunkPatch(), now));
+            context.ChunkOverrides.Add(ChunkOverride.Create(new IdFactory(timeProvider).NewGuid(), place.Document.TenantId, place.Document.DatasetId, place.Document.Id, place.Generation, chunkId, ChunkOverrideKinds.Disable, new ChunkPatch(), now));
         }
     }
 
@@ -424,7 +424,7 @@ internal sealed class ChunkEditor(KnowledgeDbContext context, ISearchIndexProvid
         context.ChunkOverrides.RemoveRange(changes.Where(change => added || change.Kind != ChunkOverrideKinds.Delete));
         if (!added && !changes.Any(change => change.Kind == ChunkOverrideKinds.Delete))
         {
-            context.ChunkOverrides.Add(ChunkOverride.Create(new IdFactory(timeProvider).NewGuid(), place.Document.WorkspaceId, place.Document.DatasetId, place.Document.Id, place.Generation, chunkId, ChunkOverrideKinds.Delete, new ChunkPatch(), now));
+            context.ChunkOverrides.Add(ChunkOverride.Create(new IdFactory(timeProvider).NewGuid(), place.Document.TenantId, place.Document.DatasetId, place.Document.Id, place.Generation, chunkId, ChunkOverrideKinds.Delete, new ChunkPatch(), now));
         }
     }
 
@@ -447,7 +447,7 @@ internal sealed class ChunkEditor(KnowledgeDbContext context, ISearchIndexProvid
         {
             var collection = CollectionName.Chunks(dataset.EmbeddingDimensions);
             await search.GetStatsAsync(collection, cancellationToken).ConfigureAwait(false);
-            return new Place(document, dataset, new IndexScope(document.WorkspaceId, datasetId), search.GetIndex(collection), document.ActiveGeneration);
+            return new Place(document, dataset, new IndexScope(document.TenantId, datasetId), search.GetIndex(collection), document.ActiveGeneration);
         }
         catch (PermanentPortException)
         {

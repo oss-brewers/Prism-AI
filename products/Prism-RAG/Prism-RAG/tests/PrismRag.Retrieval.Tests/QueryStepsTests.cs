@@ -7,8 +7,6 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
-using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Pipeline;
 using PrismRag.Retrieval.Ranking;
 
@@ -60,7 +58,7 @@ internal static class Steps
 
     public static IReadOnlyList<string> Notes(RetrievalRun run) => run.TakeNotes();
 
-    public static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
+    public static JsonElement Json(string json) => JsonElement.Parse(json).Clone();
 }
 
 [Trait("Category", "Unit")]
@@ -240,7 +238,7 @@ public sealed class MetadataConditionTranslatorTests
         var translated = One(key, op, value);
 
         translated.Should().NotBeNull();
-        JsonDocument.Parse(FilterSerializer.Serialize(translated!)).RootElement.GetRawText().Should().Be(JsonDocument.Parse(filter).RootElement.GetRawText());
+        JsonElement.Parse(FilterSerializer.Serialize(translated!)).GetRawText().Should().Be(JsonElement.Parse(filter).GetRawText());
     }
 
     [Theory]
@@ -561,7 +559,7 @@ public sealed class RerankRankingTests
     [Fact]
     public async Task A_rerank_model_that_takes_too_long_or_fails__leaves_the_hybrid_ranking_with_a_note()
     {
-        using var slow = await HarnessAsync(new FunctionReranker(_ => 1, TimeSpan.FromSeconds(5)), new Dictionary<string, string?> { ["PrismRag:Retrieval:Ranking:RerankTimeout"] = "00:00:00.100" });
+        using var slow = await HarnessAsync(new FunctionReranker(_ => 1, TimeSpan.FromSeconds(5)), new Dictionary<string, string?> { ["Prism:Rag:Retrieval:Ranking:RerankTimeout"] = "00:00:00.100" });
         using var failing = await HarnessAsync(new FunctionReranker(_ => 1, failure: new TransientPortException("down")));
         using var none = new RetrievalHarness();
         await none.SeedAsync(new Seed("a", "solar panels"));
@@ -666,6 +664,6 @@ public sealed class RetrievalSettingsTests
         QueryModelCalls.Parse("```json\n{\"a\":1}\n```")!.Value.GetProperty("a").GetInt32().Should().Be(1);
         QueryModelCalls.Parse("[1]").Should().BeNull();
         QueryModelCalls.Parse("{ nope }").Should().BeNull();
-        QueryModelCalls.IsSkippable(new ModelResolutionException("x")).Should().BeTrue();
+        QueryModelCalls.IsSkippable(new ModelUnavailableException("x")).Should().BeTrue();
     }
 }

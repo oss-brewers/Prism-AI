@@ -18,9 +18,12 @@ internal static class AzureSearchCodec
 {
     private const string InstantFormat = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
 
-    /// <summary>The key of a record: its workspace and id in URL-safe base64, which uses only the characters a key may hold.</summary>
-    public static string Key(WorkspaceId workspace, string id) =>
-        Convert.ToBase64String(Encoding.UTF8.GetBytes($"{workspace}/{id}")).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    /// <summary>
+    /// The key of a record: its tenant and id in URL-safe base64, which uses only the characters a key may hold. A tenant
+    /// has no slash, so the slash after it is where it ends.
+    /// </summary>
+    public static string Key(TenantId tenant, string id) =>
+        Convert.ToBase64String(Encoding.UTF8.GetBytes($"{tenant.Value}/{id}")).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     /// <summary>The text an instant is written and compared as.</summary>
     public static string Instant(DateTimeOffset value) => value.ToUniversalTime().ToString(InstantFormat, CultureInfo.InvariantCulture);
@@ -35,7 +38,7 @@ internal static class AzureSearchCodec
         {
             [AzureSearchLayout.KeyField] = Key(record.Workspace, record.Id),
             [IndexFields.Id] = record.Id,
-            [IndexFields.WorkspaceId] = record.Workspace.ToString(),
+            [IndexFields.TenantId] = record.Workspace.Value,
             [IndexFields.DatasetId] = record.Dataset.ToString(),
             [IndexFields.DocumentId] = record.Document?.ToString(),
             [IndexFields.Generation] = (long)record.Generation,
@@ -100,7 +103,7 @@ internal static class AzureSearchCodec
         ReadOnlyMemory<float> vector = default;
         foreach (var (key, node) in document)
         {
-            if (key.StartsWith('@') || AzureSearchLayout.IsInternal(key) || AzureSearchLayout.ScopeKeywords.Contains(key) || key == IndexFields.Generation || node is null)
+            if (key.StartsWith('@', StringComparison.Ordinal) || AzureSearchLayout.IsInternal(key) || AzureSearchLayout.ScopeKeywords.Contains(key) || key == IndexFields.Generation || node is null)
             {
                 continue;
             }
@@ -122,7 +125,7 @@ internal static class AzureSearchCodec
         return new IndexRecord
         {
             Id = Text(document, IndexFields.Id) ?? throw new PermanentPortException("A document of the index has no id."),
-            Workspace = WorkspaceId.TryParse(Text(document, IndexFields.WorkspaceId), out var workspace) ? workspace : throw new PermanentPortException("A document of the index has no workspace."),
+            Workspace = TenantId.TryParse(Text(document, IndexFields.TenantId), out var workspace) ? workspace : throw new PermanentPortException("A document of the index has no tenant."),
             Dataset = DatasetId.TryParse(Text(document, IndexFields.DatasetId), out var dataset) ? dataset : throw new PermanentPortException("A document of the index has no dataset."),
             Document = DocumentId.TryParse(Text(document, IndexFields.DocumentId), out var source) ? source : null,
             Generation = document[IndexFields.Generation] is JsonValue generation ? (int)Integer(generation) : 0,

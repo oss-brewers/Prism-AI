@@ -13,6 +13,9 @@ public static class ConnectorErrors
     /// <summary>A field of a data source is out of its range or against its connector's schema.</summary>
     public const string DataSourceInvalid = "data_source.invalid";
 
+    /// <summary>The tenant has a data source of the name already, whatever its case.</summary>
+    public const string DataSourceNameTaken = "data_source.name_taken";
+
     /// <summary>No enabled connector has the id given.</summary>
     public const string ConnectorUnknown = "connector.unknown";
 
@@ -190,7 +193,11 @@ public sealed record DatasetLinkRequest(Guid DataSource)
 /// <param name="Skipped">Items unchanged since the last sync, which were not fetched.</param>
 /// <param name="Failed">Items that could not be brought in.</param>
 /// <param name="Permissions">Items whose documents were given a new access list from the source's permissions, without being fetched (FR-CON-011).</param>
-public sealed record SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed, int Permissions = 0);
+public sealed record SyncCounters(int Added, int Updated, int Removed, int Skipped, int Failed, int Permissions = 0)
+{
+    /// <summary>How many of the source principals the run gave documents map to no one, and so grant nobody (C6.3).</summary>
+    public int Unmapped { get; init; }
+}
 
 /// <summary>A run of a link (FR-CON-007).</summary>
 /// <param name="Id">Its id.</param>
@@ -227,7 +234,7 @@ public sealed record SyncRequestedResponse(Guid Link, string Kind, bool Queued);
 /// <param name="Status">How it ended: <c>succeeded</c>, <c>failed</c> or <c>throttled</c>.</param>
 /// <param name="Counters">What it changed.</param>
 /// <param name="Error">Why it failed, if it did.</param>
-public sealed record SyncCompleted(WorkspaceId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, SyncCounters Counters, string? Error) : IIntegrationEventPayload
+public sealed record SyncCompleted(TenantId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, SyncCounters Counters, string? Error) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "connectors.sync_completed";

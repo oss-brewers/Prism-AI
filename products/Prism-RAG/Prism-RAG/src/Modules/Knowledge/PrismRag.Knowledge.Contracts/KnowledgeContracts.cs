@@ -14,14 +14,14 @@ public static class KnowledgeErrors
     /// <summary>The owner has a dataset of that name already (FR-DS-001).</summary>
     public const string DatasetNameTaken = "dataset.name_taken";
 
+    /// <summary>A template pinned on the dataset embeds with vectors of another dimension than the dataset's (L10, section 7).</summary>
+    public const string TemplateDimensionMismatch = "dataset.template_dimension_mismatch";
+
     /// <summary>A field of a dataset is wrong; <c>errors</c> names it.</summary>
     public const string DatasetInvalid = "dataset.invalid";
 
     /// <summary>No built-in template has the id given (FR-CHUNK-010).</summary>
     public const string TemplateUnknown = "dataset.template_unknown";
-
-    /// <summary>No published version of a custom pipeline the caller may use has the id given (FR-DS-006).</summary>
-    public const string PipelineVersionNotFound = "dataset.pipeline_version_not_found";
 
     /// <summary>The embedding model cannot change to the one asked for: the dataset has chunks, and the model fails the compatibility check (FR-DS-003).</summary>
     public const string EmbeddingModelLocked = "dataset.embedding_model_locked";
@@ -54,14 +54,6 @@ public sealed record ParserSettings(string? PageRanges = null, bool? Ocr = null,
 /// <param name="OptionsSchema">The JSON Schema of its settings.</param>
 public sealed record ParserCatalogItem(string Id, string DisplayName, string Version, IReadOnlyList<string> Formats, string Isolation, bool ProducesPositions, IReadOnlyList<string> RequiredModels, bool Available, string? Reason, System.Text.Json.JsonElement OptionsSchema);
 
-/// <summary>A built-in template, as the template catalogue describes it beside the template selector (FR-CHUNK-011).</summary>
-/// <param name="Id">The template's id, as a dataset's parsing mode names it.</param>
-/// <param name="DisplayName">Its name for people.</param>
-/// <param name="Description">What it does with a document.</param>
-/// <param name="Formats">The formats it suits, as file extensions.</param>
-/// <param name="Example">A document it suits, and what becomes of it.</param>
-public sealed record TemplateCatalogItem(string Id, string DisplayName, string Description, IReadOnlyList<string> Formats, string Example);
-
 /// <summary>Vision enhancement (FR-PARSE-030): a vision model describes each figure, and each table when asked, and the description joins the chunk's text.</summary>
 /// <param name="Enabled">Whether it runs.</param>
 /// <param name="Model">The vision model (<c>model@instance@provider</c>); the workspace's default vision model when not given.</param>
@@ -83,16 +75,15 @@ public sealed record ChunkerSettings(int ChunkSize, int OverlapPercent, IReadOnl
 public sealed record IndexerSettings(double FilenameWeight, IReadOnlyList<string> EmbeddedFields);
 
 /// <summary>
-/// How a dataset turns its documents into chunks (FR-DS-006): a built-in template with its settings, or a published
-/// version of a custom ingestion pipeline.
+/// The stage settings a document ingests with, as its ingestion template resolves them (L05, section 1), with its dataset's
+/// settings and its own parser settings applied. A dataset holds no such settings itself: its template pins decide them.
 /// </summary>
-/// <param name="Template">The built-in template, such as <c>general</c> or <c>one</c>.</param>
-/// <param name="PipelineVersionId">The pinned version of a custom pipeline, instead of a template's built-in one.</param>
+/// <param name="Template">The chunking method of the template, such as <c>general</c> or <c>one</c>.</param>
 /// <param name="Parser">The parser's settings.</param>
 /// <param name="Chunker">The chunker's settings.</param>
 /// <param name="Indexer">The indexer's settings.</param>
 /// <param name="Enrichment">The enrichment of the chunks; none when not given.</param>
-public sealed record ParsingMode(string Template, Guid? PipelineVersionId, ParserSettings Parser, ChunkerSettings Chunker, IndexerSettings Indexer, EnrichmentSettings? Enrichment = null);
+public sealed record IngestionConfiguration(string Template, ParserSettings Parser, ChunkerSettings Chunker, IndexerSettings Indexer, EnrichmentSettings? Enrichment = null);
 
 /// <summary>
 /// How a dataset's chunks are enriched by a model before they are indexed (FR-ENR-001, 002, 004…007, FR-DS-012; design
@@ -122,6 +113,29 @@ public sealed record EnrichmentSettings(
 /// <param name="TagSource">The tag-source dataset whose tagged chunks are the examples (FR-DS-010).</param>
 /// <param name="Count">The most tags a chunk is given, 1 to 10.</param>
 public sealed record AutoTagSettings(DatasetId TagSource, int Count = 3);
+
+/// <summary>
+/// What a dataset keeps beside its template pins (L02, section 3): its metadata fields, the built-in metadata and its tag
+/// source. They apply to every document of the dataset, whichever template ingests it.
+/// </summary>
+/// <param name="MetadataFields">The document metadata a model fills in; none when not given (FR-DS-012).</param>
+/// <param name="BuiltInMetadata">The built-in metadata filled without a model: <c>file_name</c>, <c>update_time</c>.</param>
+/// <param name="AutoTags">The tags each chunk is given from a tag set (FR-ENR-003); none when not given.</param>
+/// <param name="Profile">The RAG profile last applied to it, as applied (design 04, section 12); none when no profile was applied.</param>
+/// <param name="RetrievalTemplate">
+/// Its retrieval template: the one a retrieval or an answer over it takes when the request names neither a template nor a
+/// strategy (design 07, section 4.6), set by applying a profile or by an update; none for the request's own settings.
+/// </param>
+public sealed record DatasetSettings(
+    IReadOnlyList<MetadataFieldDefinition>? MetadataFields = null,
+    IReadOnlyList<string>? BuiltInMetadata = null,
+    AutoTagSettings? AutoTags = null,
+    string? Profile = null,
+    string? RetrievalTemplate = null)
+{
+    /// <summary>A dataset with none of them.</summary>
+    public static DatasetSettings None { get; } = new();
+}
 
 /// <summary>A tag of a tag set with the number of chunks that carry it.</summary>
 /// <param name="Tag">The tag.</param>
@@ -201,11 +215,12 @@ public sealed record DatasetStats(long Documents, long Chunks, long Tokens, long
 /// <param name="Description">What it holds.</param>
 /// <param name="Language">The primary language of its documents, such as <c>en</c>.</param>
 /// <param name="SharingScope">Who in the workspace sees it: <c>private</c> or <c>workspace</c>.</param>
-/// <param name="OwnerUserId">The user who created it.</param>
+/// <param name="OwnerSubject">The user who created it.</param>
 /// <param name="EmbeddingModel">Its embedding model, <c>model@instance@provider</c>.</param>
 /// <param name="EmbeddingDimensions">The dimensions of its vectors, captured when the model was chosen.</param>
 /// <param name="Priority">Its retrieval priority, 0 to 100 (FR-DS-005).</param>
-/// <param name="ParsingMode">How its documents are parsed and chunked.</param>
+/// <param name="Templates">Its ingestion template pins, in order, as pinned (<c>name@sha256:…</c>); the last takes every document.</param>
+/// <param name="Settings">What it keeps beside its pins: metadata fields, built-in metadata, tag source.</param>
 /// <param name="Stats">Its counts.</param>
 /// <param name="CreatedAt">When it was created.</param>
 /// <param name="UpdatedAt">When it last changed.</param>
@@ -215,11 +230,12 @@ public sealed record DatasetDto(
     string? Description,
     string Language,
     string SharingScope,
-    UserId OwnerUserId,
+    string OwnerSubject,
     string EmbeddingModel,
     int EmbeddingDimensions,
     int Priority,
-    ParsingMode ParsingMode,
+    IReadOnlyList<string> Templates,
+    DatasetSettings Settings,
     DatasetStats Stats,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt)
@@ -235,12 +251,8 @@ public sealed record DatasetDto(
 /// <param name="SharingScope"><c>private</c> (the default) or <c>workspace</c>.</param>
 /// <param name="EmbeddingModel">Its embedding model; the workspace's default embedding model when not given.</param>
 /// <param name="Priority">Its retrieval priority, 0 to 100; 0 by default.</param>
-/// <param name="Template">Its built-in template; <c>general</c> by default.</param>
-/// <param name="Parser">Settings of the template's parser to change.</param>
-/// <param name="Chunker">Settings of the template's chunker to change.</param>
-/// <param name="Indexer">Settings of the template's indexer to change.</param>
-/// <param name="Enrichment">How the chunks are enriched; none when not given.</param>
-/// <param name="PipelineVersionId">A published version of a custom pipeline to parse with, instead of the template's built-in one (FR-DS-006).</param>
+/// <param name="Templates">Its ingestion templates, in order, each <c>name</c>, <c>name@version</c> or <c>name@sha256:…</c>; the last takes every document. <c>builtin/general@1</c> when not given.</param>
+/// <param name="Settings">Its metadata fields, built-in metadata and tag source; none when not given.</param>
 public sealed record CreateDatasetRequest(
     string Name,
     string? Description = null,
@@ -248,26 +260,17 @@ public sealed record CreateDatasetRequest(
     string? SharingScope = null,
     string? EmbeddingModel = null,
     int? Priority = null,
-    string? Template = null,
-    ParserSettings? Parser = null,
-    ChunkerSettings? Chunker = null,
-    IndexerSettings? Indexer = null,
-    EnrichmentSettings? Enrichment = null,
-    Guid? PipelineVersionId = null);
+    IReadOnlyList<string>? Templates = null,
+    DatasetSettings? Settings = null);
 
-/// <summary>A change to a dataset; a field left out is kept.</summary>
+/// <summary>A change to a dataset; a field left out is kept. Its templates change with <c>PUT /datasets/{id}/templates</c>.</summary>
 /// <param name="Name">A new name.</param>
 /// <param name="Description">A new description.</param>
 /// <param name="Language">A new primary language.</param>
 /// <param name="SharingScope">A new sharing scope, which only its owner, or the workspace's owners and admins, may set.</param>
 /// <param name="EmbeddingModel">A new embedding model, which only a dataset without chunks may take.</param>
 /// <param name="Priority">A new retrieval priority.</param>
-/// <param name="Template">A new built-in template; its defaults replace the settings not given with it.</param>
-/// <param name="Parser">New parser settings.</param>
-/// <param name="Chunker">New chunker settings.</param>
-/// <param name="Indexer">New indexer settings.</param>
-/// <param name="Enrichment">New enrichment settings.</param>
-/// <param name="PipelineVersionId">A published version of a custom pipeline to parse with from now on; the empty id goes back to the template's built-in pipeline.</param>
+/// <param name="Settings">New metadata fields, built-in metadata and tag source, in place of the old.</param>
 public sealed record UpdateDatasetRequest(
     string? Name = null,
     string? Description = null,
@@ -275,20 +278,15 @@ public sealed record UpdateDatasetRequest(
     string? SharingScope = null,
     string? EmbeddingModel = null,
     int? Priority = null,
-    string? Template = null,
-    ParserSettings? Parser = null,
-    ChunkerSettings? Chunker = null,
-    IndexerSettings? Indexer = null,
-    EnrichmentSettings? Enrichment = null,
-    Guid? PipelineVersionId = null);
+    DatasetSettings? Settings = null);
 
 /// <summary>A dataset was created.</summary>
 /// <param name="DatasetId">The dataset.</param>
-/// <param name="WorkspaceId">Its workspace.</param>
-/// <param name="OwnerUserId">Its owner.</param>
+/// <param name="TenantId">Its workspace.</param>
+/// <param name="OwnerSubject">Its owner.</param>
 /// <param name="EmbeddingModel">Its embedding model.</param>
 /// <param name="EmbeddingDimensions">The dimensions of its vectors.</param>
-public sealed record DatasetCreated(DatasetId DatasetId, WorkspaceId WorkspaceId, UserId OwnerUserId, string EmbeddingModel, int EmbeddingDimensions) : IIntegrationEventPayload
+public sealed record DatasetCreated(DatasetId DatasetId, TenantId TenantId, string OwnerSubject, string EmbeddingModel, int EmbeddingDimensions) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_created";
@@ -296,11 +294,11 @@ public sealed record DatasetCreated(DatasetId DatasetId, WorkspaceId WorkspaceId
 
 /// <summary>A dataset's settings changed.</summary>
 /// <param name="DatasetId">The dataset.</param>
-/// <param name="WorkspaceId">Its workspace.</param>
+/// <param name="TenantId">Its workspace.</param>
 /// <param name="SharingScope">Its sharing scope after the change.</param>
 /// <param name="SharingChanged">True when the change was to its sharing scope.</param>
-/// <param name="ParsingChanged">True when its parsing mode changed, which applies to documents parsed from now on (FR-DS-007).</param>
-public sealed record DatasetUpdated(DatasetId DatasetId, WorkspaceId WorkspaceId, SharingScope SharingScope, bool SharingChanged, bool ParsingChanged) : IIntegrationEventPayload
+/// <param name="SettingsChanged">True when its settings changed, which apply to documents ingested from now on (FR-DS-007).</param>
+public sealed record DatasetUpdated(DatasetId DatasetId, TenantId TenantId, SharingScope SharingScope, bool SharingChanged, bool SettingsChanged) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_updated";
@@ -308,8 +306,8 @@ public sealed record DatasetUpdated(DatasetId DatasetId, WorkspaceId WorkspaceId
 
 /// <summary>A dataset was deleted: it is gone from every list at once, and its contents are purged in the background.</summary>
 /// <param name="DatasetId">The dataset.</param>
-/// <param name="WorkspaceId">Its workspace.</param>
-public sealed record DatasetDeleted(DatasetId DatasetId, WorkspaceId WorkspaceId) : IIntegrationEventPayload
+/// <param name="TenantId">Its workspace.</param>
+public sealed record DatasetDeleted(DatasetId DatasetId, TenantId TenantId) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.dataset_deleted";
@@ -389,7 +387,7 @@ public sealed record DocumentDto(
     bool Enabled,
     int ActiveGeneration,
     DocumentStats Stats,
-    UserId UploadedBy,
+    string UploadedBy,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     ParserSettings? Overrides = null,
@@ -422,21 +420,33 @@ public sealed record DocumentBatchRequest(string Action, IReadOnlyList<DocumentI
 public sealed record DocumentBatchResponse(int Affected, IReadOnlyList<DocumentId> NotFound);
 
 /// <summary>Documents were uploaded to a dataset.</summary>
-/// <param name="WorkspaceId">The workspace.</param>
+/// <param name="TenantId">The workspace.</param>
 /// <param name="DatasetId">The dataset.</param>
 /// <param name="DocumentIds">The new documents, each <c>pending</c>.</param>
 /// <param name="AutoParse">True when the upload asked for them to be parsed at once (FR-ING-003), which ingestion does.</param>
-public sealed record DocumentsUploaded(WorkspaceId WorkspaceId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds, bool AutoParse) : IIntegrationEventPayload
+public sealed record DocumentsUploaded(TenantId TenantId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds, bool AutoParse) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.documents_uploaded";
 }
 
+/// <summary>
+/// A dataset is to ingest again the documents whose configuration changed (an ontology's roll-out pinned it again), which
+/// ingestion does as <c>POST /datasets/{id}/documents:reapply</c> does.
+/// </summary>
+/// <param name="TenantId">The dataset's tenant.</param>
+/// <param name="DatasetId">The dataset.</param>
+public sealed record DatasetReapplyRequested(TenantId TenantId, DatasetId DatasetId) : IIntegrationEventPayload
+{
+    /// <inheritdoc />
+    public static string EventType => "knowledge.dataset_reapply_requested";
+}
+
 /// <summary>Documents were deleted, with their index records; an ingestion run of one is cancelled by ingestion.</summary>
-/// <param name="WorkspaceId">The workspace.</param>
+/// <param name="TenantId">The workspace.</param>
 /// <param name="DatasetId">The dataset.</param>
 /// <param name="DocumentIds">The documents.</param>
-public sealed record DocumentsDeleted(WorkspaceId WorkspaceId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds) : IIntegrationEventPayload
+public sealed record DocumentsDeleted(TenantId TenantId, DatasetId DatasetId, IReadOnlyList<DocumentId> DocumentIds) : IIntegrationEventPayload
 {
     /// <inheritdoc />
     public static string EventType => "knowledge.documents_deleted";
@@ -481,7 +491,7 @@ public static class UploadErrorCodes
 /// <param name="Source">How it arrived: <c>upload</c>, <c>file</c>, <c>import</c> or <c>connector</c>.</param>
 /// <param name="UploadedBy">Who uploaded it, when a person did.</param>
 /// <param name="QuarantinedAt">When it was quarantined.</param>
-public sealed record QuarantinedUploadDto(Guid Id, string FileName, string MediaType, string Sha256, long SizeBytes, string Threat, string? Scanner, string Source, UserId? UploadedBy, DateTimeOffset QuarantinedAt);
+public sealed record QuarantinedUploadDto(Guid Id, string FileName, string MediaType, string Sha256, long SizeBytes, string Threat, string? Scanner, string Source, string? UploadedBy, DateTimeOffset QuarantinedAt);
 
 /// <summary>A resumable upload of one file to a dataset (design document 07, section 1.5).</summary>
 /// <param name="FileName">The file's name, which decides whether its type is allowed.</param>
@@ -540,12 +550,18 @@ public interface IDocumentSink
 
     /// <summary>
     /// Gives a document the access list of its item's source principals (FR-CON-011; design document 07, section 3.3): maps
-    /// them to the platform's users and groups, keeps them on the document and, when who may read it changed, writes the
-    /// new principals onto every index record of the document at once, without ingesting it again. No principals opens the
-    /// document to every reader of its dataset. Returns whether who may read it changed.
+    /// them through the tenant's principal directory to subjects and groups, keeps them on the document and, when who may
+    /// read it changed, writes the new principals onto every index record of the document at once, without ingesting it
+    /// again. No principals opens the document to every reader of its dataset. Returns whether who may read it changed,
+    /// and how many of the source's principals map to no one.
     /// </summary>
-    Task<Result<bool>> SetAccessAsync(DatasetId dataset, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken);
+    Task<Result<DocumentAccessUpdate>> SetAccessAsync(DatasetId dataset, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken);
 }
+
+/// <summary>What giving a document its source's access list did (C6.3).</summary>
+/// <param name="Changed">Whether who may read the document changed.</param>
+/// <param name="Unmapped">How many of the source's principals map to no one, and so grant nobody.</param>
+public sealed record DocumentAccessUpdate(bool Changed, int Unmapped);
 
 /// <summary>The kinds of resource of the Knowledge module, by which another module's routes ask for their permission.</summary>
 public static class KnowledgeResources
@@ -585,10 +601,17 @@ public enum DocumentIngestionStatus
 /// <param name="Sha256">The SHA-256 of its content, in lower-case hexadecimal.</param>
 /// <param name="Status">Its ingestion state, as the API names it.</param>
 /// <param name="ActiveGeneration">The generation of its index records that search uses; zero before the first.</param>
-/// <param name="ParsingMode">Its dataset's parsing settings, with the document's own parser settings in place of its dataset's (FR-ING-008).</param>
+/// <param name="Configuration">The stage settings it ingests with: its template's, with its dataset's settings and its own parser settings in place of the template's (FR-ING-008).</param>
 /// <param name="EmbeddingModel">Its dataset's embedding model.</param>
 /// <param name="StorageKey">The blob key of its content in the blob store.</param>
-public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, ParsingMode ParsingMode, string EmbeddingModel, string StorageKey);
+public sealed record IngestibleDocument(DocumentId Id, DatasetId Dataset, string Name, string MediaType, long SizeBytes, string Sha256, string Status, int ActiveGeneration, IngestionConfiguration Configuration, string EmbeddingModel, string StorageKey)
+{
+    /// <summary>The extraction templates its ingestion template names, pinned (C4.7); empty when it names none.</summary>
+    public IReadOnlyList<string> Extractions { get; init; } = [];
+
+    /// <summary>The compilation template its ingestion template names, pinned (C7.1); null when it names none.</summary>
+    public string? Compilation { get; init; }
+}
 
 /// <summary>
 /// The documents as ingestion sees them (WP-3.10): it reads them, mirrors the state of their latest run on them, and
@@ -739,7 +762,7 @@ public sealed record DatasetRow(int RowIndex, IReadOnlyDictionary<string, System
 /// <param name="EmbeddingModel">Its dataset's embedding model, as <c>model@instance@provider</c>.</param>
 /// <param name="EmbeddingDimensions">The width of the model's vectors, which names the collection.</param>
 /// <param name="ActiveGeneration">The generation search reads; zero before the first.</param>
-public sealed record DocumentIndexContext(DocumentId Document, WorkspaceId Workspace, DatasetId Dataset, string Name, bool Enabled, int Priority, string Language, string EmbeddingModel, int EmbeddingDimensions, int ActiveGeneration)
+public sealed record DocumentIndexContext(DocumentId Document, TenantId Workspace, DatasetId Dataset, string Name, bool Enabled, int Priority, string Language, string EmbeddingModel, int EmbeddingDimensions, int ActiveGeneration)
 {
     /// <summary>How its dataset embeds its chunks; the text alone, with the name at 0.1, when not given.</summary>
     public IndexerSettings Indexer { get; init; } = new(0.1, ["text"]);
@@ -787,7 +810,7 @@ public interface ITransitionSetProvider
 /// <param name="EmbeddingModel">Its embedding model, as <c>model@instance@provider</c>, which its queries are embedded with.</param>
 /// <param name="EmbeddingDimensions">The width of the model's vectors, which names the collection.</param>
 /// <param name="Priority">Its retrieval priority, a rank feature of its records.</param>
-public sealed record SearchableDataset(DatasetId Id, WorkspaceId Workspace, string Name, string Language, string EmbeddingModel, int EmbeddingDimensions, int Priority)
+public sealed record SearchableDataset(DatasetId Id, TenantId Workspace, string Name, string Language, string EmbeddingModel, int EmbeddingDimensions, int Priority)
 {
     /// <summary>The dataset's template, such as <c>table</c>.</summary>
     public string Template { get; init; } = "general";
@@ -799,7 +822,13 @@ public sealed record SearchableDataset(DatasetId Id, WorkspaceId Workspace, stri
     public IReadOnlyList<MetadataFieldDefinition> MetadataFields { get; init; } = [];
 
     /// <summary>The dataset's owner, who reads every document of it whatever the documents' access lists say (FR-CON-011).</summary>
-    public UserId? Owner { get; init; }
+    public string? Owner { get; init; }
+
+    /// <summary>Who in the workspace sees it besides its owner, which a decision on it reads with its owner (C7.4).</summary>
+    public SharingScope Sharing { get; init; } = SharingScope.Private;
+
+    /// <summary>Its retrieval template (<see cref="DatasetSettings.RetrievalTemplate"/>); none when it has none.</summary>
+    public string? RetrievalTemplate { get; init; }
 }
 
 /// <summary>
@@ -1129,16 +1158,6 @@ public sealed record ImportUrlRequest(Uri Url, Guid? FolderId = null, IReadOnlyL
 /// <param name="Documents">The documents linked to it.</param>
 public sealed record ImportUrlResponse(FileDto File, IReadOnlyList<DocumentDto> Documents);
 
-/// <summary>
-/// The published versions of custom pipelines a dataset may pin (FR-DS-006, FR-ING-030, 033): a version of a pipeline of
-/// the current workspace that the caller may read. The Ingestion module implements it; without it no version is selectable.
-/// </summary>
-public interface IPipelineVersionDirectory
-{
-    /// <summary>Whether the version exists, is published, and is of a pipeline the caller may read.</summary>
-    Task<bool> SelectableAsync(Guid versionId, CancellationToken cancellationToken);
-}
-
 /// <summary>A page of a listing, and the cursor of the next one; none on the last page.</summary>
 /// <param name="Items">The items.</param>
 /// <param name="NextCursor">The cursor of the next page.</param>
@@ -1186,4 +1205,45 @@ public interface IFileTree
 
     /// <summary>The content of a file, which the caller disposes of, or <c>file.not_found</c>.</summary>
     Task<Result<Stream>> OpenAsync(Guid file, CancellationToken cancellationToken);
+}
+
+/// <summary>A dataset's ordered ingestion template pins to set (L10, section 2).</summary>
+/// <param name="Templates">Template references, in the order they are tried; the last must have no <c>match</c>.</param>
+public sealed record SetDatasetTemplatesRequest(IReadOnlyList<string> Templates);
+
+/// <summary>A pin of a dataset.</summary>
+/// <param name="Position">Its place, from 0.</param>
+/// <param name="Name">The template's name.</param>
+/// <param name="Version">The version's number.</param>
+/// <param name="Identity">The version's identity, <c>sha256:…</c>.</param>
+/// <param name="Match">The template's <c>match</c>, or null for the pin that takes every document.</param>
+public sealed record DatasetTemplatePinDto(int Position, string Name, int Version, string Identity, System.Text.Json.JsonElement? Match);
+
+/// <summary>A dataset's pins, and how many of its documents' configuration a change of them changes.</summary>
+/// <param name="Pins">The pins, in order; the last takes every document.</param>
+/// <param name="AffectedDocuments">How many documents' effective configuration the change made differs; 0 when only read.</param>
+public sealed record DatasetTemplatesResponse(IReadOnlyList<DatasetTemplatePinDto> Pins, int AffectedDocuments);
+
+/// <summary>
+/// The parsing mode and the extraction templates of a resolved ingestion template (C4.9), for a test of the template that
+/// runs the stages without a dataset.
+/// </summary>
+public interface IIngestionTemplateModes
+{
+    /// <summary>The mode and the extractions of the resolved template's document.</summary>
+    /// <param name="resolved">The resolved document of an ingestion template.</param>
+    (IngestionConfiguration Mode, IReadOnlyList<string> Extractions) Of(JsonElement resolved);
+}
+
+/// <summary>
+/// Which documents the current caller may not read (L07, section 4; C5.4): compiled knowledge that rests on several
+/// documents, such as an entity, is shown only from those the caller may read. Evaluated when it is read, so a change of a
+/// document's access takes effect at once.
+/// </summary>
+public interface IDocumentAccessDirectory
+{
+    /// <summary>The documents of the set the current caller may not read; empty when they may read all.</summary>
+    /// <param name="documents">The documents.</param>
+    /// <param name="cancellationToken">Cancels the lookup.</param>
+    Task<IReadOnlySet<DocumentId>> UnreadableAsync(IReadOnlyCollection<DocumentId> documents, CancellationToken cancellationToken);
 }

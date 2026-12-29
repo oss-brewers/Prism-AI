@@ -20,8 +20,8 @@ public sealed class SearchCollectionsSeedTests(PostgresFixture server)
         .Build();
 
     private static Task AddDatasetAsync(string database, int dimensions, bool deleted = false) => Databases.ExecuteAsync(database, $"""
-        INSERT INTO datasets (id, workspace_id, owner_user_id, name, name_key, language, sharing_scope, embedding_model, embedding_dimensions, priority, parsing_mode, stats, created_at, updated_at, deleted_at)
-        VALUES (gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 'D{dimensions}', 'D{dimensions}', 'en', 'private', 'model', {dimensions}, 0, jsonb_build_object(), jsonb_build_object(), now(), now(), {(deleted ? "now()" : "NULL")})
+        INSERT INTO datasets (id, tenant_id, owner_subject, name, name_key, language, sharing, embedding_model, embedding_dimensions, priority, settings, stats, created_at, updated_at, deleted_at, is_tag_source)
+        VALUES (gen_random_uuid(), gen_random_uuid()::text, gen_random_uuid(), 'D{dimensions}', 'D{dimensions}', 'en', 'private', 'model', {dimensions}, 0, jsonb_build_object(), jsonb_build_object(), now(), now(), {(deleted ? "now()" : "NULL")}, false)
         """);
 
     [Fact]

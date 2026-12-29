@@ -29,10 +29,10 @@ describe('ClientTests', () => {
     const { requests, fetch } = recordingFetch(() => json([]));
     const client = createPrismRagClient({ baseUrl: 'https://rag.example.com', workspace: () => 'ws_1', fetch });
 
-    await client.GET('/api/v1/workspaces');
+    await client.GET('/rag/v1/datasets');
 
     expect(requests[0]?.headers.get('X-Workspace-Id')).toBe('ws_1');
-    expect(requests[0]?.url).toBe('https://rag.example.com/api/v1/workspaces');
+    expect(requests[0]?.url).toBe('https://rag.example.com/rag/v1/datasets');
   });
 
   it('sends the language the caller reads, and none when it has none', async () => {
@@ -40,8 +40,8 @@ describe('ClientTests', () => {
     const localised = createPrismRagClient({ baseUrl: 'https://rag.example.com', language: () => 'de', fetch });
     const plain = createPrismRagClient({ baseUrl: 'https://rag.example.com', fetch });
 
-    await localised.GET('/api/v1/workspaces');
-    await plain.GET('/api/v1/workspaces');
+    await localised.GET('/rag/v1/datasets');
+    await plain.GET('/rag/v1/datasets');
 
     expect(requests[0]?.headers.get('Accept-Language')).toBe('de');
     expect(requests[1]?.headers.get('Accept-Language')).toBeNull();
@@ -51,11 +51,11 @@ describe('ClientTests', () => {
     const { requests, fetch } = recordingFetch(() => new Response(null, { status: 204 }));
     const client = createPrismRagClient({ baseUrl: 'https://rag.example.com', antiforgeryToken: () => 'token', fetch });
 
-    await client.GET('/api/v1/me');
-    await client.POST('/api/v1/auth/sign-out');
-    await client.PATCH('/api/v1/me', { body: {} });
-    await client.PUT('/api/v1/admin/settings/{name}', { params: { path: { name: 'x' } }, body: { value: 1 } });
-    await client.DELETE('/api/v1/api-keys/{keyId}', { params: { path: { keyId: '0198' } } });
+    await client.GET('/rag/v1/whoami');
+    await client.POST('/rag/v1/admin/secrets/rotate');
+    await client.PATCH('/rag/v1/datasets/{datasetId}', { params: { path: { datasetId: 'ds_1' } }, body: {} });
+    await client.PUT('/rag/v1/admin/settings/{name}', { params: { path: { name: 'x' } }, body: { value: 1 } });
+    await client.DELETE('/rag/v1/api-keys/{keyId}', { params: { path: { keyId: '0198' } } });
 
     expect(requests.map((request) => [request.method, request.headers.get('X-CSRF-TOKEN')])).toEqual([
       ['GET', null],
@@ -79,8 +79,8 @@ describe('ClientTests', () => {
       fetch,
     });
 
-    await client.GET('/api/v1/me');
-    await client.POST('/api/v1/auth/sign-out');
+    await client.GET('/rag/v1/whoami');
+    await client.POST('/rag/v1/admin/secrets/rotate');
 
     expect(asked).toBe(1);
     expect(requests[1]?.headers.get('X-CSRF-TOKEN')).toBe('fetched-token');
@@ -95,7 +95,7 @@ describe('ClientTests', () => {
       fetch,
     });
 
-    await client.POST('/api/v1/auth/sign-out');
+    await client.POST('/rag/v1/admin/secrets/rotate');
 
     expect(requests[0]?.headers.get('Authorization')).toBe('Bearer prismrag_key');
     expect(requests[0]?.headers.get('X-CSRF-TOKEN')).toBeNull();
@@ -117,7 +117,7 @@ describe('ClientTests', () => {
     );
     const client = createPrismRagClient({ baseUrl: 'https://rag.example.com', fetch });
 
-    const failure = await client.POST('/api/v1/workspaces', { body: { name: '' } }).catch((error: unknown) => error);
+    const failure = await client.POST('/rag/v1/datasets', { body: { name: '' } }).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(ApiError);
     const error = failure as ApiError;
@@ -135,7 +135,7 @@ describe('ClientTests', () => {
     const { fetch } = recordingFetch(() => new Response('not json', { status: 502, statusText: 'Bad Gateway' }));
     const client = createPrismRagClient({ baseUrl: 'https://rag.example.com', fetch });
 
-    const error = (await client.GET('/api/v1/me').catch((caught: unknown) => caught)) as ApiError;
+    const error = (await client.GET('/rag/v1/whoami').catch((caught: unknown) => caught)) as ApiError;
 
     expect([error.status, error.code]).toEqual([502, 'http.502']);
   });
@@ -144,7 +144,7 @@ describe('ClientTests', () => {
     const fetch = (() => Promise.reject(new TypeError('Failed to fetch'))) as typeof globalThis.fetch;
     const client = createPrismRagClient({ baseUrl: 'https://rag.example.com', fetch });
 
-    const error = (await client.GET('/api/v1/me').catch((caught: unknown) => caught)) as ApiError;
+    const error = (await client.GET('/rag/v1/whoami').catch((caught: unknown) => caught)) as ApiError;
 
     expect(error).toBeInstanceOf(ApiError);
     expect([error.status, error.code, error.message]).toEqual([0, 'network.failed', 'Failed to fetch']);
@@ -170,7 +170,7 @@ function eventStream(chunks: (string | Error)[]) {
 }
 
 describe('StreamEventsTests', () => {
-  const request = new Request('https://rag.example.com/api/v1/runs/1/events');
+  const request = new Request('https://rag.example.com/rag/v1/datasets/ds_1/events');
 
   it('parses id, event and data, multi-line data, and ignores heartbeat comments', async () => {
     const { fetch } = recordingFetch(
@@ -215,7 +215,7 @@ describe('StreamEventsTests', () => {
     expect(requests.map((sent) => sent.headers.get('Last-Event-ID'))).toEqual(['6', '7']);
   });
 
-  it('resumes a POST stream with its body, as a completion is resumed', async () => {
+  it('resumes a POST stream with its body', async () => {
     let call = 0;
     const bodies: string[] = [];
     const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -227,9 +227,9 @@ describe('StreamEventsTests', () => {
           : eventStream(['id: 2\nevent: content.delta\ndata: {"text":"B"}\n\n']),
       );
     };
-    const post = new Request('https://rag.example.com/api/v1/assistants/a1/completions', {
+    const post = new Request('https://rag.example.com/rag/v1/answers', {
       method: 'POST',
-      body: JSON.stringify({ question: 'Leave?', conversation: 'c1' }),
+      body: JSON.stringify({ question: 'Leave?', datasets: ['ds_1'] }),
     });
 
     const texts = [];
@@ -239,7 +239,7 @@ describe('StreamEventsTests', () => {
 
     expect(texts).toEqual(['A', 'B']);
     expect(bodies).toEqual([bodies[0], bodies[0]]);
-    expect(JSON.parse(bodies[0] ?? '{}')).toEqual({ question: 'Leave?', conversation: 'c1' });
+    expect(JSON.parse(bodies[0] ?? '{}')).toEqual({ question: 'Leave?', datasets: ['ds_1'] });
   });
 
   it('stops reading when aborted', async () => {
@@ -312,7 +312,7 @@ describe('SchemaDriftTests', { timeout: 60_000 }, () => {
     const description = JSON.parse(await readFile(path.resolve(packageRoot, '../../../openapi/v1.json'), 'utf8')) as {
       paths: Record<string, unknown>;
     };
-    description.paths['/api/v1/seeded-difference'] = { get: { responses: { '200': { description: 'OK' } } } };
+    description.paths['/rag/v1/seeded-difference'] = { get: { responses: { '200': { description: 'OK' } } } };
     const modified = path.join(folder, 'v1.json');
     await writeFile(modified, JSON.stringify(description), 'utf8');
 

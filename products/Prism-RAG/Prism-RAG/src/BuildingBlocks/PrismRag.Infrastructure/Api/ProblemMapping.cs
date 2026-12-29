@@ -21,6 +21,15 @@ public static class ProblemMapping
     /// <summary>The extension member that holds the messages of a validation error by field.</summary>
     public const string ErrorsExtension = "errors";
 
+    /// <summary>
+    /// The extension that says whether the same request may succeed later (L10, section 7): true for a timeout, a rate
+    /// limit and a dependency that does not answer; a problem passed through from Prism Gateway keeps its own.
+    /// </summary>
+    public const string RetryableExtension = "retryable";
+
+    /// <summary>Whether a problem of the status is worth retrying unchanged.</summary>
+    public static bool IsRetryable(int? status) => status is 408 or 429 or 502 or 503 or 504;
+
     /// <summary>The code of an error nobody foresaw.</summary>
     public const string UnexpectedCode = "internal.error";
 
@@ -69,6 +78,7 @@ public static class ProblemMapping
             ErrorKind.Unprocessable => StatusCodes.Status422UnprocessableEntity,
             ErrorKind.RateLimited => StatusCodes.Status429TooManyRequests,
             ErrorKind.NotImplemented => StatusCodes.Status501NotImplemented,
+            ErrorKind.Gone => StatusCodes.Status410Gone,
 
             // A dependency that did not answer in time is a gateway timeout; any other failure of one is "unavailable".
             ErrorKind.DependencyFailed => error.Code.EndsWith(".timeout", StringComparison.Ordinal)
@@ -97,6 +107,16 @@ public static class ProblemMapping
             problem.Extensions[ErrorsExtension] = validation.Errors;
         }
 
+        // What an error carries for the client (L10, section 7): a quota's kind, limit and use, a template's findings, the
+        // current draft, whether a model failure is retryable. An unexpected error says nothing beyond its code.
+        if (!unexpected)
+        {
+            foreach (var (key, value) in error.Metadata)
+            {
+                problem.Extensions.TryAdd(key, value);
+            }
+        }
+
         return problem;
     }
 
@@ -121,6 +141,7 @@ public static class ProblemMapping
         ErrorKind.Unprocessable => "The request cannot be carried out as it stands.",
         ErrorKind.RateLimited => "Too many requests.",
         ErrorKind.NotImplemented => "This is not supported.",
+        ErrorKind.Gone => "The resource is gone.",
         ErrorKind.DependencyFailed => "A service this request depends on is not available.",
         _ => UnexpectedTitle,
     };

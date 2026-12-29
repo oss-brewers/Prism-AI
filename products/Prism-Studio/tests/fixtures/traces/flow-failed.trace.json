@@ -1,0 +1,57 @@
+{
+  "runId": "run_flow_failed",
+  "status": "failed",
+  "component": "workflow",
+  "nodes": [
+    {
+      "nodeId": "begin",
+      "activations": [
+        {
+          "status": "completed",
+          "step": 1,
+          "port": "default",
+          "durationMs": 5
+        }
+      ]
+    },
+    {
+      "nodeId": "refund",
+      "activations": [
+        {
+          "status": "failed",
+          "step": 2,
+          "durationMs": 300,
+          "code": "node.http_status",
+          "message": "The payments service answered 500."
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "begin#1",
+      "kind": "node",
+      "name": "begin",
+      "status": "completed",
+      "nodeId": "begin",
+      "durationMs": 5
+    },
+    {
+      "id": "refund#1",
+      "kind": "node",
+      "name": "refund",
+      "status": "failed",
+      "nodeId": "refund",
+      "durationMs": 300,
+      "code": "node.http_status"
+    }
+  ],
+  "failure": {
+    "code": "node.http_status",
+    "retryable": false,
+    "nodeId": "refund",
+    "message": "The payments service answered 500."
+  },
+  "dryRun": false,
+  "contentHidden": false
+}

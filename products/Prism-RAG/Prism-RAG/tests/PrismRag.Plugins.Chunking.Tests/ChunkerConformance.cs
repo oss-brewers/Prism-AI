@@ -8,7 +8,7 @@ public sealed class TokenFixture : ChunkerFixture
 {
     public override IChunker Chunker { get; } = new TokenChunker();
 
-    public override JsonElement? Settings { get; } = JsonDocument.Parse("""{"chunkSize":64}""").RootElement;
+    public override JsonElement? Settings { get; } = JsonElement.Parse("""{"chunkSize":64}""");
 
     public override int TokenBudget => 64;
 }
@@ -18,7 +18,7 @@ public sealed class OverlappingTokenFixture : ChunkerFixture
 {
     public override IChunker Chunker { get; } = new TokenChunker();
 
-    public override JsonElement? Settings { get; } = JsonDocument.Parse("""{"chunkSize":64,"overlapPercent":20,"delimiters":"\n!?`. `"}""").RootElement;
+    public override JsonElement? Settings { get; } = JsonElement.Parse("""{"chunkSize":64,"overlapPercent":20,"delimiters":"\n!?`. `"}""");
 
     public override int TokenBudget => 64;
 

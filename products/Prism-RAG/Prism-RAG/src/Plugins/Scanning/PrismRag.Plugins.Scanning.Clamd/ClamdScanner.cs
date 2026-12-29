@@ -13,7 +13,7 @@ using PrismRag.Plugins.Sdk;
 namespace PrismRag.Plugins.Scanning.Clamd;
 
 /// <summary>
-/// The settings of <c>scanning.clamd</c>, read from <c>PrismRag:Plugins:Catalogue:scanning.clamd</c>: where the scanning
+/// The settings of <c>scanning.clamd</c>, read from <c>Prism:Rag:Plugins:Catalogue:scanning.clamd</c>: where the scanning
 /// daemon listens, and how much of a file it is sent.
 /// </summary>
 public sealed class ClamdOptions
@@ -43,7 +43,7 @@ public sealed class ClamdOptions
 /// <summary>The content scanner over a clamd-protocol daemon (FR-FILE-008).</summary>
 public sealed class ClamdPlugin() : PrismRagPluginBase(PluginId, "Content scanning over the clamd protocol", PortId.ContentScanner)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "scanning.clamd";
 
     /// <inheritdoc />

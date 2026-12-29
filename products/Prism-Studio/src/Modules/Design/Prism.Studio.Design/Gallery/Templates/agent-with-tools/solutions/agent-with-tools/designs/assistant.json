@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "settings": {},
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "name": "Assistant",
+      "config": {
+        "instructions": "You are a helpful assistant. Answer the question in a few sentences. When the answer needs a page of the web, fetch it with the tool and say where the answer comes from.",
+        "model": "default"
+      }
+    },
+    {
+      "id": "fetch",
+      "type": "tool",
+      "config": {
+        "tool": "http-fetch"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "fetch",
+      "to": "agent",
+      "port": "tools"
+    }
+  ],
+  "layout": {}
+}

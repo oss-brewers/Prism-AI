@@ -2,10 +2,10 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using PrismRag.Abstractions.Documents;
 using PrismRag.Abstractions.Errors;
+using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Search;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Retrieval.Ranking;
@@ -18,18 +18,18 @@ namespace PrismRag.Retrieval.Ranking;
 internal sealed class TagExamples(IDatasetCatalog datasets, ISearchIndexProvider search, IModelResolver models) : ITagExamples
 {
     /// <summary>The feature the embedding of texts for tags is metered under.</summary>
-    public const string Feature = "retrieval.tags";
+    public const string Feature = ModelFeatures.RetrievalTags;
 
     public async Task<IReadOnlyList<TaggedExample>> NearestAsync(DatasetId tagSource, string text, int count, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (string.IsNullOrWhiteSpace(text) || count < 1 || await SourceAsync(tagSource, cancellationToken).ConfigureAwait(false) is not { } source
-            || !search.Capabilities.HasFlag(SearchCapabilities.Dense) || !ModelRef.TryParse(source.EmbeddingModel, out var model))
+            || !search.Capabilities.HasFlag(SearchCapabilities.Dense) || source.EmbeddingModel is not { } model || !ModelTarget.IsValid(model))
         {
             return [];
         }
 
-        var generator = await models.GetEmbeddingGeneratorAsync(model, new ModelUse(Feature), cancellationToken).ConfigureAwait(false);
+        var generator = await models.EmbeddingAsync(new ModelUse(Feature), model, cancellationToken).ConfigureAwait(false);
         var vector = await generator.GenerateVectorAsync(text, cancellationToken: cancellationToken).ConfigureAwait(false);
         SearchResponse found;
         try

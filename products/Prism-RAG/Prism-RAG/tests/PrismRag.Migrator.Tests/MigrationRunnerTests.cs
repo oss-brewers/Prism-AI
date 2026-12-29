@@ -103,7 +103,7 @@ public sealed class MigrationRunnerTests(PostgresFixture server)
 
         var report = await Databases.Runner(database, new CountingSeed()).RunAsync(new MigrationRunOptions(DryRun: true), Cancellation);
 
-        report.Modules.Select(module => module.Module).Should().Equal(InfrastructureModule.Name, ModuleContexts.IdentityModule, ModuleContexts.PlatformModule, ModuleContexts.ModelsModule, ModuleContexts.KnowledgeModule, ModuleContexts.AiRuntimeModule, ModuleContexts.IngestionModule, ModuleContexts.ConversationsModule, ModuleContexts.AgentsModule, ModuleContexts.CompilationModule, ModuleContexts.MemoryModule, ModuleContexts.RetrievalModule, ModuleContexts.ConnectorsModule, ModuleContexts.ChannelsModule, QueuePostgresSchema.Component, PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.Component, PrismRag.Plugins.Search.Postgres.SearchPostgresSchema.Component, PrismRag.Plugins.WorkflowHost.PrismWorkflow.Stores.PrismWorkflowSchema.Component);
+        report.Modules.Select(module => module.Module).Should().Equal(InfrastructureModule.Name, ModuleContexts.AccessModule, ModuleContexts.PlatformModule, ModuleContexts.TemplatesModule, ModuleContexts.KnowledgeModule, ModuleContexts.IngestionModule, ModuleContexts.CompilationModule, ModuleContexts.MemoryModule, ModuleContexts.RetrievalModule, ModuleContexts.ConnectorsModule, QueuePostgresSchema.Component, PrismRag.Plugins.Secrets.DataProtection.SecretsSchema.Component, PrismRag.Plugins.Search.Postgres.SearchPostgresSchema.Component);
         report.Modules.Should().OnlyContain(module => module.Pending.Count > 0 && !module.Applied);
         report.Seeds.Should().BeEmpty();
         report.RecordedVersion.Should().BeNull();
@@ -353,13 +353,14 @@ public sealed class MigrationBuilderExtensionsTests(PostgresFixture server)
     private static CancellationToken Cancellation => Databases.Cancellation;
 
     [Fact]
-    public async Task EnableWorkspaceRls__table__admits_only_the_current_workspace_rows()
+    public async Task MoveToTenant__a_secured_table__admits_only_the_current_tenant_s_rows()
     {
         var database = await server.CreateDatabaseAsync(cancellationToken: Cancellation);
         await Databases.Runner(database).RunAsync(new MigrationRunOptions(), Cancellation);
         await Databases.ExecuteAsync(database, "CREATE TABLE notes (id int PRIMARY KEY, workspace_id uuid NOT NULL)");
         await ApplyAsync(database, builder => builder.EnableWorkspaceRls("notes"));
-        await Databases.ExecuteAsync(database, "INSERT INTO notes VALUES (1, '11111111-1111-1111-1111-111111111111'), (2, '22222222-2222-2222-2222-222222222222')");
+        await ApplyAsync(database, builder => builder.MoveToTenant());
+        await Databases.ExecuteAsync(database, "INSERT INTO notes VALUES (1, 'acme'), (2, 'northwind')");
 
         await using var connection = new NpgsqlConnection(database);
         await connection.OpenAsync(Cancellation);
@@ -368,12 +369,12 @@ public sealed class MigrationBuilderExtensionsTests(PostgresFixture server)
         var unset = await CountAsync(connection);
         await using (var set = new NpgsqlCommand(PostgresDialect.Instance.SetWorkspace("workspace"), connection))
         {
-            set.Parameters.AddWithValue("workspace", "11111111-1111-1111-1111-111111111111");
+            set.Parameters.AddWithValue("workspace", "acme");
             await set.ExecuteNonQueryAsync(Cancellation);
         }
 
         var scoped = await CountAsync(connection);
-        var foreignInsert = await Databases.SqlStateOfAsync(connection, "INSERT INTO notes VALUES (3, '22222222-2222-2222-2222-222222222222')");
+        var foreignInsert = await Databases.SqlStateOfAsync(connection, "INSERT INTO notes VALUES (3, 'northwind')");
 
         unset.Should().Be(0, "a connection that has not said its workspace sees nothing");
         scoped.Should().Be(1);

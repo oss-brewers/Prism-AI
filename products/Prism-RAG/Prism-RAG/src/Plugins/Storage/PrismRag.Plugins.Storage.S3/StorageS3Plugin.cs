@@ -13,10 +13,10 @@ namespace PrismRag.Plugins.Storage.S3;
 /// <summary>The blob store on Amazon S3 or an S3-compatible server, under the provider key <c>s3</c>.</summary>
 public sealed class StorageS3Plugin() : PrismRagPluginBase(PluginId, "S3-compatible blob store", PortId.BlobStore)
 {
-    /// <summary>The id of the plugin, as it is listed in <c>PrismRag:Plugins:Load:Enabled</c>.</summary>
+    /// <summary>The id of the plugin, as it is listed in <c>Prism:Rag:Plugins:Load:Enabled</c>.</summary>
     public const string PluginId = "storage.s3";
 
-    /// <summary>The provider key, as it is set in <c>PrismRag:Plugins:BlobStore:Provider</c>.</summary>
+    /// <summary>The provider key, as it is set in <c>Prism:Rag:Plugins:BlobStore:Provider</c>.</summary>
     public const string ProviderKey = "s3";
 
     /// <inheritdoc />

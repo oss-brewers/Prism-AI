@@ -38,7 +38,7 @@ public sealed class PermissionSyncTests(ConnectorsApiHost host) : IClassFixture<
         var generation = Generation(documents, "secret.txt");
 
         (await FoundAsync(reader, dataset)).Should().BeEquivalentTo([secretId, Id(documents, "open.txt")], "the reader is named at the source");
-        documents.Single(document => document.GetProperty("id").GetString() == secretId).GetProperty("access").GetProperty("principals").GetInt32().Should().Be(1, "the reader maps; the group is not provisioned");
+        documents.Single(document => document.GetProperty("id").GetString() == secretId).GetProperty("access").GetProperty("principals").GetInt32().Should().Be(2, "the reader maps, and so does the group, which a token's groups are matched against: none is provisioned here (C6.2)");
 
         // At the source the secret item is now shared with someone else only.
         var fetches = host.Source.Fetches;

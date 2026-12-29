@@ -1,0 +1,21 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "ingestion",
+  "name": "builtin/presentation",
+  "description": "One chunk per slide or page, with its picture.",
+  "stages": {
+    "parse": {
+      "parser": "auto"
+    },
+    "chunk": {
+      "chunker": "presentation"
+    },
+    "embed": {
+      "fields": [
+        "text"
+      ],
+      "filenameWeight": 0.1
+    },
+    "index": {}
+  }
+}

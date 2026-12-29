@@ -3,34 +3,11 @@ using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Tenancy;
 using PrismRag.Ingestion.Indexing;
 using PrismRag.Ingestion.Infrastructure;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Platform.Contracts;
 using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Ingestion.Application;
-
-/// <summary>
-/// The pipelines of a workspace export (NFR-PRIV-004): each custom pipeline that is not deleted as its export document
-/// (FR-ING-032), its draft at <c>pipelines/{pipelineId}.json</c>.
-/// </summary>
-internal sealed class PipelineExportContributor(IngestionDbContext context) : IWorkspaceExportContributor
-{
-    public string Section => "pipelines";
-
-    public async Task<int> ExportAsync(WorkspaceId workspace, IWorkspaceExportWriter writer, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(writer);
-        var pipelines = await context.Pipelines.AsNoTracking().Live().OrderBy(pipeline => pipeline.Name).ToListAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var pipeline in pipelines)
-        {
-            await writer.WriteJsonAsync($"pipelines/{pipeline.Id}.json", Pipelines.ExportOf(pipeline.Name, pipeline.Description, pipeline.Draft), cancellationToken).ConfigureAwait(false);
-        }
-
-        return pipelines.Count;
-    }
-}
 
 /// <summary>
 /// Removes what ingestion derived from deleted documents (NFR-PRIV-003): the cached vectors and enrichment answers made
@@ -46,7 +23,7 @@ internal sealed class DeletedDocumentCaches(IngestionDbContext context, PrismRag
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
         var documents = integrationEvent.DocumentIds.Select(document => (Guid?)document.Value).ToList();
-        using (WorkspaceScope.Begin(integrationEvent.WorkspaceId))
+        using (WorkspaceScope.Begin(integrationEvent.TenantId))
         {
             await context.Set<EmbeddingCacheEntry>().Where(entry => documents.Contains(entry.DocumentId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<EnrichmentCacheEntry>().Where(entry => documents.Contains(entry.DocumentId)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -55,7 +32,7 @@ internal sealed class DeletedDocumentCaches(IngestionDbContext context, PrismRag
         foreach (var document in integrationEvent.DocumentIds)
         {
             var folder = new List<PrismRag.Abstractions.Storage.BlobKey>();
-            await foreach (var blob in blobs.ListAsync(PrismRag.Abstractions.Storage.BlobPrefix.ForDocument(integrationEvent.WorkspaceId, document), cancellationToken).ConfigureAwait(false))
+            await foreach (var blob in blobs.ListAsync(PrismRag.Abstractions.Storage.BlobPrefix.ForDocument(integrationEvent.TenantId, document), cancellationToken).ConfigureAwait(false))
             {
                 folder.Add(blob.Key);
             }
@@ -79,7 +56,7 @@ internal sealed class DeletedDatasetCaches(IngestionDbContext context) : IIntegr
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
         Guid? dataset = integrationEvent.DatasetId.Value;
-        using (WorkspaceScope.Begin(integrationEvent.WorkspaceId))
+        using (WorkspaceScope.Begin(integrationEvent.TenantId))
         {
             await context.Set<EmbeddingCacheEntry>().Where(entry => entry.DatasetId == dataset).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             await context.Set<EnrichmentCacheEntry>().Where(entry => entry.DatasetId == dataset).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);

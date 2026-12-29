@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -53,6 +52,7 @@ public sealed class ProblemDetailsTests
     [InlineData(ErrorKind.Unprocessable, 422)]
     [InlineData(ErrorKind.RateLimited, 429)]
     [InlineData(ErrorKind.NotImplemented, 501)]
+    [InlineData(ErrorKind.Gone, 410)]
     [InlineData(ErrorKind.DependencyFailed, 503)]
     [InlineData(ErrorKind.Unexpected, 500)]
     public void StatusCodeOf__each_kind_of_error__maps_to_its_status(ErrorKind kind, int expected)
@@ -61,7 +61,7 @@ public sealed class ProblemDetailsTests
 
         problem.Status.Should().Be(expected);
         problem.Title.Should().NotBeNullOrEmpty();
-        Enum.GetValues<ErrorKind>().Should().HaveCount(12, "a new kind of error needs a status of its own and a row in this test");
+        Enum.GetValues<ErrorKind>().Should().HaveCount(13, "a new kind of error needs a status of its own and a row in this test");
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class ProblemDetailsTests
 
         var response = await app.GetTestClient().GetAsync(new Uri("/test/throw", UriKind.Relative), Cancellation);
         var body = await response.Content.ReadAsStringAsync(Cancellation);
-        var problem = JsonDocument.Parse(body).RootElement;
+        var problem = JsonElement.Parse(body);
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
@@ -161,6 +161,22 @@ public sealed class ProblemDetailsTests
         problem.GetProperty("detail").GetString().Should().Be(ProblemMapping.UnexpectedDetail);
         problem.GetProperty("traceId").GetString().Should().NotBeNullOrEmpty();
     }
+
+    [Fact]
+    public async Task Http__a_body_with_a_property_the_request_lacks__is_a_validation_problem_that_names_it__not_an_internal_error()
+    {
+        await using var app = await TestApi.StartAsync(app => app.MapPost("/test/body", (ProbeBody body) => Results.Ok(body.Name)));
+
+        using var response = await app.GetTestClient().PostAsJsonAsync(new Uri("/test/body", UriKind.Relative), new { name = "a", workspaceId = "t-1" }, Cancellation);
+        var problem = JsonElement.Parse(await response.Content.ReadAsStringAsync(Cancellation));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        problem.GetProperty("code").GetString().Should().Be(ApiErrorCodes.RequestInvalid, "the caller sent something wrong; nothing went wrong here");
+        problem.GetProperty("retryable").GetBoolean().Should().BeFalse();
+        problem.GetProperty("errors").EnumerateObject().Select(error => error.Name).Should().Equal("$.workspaceId");
+    }
+
+    private sealed record ProbeBody(string Name);
 
     [Fact]
     public async Task Http__a_problem__is_titled_in_the_language_of_the_request_and_keeps_its_code()
@@ -227,7 +243,7 @@ public sealed class ProblemDetailsTests
     {
         await using var app = await TestApi.StartAsync();
 
-        var response = await app.GetTestClient().GetAsync(new Uri("/api/v1/nothing-here", UriKind.Relative), Cancellation);
+        var response = await app.GetTestClient().GetAsync(new Uri("/rag/v1/nothing-here", UriKind.Relative), Cancellation);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(Cancellation);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -256,14 +272,16 @@ public sealed class OpenApiDocumentTests
         var components = document.GetProperty("components");
 
         document.GetProperty("info").GetProperty("title").GetString().Should().Be("Prism-RAG API");
-        components.GetProperty("securitySchemes").EnumerateObject().Select(scheme => scheme.Name).Should().Contain(["session", "apiKey"]);
+        components.GetProperty("securitySchemes").EnumerateObject().Select(scheme => scheme.Name).Should().Contain(["accessToken", "apiKey"]);
         components.GetProperty("schemas").GetProperty("Problem").GetProperty("properties").EnumerateObject().Select(property => property.Name).Should().Contain(["code", "traceId", "errors"]);
-        var codes = ErrorCodeCatalog.Of(typeof(ApiHost).Assembly);
+        // The codes of the server package, which writes the description: a debug host also compiles in the test plugins,
+        // whose codes no shipped host answers with (build/Plugins.props).
+        var codes = ErrorCodeCatalog.Of(typeof(PrismRag.Server.PrismRagOpenApiTransformer).Assembly);
         document.GetProperty("x-error-codes").EnumerateArray().Select(code => code.GetString()).Should().Equal(codes);
-        codes.Should().Contain([PrismRag.Identity.Contracts.IdentityErrorCodes.InvalidCredentials, PrismRag.Platform.Contracts.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
+        codes.Should().Contain([PrismRag.Access.Contracts.AccessErrorCodes.TenantMissing, PrismRag.Abstractions.Operations.SettingErrorCodes.Invalid, ApiErrorCodes.RateLimitExceeded]);
 
-        // A compiled-in plugin's codes are listed whether or not an earlier test loaded its assembly (D-R1-31).
-        codes.Should().Contain("agent.declarative_invalid");
+        // A compiled-in plugin's codes are listed whether or not an earlier test loaded its assembly (D-R1-31). The only
+        // plugin that declared codes, the declarative agent adapter, was deleted in C0.6; ErrorCodeCatalog still walks them.
     }
 
     [Fact]
@@ -284,7 +302,7 @@ public sealed class OpenApiDocumentTests
 
     // Indented, with LF line ends, so that the committed file reads and diffs well.
     private static string Normalise(string json) =>
-        JsonSerializer.Serialize(JsonDocument.Parse(json).RootElement, _indented).Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
+        JsonSerializer.Serialize(JsonElement.Parse(json), _indented).Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
 
     private static string SolutionRoot()
     {
@@ -348,9 +366,9 @@ public sealed class SkeletonHostTests
     [Fact]
     public async Task SystemInfo__returns_the_version_the_roles_and_the_plugins()
     {
-        await using var app = await TestApi.StartAsync(settings: [new("PrismRag:Host:Roles", "ingestion,scheduler")]);
+        await using var app = await TestApi.StartAsync(settings: [new("Prism:Rag:Host:Roles", "ingestion,scheduler")]);
 
-        var info = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/api/v1/system/info", UriKind.Relative), Cancellation);
+        var info = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/rag/v1/system/info", UriKind.Relative), Cancellation);
 
         info.GetProperty("product").GetString().Should().Be("Prism-RAG");
         info.GetProperty("version").GetString().Should().MatchRegex(@"^\d+\.\d+\.\d+");
@@ -370,7 +388,7 @@ public sealed class SkeletonHostTests
         await using var app = await TestApi.StartAsync(settings: [new("OTEL_SERVICE_NAME", "prismrag-api-test")]);
         app.Services.GetRequiredService<PluginRegistry>().ReportHealth(InMemoryPlugin.PluginId, HealthReport.Degraded("Slow."), TimeProvider.System.GetUtcNow());
 
-        var info = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/api/v1/system/info", UriKind.Relative), Cancellation);
+        var info = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/rag/v1/system/info", UriKind.Relative), Cancellation);
 
         info.GetProperty("telemetry").GetProperty("serviceName").GetString().Should().Be("prismrag-api-test");
         info.GetProperty("plugins").EnumerateArray().Single().GetProperty("health").GetString().Should().Be("degraded");
@@ -384,8 +402,8 @@ public sealed class SkeletonHostTests
         var routes = EndpointSecurityMetadata.Describe(((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources);
 
         EndpointSecurityMetadata.Undeclared(((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources).Should().BeEmpty();
-        routes.Should().Contain(route => route.Pattern == "/api/v1/system/info" && route.Security is AnonymousEndpoint);
-        routes.Should().Contain(route => route.Pattern == "/api/v1/workspaces/{workspaceId}" && route.Security is PermissionEndpoint);
+        routes.Should().Contain(route => route.Pattern == "/rag/v1/system/info" && route.Security is AnonymousEndpoint);
+        routes.Should().Contain(route => route.Pattern.TrimEnd('/') == "/rag/v1/datasets/{datasetId}/grants" && route.Security is PermissionEndpoint, "a group's own route ends with a slash");
     }
 
     [Fact]
@@ -396,7 +414,7 @@ public sealed class SkeletonHostTests
         var document = await app.GetTestClient().GetFromJsonAsync<JsonElement>(new Uri("/openapi/v1.json", UriKind.Relative), Cancellation);
 
         document.GetProperty("openapi").GetString().Should().StartWith("3.");
-        document.GetProperty("paths").GetProperty("/api/v1/system/info").GetProperty("get").GetProperty("operationId").GetString().Should().Be("GetSystemInfo");
+        document.GetProperty("paths").GetProperty("/rag/v1/system/info").GetProperty("get").GetProperty("operationId").GetString().Should().Be("GetSystemInfo");
     }
 
     [Fact]
@@ -407,7 +425,7 @@ public sealed class SkeletonHostTests
         var exception = (await act.Should().ThrowAsync<PluginLoadException>()).Which;
         // Which port is resolved first follows the order the modules register their start-up services in (the
         // retention job's blob purger has come first since WP-9.3), so the test asks only that a port is named.
-        exception.Setting.Should().MatchRegex("^PrismRag:Plugins:[A-Za-z]+:Provider$");
+        exception.Setting.Should().MatchRegex("^Prism:Rag:Plugins:[A-Za-z]+:Provider$");
         exception.Message.Should().Contain(exception.Setting);
     }
 
@@ -431,8 +449,8 @@ public sealed class SkeletonHostTests
         await using var app = await TestApi.StartAsync();
         var client = app.GetTestClient();
 
-        var response = await client.GetAsync(new Uri("/api/v1/system/info", UriKind.Relative), Cancellation);
-        var problem = await client.GetAsync(new Uri("/api/v1/nothing-here", UriKind.Relative), Cancellation);
+        var response = await client.GetAsync(new Uri("/rag/v1/system/info", UriKind.Relative), Cancellation);
+        var problem = await client.GetAsync(new Uri("/rag/v1/nothing-here", UriKind.Relative), Cancellation);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -453,7 +471,7 @@ public sealed class SkeletonHostTests
             activities = [.. recorded];
         }
 
-        var served = activities.Should().Contain(activity => (string?)activity.GetTagItem("http.route") == "/api/v1/system/info").Subject;
+        var served = activities.Should().Contain(activity => (string?)activity.GetTagItem("http.route") == "/rag/v1/system/info").Subject;
         served.Kind.Should().Be(ActivityKind.Server);
         var traceId = (await problem.Content.ReadFromJsonAsync<JsonElement>(Cancellation)).GetProperty("traceId").GetString();
         activities.Select(activity => activity.TraceId.ToString()).Should().Contain(traceId, "the trace id in a problem document is the id of the request's trace");

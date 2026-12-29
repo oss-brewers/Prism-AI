@@ -1,0 +1,10 @@
+[
+  {"id": "parsing.pdf", "displayName": "PDF", "version": "1.4.0", "formats": ["pdf"], "isolation": "parserHost", "producesPositions": true, "requiredModels": [], "available": true, "reason": null,
+   "optionsSchema": {"type": "object", "properties": {"mode": {"type": "string", "enum": ["plain", "layout"], "default": "layout"}, "ocr": {"type": "boolean", "default": false}, "pages": {"type": "object", "properties": {"max": {"type": "integer", "minimum": 1}}}}, "additionalProperties": false}},
+  {"id": "parsing.office", "displayName": "Office documents", "version": "1.2.0", "formats": ["docx", "xlsx", "pptx"], "isolation": "inProcess", "producesPositions": false, "requiredModels": [], "available": true, "reason": null,
+   "optionsSchema": {"type": "object", "properties": {"tables": {"type": "string", "enum": ["html", "markdown"], "default": "markdown"}}}},
+  {"id": "parsing.text", "displayName": "Plain text and Markdown", "version": "1.0.0", "formats": ["txt", "md"], "isolation": "inProcess", "producesPositions": false, "requiredModels": [], "available": true, "reason": null,
+   "optionsSchema": {"type": "object", "properties": {}}},
+  {"id": "parsing.vision", "displayName": "Pictures, read by a vision model", "version": "1.1.0", "formats": ["png", "jpg"], "isolation": "inProcess", "producesPositions": true, "requiredModels": ["vision"], "available": false, "reason": "No default vision model is set.",
+   "optionsSchema": {"type": "object", "properties": {"prompt": {"type": "string", "x-internal": true}}}}
+]

@@ -29,7 +29,7 @@ spec:
             - name: POSTGRES_DB
               value: prismrag
             - name: POSTGRES_USER
-              value: prismrag_owner
+              value: prism_rag_owner
             - name: POSTGRES_PASSWORD_FILE
               value: /run/secrets/postgres_password
             - name: PGDATA
@@ -39,7 +39,7 @@ spec:
               containerPort: 5432
           readinessProbe:
             exec:
-              command: ['pg_isready', '-U', 'prismrag_owner', '-d', 'prismrag']
+              command: ['pg_isready', '-h', '127.0.0.1', '-U', 'prism_rag_owner', '-d', 'prismrag']
             periodSeconds: 5
           resources:
             requests:

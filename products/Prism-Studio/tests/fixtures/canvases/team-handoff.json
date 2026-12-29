@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "team",
+  "settings": {
+    "pattern": "handoff"
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "entry",
+      "type": "entry",
+      "config": {
+        "design": "reception-agent"
+      }
+    },
+    {
+      "id": "sales",
+      "type": "member",
+      "config": {
+        "design": "sales-agent"
+      }
+    },
+    {
+      "id": "support",
+      "type": "member",
+      "config": {
+        "design": "support-agent"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "entry",
+      "to": "sales"
+    },
+    {
+      "from": "entry",
+      "to": "support"
+    },
+    {
+      "from": "sales",
+      "to": "support"
+    },
+    {
+      "from": "support",
+      "to": "sales"
+    }
+  ],
+  "layout": {}
+}

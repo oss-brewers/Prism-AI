@@ -1,16 +1,18 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Models;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Memory.Contracts;
 using PrismRag.Memory.Domain;
 using PrismRag.Memory.Infrastructure;
-using PrismRag.Models.Contracts;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
+using PrismRag.Templates.Contracts;
 using MemoryAggregate = PrismRag.Memory.Domain.Memory;
 
 namespace PrismRag.Memory.Application;
@@ -23,18 +25,19 @@ namespace PrismRag.Memory.Application;
 /// </summary>
 internal sealed class Memories(
     MemoryDbContext context,
-    IWorkspaceContext workspace,
-    IPermissionService permissions,
+    IKnowledgeContext workspace,
+    IKnowledgeAuthorizer permissions,
     IModelResolver models,
     MemoryIndex index,
     IMemoryService service,
     IJobScheduler jobs,
     IOptions<MemoryOptions> options,
+    IServiceProvider services,
     TimeProvider clock)
 {
     public static readonly Error ItemNotFound = Error.NotFound(MemoryErrors.ItemNotFound, "The item does not exist in this memory.");
 
-    public static ResourceRef Reference(MemoryAggregate memory) => new(memory.WorkspaceId, MemoryResources.Memory, memory.Id.ToString(), memory.OwnerUserId, memory.SharingScope);
+    public static ResourceRef Reference(MemoryAggregate memory) => new(memory.TenantId, MemoryResources.Memory, memory.Id.ToString(), memory.OwnerSubject, memory.SharingScope);
 
     public async Task<Result<MemoryDto>> CreateAsync(MemoryRequest request, CancellationToken cancellationToken)
     {
@@ -50,7 +53,13 @@ internal sealed class Memories(
             return embedding.Error;
         }
 
-        var created = MemoryAggregate.Create(IdFactory.System.NewGuid(), current, user, request, embedding.Value, options.Value.MaximumSizeLimitBytes, clock.GetUtcNow());
+        var template = await ExtractionTemplateAsync(request.ExtractionTemplate, cancellationToken).ConfigureAwait(false);
+        if (template.IsFailure)
+        {
+            return template.Error;
+        }
+
+        var created = MemoryAggregate.Create(IdFactory.System.NewGuid(), current, user, request, embedding.Value, template.Value, options.Value.MaximumSizeLimitBytes, clock.GetUtcNow());
         if (created.IsFailure)
         {
             return created.Error;
@@ -58,7 +67,7 @@ internal sealed class Memories(
 
         context.Memories.Add(created.Value);
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Dto(created.Value, 0, 0);
+        return await DtoAsync(created.Value, 0, 0, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Result<MemoryDto>> UpdateAsync(Guid id, MemoryRequest request, CancellationToken cancellationToken)
@@ -90,7 +99,13 @@ internal sealed class Memories(
             return embedding.Error;
         }
 
-        var replaced = memory.Replace(request, embedding.Value, options.Value.MaximumSizeLimitBytes, clock.GetUtcNow());
+        var template = await ExtractionTemplateAsync(request.ExtractionTemplate, cancellationToken).ConfigureAwait(false);
+        if (template.IsFailure)
+        {
+            return template.Error;
+        }
+
+        var replaced = memory.Replace(request, embedding.Value, template.Value, options.Value.MaximumSizeLimitBytes, clock.GetUtcNow());
         if (replaced.IsFailure)
         {
             return replaced.Error;
@@ -127,7 +142,13 @@ internal sealed class Memories(
             .Select(group => new { group.Key, Count = group.LongCount() }).ToDictionaryAsync(entry => entry.Key, entry => entry.Count, cancellationToken).ConfigureAwait(false);
         var items = await context.Items.AsNoTracking().Where(item => ids.Contains(item.MemoryId)).GroupBy(item => item.MemoryId)
             .Select(group => new { group.Key, Count = group.LongCount() }).ToDictionaryAsync(entry => entry.Key, entry => entry.Count, cancellationToken).ConfigureAwait(false);
-        return memories.Select(memory => Dto(memory, messages.GetValueOrDefault(memory.Id), items.GetValueOrDefault(memory.Id))).ToList();
+        var listed = new List<MemoryDto>(memories.Count);
+        foreach (var memory in memories)
+        {
+            listed.Add(await DtoAsync(memory, messages.GetValueOrDefault(memory.Id), items.GetValueOrDefault(memory.Id), cancellationToken).ConfigureAwait(false));
+        }
+
+        return listed;
     }
 
     /// <summary>Deletes a memory, its messages and items, and their records.</summary>
@@ -298,35 +319,62 @@ internal sealed class Memories(
     {
         var messages = await context.Messages.AsNoTracking().LongCountAsync(message => message.MemoryId == memory.Id, cancellationToken).ConfigureAwait(false);
         var items = await context.Items.AsNoTracking().LongCountAsync(item => item.MemoryId == memory.Id, cancellationToken).ConfigureAwait(false);
-        return Dto(memory, messages, items);
+        return await DtoAsync(memory, messages, items, cancellationToken).ConfigureAwait(false);
     }
 
-    private static MemoryDto Dto(MemoryAggregate memory, long messages, long items) => memory.ToDto(messages, items, ExtractionPrompts.Defaults);
+    private async Task<MemoryDto> DtoAsync(MemoryAggregate memory, long messages, long items, CancellationToken cancellationToken) =>
+        memory.ToDto(messages, items, await ExtractionTemplateNameAsync(services, memory.ExtractionTemplateVersionId, cancellationToken).ConfigureAwait(false));
 
-    // The embedding model and the dimensions of its vectors: the one named, or the workspace's default.
+    /// <summary>The extraction template a memory's items are extracted with, as <c>name@version</c>.</summary>
+    public static async Task<string> ExtractionTemplateNameAsync(IServiceProvider services, Guid? version, CancellationToken cancellationToken) =>
+        version is { } pinned && services.GetService<ITemplateResolver>() is { } templates && await templates.GetAsync(new TemplateVersionId(pinned), cancellationToken).ConfigureAwait(false) is { IsSuccess: true } found
+            ? $"{found.Value.Name}@{found.Value.Version}"
+            : ItemExtractor.Template;
+
+    /// <summary>The extraction template a memory's items are extracted with, as a pinned reference for the extraction service.</summary>
+    public static async Task<string> ExtractionTemplateReferenceAsync(IServiceProvider services, Guid? version, CancellationToken cancellationToken) =>
+        version is { } pinned && services.GetService<ITemplateResolver>() is { } templates && await templates.GetAsync(new TemplateVersionId(pinned), cancellationToken).ConfigureAwait(false) is { IsSuccess: true } found
+            ? $"{found.Value.Name}@sha256:{found.Value.Identity}"
+            : ItemExtractor.Template;
+
+    // The extraction template a request names, pinned to its version; none for the built-in one.
+    private async Task<Result<Guid?>> ExtractionTemplateAsync(string? reference, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(reference))
+        {
+            return Result.Success<Guid?>(null);
+        }
+
+        if (services.GetService<ITemplateResolver>() is not { } templates)
+        {
+            return new ValidationError([new("extractionTemplate", "This host has no templates to pin an extraction template from.")], MemoryErrors.Invalid);
+        }
+
+        var resolved = await templates.ResolveAsync(TemplateKind.Extraction, reference.Trim(), forNewPin: true, cancellationToken).ConfigureAwait(false);
+        return resolved.IsFailure
+            ? new ValidationError([new("extractionTemplate", resolved.Error.Message)], MemoryErrors.Invalid)
+            : Result.Success<Guid?>(resolved.Value.Id.Value);
+    }
+
+    // The embedding model and the dimensions of its vectors: the one named, or the deployment's default.
     private async Task<Result<(string Model, int Dimensions)>> EmbeddingModelAsync(string? named, CancellationToken cancellationToken)
     {
-        ModelRef reference;
+        if (named is not null && !ModelTarget.IsValid(named))
+        {
+            return new ValidationError([new("embeddingModel", "Write the model as a target: route:<name>, default:embedding, connection/model or model@instance@provider.")], MemoryErrors.Invalid);
+        }
+
         try
         {
-            if (named is null)
+            var facts = await models.DescribeAsync(named, ModelKind.Embedding, cancellationToken).ConfigureAwait(false);
+            if (!facts.Descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding) || facts.Dimensions is not > 0)
             {
-                reference = await models.ResolveDefaultAsync(ModelCapabilities.Embedding, cancellationToken).ConfigureAwait(false);
-            }
-            else if (!ModelRef.TryParse(named, out reference))
-            {
-                return new ValidationError([new("embeddingModel", "Write the model as model@instance@provider, such as text-embedding-3-small@main@openai.")], MemoryErrors.Invalid);
+                return new ValidationError([new("embeddingModel", $"{facts.Reference} is not an embedding model.")], MemoryErrors.Invalid);
             }
 
-            var descriptor = await models.DescribeAsync(reference, cancellationToken).ConfigureAwait(false);
-            if (!descriptor.Capabilities.HasFlag(ModelCapabilities.Embedding) || descriptor.EmbeddingDimensions is not > 0)
-            {
-                return new ValidationError([new("embeddingModel", $"{reference} is not an embedding model.")], MemoryErrors.Invalid);
-            }
-
-            return (reference.ToString(), descriptor.EmbeddingDimensions.Value);
+            return (facts.Reference, facts.Dimensions.Value);
         }
-        catch (ModelResolutionException failure)
+        catch (ModelUnavailableException failure)
         {
             return failure.Error;
         }

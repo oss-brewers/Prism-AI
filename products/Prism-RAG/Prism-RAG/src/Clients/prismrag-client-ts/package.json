@@ -1,8 +1,8 @@
 {
   "name": "@prismrag/client",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Typed client for the Prism-RAG public API: schema types generated from the OpenAPI description, a typed fetch client, a server-sent-event helper, and helpers for resumable uploads, waiting for ingestion and typed answer and run streams.",
+  "description": "Typed client for the Prism-RAG public API: schema types generated from the OpenAPI description, a typed fetch client, a server-sent-event helper, and helpers for resumable uploads, waiting for ingestion and a typed answer stream.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -21,6 +21,7 @@
     "openapi-fetch": "0.17.0"
   },
   "devDependencies": {
+    "@types/node": "22.20.5",
     "@vitest/coverage-v8": "5.1.1",
     "openapi-typescript": "7.13.0",
     "vitest": "5.1.1"

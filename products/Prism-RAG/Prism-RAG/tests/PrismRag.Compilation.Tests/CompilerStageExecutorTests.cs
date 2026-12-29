@@ -17,7 +17,7 @@ public sealed class CompilerStageExecutorTests
 {
     private static Task<Result<DocumentCompilationOutcome>> CompileAsync(CompilationHarness harness, Guid group, DocumentId document, IReadOnlyList<Chunk> chunks, int generation = 3) =>
         harness.InAsync(services => services.GetRequiredService<IDocumentCompilation>().CompileAsync(
-            new DocumentCompilationRequest(harness.Workspace, harness.Dataset, document, "solar.txt", generation, group, chunks) { ChatModel = "chat@main@scripted" },
+            new DocumentCompilationRequest(harness.Workspace, harness.Dataset, document, "solar.txt", generation, harness.ReferenceOf(group), chunks),
             TestContext.Current.CancellationToken));
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class CompilerStageExecutorTests
         record.Fields["source_chunks"].Should().BeEquivalentTo(chunks.Select(chunk => chunk.Id));
         harness.DocumentCompiler.Settings.Should().ContainSingle().Which!.Value.GetProperty("globalRules").GetString().Should().Be("Be brief.");
         (await harness.CountAsync($"SELECT count(*) FROM artifacts WHERE kind = 'page_index' AND document_id = '{document.Value}' AND generation = 3")).Should().Be(1);
-        (await harness.CountAsync($"SELECT count(*) FROM compile_backlog WHERE kind = 'wiki' AND document_id = '{document.Value}' AND chat_model = 'chat@main@scripted' AND template_group_id = '{group}'")).Should().Be(1);
+        (await harness.CountAsync($"SELECT count(*) FROM compile_backlog WHERE kind = 'wiki' AND document_id = '{document.Value}' AND template_version_id = '{group}'")).Should().Be(1);
         (await harness.CountAsync("SELECT count(*) FROM compile_runs WHERE kind = 'page_index' AND status = 'succeeded'")).Should().Be(1, "the document's compilation is a run of its kind, which a regeneration starts from");
         harness.DatasetCompiler.Plans.Should().BeEmpty("the document never waits for the dataset");
     }
@@ -49,15 +49,8 @@ public sealed class CompilerStageExecutorTests
     public async Task A_compiler_that_fails_or_is_missing__warns_and_the_stage_goes_on()
     {
         await using var harness = await CompilationHarness.CreateAsync(withDatasetCompiler: false);
-        var group = await harness.InAsync(async services =>
-        {
-            // A group made while a wiki compiler was installed, which is not any more.
-            var id = await harness.GroupAsync(null, ArtifactKinds.PageIndex);
-            var context = services.GetRequiredService<CompilationDbContext>();
-            context.Templates.Add(new Domain.Template { Id = IdFactory.System.NewGuid(), WorkspaceId = harness.Workspace, GroupId = id, Kind = ArtifactKinds.Wiki });
-            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-            return id;
-        });
+        // A template that names a wiki compiler this host does not have.
+        var group = await harness.GroupAsync(null, ArtifactKinds.PageIndex, ArtifactKinds.Wiki);
         harness.DocumentCompiler.Fails = true;
         var document = DocumentId.New();
 
@@ -71,17 +64,17 @@ public sealed class CompilerStageExecutorTests
     }
 
     [Fact]
-    public async Task A_group_another_workspace_owns__is_not_found()
+    public async Task A_compilation_template_that_cannot_be_read__is_not_found()
     {
         await using var harness = await CompilationHarness.CreateAsync();
-        var (otherWorkspace, _) = harness.OtherDataset();
-        var group = await harness.GroupAsync(otherWorkspace, ArtifactKinds.PageIndex);
         var document = DocumentId.New();
 
-        var result = await CompileAsync(harness, group, document, CompilationHarness.ChunksOf(document, "Solar", "Panels."));
+        var result = await harness.InAsync(services => services.GetRequiredService<IDocumentCompilation>().CompileAsync(
+            new DocumentCompilationRequest(harness.Workspace, harness.Dataset, document, "solar.txt", 3, "gone@sha256:00", CompilationHarness.ChunksOf(document, "Solar", "Panels.")),
+            TestContext.Current.CancellationToken));
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Code.Should().Be(CompilationErrors.TemplateGroupNotFound);
+        result.Error.Code.Should().Be(CompilationErrors.TemplateNotFound);
     }
 
     [Fact]

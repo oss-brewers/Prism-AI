@@ -1,0 +1,65 @@
+{
+  "runId": "run_refused",
+  "status": "failed",
+  "component": "agents",
+  "nodes": [
+    {
+      "nodeId": "payouts",
+      "activations": [
+        {
+          "status": "failed",
+          "durationMs": 4000,
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0
+          }
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "id": "run_refused",
+      "kind": "run",
+      "name": "payouts",
+      "status": "failed",
+      "runId": "run_refused",
+      "durationMs": 4000,
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      "steps": [
+        {
+          "id": "run_refused/step/1",
+          "kind": "node",
+          "name": "Step 1",
+          "status": "running",
+          "nodeId": "payouts",
+          "steps": [
+            {
+              "id": "run_refused/tool/call_9",
+              "kind": "tool",
+              "name": "issue_refund",
+              "status": "denied",
+              "code": "tool.denied_by_policy"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  "failure": {
+    "code": "tool.denied_by_policy",
+    "retryable": false,
+    "message": "The tool issue_refund is above the workspace\u0027s highest risk.",
+    "rule": "tools.maxRisk",
+    "setIn": "workspace"
+  },
+  "dryRun": false,
+  "contentHidden": false
+}

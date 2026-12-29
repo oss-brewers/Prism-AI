@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "agent",
+  "variables": {},
+  "nodes": [
+    {
+      "id": "agent",
+      "type": "agent",
+      "config": {
+        "instructions": "Answer briefly.",
+        "model": "default"
+      }
+    }
+  ],
+  "edges": []
+}

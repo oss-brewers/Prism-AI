@@ -10,9 +10,10 @@ One request, one scheme. The host tries them in this order and stops at the firs
 |---|---|---|
 | Session | The cookie `__Host-prism-studio`, with the header `X-CSRF-Token` on every method that is not safe | A user |
 | API key | `Authorization: Bearer psk_<prefix>_<secret>` | A workspace, a scope, and optionally a user the key acts for |
-| Embed token | `Authorization: Bearer pet_<prefix>_<secret>`, with an `Origin` header | One app, a visitor |
+| Embed token | In the path of the public routes, `/api/v1/public/apps/{token}/…`, where `{token}` is `pet_<prefix>_<secret>`; never on a workspace's routes, where it is refused as a credential that is not valid there | One app, a visitor (section 1.2) |
 | Service token | `Authorization: Bearer <JWT>` signed by this deployment, audience `prism-studio` | A service principal. Used by a runtime host that reads artefacts over HTTP |
 | Webhook, channel | By the route itself (L07, sections 7.2 and 10) | An app |
+| Development key | `Authorization: Bearer <value>`, a value of at least 24 characters from `Prism:Studio:Development:Keys`, tried after an API key | A member of one workspace (subject, role, groups) or a key (subject, apps). Compared by SHA-256 in constant time; refused in the environment `Production`. For development and tests without sign-in or API keys set up |
 | None | — | Anonymous. Only the sign-in routes, the public keys and health accept it |
 
 ### 1.1 Sessions
@@ -40,6 +41,8 @@ One request, one scheme. The host tries them in this order and stops at the firs
 | Bound to | A workspace; optionally a user, whose permissions cap the key's | An app and a list of allowed origins |
 | Expiry | Optional; a key unused for 90 days is flagged | Optional |
 
+An embed token is made at `POST /embed-tokens` with `{ "app", "name"?, "origins", "expiresAt"? }` (the app in the body), by a caller who holds `Publish` on the app; its value is in that answer alone. It is a caller of its own kind (`CallerKind.Embed`, the principal `embed:<prefix>`): it opens exactly its one app, whatever the app's access, and nothing else. Each visitor of a token has an identity of their own: a random identifier in the cookie `prism-visitor` (`HttpOnly`, `Secure`, `SameSite=None`, `Partitioned`), protected by Data Protection, scoped to the token's public routes and bound to the token that made it, so that a visitor reads only their own sessions and runs.
+
 A secret scanner pattern for both prefixes is published with the product, so that a key committed to a repository can be found.
 
 ## 2. The workspace of a request
@@ -55,6 +58,10 @@ A secret scanner pattern for both prefixes is published with the product, so tha
 ```
 
 A header never names the workspace. In `single` tenancy mode, step 2 is replaced by the one configured workspace and an implicit owner.
+
+Every workspace comes into being the same way, so that step 3 holds for each: `WorkspaceLifecycle.CreateAsync` writes its row in `provisioning`, its owner's membership, the default policy, a provisioning row for each component and the operation `create` in one transaction, and queues the saga's job (L06, section 6). The saga makes it `active` once Prism Gateway and Prism-Agents have it, and records `studio.workspace.created`. `POST /workspaces` creates through it with the person signed in as the owner; the single-mode bootstrap with the implicit owner; and the development command `prism-studio dev publish-plan` (L11, section 6), for a workspace it names that does not exist, with the implicit owner and `system:dev-publish-plan` as the operation's requester. None of them writes a workspace `active` directly: the workspace serves requests once a host that runs the saga has carried it there.
+
+A person's principal takes, in step 4, their role's permissions in every component (section 3.3) and their role as one more group, `role:<role>` (`WorkspaceRoles.ToGroup`: `role:viewer`, `role:builder`, `role:admin`, `role:owner`). A group of the directory whose name begins with `role:` is dropped, with a role or without one, so that only the membership gives a role's group. The group is what an approval assigned to a role names: Studio's inbox matches an assignee `role:<role>` or `group:role:<role>` by it, and the components see it among the caller's groups (L06, section 2.1). A key, an app and a service carry no role and no role's group.
 
 ## 3. Permissions
 
@@ -99,34 +106,43 @@ A design's parent is its solution, and an app's parent is its solution, so a gra
 | `DecideAny` | | | ● | ● |
 | `ManageCatalogue` (models, secrets, MCP, sandboxes, required guardrails) | | | ● | ● |
 | `ManagePolicy`, `ManageMembers`, `ManageKeys`, `ViewUsage`, `ReadAudit` | | | ● | ● |
+| `Grant` (on any resource; on one, its owner or a grant's owner) | | | ● | ● |
 | `DeleteWorkspace`, `TransferOwnership` | | | | ● |
 
 A resource grant gives, on that resource: `reader` → `Read`, `UseApps`; `editor` → those and `Edit`, `RunTests`, `Publish`; `owner` → those and `Delete`, `SetLive`, and granting to others.
 
 ### 3.3 The map to the components
 
-One static table, `PermissionMap`, read by `ComponentCallers` and by `IServiceTokenSource`.
+One static table, `PermissionMap`, public in the Workspaces contracts, read by the workspace context, `ComponentCallers` and `IServiceTokenSource`. A principal carries its role's permissions in every component at once (`For(role)`), since they never collide; a plane gives each component only its own (L06, section 2.1).
 
 ```csharp
-internal static class PermissionMap
+public static class PermissionMap
 {
     public static IReadOnlySet<string> For(WorkspaceRole role, string component);
-    public static IReadOnlySet<string> ForApp(AppScope scope, string component);
-    public static IReadOnlySet<string> ForSystem(string reason, string component);     // by reason: "provisioning", "offboarding", "scheduler", "retention"
+    public static IReadOnlySet<string> For(WorkspaceRole role);                         // every component's, as one set
+    public static IReadOnlySet<string> ForApp(string component);                       // the least that running needs (L07, section 8)
+    public static IReadOnlySet<string> ForSystem(string reason, string component);     // "provisioning", "offboarding", "scheduler", "retention",
+                                                                                        // "catalogue", "operator", "evaluation"
 }
 ```
 
 | Role | `prism-agents` | `prism-gateway` | `prism-workflow` | `prism-rag` |
 |---|---|---|---|---|
-| Viewer | `runs.start`, `runs.read`, `runs.answer`, `approvals.decide` | — | Start; decide assigned | `reader` |
-| Builder | + `runs.read_content`, `runs.cancel` | `gateway.usage.read` | + read instances | `editor` |
-| Admin | + `runs.suspend`, `sessions.continue_any`, `settings.read`, `settings.write`, `policy.write`, `data.delete`, `audit.read`, `audit.export`, `audit.verify` | + `gateway.settings.read`, `gateway.settings.write`, `gateway.connections.check` | + control, node configuration, `prism.workflow.approve`, `prism.workflow.erase` | `owner` |
+| Viewer | `runs.start`, `runs.read`, `runs.answer`, `approvals.decide` | — | — | `rag.knowledge.read` |
+| Builder | + `runs.read_content`, `runs.cancel` | `gateway.usage.read` | — | + `rag.knowledge.create`, `rag.knowledge.write`, `rag.templates.publish`, `rag.sources.manage` |
+| Admin | + `runs.suspend`, `sessions.continue_any`, `settings.read`, `settings.write`, `policy.write`, `data.delete`, `audit.read`, `audit.export`, `audit.verify` | + `gateway.settings.read`, `gateway.settings.write`, `gateway.connections.check` | `prism.workflow.approve`, `prism.workflow.erase` | + `rag.admin.manage` |
 | Owner | + `tenants.export` | + `gateway.tenants.export` | The same | The same |
-| System, `offboarding` | `tenants.manage`, `data.delete` | `gateway.tenants.delete` | `prism.workflow.erase-tenant` | Tenant administration |
+| An app | `runs.start`, `runs.read`, `runs.read_content`, `runs.answer` | — | — | `rag.knowledge.read` |
+| System, `offboarding` | `tenants.manage`, `data.delete` | `gateway.tenants.delete` | `prism.workflow.erase-tenant` | `rag.admin.manage` |
+| System, `provisioning` | `tenants.manage`, `settings.read`, `settings.write`, `policy.write` | `gateway.settings.read`, `gateway.settings.write` | — | `rag.admin.manage` |
 
-`PermissionMapTests` holds two things: every permission named here exists in the component's own list (read from its constants), and every permission of a component is either mapped or on a short list of ones Studio deliberately never uses.
+Prism-RAG's column holds its own tenant-wide permissions (its `RagPermissions`, in the suite's form `rag.<resource>.<action>`), which Prism-RAG reads from the claim `prism_permission` by default. A deployment with a context layer therefore configures no map of claims or roles on Prism-RAG: it trusts Studio as an issuer and reads the permissions the token carries (L06, section 2.2; L11, section 7.2). Prism-RAG's grants and the datasets' sharing narrow them further, as Studio's own checks narrow the other components'. A person retrieving at run time carries `rag.knowledge.read` alone (L06, section 7.3).
 
-The components' permissions cover a tenant, not "the runs of my apps". Studio narrows before it calls: a viewer or a builder reaches a run only through its `run_links` row, after `Check(principal, ReadRuns, app)`.
+Of Prism AI Workflow's permissions only `prism.workflow.approve`, `.erase` and `.erase-tenant` exist. Starting an instance, reading it, controlling it and deciding an approval assigned to the caller are authorised in process by the tenant the caller passes and by the approval's assignees (L06, section 2.1), so they have no permission strings.
+
+`PermissionMapTests` holds two things: every permission named here exists in the component's own list (read from its constants; Prism AI Workflow's from its options' defaults, since it has no constants), and every permission of a component is either mapped or on a short list of ones Studio deliberately never uses.
+
+The components' permissions cover a tenant, not "the runs of my apps". Studio narrows before it calls: a viewer or a builder reaches a run only through its `run_links` row, after `Check(principal, ReadRuns, app)`. Whoever started a run reads it and may cancel it; the cancellation is asked of the component as the app, which may. A key reads the runs of the apps it may use.
 
 ## 4. Policy
 
@@ -258,7 +274,12 @@ Written through `IAgentPlane.WriteAuditAsync`, or to `audit_outbox` when the des
 | `studio.signin`, `studio.signin.failed`, `studio.signout` | `user` | method, address |
 | `studio.mfa.added`, `studio.mfa.removed` | `user` | kind |
 | `studio.member.added`, `.removed`, `.role_changed` | `user` | from, to |
+| `studio.invitation.sent`, `.revoked` | `invitation` | role |
 | `studio.grant.added`, `.removed` | The resource | principal, role |
+| `studio.group.added`, `.changed`, `.removed` | `group` | name, role; from, to |
+| `studio.solution.created`, `.renamed`, `.deleted` | `solution` | slug; name |
+| `studio.design.created`, `.deleted` | `design` | slug |
+| `studio.design.exported` | `design` | the format (`prism.workflow/1.0`), the version exported, the document's SHA-256; recorded only when a document was written |
 | `studio.key.created`, `.revoked` | `api_key` | prefix, scope |
 | `studio.workspace.created`, `.suspended`, `.resumed`, `.deleted`, `.exported` | `workspace` | each component's report |
 | `studio.policy.changed` | `workspace` | version, a JSON Patch of the policy |
@@ -273,5 +294,6 @@ Written through `IAgentPlane.WriteAuditAsync`, or to `audit_outbox` when the des
 | `studio.test.self_decided` | `run` | the request, when a builder decided an approval of their own test |
 | `studio.operator.read` | `workspace` | what, and the reason of the system scope |
 | `studio.user.exported`, `.erased` | `user` | each component's report |
+| `studio.privacy.requested` | `subject` | kind (`export`, `delete`), the request; `reason` when Studio asked itself. An administrator's request is theirs; the erasure that a deleted account starts (a SCIM deletion, which publishes `identity.user_deleted`) is asked in each of the person's workspaces by the system actor `system:privacy` with the reason `identity.user_deleted` (L11, section 3) |
 
 Content is never a detail: a document hash, a patch of settings, a count. A value that could be a secret is replaced by its name. `AuditCoverageTests` drives every route that changes state and asserts that a record of the action in this table was written.

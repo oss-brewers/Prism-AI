@@ -1,0 +1,54 @@
+<Project>
+  <!-- A project that receives code moved from Prism-RAG (document 00, section 6; T0.5) is out of the build between the move and the package
+       that adapts it: it sets PrismStudioReceiving to true in its project file, and compiles nothing. Set here, after the project file, so
+       that the project's own value is seen. -->
+  <PropertyGroup Condition="'$(PrismStudioReceiving)' == 'true'">
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <OutputType>Library</OutputType>
+    <IsTestProject>false</IsTestProject>
+    <UseMicrosoftTestingPlatformRunner>false</UseMicrosoftTestingPlatformRunner>
+    <TestingPlatformDotnetTestSupport>false</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+  <!-- Moved code that waits for its adapting package, in a project that is already live (RECEIVING.md): never compiled. Here, after the SDK's
+       default items, which a Remove in Directory.Build.props would run before and so remove nothing. -->
+  <ItemGroup Condition="'$(PrismStudioReceiving)' != 'true'">
+    <Compile Remove="Received/**" />
+    <None Include="Received/**/*.cs" />
+  </ItemGroup>
+  <!-- Analyzers of every source project (document 00, section 5): the banned-API list of BannedSymbols.txt. -->
+  <ItemGroup Condition="('$(IsPrismStudioSource)' == 'true' or '$(IsPrismStudioHost)' == 'true') and '$(PrismStudioReceiving)' != 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+  <!-- The public-API baseline of a package that has one (T1.1): a public member that is in neither PublicAPI.Shipped.txt nor
+       PublicAPI.Unshipped.txt fails the build (RS0016), and so does a listed member that has gone (RS0017). -->
+  <ItemGroup Condition="'$(IsPrismStudioSource)' == 'true' and Exists('$(MSBuildProjectDirectory)/PublicAPI.Shipped.txt')">
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(IsPrismStudioSource)' == 'true' and Exists('$(MSBuildProjectDirectory)/PublicAPI.Shipped.txt')">
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(IsPrismStudioSource)' == 'true' and '$(IsPackable)' == 'true' and '$(PrismStudioReceiving)' != 'true'">
+    <None Include="$(MSBuildThisFileDirectory)..\..\LICENSE" Pack="true" PackagePath="" Visible="false" Condition="Exists('$(MSBuildThisFileDirectory)..\..\LICENSE')" />
+    <None Include="$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+  <!-- A package that carries the modules it composes (T12.1): Prism.Studio.Server. Its references to modules are private (PrivateAssets="all"),
+       so that the package depends on no module; the modules' assemblies and documentation go into its lib folder instead, and what the modules
+       need from outside (the building blocks, the canvas library, the store, their third-party packages) the project references directly, so
+       that the package depends on it. PackageSetTests checks that every assembly a package holds finds what it references in the package or in
+       its dependencies. -->
+  <PropertyGroup Condition="'$(PrismStudioBundlesModules)' == 'true'">
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PrismStudioBundleModules</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+  <Target Name="PrismStudioBundleModules" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_PrismStudioModuleOutput Include="@(ReferenceCopyLocalPaths)"
+                                Condition="'%(ReferenceCopyLocalPaths.ReferenceSourceTarget)' == 'ProjectReference' and $([System.String]::Copy('%(ReferenceCopyLocalPaths.MSBuildSourceProjectFile)').Replace('\', '/').Contains('/src/Modules/')) and ('%(ReferenceCopyLocalPaths.Extension)' == '.dll' or '%(ReferenceCopyLocalPaths.Extension)' == '.xml')" />
+      <BuildOutputInPackage Include="@(_PrismStudioModuleOutput)" />
+    </ItemGroup>
+  </Target>
+</Project>

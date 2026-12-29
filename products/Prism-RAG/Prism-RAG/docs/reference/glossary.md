@@ -1,124 +1,131 @@
 # Glossary
 
-**Level:** Beginner · **Status:** Covers every release; terms for features that are not built yet describe the design
+**Level:** Beginner · **Status:** Available now — the terms of Prism-RAG as the context layer of the Prism AI suite
 
 ## In short
 
-One-line definitions of the words used across the platform and this wiki, in alphabetical order. Product terms come from the [product glossary](../../../product/glossary.md), which is the authority. Technical terms used by the architecture, plugin and contributor pages are added here. Where a term has its own page, the definition links to it.
+One-line definitions of the words used across Prism-RAG and these guides, in alphabetical order. Where a term has its own page, the definition links to it. The [system requirements](../../../design/product/requirements/system-requirements.md) and the [low-level design](../../../design/low-level-design/README.md) are the authority. Terms of the platform Prism-RAG was carved from that now belong to another component are listed at the end, with where they went.
 
 | Term | Definition |
 |---|---|
-| **ADR** | Architecture decision record: one significant design decision with its context, alternatives and consequences, numbered `ADR-nnn`. See [Decisions](../architecture/decisions.md). |
-| **Agent** | A workflow built on the canvas from nodes and edges that combines models, retrieval, tools and logic to perform a task. Also the name of the canvas node that lets a model reason and call tools. See [Agents and workflows](../guide/agents-and-workflows.md). |
-| **Agent Framework** | Microsoft Agent Framework for .NET, the library that runs every agent, workflow and ingestion pipeline in Prism-RAG. The platform builds no agent or graph engine of its own. |
-| **Agentic retrieval** | A retrieval mode in which an agent plans, searches and reads over several steps before answering, as opposed to a single retrieval. |
-| **Allow-list (plugins)** | The SHA-256 hashes of plugin assemblies that a host may load from disk (`PrismRag:Plugins:Load:AllowList`). See [Configuration and loading](../extending/configuration-and-loading.md). |
-| **Anti-forgery token** | A token that a cookie-authenticated request must send in the `X-CSRF-TOKEN` header on any method other than GET or HEAD, to defeat cross-site request forgery. Requests with an API key or embed token are exempt. |
-| **API key** | A workspace-scoped credential for software, sent as `Authorization: Bearer prismrag_…`, limited by scopes and an optional expiry. |
-| **Application model (AppHost)** | `PrismRag.AppHost`, the .NET Aspire project that describes the whole system and starts it for local development, with a dashboard. See [Run it locally](../getting-started/run-locally.md). |
-| **Artifact** | A structured knowledge product built by knowledge compilation: tree, page index, mind map, graph, timeline, wiki or skills. |
-| **Assistant (chat assistant)** | A configured question-answering application over selected datasets. See [Chat assistants](../guide/chat-assistants.md). |
-| **Audit log** | The platform's record of privileged and security-relevant actions, kept as a hash chain so that a changed or removed record is detectable. |
-| **Blob store** | The port that stores files (originals, page images, intermediate outputs): a filesystem, S3, Azure Blob or Google Cloud Storage. |
-| **Blueprint** | The planned topic and page structure produced before wiki pages are written by knowledge compilation. |
-| **Bootstrap code** | The one-time code a new deployment's API host prints to its log while no user exists. It creates the first platform administrator. |
-| **Building block** | A shared project under `src/BuildingBlocks/` that modules and plugins build on: the shared kernel, the abstractions, the infrastructure, the AI runtime, the plugin SDK, the service defaults. |
-| **Canvas** | The visual editor for agents and ingestion pipelines. |
-| **Capability (model)** | What a model can do: chat, embedding, rerank, vision, speech-to-text, text-to-speech, OCR, video understanding, decision. |
-| **Capability (plugin)** | A feature a plugin declares so that the platform can adapt, for example server-side fusion in a search store. |
-| **Catalogue port** | A port that many implementations serve at once, such as document parsers, model providers or tools. Contrast with *infrastructure port*. |
-| **Channel** | A binding between a published assistant or agent and a messaging platform. |
-| **Checkpoint** | A saved state of a workflow run from which it can resume. |
+| **Access list (document)** | Who may read a document at its source, as a connector reports it, mapped to the tenant's subjects and groups by the host's principal directory. Retrieval, the toolset and answers show the document only to those principals, on every path. See [Access and API keys](../guide/access-and-api-keys.md). |
+| **Agentic retrieval** | The strategy `agentic`: an agent of the host searches, reads and navigates the datasets with the retrieval toolset over several steps, within an effort level. Prism-RAG builds no agent; the host supplies `IAgenticRetriever`. See [Retrieval strategies](../guide/retrieval-strategies.md). |
+| **Allow-list (plugins)** | The SHA-256 hashes of plugin assemblies that a host may load from disk (`Prism:Rag:Plugins:Load:AllowList`). See [Configuration and loading](../extending/configuration-and-loading.md). |
+| **Answer** | A cited answer to a question, from `POST /rag/v1/answers`, streamed as events or given whole. Nothing of it is stored: the caller sends the history it needs. See [Answers and citations](../guide/answers-and-citations.md). |
+| **Answer check** | An optional step of an answer: each factual sentence is checked against the sources it cites; an unsupported one causes one regeneration, and what is still unsupported is removed and listed as `unsupported`. |
+| **API key** | A credential for software, `prk_<prefix>_<secret>`, sent as `Authorization: Bearer …`; it acts as the subject that made it, within the permissions and dataset scope it was given. |
+| **Artifact (compiled)** | What compilation builds from a document or a dataset: a tree, a page index, a mind map, the graph of entities and relations, communities, a timeline, wiki pages, a skills directory. |
+| **Building block** | A shared project under `src/BuildingBlocks/`: the shared kernel, the abstractions, the infrastructure, the migrations, the plugin SDK, the service defaults. |
+| **Capability (plugin)** | A feature a provider declares so that Prism-RAG can adapt, for example server-side fusion in a search store. |
+| **Catalogue port** | A port that many implementations serve at once, such as document parsers, chunkers, functions or strategies; a template or request names one by its identifier. Contrast with *infrastructure port*. |
 | **Chunk** | The unit of indexed knowledge: a passage of a document with its position, metadata and enrichments. |
-| **Citation** | A link from a sentence of an answer to the chunk that supports it. |
-| **Claim** | An atomic statement extracted from content, with its verbatim evidence and source chunk. |
-| **Compilation template / template group** | The rules for producing one artifact type, and a bundle of such templates used by a pipeline's Compiler stage. |
+| **Citation** | A span of an answer's text and the numbers of the sources that support it. Markers (`[ID:n]`) written by the model are validated against the sources; uncited factual sentences may be attributed by similarity. `POST /rag/v1/citations:attribute` attributes a text the caller generated itself. |
+| **Claim** | An atomic statement extracted from content, with the quote it rests on, found verbatim in its source chunk. |
+| **Community** | A cluster of related entities of a dataset's graph, at one level of a hierarchy, with a report (title, summary, findings) written by a model; read by the global mode of the strategy `graph`. |
+| **Compilation** | Building compiled artifacts from a dataset's chunks, incrementally, from a backlog, under a compilation template. See [Enrichment and knowledge compilation](../guide/enrichment-and-knowledge-compilation.md). |
+| **Completeness** | Whether a retrieval or an answer finished its work, or stopped at a bound (rounds, budget, deadline, missing requirements), and which. A bounded step returns what it has, never an error. |
 | **Conformance kit (TCK)** | The shared test suite every implementation of a port must pass, named `TCK-…`. See [Conformance kits](../extending/conformance-kits.md). |
-| **Connector** | A plugin that reads content from an external system. |
-| **Context provider** | An Agent Framework component that adds information (retrieved knowledge, memory) to an agent's context before the model is called. |
-| **Contract version** | The version (`major.minor`) of the port contracts in `PrismRag.Abstractions`. A plugin loads when its major version matches the host's and its minor version is not newer. |
-| **Contracts project** | `PrismRag.<Module>.Contracts`, the public face of a module: commands, queries, DTOs, events, error codes. Modules reference one another only through these. |
-| **Conversation** | One thread of messages with a chat assistant. |
-| **Data source** | A configured connection to an external system through a connector. |
-| **Dataset** | A collection of documents processed with one configuration and searched with one embedding model. |
+| **Connector** | A plugin that reads content from an external system: object storage, web sites and feeds, SharePoint, Confluence, GitHub and others. |
+| **Context layer** | What Prism-RAG is in the Prism AI suite: the component that gets an organisation's content in, understands it, and serves it as passages, a graph, memory or cited answers to the other components. |
+| **Contract version** | The version (`major.minor`, 2.2 today) of the port contracts in `PrismRag.Abstractions`. A plugin loads when its major version matches the host's and its minor version is not newer. |
+| **Contracts project** | `PrismRag.<Module>.Contracts`, the public face of a module. Modules reference one another only through these. |
+| **Data source** | A configured connection to an external system through a connector, with its credential by reference. Linked to datasets, it is synchronised on a schedule. See [Data sources](../guide/data-sources.md). |
+| **Dataset** | A collection of documents ingested under pinned templates and searched with one embedding model. |
 | **Deployment profile** | A supported way to deploy: *Minimal* (one container and PostgreSQL), *Standard* (replicated hosts, optional specialised stores), *Scale* (Kubernetes, independent roles). See [Deployment profiles](../operate/deployment-profiles.md). |
-| **Deviation** | A recorded difference between the plan and what was built, logged in `implementation/STATUS.md` together with a correction of the plan. |
-| **Document** | One source file inside a dataset. |
-| **Document access list** | Who may read a document at its source, as a connector reports it, mapped to the platform's users and groups; retrieval and the document's pages show the document only to them, to the workspace's owners and admins and to the dataset's owner. See [Workspaces and accounts](../guide/workspaces-and-accounts.md#documents-restricted-at-their-source). |
+| **Deviation** | A recorded difference between the plan and what was built, logged in [`STATUS.md`](../../../design/implementation/STATUS.md) with a correction of the plan or the design. |
+| **Document** | One source file inside a dataset, with its generations, chunks, metadata and access list. |
 | **Dynamic plugin** | A plugin loaded from a folder at start-up rather than compiled into the host. It must be enabled and on the allow-list. |
-| **Effort level** | Low, Medium, High or Ultra: the budget of steps, tool calls and tokens for agentic retrieval. |
-| **Embed token** | A signed, expiring token that allows public use of exactly one published assistant, agent or search app, from allowed origins. |
-| **Embedding** | A numeric vector representing text, used for semantic search. |
-| **Enrichment** | Model-generated additions to chunks: keywords, questions, tags, summaries, metadata. |
-| **FR / NFR** | Functional requirement (`FR-<AREA>-nnn`) and non-functional requirement (`NFR-<CATEGORY>-nnn`) in `product/`. |
-| **Fusion** | Combining the results of full-text and vector search into one ranking. |
-| **Generation (index)** | One complete indexed version of a document. Re-parsing builds a new generation and switches to it atomically. |
-| **Grant** | An explicit role — viewer, editor or admin — on one resource for a member of its workspace or a provisioned group, beyond the resource's sharing scope. See [Workspaces and accounts](../guide/workspaces-and-accounts.md#grants-on-a-resource). |
-| **Host** | A runnable process built from the solution: `PrismRag.Api`, `PrismRag.Worker`, `PrismRag.ParserHost`, `PrismRag.Migrator`, the `prismrag` CLI. |
-| **Host role** | A slice of background work a host is configured to run (`PrismRag:Host:Roles`): ingestion, compilation, sync, runs, channels, scheduler, or all of them. |
-| **Human-in-the-loop** | A workflow step that suspends a run until a person answers, for example to approve an action. |
-| **Hybrid retrieval** | Retrieval that combines full-text and vector search. |
-| **Inbox / outbox** | Tables that make messaging reliable: an event is written to the *outbox* in the same transaction as the change that caused it, and a handler records it in its *inbox* so that it is applied once. |
-| **Infrastructure port** | A port that exactly one provider serves in a deployment, chosen by `PrismRag:Plugins:<Port>:Provider`: search index, blob store, job queue, event bus, leases, secret store, sandbox, usage sink. |
-| **Ingestion** | Turning a document into indexed chunks by running a pipeline. |
-| **Instance (provider instance)** | One set of credentials and an endpoint for a model provider. |
+| **Effort level** | `low`, `medium`, `high` or `ultra`: the limits on model calls, tool calls, tokens and time of an agentic retrieval, which the host's retriever enforces. |
+| **Embedding** | A numeric vector representing text, used for semantic search. Every embedding model is reached through Prism Gateway. |
+| **Enrichment** | Model-generated additions to chunks, named by an ingestion template: keywords, questions, summaries, metadata, tags. |
+| **Entity** | A named thing of a dataset's graph (a person, an organisation, a statute), of a type the ontology declares, with its relations and the chunks it was found in. |
+| **Extraction** | A stage that asks a model for structured output under an extraction template: metadata, records, graph contributions, claims, memory items or an artifact's contribution, cleaned by supporting functions. |
+| **Function (supporting)** | A deterministic function without effects, named by a template as `id@version`, that cleans or checks what a model produced (`dates.normalise@1`, `json.validate@1`) or that an extraction's model may call. See [Templates and skills](../guide/templates-and-skills.md). |
+| **Fusion** | Combining the results of full-text and vector search into one ranking: `weighted-sum` or `rrf`. |
+| **Generation (index)** | One complete indexed version of a document. Ingesting again builds a new generation and switches to it atomically; a failed run leaves the previous one searchable. |
+| **Grant** | A role (`reader`, `editor`, `owner`) on one dataset, memory or template for a principal, `user:<subject>` or `group:<group>`, beyond the resource's sharing. |
+| **Group** | A group of the identity provider, named in the caller's token; grants and access lists may name it. |
+| **Host** | A runnable process: `PrismRag.Api`, `PrismRag.Worker`, `PrismRag.ParserHost`, `PrismRag.Migrator`, the `prism-rag` tool, or another application that embeds Prism-RAG through `AddPrismRag`. See [Embedding Prism-RAG in a host](../guide/embedding-in-a-host.md). |
+| **Host interface** | Something the application Prism-RAG runs in supplies in place of a default: the authoriser, the principal directory, the audit sink, the agentic retriever, the skill script runner. See [Host interfaces](../extending/host-interfaces.md). |
+| **Host role** | A slice of background work a host is configured to run (`Prism:Rag:Host:Roles`): `ingestion`, `compilation`, `sync`, `scheduler`, or all of them, besides `api`. |
+| **Hybrid retrieval** | The strategy `hybrid`, the default: full-text and vector search fused, with optional reranking and model steps, through the one retrieval pipeline. |
+| **Inbox / outbox** | Tables that make messaging reliable: an event is written to the *outbox* in the same transaction as the change that caused it, and a handler records it in its *inbox* so that it is applied once. Audit records travel the same way. |
+| **Infrastructure port** | A port that exactly one provider serves in a deployment, chosen by `Prism:Rag:Plugins:<Port>:Provider`: search index, blob store, job queue, event bus, leases, secret store, usage sink, cache. |
+| **Ingestion** | Turning a document into indexed chunks: the stages parse, chunk, enrich, extract, compile, embed and index, configured by the dataset's pinned ingestion templates, each stage keyed by its inputs and skipped when its result exists. |
+| **Issuer** | An identity provider whose access tokens Prism-RAG trusts (`Prism:Rag:Access:Issuers`); a token names the tenant, the subject, the groups and the permissions or roles. |
 | **Job queue** | The port through which background work is handed to workers. PostgreSQL is the default. |
-| **Knowledge compilation** | Building structured artifacts from chunks with a language model. |
 | **Layout analysis** | Finding the regions of a page (text, titles, tables, figures), their reading order and table structure, with ONNX models run in the parser host. |
 | **Lease** | A time-limited claim on a piece of work or a resource, so that only one worker acts on it at a time. |
 | **Link (data-source link)** | A binding between a data source and a dataset, with a sync schedule. |
 | **Manifest (plugin)** | What a plugin says about itself: id, display name, version, contract version, the ports it implements, stability, licence, required plugins, native dependencies, options type. |
-| **MCP** | Model Context Protocol, an open protocol for exposing tools and data to models. Prism-RAG is both an MCP client (agents call MCP tools) and an MCP server. |
-| **Memory** | A store of what assistants and agents learn across conversations: raw, semantic, episodic and procedural items. |
-| **Microsoft.Extensions.AI** | The .NET abstractions (`IChatClient`, `IEmbeddingGenerator`) through which every model is reached. |
-| **Migrator** | `PrismRag.Migrator`, which applies database migrations and search-index definitions and exits. Hosts refuse to start against a schema they do not match. |
-| **Modular monolith** | One application built from modules with enforced boundaries. Prism-RAG has twelve modules, each a pair of projects. |
-| **Module** | A bounded part of the platform (Identity, Platform, Models, Knowledge, Ingestion, Compilation, Retrieval, Conversations, Agents, Memory, Connectors, Channels). |
-| **Naive mode** | A single retrieval followed by answer generation. |
-| **Node** | One step on the canvas. |
-| **OpenAI-compatible API** | An endpoint set under `/openai/v1` that existing OpenAI client libraries can call for chat, models and embeddings. |
-| **Operation** | A long-running request tracked by id, polled at `GET /api/v1/operations/{operationId}`. |
-| **Parent-child chunks** | Small child chunks used for matching, each belonging to a larger parent chunk returned as context. |
+| **MCP** | Model Context Protocol, an open protocol for exposing tools to models. Prism-RAG is an MCP server at `/mcp`: listing, retrieving, answering, the retrieval toolset, memory and skills as tools. See [Tools and the MCP server](../guide/tools-and-mcp.md). |
+| **Memory** | A store of what a caller's conversations hold: messages, and items extracted from them (`raw`, `semantic`, `episodic` and others), searchable by user, agent and session, and forgettable by subject. See [Memory](../guide/memory.md). |
+| **Microsoft.Extensions.AI** | The .NET abstractions (`IChatClient`, `IEmbeddingGenerator`) through which every model is reached, as Prism Gateway gives them. |
+| **Migrator** | `PrismRag.Migrator`, which applies the database migrations, upserts the built-in templates and skills, and exits. Hosts refuse to start against a schema older than they need. |
+| **Model target** | How a template or setting names a model, resolved by Prism Gateway at use: `route:<name>` (a route of the tenant), `default:<kind>` (the tenant's default chat, embedding or rerank model), or `connection/model` (a model of a gateway connection). A feature with no target takes the one `Prism:Rag:Models:Features` gives it. See [Models through Prism Gateway](../guide/models-through-prism-gateway.md). |
+| **Modular monolith** | One application built from modules with enforced boundaries. Prism-RAG has nine modules, each a pair of projects. |
+| **Module** | A bounded part of Prism-RAG: Knowledge, Connectors, Templates, Ingestion, Compilation, Retrieval, Memory, Access, Platform. |
+| **Ontology** | A template of kind `ontology` that names a domain's entity types and relation types, so that extraction and the graph work in the domain's vocabulary. Built in: `general`, `organisation`, `legal`, `biomedical`. |
+| **Operation** | A long-running request tracked by id, polled at `GET /rag/v1/operations/{id}`, such as a tenant's erasure or export. |
 | **Parser host** | `PrismRag.ParserHost`, a supervised child process that runs native parsing code (PDF rendering, ONNX inference) so that a crash cannot take down a worker. |
+| **Passage handle (`ref`)** | An opaque token on each retrieved passage that encodes its dataset, document, chunk and generation, signed by the deployment and valid for an hour. `POST /rag/v1/citations:attribute` accepts it, so that an answer can be attributed only to text the caller was given. |
+| **Permission** | What a caller may do, `rag.<resource>.<action>`, from the token's claims, the role map, or the API key. |
 | **pgvector** | The PostgreSQL extension for vector search, used by the default search store. |
-| **Pipeline (ingestion pipeline)** | The graph of stages that processes a document: Parser, Chunker, Transformer, Compiler, Indexer. |
+| **Pin (template)** | The ordered list of ingestion templates a dataset uses, each pinned to a version; a document takes the first whose `match` accepts it. |
+| **Pipeline (retrieval)** | The one sequence of steps every retrieval runs through, whatever strategy drives it: scope, access, query processing, recall, fusion, ranking, the generation guard. Scope, access and the generation guard always run. |
 | **Plugin** | A replaceable implementation of one or more ports. See [Extending Prism-RAG](../extending/README.md). |
-| **Prism AI Suite** | The name for Prism-RAG and Prism Workflow used together: knowledge with citations, and governed, durable processes. Not a product of its own. See [The Prism AI Suite](../Prism-AI/README.md). |
-| **Prism Workflow** | A .NET workflow runtime and HTTP host of the same owner, built on Agent Framework workflows, with approval gates, an event history and an event broker. Designed as an optional workflow host of Prism-RAG (ADR-028). See [Prism Workflow as Prism-RAG's workflow host](../Prism-AI/prism-workflow-as-workflow-host.md). |
-| **Port** | A published contract through which the platform reaches an external dependency or a processing step. See [Port reference](../extending/port-reference.md). |
-| **Problem details** | The standard JSON error format (`application/problem+json`, RFC 9457) every API error uses. |
+| **Port** | A published contract through which Prism-RAG reaches an external dependency or a processing step. See [Port reference](../extending/port-reference.md). |
+| **Principal** | The caller a request runs as: a tenant, a subject, its groups and permissions. |
+| **Principal directory** | The host interface that maps the principals a source reports to the tenant's subjects and groups; by default it passes them through. |
+| **Prism AI Studio** | The suite's experience: the screens, solutions and designers. It holds the assistants, chat, the canvas and the user experience that Prism-RAG once had, and calls Prism-RAG for knowledge. |
+| **Prism AI Suite** | The five components: Prism AI Studio on top, Prism-Agents, Prism Workflow, Prism-RAG as the context layer, and Prism Gateway. See [The Prism AI Suite](../Prism-AI/README.md). |
+| **Prism-Agents** | The suite's agent runtime. It calls Prism-RAG for retrieval and memory and, in a host that has both, supplies Prism-RAG's agentic retriever and skill script runner. |
+| **Prism Gateway** | The suite's model gateway. Prism-RAG obtains every chat, embedding and rerank model from it, with the tenant and the feature; usage and cost are in its ledger. |
+| **Prism Workflow** | The suite's durable workflow runtime. A step of a workflow may call Prism-RAG for cited evidence; Prism-RAG runs no workflow. |
+| **Problem details** | The standard JSON error format (`application/problem+json`, RFC 9457) every API error uses, with a stable `code`, `retryable` and a `traceId`. |
+| **Profile** | A template of kind `profile` that names a whole RAG architecture (`naive`, `hybrid`, `graph`, `corrective`, `agentic`, `structured`, `wiki`) with the parameters a user may set. Applying it to a dataset pins its templates. |
 | **Provider key** | The short name under which a plugin registers an infrastructure port implementation, for example `postgres` or `filesystem`, and by which configuration selects it. |
 | **Prune** | Removing documents whose source item no longer exists. |
-| **Release (R1–R5)** | A shippable increment of the product: R1 MVP, R2 document intelligence, R3 agents (general availability), R4 knowledge and reach, R5 enterprise hardening. |
-| **Rerank** | Re-scoring retrieval candidates with a dedicated relevance model. |
+| **Rerank** | Re-scoring retrieval candidates with a dedicated relevance model, through Prism Gateway. |
+| **Retrieval** | Finding the passages that best answer a question, `POST /rag/v1/retrieval`, under a retrieval template or a strategy and settings. See [Retrieval and search](../guide/retrieval-and-search.md). |
 | **Retrieval priority** | A per-dataset score added to relevance when several datasets are searched together. |
-| **Row-level security** | A PostgreSQL feature that filters rows by the current workspace inside the database, as a second line of tenant isolation behind the application's own checks. |
-| **Run** | One execution of an agent or pipeline. |
-| **Sandbox** | The isolated environment in which code written by a user or a model runs. |
-| **Search app** | A search-style application over datasets with an optional summary, related searches and a mind map. |
-| **Search index** | The port that stores chunks for full-text and vector search: PostgreSQL by default; Qdrant, Elasticsearch, OpenSearch or Azure AI Search as plugins. |
-| **Secret store** | The port that keeps credentials (model API keys, connector tokens) encrypted: ASP.NET Core Data Protection by default; Azure Key Vault or HashiCorp Vault as plugins. |
-| **Session (agent)** | The conversational state of an agent across runs. |
-| **Session (sign-in)** | A signed-in person's cookie-based session in the web client or CLI. |
-| **Shared kernel** | `PrismRag.SharedKernel`: `Result`, `Error`, strongly typed ids, the clock, guards and paging primitives used everywhere. |
-| **Sharing scope** | Private (creator only) or Workspace (all members, by role). |
+| **Route group** | A group of Prism-RAG's routes (`Knowledge`, `Ingestion`, `Templates`, `Skills`, `Retrieval`, `Memory`, `Sources`, `Access`, `Administration` and others) that a host chooses to serve with `MapPrismRag`. |
+| **Row-level security** | A PostgreSQL feature that filters rows by the current tenant inside the database, as a second line of tenant isolation behind the application's own checks. |
+| **Search index** | The port that stores searchable records: PostgreSQL by default; Qdrant, Elasticsearch, OpenSearch, Azure AI Search or a VectorData connector as plugins. |
+| **Secret store** | The port that keeps credentials (connector tokens, webhook secrets) encrypted: ASP.NET Core Data Protection by default; Vault, Azure Key Vault or AWS as plugins. |
+| **Shared kernel** | `PrismRag.SharedKernel`: `Result`, `Error`, strongly typed ids, the tenant identifier, guards and paging primitives used everywhere. |
+| **Skill** | A versioned folder of instructions (`SKILL.md`) and resources, and optionally scripts, that a template names to guide a model, or that any caller reads. Its version is its content's hash. See [Templates and skills](../guide/templates-and-skills.md). |
 | **Similarity threshold** | The minimum relevance a retrieved chunk must reach. |
-| **Skills** | A navigable, summarised directory of a dataset for agents; also reusable instruction packages attachable to agents. |
-| **SSE** | Server-sent events, the streaming format for chat answers and run progress. |
-| **Stability (plugin)** | Stable, Preview or Experimental. A host can refuse anything but stable plugins in production. |
-| **Template (chunking)** | A built-in parsing and chunking method for a kind of document: `general`, `qa`, `manual`, `table`, `paper`, `book`, `laws`, `presentation`, `picture`, `one`, `audio`, `email`. |
-| **Thinking mode** | The retrieval behaviour chosen per message: Naive or Agentic. |
-| **Tool** | A function an agent can call. |
+| **SSE** | Server-sent events, the streaming format of answers and of a dataset's ingestion progress. |
+| **Stability (plugin)** | Stable, Preview or Experimental, as the plugin's manifest says. |
+| **Stage** | One step of ingestion (parse, chunk, enrich, extract, compile, embed, index), whose result is stored under a key made of its inputs. |
+| **Strategy** | How a retrieval drives the pipeline: `hybrid`, `corrective` (grades passages and corrects the query), `graph` (entities, relations and communities), `agentic` (a host's agent), and `sql` (table datasets). See [Retrieval strategies](../guide/retrieval-strategies.md). |
+| **Subject** | The identifier of a caller in its identity provider (`sub`); what grants, access lists, memories and audit records name. |
+| **Template** | A versioned, declarative document (`prism.rag/1.0`) that configures Prism-RAG, of one of six kinds: `ingestion`, `extraction`, `compilation`, `retrieval`, `ontology`, `profile`. Drafted, validated, tested and published; built-in ones are named `builtin/<name>`. See [Templates and skills](../guide/templates-and-skills.md). |
+| **Tenant** | The isolation boundary: an opaque identifier of 1 to 64 characters that the host and the identity provider choose, named in every credential. Every row, record and blob carries it. |
+| **Toolset (retrieval)** | Deterministic tools over the datasets: grep, keyword and semantic search of chunks, reading chunks in order, metadata search, navigating compiled structure and the graph. Routes under `/rag/v1/tools/…` and MCP tools. |
 | **Top N** | The number of chunks returned or supplied to the model. |
-| **Transformer** | The pipeline stage that performs enrichment. |
-| **Usage sink** | The port that receives metered usage (tokens, calls) for export. |
-| **Work package (WP)** | One unit of the build plan, `WP-<phase>.<n>`, with its tests, code, coverage and checks. See [Specifications and work packages](../contributing/specifications-and-work-packages.md). |
+| **Usage sink** | The port that would export usage records; model usage itself is recorded by Prism Gateway. |
+| **Work package** | One unit of the plan, `C<phase>.<n>`, with its tests, code and checks. See [Specifications and work packages](../contributing/specifications-and-work-packages.md). |
 | **Worker** | `PrismRag.Worker`, the host that runs background roles. |
-| **Workflow host** | The port behind which workflow runs are executed, kept durable, suspended, resumed and recovered. The built-in host runs on PostgreSQL alone; Prism Workflow is an optional one. |
-| **Workspace** | The tenancy boundary that owns resources, members, model configuration and usage. |
+
+## Terms that left Prism-RAG
+
+These belonged to the platform Prism-RAG was carved from. They are not Prism-RAG's now.
+
+| Term | Now |
+|---|---|
+| Assistant, chat, conversation, search app, embed token | Prism AI Studio; a cited answer without stored conversation is Prism-RAG's `POST /rag/v1/answers` |
+| Agent, run, session, human-in-the-loop, tool (for agents), context provider | Prism-Agents |
+| Canvas, node, ingestion pipeline as a graph, workflow, checkpoint | Prism AI Studio and Prism Workflow; ingestion is configured by templates |
+| Channel | Prism AI Studio |
+| Workspace, user, member, invitation, password, sign-in session | Prism AI Studio and the deployment's identity provider; Prism-RAG knows a tenant, subjects and groups |
+| Model provider instance, model playground, OpenAI-compatible API | Prism Gateway |
+| Sandbox | Prism-Agents' sandbox providers; Prism-RAG runs a skill's script only through a host's runner |
+| Workflow host | Not needed: ingestion runs on Prism-RAG's own stage runner |
+| Release R1–R5, `WP-p.n`, `FR-…`, `NFR-…` | The platform's plan and requirements, at the tag `prism-rag-platform-fixed-point`; Prism-RAG's are release 1.0, `C<p>.<n>` and `RAG-…` |
 
 ## Related
 
 - [Core concepts](../getting-started/core-concepts.md): the same ideas, explained in order
-- [Product glossary](../../../product/glossary.md)
 - [FAQ](faq.md)

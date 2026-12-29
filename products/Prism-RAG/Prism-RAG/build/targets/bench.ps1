@@ -2,7 +2,7 @@
 # solution, without coverage. Those of the load project (RetrievalLatencyBench, ChatOverheadBench,
 # IngestionThroughputBench) write artifacts/perf/<profile>/bench-*.json; their measured gates are then compared with the
 # runner's stored baseline, tests/perf/baselines/<runner>.json, and a figure more than 15 % worse fails the target. The
-# runner is PRISMRAG_BENCH_RUNNER, "local" when unset; a runner without a baseline is compared with nothing.
+# runner is PRISM_RAG_BENCH_RUNNER, "local" when unset; a runner without a baseline is compared with nothing.
 # The layout benchmarks of WP-5.2 and WP-5.3 run when ./build.ps1 layout-assets has installed their assets.
 #
 #   ./build.ps1 bench -Configuration Release
@@ -10,7 +10,7 @@
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 
-$loadProfile = if ($env:PRISMRAG_LOAD_PROFILE) { $env:PRISMRAG_LOAD_PROFILE } else { 'smoke' }
+$loadProfile = if ($env:PRISM_RAG_LOAD_PROFILE) { $env:PRISM_RAG_LOAD_PROFILE } else { 'smoke' }
 $reports = Join-Path $Context.ArtifactsRoot "perf/$loadProfile"
 Get-ChildItem -LiteralPath $reports -Filter 'bench-*.json' -ErrorAction SilentlyContinue | Remove-Item -Force
 
@@ -27,7 +27,7 @@ foreach ($file in Get-ChildItem -LiteralPath $reports -Filter 'bench-*.json' -Er
     }
 }
 
-$runner = if ($env:PRISMRAG_BENCH_RUNNER) { $env:PRISMRAG_BENCH_RUNNER } else { 'local' }
+$runner = if ($env:PRISM_RAG_BENCH_RUNNER) { $env:PRISM_RAG_BENCH_RUNNER } else { 'local' }
 $baselinePath = Join-Path $Context.SolutionRoot "tests/perf/baselines/$runner.json"
 if ($Context.Update) {
     $baseline = [ordered]@{}

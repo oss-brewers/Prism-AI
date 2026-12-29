@@ -2,12 +2,12 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace PrismRag.Infrastructure.ParserHosting;
 
-/// <summary>The settings of the parser host pool, read from <c>PrismRag:ParserHost</c> (design document 05, section 5.3).</summary>
+/// <summary>The settings of the parser host pool, read from <c>Prism:Rag:ParserHost</c> (design document 05, section 5.3).</summary>
 [ExcludeFromCodeCoverage(Justification = "Settings without behaviour.")]
 public sealed record ParserHostOptions
 {
     /// <summary>The configuration section the options are read from.</summary>
-    public const string Section = "PrismRag:ParserHost";
+    public const string Section = "Prism:Rag:ParserHost";
 
     /// <summary>The most child processes at a time: the parses and page analyses that can run at once.</summary>
     public int PoolSize { get; init; } = 2;

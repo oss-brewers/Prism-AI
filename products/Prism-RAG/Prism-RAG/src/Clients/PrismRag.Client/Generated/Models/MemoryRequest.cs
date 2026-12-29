@@ -37,13 +37,13 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string EmbeddingModel { get; set; }
 #endif
-        /// <summary>The extraction property</summary>
+        /// <summary>The extraction template its items are extracted with (L06; C7.1): `name`, `name@version` or`name@sha256:…`, pinned when the memory is saved; `builtin/memory-items` when left out. A tenant templatethat extends it carries prompts or a model of its own.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public global::PrismRag.Client.Generated.Models.MemoryExtractionRequest? Extraction { get; set; }
+        public string? ExtractionTemplate { get; set; }
 #nullable restore
 #else
-        public global::PrismRag.Client.Generated.Models.MemoryExtractionRequest Extraction { get; set; }
+        public string ExtractionTemplate { get; set; }
 #endif
         /// <summary>`shared`, the default, or `per_user`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -100,7 +100,7 @@ namespace PrismRag.Client.Generated.Models
                 { "chatModel", n => { ChatModel = n.GetStringValue(); } },
                 { "description", n => { Description = n.GetStringValue(); } },
                 { "embeddingModel", n => { EmbeddingModel = n.GetStringValue(); } },
-                { "extraction", n => { Extraction = n.GetObjectValue<global::PrismRag.Client.Generated.Models.MemoryExtractionRequest>(global::PrismRag.Client.Generated.Models.MemoryExtractionRequest.CreateFromDiscriminatorValue); } },
+                { "extractionTemplate", n => { ExtractionTemplate = n.GetStringValue(); } },
                 { "isolation", n => { Isolation = n.GetStringValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "sharingScope", n => { SharingScope = n.GetStringValue(); } },
@@ -118,7 +118,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteStringValue("chatModel", ChatModel);
             writer.WriteStringValue("description", Description);
             writer.WriteStringValue("embeddingModel", EmbeddingModel);
-            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.MemoryExtractionRequest>("extraction", Extraction);
+            writer.WriteStringValue("extractionTemplate", ExtractionTemplate);
             writer.WriteStringValue("isolation", Isolation);
             writer.WriteStringValue("name", Name);
             writer.WriteStringValue("sharingScope", SharingScope);

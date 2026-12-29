@@ -21,7 +21,9 @@ public sealed partial class QuarantineTests
             found.AddRange(Reasons(File.ReadAllText(file), DotNetSkip()).Select(reason => (file, reason)));
         }
 
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(solution, "src", "Web"), "*.test.ts*", SearchOption.AllDirectories).Where(Source))
+        // The TypeScript tests: the client's (the web client left with the re-scope, C3.3).
+        var clients = Path.Combine(solution, "src", "Clients");
+        foreach (var file in (Directory.Exists(clients) ? Directory.EnumerateFiles(clients, "*.test.ts*", SearchOption.AllDirectories) : []).Where(Source))
         {
             found.AddRange(Reasons(File.ReadAllText(file), WebComment()).Select(reason => (file, reason)));
         }
@@ -56,10 +58,10 @@ public sealed partial class QuarantineTests
     [Fact]
     public void Every_quarantined_test__names_its_day__and_a_defect_of_the_register()
     {
-        var repository = TraceabilityTests.Repository();
-        var register = File.ReadAllText(Path.Combine(repository, "implementation", "STATUS.md"));
+        // The register is the open items of the context layer's STATUS.md (products/Prism-RAG/design, since 2026-12-26).
+        var register = File.ReadAllText(Path.Combine(Product.SolutionRoot, "..", "design", "implementation", "STATUS.md"));
 
-        var problems = Quarantined(Path.Combine(repository, "Prism-RAG"))
+        var problems = Quarantined(Product.SolutionRoot)
             .Select(entry => Problem(entry.Reason, register) is { } problem ? $"{entry.File}: {problem}" : null)
             .OfType<string>()
             .ToList();

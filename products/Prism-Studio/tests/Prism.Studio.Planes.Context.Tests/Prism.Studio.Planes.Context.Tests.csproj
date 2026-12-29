@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The context plane's tests (T10.1): its contract suite on both bindings against a recorded Prism-RAG host, forwarding, bindings and the loss
+       of Prism-RAG. A process of its own: Prism.Studio.Host.Tests asserts that a host without the plane loads nothing of it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Planes\Prism.Studio.Planes.Context\Prism.Studio.Planes.Context.csproj" />
+    <!-- A host with the plane enabled and the runtime role loads the context nodes too (T10.5): ContextDownTests. -->
+    <ProjectReference Include="..\..\src\Runtime\Prism.Studio.Nodes.Context\Prism.Studio.Nodes.Context.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Workspaces\Prism.Studio.Workspaces\Prism.Studio.Workspaces.csproj" />
+    <ProjectReference Include="..\..\hosts\Prism.Studio.Host\Prism.Studio.Host.csproj" />
+    <ProjectReference Include="..\Prism.Studio.TestSupport\Prism.Studio.TestSupport.csproj" />
+    <ProjectReference Include="..\..\src\Testing\Prism.Studio.Testing\Prism.Studio.Testing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- A catalogue recorded in the shapes of Prism-RAG's published description, which the recorded host answers (T10.2). -->
+    <None Include="catalogue\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The scripted model of the end-to-end tier, for the gallery's tests (T12.2), which run the whole host in this process. -->
+    <Compile Include="..\Prism.Studio.E2E.Tests\ScriptedModelServer.cs" Link="ScriptedModelServer.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

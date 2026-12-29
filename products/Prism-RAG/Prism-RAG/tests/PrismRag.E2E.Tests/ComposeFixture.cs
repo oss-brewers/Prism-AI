@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace PrismRag.E2E.Tests;
 
@@ -14,22 +15,29 @@ public sealed record CommandResult(int ExitCode, string Output);
 /// <summary>
 /// A profile of <c>deploy/compose</c> brought up with the images built from this source (built here when they are missing,
 /// as <c>./build.ps1 images</c> builds them): in a folder of its own with fresh secrets, on a free port, under a project
-/// name of its own, with the scripted model endpoint of this machine allowed as a provider. It is taken down with its
+/// name of its own, with the scripted model endpoint of this machine as the deployment's only Prism Gateway connection,
+/// given in its settings as an operator gives it (<see cref="ModelSettings"/>). Prism-RAG keeps no accounts: the tests act
+/// with the first API key of a tenant, which the migrator makes (<see cref="TenantKeyAsync"/>). It is taken down with its
 /// volumes afterwards. This one is the Minimal profile of <c>deploy/compose/minimal</c>; the Standard profile's fixture
 /// derives from it.
 /// </summary>
-public class ComposeFixture : IAsyncLifetime
+public partial class ComposeFixture : IAsyncLifetime
 {
+    /// <summary>The registry and namespace the deployment files take the Prism-RAG images from (C7.3).</summary>
+    public const string ImagePrefix = "ghcr.io/oss-brewers";
+
     /// <summary>The longest the profile may take to become healthy (the acceptance of WP-4.12).</summary>
     public static TimeSpan HealthyWithin { get; } = TimeSpan.FromSeconds(120);
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("prismrag-compose-");
+    private readonly SemaphoreSlim _bootstrapping = new(1, 1);
     private ScriptedOpenAIEndpoint? _endpoint;
+    private string? _tenantKey;
 
     public string Project { get; } = $"prismrag-e2e-{Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4))}";
 
     /// <summary>The image tag of the Prism-RAG images the profile starts with.</summary>
-    public virtual string Version { get; } = Environment.GetEnvironmentVariable("PRISMRAG_VERSION") ?? "0.1.0";
+    public virtual string Version { get; } = Environment.GetEnvironmentVariable("PRISM_RAG_VERSION") ?? "1.0.0";
 
     public int Port { get; } = FreePort();
 
@@ -47,8 +55,36 @@ public class ComposeFixture : IAsyncLifetime
     /// <summary>The base address of the scripted endpoint as the deployment's container reaches it.</summary>
     public virtual Uri EndpointFromContainer => new($"http://host.docker.internal:{Endpoint.Port}/v1");
 
-    /// <summary>The administrator signed in for the tests, until a restart ends the session.</summary>
+    /// <summary>The client of the tenant's key the tests act with, made the first time a test asks for it.</summary>
     public PrismRag.Client.PrismRagClient? Administrator { get; set; }
+
+    /// <summary>The tenant whose first API key the tests act with.</summary>
+    public virtual string KeyTenant => "e2e";
+
+    /// <summary>
+    /// The deployment's settings that make the scripted endpoint its only Prism Gateway connection, with its chat and
+    /// embedding models as the defaults, both in the gateway's catalogue (the chat model with what it can do, the embedding
+    /// model with its width, neither of which its listing gives), and the endpoint's host allowed by the outbound guard, since it is a private address. Each line is
+    /// indented for a service's <c>environment</c> map of a Compose file.
+    /// </summary>
+    protected string ModelSettings => string.Join('\n', ModelVariables.Select(variable => $"      {variable.Key}: '{variable.Value}'"));
+
+    /// <summary>The variables of <see cref="ModelSettings"/>, by name.</summary>
+    public IReadOnlyDictionary<string, string> ModelVariables => new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Prism__Gateway__Connections__scripted__Provider"] = "openai-compatible",
+        ["Prism__Gateway__Connections__scripted__Endpoint"] = EndpointFromContainer.ToString(),
+        ["Prism__Gateway__Connections__scripted__AllowInsecureTransport"] = "true",
+        ["Prism__Gateway__Defaults__Chat"] = $"scripted/{ScriptedOpenAIEndpoint.ChatModel}",
+        ["Prism__Gateway__Defaults__Embedding"] = $"scripted/{ScriptedOpenAIEndpoint.EmbeddingModel}",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.ChatModel}__Kind"] = "Chat",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.ChatModel}__Capabilities__0"] = "Streaming",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.ChatModel}__Capabilities__1"] = "StructuredOutput",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.ChatModel}__Capabilities__2"] = "Tools",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.EmbeddingModel}__Kind"] = "Embedding",
+        [$"Prism__Gateway__Catalogue__scripted/{ScriptedOpenAIEndpoint.EmbeddingModel}__EmbeddingDimensions"] = PrismRag.Testing.Models.HashEmbeddingGenerator.DefaultDimensions.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ["Prism__Rag__Http__Outbound__AllowedHosts__0"] = EndpointFromContainer.Host,
+    };
 
     /// <summary>How long the first <c>up --wait</c> took.</summary>
     public TimeSpan FirstStart { get; private set; }
@@ -62,8 +98,8 @@ public class ComposeFixture : IAsyncLifetime
     /// <summary>The images of the profile, and the projects they are built from.</summary>
     protected virtual IEnumerable<(string Image, string Project)> Images =>
     [
-        ("api", "src/Hosts/PrismRag.Api/PrismRag.Api.csproj"),
-        ("migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj"),
+        ("prism-rag", "src/Hosts/PrismRag.Api/PrismRag.Api.csproj"),
+        ("prism-rag-migrator", "src/Hosts/PrismRag.Migrator/PrismRag.Migrator.csproj"),
     ];
 
     /// <summary>
@@ -85,12 +121,12 @@ public class ComposeFixture : IAsyncLifetime
     protected virtual IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>();
 
     /// <summary>The Compose file laid over the profile's for the tests: the scripted endpoint reached from the containers.</summary>
-    protected virtual string TestOverride => """
+    protected virtual string TestOverride => $$"""
         services:
           prismrag:
             extra_hosts: ["host.docker.internal:host-gateway"]
             environment:
-              PrismRag__Models__Http__AllowedHosts__0: host.docker.internal
+        {{ModelSettings}}
         """;
 
     public virtual async ValueTask InitializeAsync()
@@ -126,6 +162,7 @@ public class ComposeFixture : IAsyncLifetime
     {
         GC.SuppressFinalize(this);
         Administrator?.Dispose();
+        _bootstrapping.Dispose();
         await ComposeAsync("--profile", "*", "down", "-v", "--remove-orphans");
         if (_endpoint is not null)
         {
@@ -139,6 +176,52 @@ public class ComposeFixture : IAsyncLifetime
     public Task<CommandResult> UpAsync() =>
         ComposeAsync("up", "-d", "--wait", "--wait-timeout", ((int)WaitFor.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+    /// <summary>
+    /// The first API key of <see cref="KeyTenant"/>, one that administers the tenant, made the first time by the migrator
+    /// (<c>--bootstrap</c>), as an operator makes it, and kept for the deployment's life: the migrator refuses a tenant that
+    /// has a key already, and the key survives a restart with the database.
+    /// </summary>
+    public async Task<string> TenantKeyAsync()
+    {
+        await _bootstrapping.WaitAsync();
+        try
+        {
+            if (_tenantKey is null)
+            {
+                var bootstrap = await ComposeAsync("run", "--rm", "--no-deps", "-T", "migrator", "--bootstrap", KeyTenant, "--key-name", Project);
+                if (bootstrap.ExitCode != 0 || KeyPattern().Match(bootstrap.Output) is not { Success: true } key)
+                {
+                    throw new InvalidOperationException($"The migrator made no key for the tenant {KeyTenant}: {bootstrap.Output}");
+                }
+
+                _tenantKey = key.Value;
+            }
+
+            return _tenantKey;
+        }
+        finally
+        {
+            _bootstrapping.Release();
+        }
+    }
+
+    /// <summary>
+    /// Sets a runtime setting of the platform, such as a rate limit, as its row in the database, and tells every host
+    /// through the settings' notification, as the settings route does. The route itself takes a platform administrator's
+    /// token, and a tenant's key is not one.
+    /// </summary>
+    public async Task PlatformSettingAsync(string name, string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(json);
+        var sql = $"INSERT INTO platform_settings (key, value, updated_at) VALUES ('{name}', '{json}'::jsonb, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(); SELECT pg_notify('prismrag_settings', '{name}');";
+        var written = await ComposeAsync("exec", "-T", "postgres", "psql", "-U", "prism_rag_owner", "-d", "prismrag", "-v", "ON_ERROR_STOP=1", "-c", sql);
+        if (written.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"The setting {name} was not written: {written.Output}");
+        }
+    }
+
     /// <summary>Runs <c>docker compose</c> on the profile with its settings.</summary>
     public Task<CommandResult> ComposeAsync(params string[] arguments)
     {
@@ -146,10 +229,10 @@ public class ComposeFixture : IAsyncLifetime
         string[] compose = ["compose", "-p", Project, "-f", Path.Combine(profile, "compose.yaml"), .. Overlays.SelectMany(overlay => new[] { "-f", Path.Combine(profile, overlay) }), .. ExtraFiles.SelectMany(file => new[] { "-f", file }), "-f", Path.Combine(profile, "compose.test.yaml"), .. arguments];
         var settings = new Dictionary<string, string>(Settings)
         {
-            ["PRISMRAG_VERSION"] = Version,
-            ["PRISMRAG_HTTP_PORT"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["PRISMRAG_PUBLIC_URL"] = Address.ToString().TrimEnd('/'),
-            ["PRISMRAG_ALLOW_PLAIN_HTTP"] = Address.Scheme == Uri.UriSchemeHttp ? "true" : "false",
+            ["PRISM_RAG_VERSION"] = Version,
+            ["PRISM_RAG_HTTP_PORT"] = Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["PRISM_RAG_PUBLIC_URL"] = Address.ToString().TrimEnd('/'),
+            ["PRISM_RAG_ALLOW_PLAIN_HTTP"] = Address.Scheme == Uri.UriSchemeHttp ? "true" : "false",
         };
         return DockerAsync(compose, settings);
     }
@@ -161,7 +244,7 @@ public class ComposeFixture : IAsyncLifetime
     public async Task<JsonElement> InspectAsync(string service)
     {
         var inspected = await DockerAsync(["inspect", await ContainerAsync(service)]);
-        return JsonDocument.Parse(inspected.Output).RootElement[0].Clone();
+        return JsonElement.Parse(inspected.Output)[0].Clone();
     }
 
     /// <summary>
@@ -211,21 +294,18 @@ public class ComposeFixture : IAsyncLifetime
         return folder?.FullName ?? throw new InvalidOperationException("The solution folder was not found above the test assembly.");
     }
 
-    // The images of this version, built from this source when they are missing.
+    // The images of this version, built from this source when they are missing, and tagged under the prefix the files name.
     private async Task EnsureImagesAsync()
     {
         foreach (var (image, project) in Images)
         {
-            if ((await DockerAsync(["image", "inspect", $"prismrag/{image}:{Version}"])).ExitCode == 0)
+            if ((await DockerAsync(["image", "inspect", $"{ImagePrefix}/{image}:{Version}"])).ExitCode == 0)
             {
                 continue;
             }
 
-            // The sandbox executor's image adds the interpreters to the runtime, so the build target makes it from its Dockerfile.
-            var start = new ProcessStartInfo(project.EndsWith(".csproj", StringComparison.Ordinal) ? "dotnet" : "pwsh") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
-            string[] arguments = project.EndsWith(".csproj", StringComparison.Ordinal)
-                ? ["publish", project, "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}"]
-                : ["-NoProfile", "-File", "build.ps1", "images", "-Project", project];
+            var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, WorkingDirectory = SolutionRoot() };
+            string[] arguments = ["publish", project, "-c", "Release", "-t:PublishContainer", "-p:ContainerRuntimeIdentifier=linux-x64", "-p:UseAppHost=false", $"-p:ContainerImageTags={Version}"];
             foreach (var argument in arguments)
             {
                 start.ArgumentList.Add(argument);
@@ -235,12 +315,15 @@ public class ComposeFixture : IAsyncLifetime
             var error = publish.StandardError.ReadToEndAsync();
             var output = await publish.StandardOutput.ReadToEndAsync() + await error;
             await publish.WaitForExitAsync();
-            if (publish.ExitCode != 0)
+            if (publish.ExitCode != 0 || (await DockerAsync(["image", "tag", $"{image}:{Version}", $"{ImagePrefix}/{image}:{Version}"])).ExitCode != 0)
             {
-                throw new InvalidOperationException($"The image prismrag/{image} could not be built: {output}");
+                throw new InvalidOperationException($"The image {image} could not be built: {output}");
             }
         }
     }
+
+    [GeneratedRegex(@"prk_[A-Za-z0-9]{12}_[A-Za-z0-9_-]{43}")]
+    private static partial Regex KeyPattern();
 
     protected static int FreePort()
     {

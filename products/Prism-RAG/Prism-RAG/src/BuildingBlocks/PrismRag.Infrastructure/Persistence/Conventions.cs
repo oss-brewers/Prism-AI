@@ -23,6 +23,9 @@ public static class StronglyTypedIdConvention
         {
             configurationBuilder.Properties(idType).HaveConversion(typeof(StronglyTypedIdConverter<>).MakeGenericType(idType));
         }
+
+        // The tenant is a string (C6.1): a text column of at most 64 characters.
+        configurationBuilder.Properties<TenantId>().HaveConversion<TenantIdConverter>().HaveMaxLength(TenantId.MaximumLength);
     }
 
     /// <summary>The strongly typed ids declared in an assembly.</summary>
@@ -52,6 +55,16 @@ public sealed class StronglyTypedIdConverter<TId> : ValueConverter<TId, Guid>
     private static Guid ToGuid(TId id) => id.Value;
 
     private static TId FromGuid(Guid value) => TId.FromGuid(value);
+}
+
+/// <summary>A tenant as the text of its column (C6.1); the default tenant, which names none, is the empty text, as it was the empty Guid.</summary>
+public sealed class TenantIdConverter : ValueConverter<TenantId, string>
+{
+    /// <summary>The converter.</summary>
+    public TenantIdConverter()
+        : base(tenant => tenant.Value, value => string.IsNullOrEmpty(value) ? default : new TenantId(value))
+    {
+    }
 }
 
 /// <summary>

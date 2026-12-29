@@ -1,0 +1,9 @@
+template: prism.rag/1.0
+kind: ingestion
+name: builtin/book
+description: 'Removes the table of contents and chunks by chapter and section.'
+stages:
+  parse: { parser: auto }
+  chunk: { chunker: book, chunkSize: 512, overlapPercent: 0, delimiters: "\n。！？.!?" }
+  embed: { fields: [text], filenameWeight: 0.1 }
+  index: {}

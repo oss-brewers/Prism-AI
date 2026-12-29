@@ -1,0 +1,136 @@
+#nullable enable
+Prism.Studio.Nodes.Context.ContextNodesServiceCollectionExtensions
+Prism.Studio.Nodes.Context.Flows.AnswerNodeFactory
+Prism.Studio.Nodes.Context.Flows.AnswerNodeFactory.AnswerNodeFactory() -> void
+Prism.Studio.Nodes.Context.Flows.ContextToolSource
+Prism.Studio.Nodes.Context.Flows.ContextToolSource.Check(Prism.Studio.Plans.ToolPlan! tool) -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Nodes.Context.Flows.ContextToolSource.ContextToolSource(Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime! runtime) -> void
+Prism.Studio.Nodes.Context.Flows.ContextToolSource.CreateAsync(Prism.Studio.Plans.ToolPlan! tool, Prism.Studio.Extensions.ToolActivation! activation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Microsoft.Extensions.AI.AIFunction!>
+Prism.Studio.Nodes.Context.Flows.ContextToolSource.Kind.get -> string!
+Prism.Studio.Nodes.Context.Flows.ContextToolSource.SettingsSchema.get -> System.Text.Json.JsonElement
+Prism.Studio.Nodes.Context.Flows.ContextToolSource.TestAsync(Prism.Studio.Plans.ToolPlan! tool, Prism.Studio.Extensions.ToolActivation! activation, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Extensions.ToolTestResult!>
+Prism.Studio.Nodes.Context.Flows.MemoryReadNodeFactory
+Prism.Studio.Nodes.Context.Flows.MemoryReadNodeFactory.MemoryReadNodeFactory() -> void
+Prism.Studio.Nodes.Context.Flows.MemoryWriteNodeFactory
+Prism.Studio.Nodes.Context.Flows.MemoryWriteNodeFactory.MemoryWriteNodeFactory() -> void
+Prism.Studio.Nodes.Context.Flows.NodeCitationsEvent
+Prism.Studio.Nodes.Context.Flows.NodeCitationsEvent.Citations.get -> string!
+Prism.Studio.Nodes.Context.Flows.NodeCitationsEvent.NodeCitationsEvent(string! NodeId, string! Citations, string! Sources) -> void
+Prism.Studio.Nodes.Context.Flows.NodeCitationsEvent.NodeId.get -> string!
+Prism.Studio.Nodes.Context.Flows.NodeCitationsEvent.Sources.get -> string!
+Prism.Studio.Nodes.Context.Flows.RetrievalNodeFactory
+Prism.Studio.Nodes.Context.Flows.RetrievalNodeFactory.RetrievalNodeFactory() -> void
+Prism.Studio.Nodes.Context.Knowledge.ContextPlanContributor
+Prism.Studio.Nodes.Context.Knowledge.ContextPlanContributor.ApplyAsync(Prism.Studio.Plans.AgentPlan! plan, Prism.Agents.Definition.AgentBuilder! builder, Prism.Studio.Runtime.AgentBuildContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Nodes.Context.Knowledge.ContextPlanContributor.ContextPlanContributor(Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime! runtime) -> void
+Prism.Studio.Nodes.Context.Knowledge.ContextPlanContributor.Handles(Prism.Studio.Plans.AgentPlan! plan) -> bool
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.<Clone>$() -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Binding.get -> string!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Binding.init -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Datasets.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Datasets.init -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Deconstruct(out string! Binding, out string? Retrieval, out System.Collections.Generic.IReadOnlyList<string!>! Datasets, out Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode OnFailure) -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Equals(Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding? other) -> bool
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.KnowledgeBinding(string! Binding, string? Retrieval, System.Collections.Generic.IReadOnlyList<string!>! Datasets, Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode OnFailure) -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.OnFailure.get -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.OnFailure.init -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Retrieval.get -> string?
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Retrieval.init -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeContextProvider
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeContextProvider.Key.get -> string!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeContextProvider.Knowledge.get -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeContextProvider.KnowledgeContextProvider(Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime! runtime, Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding! knowledge, string! key) -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode.Continue = 0 -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode.Fail = 1 -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode.Say = 2 -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.<Clone>$() -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.Deconstruct(out System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextPassage!>! Passages, out System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>! Sources) -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.Equals(Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound? other) -> bool
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.KnowledgeFound(System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextPassage!>! Passages, System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>! Sources) -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.Passages.get -> System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextPassage!>!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.Passages.init -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.Sources.get -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Knowledge.SourceReference!>!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.Sources.init -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.IdentityAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.RunId? run, Prism.Agents.UserId? user, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.RunIdentity?>
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.IdentityAsync(Prism.Studio.WorkspaceId workspace, Prism.Studio.RunId? run, string? user, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.RunIdentity?>
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.KnowledgeRuntime(Prism.Studio.Planes.IContextPlane! plane, Prism.Studio.Planes.IRunPassages! passages, Microsoft.Extensions.Logging.ILogger<Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime!>! logger, Prism.Studio.Planes.IRunIdentities? identities = null) -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.Passages.get -> Prism.Studio.Planes.IRunPassages!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.Plane.get -> Prism.Studio.Planes.IContextPlane!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.ReadableAsync(Prism.Studio.Principal! by, Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding! knowledge, string! question, System.Collections.Generic.IReadOnlyList<string!>! datasets, int? topN, System.Threading.CancellationToken ct, System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextTurn!>? history = null) -> System.Threading.Tasks.ValueTask<Prism.Studio.Planes.ContextRetrieval!>
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.RetrieveAsync(Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding! knowledge, string! question, int? topN, Prism.Studio.Nodes.Context.Knowledge.RetrievalCall! call, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound!>
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeToolProvider
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeToolProvider.CreateToolsAsync(Prism.Agents.Tools.ToolActivationContext! context, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Microsoft.Extensions.AI.AIFunction!>!>
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeToolProvider.Describe() -> System.Collections.Generic.IReadOnlyList<Prism.Agents.Tools.ToolDescriptor!>!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeToolProvider.Knowledge.get -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeToolProvider.KnowledgeToolProvider(Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime! runtime, Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding! knowledge, string! tool) -> void
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeToolProvider.Name.get -> string!
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeUnavailableException
+Prism.Studio.Nodes.Context.Knowledge.KnowledgeUnavailableException.KnowledgeUnavailableException(string! message, System.Exception? inner = null) -> void
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.<Clone>$() -> Prism.Studio.Nodes.Context.Knowledge.RetrievalCall!
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Deconstruct(out Prism.Agents.Tenancy.TenantId Tenant, out Prism.Agents.RunId? Run, out Prism.Agents.UserId? User, out Prism.Agents.Knowledge.ISourceRegistry? Registry, out string! Origin, out string! Key) -> void
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Equals(Prism.Studio.Nodes.Context.Knowledge.RetrievalCall? other) -> bool
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Key.get -> string!
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Key.init -> void
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Origin.get -> string!
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Origin.init -> void
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Registry.get -> Prism.Agents.Knowledge.ISourceRegistry?
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Registry.init -> void
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.RetrievalCall(Prism.Agents.Tenancy.TenantId Tenant, Prism.Agents.RunId? Run, Prism.Agents.UserId? User, Prism.Agents.Knowledge.ISourceRegistry? Registry, string! Origin, string! Key) -> void
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Run.get -> Prism.Agents.RunId?
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Run.init -> void
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Tenant.get -> Prism.Agents.Tenancy.TenantId
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Tenant.init -> void
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.User.get -> Prism.Agents.UserId?
+Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.User.init -> void
+Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider
+Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.Binding.get -> string!
+Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.ContextMemoryProvider(Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime! runtime, string! binding, string! memory, string! access) -> void
+Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.Memory.get -> string!
+Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.Reads.get -> bool
+Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.TopN.get -> int
+Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.TopN.init -> void
+Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.Writes.get -> bool
+const Prism.Studio.Nodes.Context.Flows.AnswerNodeFactory.TypeIdValue = "answer" -> string!
+const Prism.Studio.Nodes.Context.Flows.AnswerNodeFactory.UnsupportedPort = "unsupported" -> string!
+const Prism.Studio.Nodes.Context.Flows.ContextToolSource.SourceKind = "context" -> string!
+const Prism.Studio.Nodes.Context.Flows.MemoryReadNodeFactory.EmptyPort = "empty" -> string!
+const Prism.Studio.Nodes.Context.Flows.MemoryReadNodeFactory.TypeIdValue = "memory-read" -> string!
+const Prism.Studio.Nodes.Context.Flows.MemoryWriteNodeFactory.TypeIdValue = "memory-write" -> string!
+const Prism.Studio.Nodes.Context.Flows.RetrievalNodeFactory.EmptyPort = "empty" -> string!
+const Prism.Studio.Nodes.Context.Flows.RetrievalNodeFactory.TypeIdValue = "retrieval" -> string!
+const Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.CitationInstruction = "When a sentence of your answer relies on a passage, end the sentence with the passage's number in square brackets, such as [1]. Cite only the numbers given here." -> string!
+const Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.SayUnavailable = "Knowledge was not available for this question: the documents could not be consulted. Say so, and do not invent their content." -> string!
+override Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.GetHashCode() -> int
+override Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.ToString() -> string!
+override Prism.Studio.Nodes.Context.Knowledge.KnowledgeContextProvider.StateKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+override Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.GetHashCode() -> int
+override Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.ToString() -> string!
+override Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.Equals(object? obj) -> bool
+override Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.GetHashCode() -> int
+override Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.ToString() -> string!
+override Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.EraseAsync(Prism.Agents.Tenancy.TenantId tenant, Prism.Agents.UserId user, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.EraseTenantAsync(Prism.Agents.Tenancy.TenantId tenant, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+override Prism.Studio.Nodes.Context.Memory.ContextMemoryProvider.StateKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Context.ContextNodesServiceCollectionExtensions.AddContextNodes(this Prism.Studio.Runtime.StudioRuntimeBuilder! builder) -> Prism.Studio.Runtime.StudioRuntimeBuilder!
+static Prism.Studio.Nodes.Context.ContextNodesServiceCollectionExtensions.AddStudioContextNodes(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Nodes.Context.Flows.MemoryWriteNodeFactory.Messages(System.Text.Json.JsonElement config) -> System.Collections.Generic.IReadOnlyList<(string! Role, string! Content)>!
+static Prism.Studio.Nodes.Context.Flows.RetrievalNodeFactory.Format(System.Collections.Generic.IReadOnlyList<Prism.Studio.Planes.ContextPassage!>! passages, System.Collections.Generic.IReadOnlyList<int>! numbers) -> string!
+static Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.Mode(string? onFailure) -> Prism.Studio.Nodes.Context.Knowledge.KnowledgeFailureMode
+static Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.operator !=(Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding? left, Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding? right) -> bool
+static Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding.operator ==(Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding? left, Prism.Studio.Nodes.Context.Knowledge.KnowledgeBinding? right) -> bool
+static Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.operator !=(Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound? left, Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound? right) -> bool
+static Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound.operator ==(Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound? left, Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound? right) -> bool
+static Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.Format(Prism.Studio.Nodes.Context.Knowledge.KnowledgeFound! found) -> string!
+static Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.Scope(System.Collections.Generic.IReadOnlyList<string!>! datasets, Prism.Studio.Planes.RunIdentity! identity) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.UserPrincipal(Prism.Studio.WorkspaceId workspace, string! user) -> Prism.Studio.Principal!
+static Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.operator !=(Prism.Studio.Nodes.Context.Knowledge.RetrievalCall? left, Prism.Studio.Nodes.Context.Knowledge.RetrievalCall? right) -> bool
+static Prism.Studio.Nodes.Context.Knowledge.RetrievalCall.operator ==(Prism.Studio.Nodes.Context.Knowledge.RetrievalCall? left, Prism.Studio.Nodes.Context.Knowledge.RetrievalCall? right) -> bool
+static readonly Prism.Studio.Nodes.Context.Knowledge.ContextPlanContributor.ProviderTimeout -> System.TimeSpan
+static readonly Prism.Studio.Nodes.Context.Knowledge.KnowledgeRuntime.ReaderPermissions -> System.Collections.Generic.IReadOnlyList<string!>!

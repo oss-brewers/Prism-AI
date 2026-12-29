@@ -1,0 +1,15 @@
+# Prism AI Studio's credentials (L08, section 1.2), for gitleaks. Extend a repository's configuration with this file.
+
+[[rules]]
+id = "prism-studio-api-key"
+description = "Prism AI Studio API key"
+regex = '''\bpsk_[a-z0-9]{12}_[A-Za-z0-9_-]{43}\b'''
+keywords = ["psk_"]
+tags = ["prism-studio", "api-key"]
+
+[[rules]]
+id = "prism-studio-embed-token"
+description = "Prism AI Studio embed token"
+regex = '''\bpet_[a-z0-9]{12}_[A-Za-z0-9_-]{43}\b'''
+keywords = ["pet_"]
+tags = ["prism-studio", "embed-token"]

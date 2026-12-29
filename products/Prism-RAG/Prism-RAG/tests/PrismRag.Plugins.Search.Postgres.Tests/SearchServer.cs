@@ -23,14 +23,14 @@ internal static class SearchServer
         await ExecuteAsync(connection, """
             DO $role$
             BEGIN
-                IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
-                    CREATE ROLE prismrag_app NOLOGIN;
+                IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'prism_rag_app') THEN
+                    CREATE ROLE prism_rag_app NOLOGIN;
                 END IF;
             EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
             END
             $role$;
-            GRANT USAGE ON SCHEMA public TO prismrag_app;
-            ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO prismrag_app;
+            GRANT USAGE ON SCHEMA public TO prism_rag_app;
+            ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO prism_rag_app;
             """, cancellationToken).ConfigureAwait(false);
         foreach (var script in SearchPostgresSchema.Schema.Scripts.Take(scripts ?? int.MaxValue))
         {

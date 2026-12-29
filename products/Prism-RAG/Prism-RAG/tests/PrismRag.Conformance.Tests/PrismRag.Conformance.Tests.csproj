@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../PrismRag.Conformance/PrismRag.Conformance.csproj" />
+    <ProjectReference Include="../../src/Plugins/Processing/PrismRag.Plugins.Functions/PrismRag.Plugins.Functions.csproj" />
   </ItemGroup>
 
 </Project>

@@ -469,7 +469,7 @@ public static class GoldenPageSet
             var items = Corpus.ListItems(language).OrderBy(_ => random.Next()).Take(3 + random.Next(2)).Select((item, index) => random.Next(2) == 0 ? $"• {item}" : $"{index + 1}. {item}").ToList();
 
             // One style of marker for the whole list.
-            var bullets = items[0].StartsWith('•');
+            var bullets = items[0].StartsWith('•', StringComparison.Ordinal);
             items = [.. items.Select((item, index) => bullets ? "• " + item[(item.IndexOf(' ', StringComparison.Ordinal) + 1)..] : $"{index + 1}. " + item[(item.IndexOf(' ', StringComparison.Ordinal) + 1)..])];
             using var font = Font(bold: false, _bodySize, _serif);
             Block("list", x + 12, width - 12, ref y, bottom, items, font, leading: 1.42, after: 9, centred: false, hangingIndent: 11);

@@ -13,7 +13,6 @@ using PrismRag.Abstractions.Retrieval;
 using PrismRag.Abstractions.Search;
 using PrismRag.Knowledge.Contracts;
 using PrismRag.Retrieval.Analysis;
-using PrismRag.Retrieval.Contracts;
 using PrismRag.Retrieval.Ranking;
 using PrismRag.SharedKernel;
 
@@ -92,6 +91,9 @@ internal sealed class RetrievalRun(RetrievalRequest request)
     /// step that reads records by id, such as the graph expansion, keeps only those it lets through.
     /// </summary>
     public PrismRag.Abstractions.Search.Filter? AccessFilter { get; set; }
+
+    /// <summary>A strategy's filter, joined to the scope's by <c>and</c> (L08, section 2): it can only narrow.</summary>
+    public PrismRag.Abstractions.Search.Filter? ExtraFilter { get; init; }
 
     /// <summary>The metadata filter, when the store cannot apply it in its query, which recall applies to the candidates (step 400).</summary>
     public PrismRag.Abstractions.Search.Filter? PostFilter { get; set; }
@@ -221,7 +223,7 @@ internal sealed class RetrievalPipeline
 internal sealed class RetrievalMetrics : IDisposable
 {
     /// <summary>The meter's name, and the activity source's.</summary>
-    public const string MeterName = "PrismRag.Retrieval";
+    public const string MeterName = "Prism.Rag.Retrieval";
 
     /// <summary>The source of the spans of retrievals.</summary>
     public static readonly System.Diagnostics.ActivitySource Source = new(MeterName);
@@ -236,12 +238,12 @@ internal sealed class RetrievalMetrics : IDisposable
 
     public RetrievalMetrics()
     {
-        _duration = _meter.CreateHistogram<double>("prismrag.retrieval.duration", "ms", "How long a retrieval took, from the question to the page of results.");
-        _step = _meter.CreateHistogram<double>("prismrag.retrieval.step.duration", "ms", "How long a step of the retrieval pipeline took, without the steps after it.");
-        _candidates = _meter.CreateHistogram<int>("prismrag.retrieval.candidates", "{chunk}", "How many candidates recall found.");
-        _results = _meter.CreateHistogram<int>("prismrag.retrieval.results", "{chunk}", "How many results a retrieval returned.");
-        _empty = _meter.CreateCounter<long>("prismrag.retrieval.empty", "{retrieval}", "Retrievals that returned no result.");
-        _lookups = _meter.CreateCounter<long>("prismrag.retrieval.cache.lookups", "{lookup}", "Lookups of the query vectors' cache, by outcome: hit, shared or miss.");
+        _duration = _meter.CreateHistogram<double>("prism.rag.retrieval.duration", "ms", "How long a retrieval took, from the question to the page of results.");
+        _step = _meter.CreateHistogram<double>("prism.rag.retrieval.step.duration", "ms", "How long a step of the retrieval pipeline took, without the steps after it.");
+        _candidates = _meter.CreateHistogram<int>("prism.rag.retrieval.candidates", "{chunk}", "How many candidates recall found.");
+        _results = _meter.CreateHistogram<int>("prism.rag.retrieval.results", "{chunk}", "How many results a retrieval returned.");
+        _empty = _meter.CreateCounter<long>("prism.rag.retrieval.empty", "{retrieval}", "Retrievals that returned no result.");
+        _lookups = _meter.CreateCounter<long>("prism.rag.retrieval.cache.lookups", "{lookup}", "Lookups of the query vectors' cache, by outcome: hit, shared or miss.");
     }
 
     public void Took(double milliseconds) => _duration.Record(milliseconds);

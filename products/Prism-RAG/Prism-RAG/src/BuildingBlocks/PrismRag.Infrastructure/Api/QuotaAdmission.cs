@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Contracts;
-using PrismRag.Platform.Contracts;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Operations;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Infrastructure.Api;
@@ -37,10 +37,10 @@ public sealed class QuotaAdmissionFilter : IEndpointFilter
     }
 
     // The workspace the route names, else the one the request acts in.
-    private static WorkspaceId? WorkspaceOf(HttpContext http) =>
-        http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && WorkspaceId.TryParse(named?.ToString(), out var routed)
+    private static TenantId? WorkspaceOf(HttpContext http) =>
+        http.Request.RouteValues.TryGetValue(WorkspaceResourceResolver.RouteValue, out var named) && TenantId.TryParse(named?.ToString(), out var routed)
             ? routed
-            : http.RequestServices.GetService<IWorkspaceContext>()?.Current;
+            : http.RequestServices.GetService<IKnowledgeContext>()?.Current;
 }
 
 /// <summary>Declares the admission of a route's work against the quotas.</summary>

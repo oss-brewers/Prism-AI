@@ -1,0 +1,437 @@
+#nullable enable
+Prism.Studio.Infrastructure.Api.EndpointModuleExtensions
+Prism.Studio.Infrastructure.Api.HostCookies
+Prism.Studio.Infrastructure.Api.HostCookies.Name(string! name) -> string!
+Prism.Studio.Infrastructure.Api.HostCookies.Options(Microsoft.AspNetCore.Http.HttpRequest! request, Microsoft.AspNetCore.Http.SameSiteMode sameSite, string! path, System.TimeSpan? maxAge = null) -> Microsoft.AspNetCore.Http.CookieOptions!
+Prism.Studio.Infrastructure.Api.HostCookies.Prefixed.get -> bool
+Prism.Studio.Infrastructure.Api.IEndpointModule
+Prism.Studio.Infrastructure.Api.IEndpointModule.MapEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> void
+Prism.Studio.Infrastructure.Api.KernelProblems
+Prism.Studio.Infrastructure.Api.OpenAiErrors
+Prism.Studio.Infrastructure.Api.PlaneProblemFilter
+Prism.Studio.Infrastructure.Api.PlaneProblemFilter.InvokeAsync(Microsoft.AspNetCore.Http.EndpointFilterInvocationContext! context, Microsoft.AspNetCore.Http.EndpointFilterDelegate! next) -> System.Threading.Tasks.ValueTask<object?>
+Prism.Studio.Infrastructure.Api.PlaneProblemFilter.PlaneProblemFilter() -> void
+Prism.Studio.Infrastructure.Api.ProblemMapping
+Prism.Studio.Infrastructure.Api.RequestProtection
+Prism.Studio.Infrastructure.Api.RequestProtectionCodes
+Prism.Studio.Infrastructure.Audit.AuditActors
+Prism.Studio.Infrastructure.Audit.IStudioAuditor
+Prism.Studio.Infrastructure.Audit.IStudioAuditor.RecordAsync(Prism.Studio.WorkspaceId? workspace, Prism.Studio.Planes.AuditEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Infrastructure.Audit.PlaneAuditor
+Prism.Studio.Infrastructure.Audit.PlaneAuditor.PlaneAuditor(Prism.Studio.Planes.IAgentPlane! agents) -> void
+Prism.Studio.Infrastructure.Audit.PlaneAuditor.RecordAsync(Prism.Studio.WorkspaceId? workspace, Prism.Studio.Planes.AuditEntry! entry, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Infrastructure.Dispatching.AuthorizationBehavior<TRequest, TResult>
+Prism.Studio.Infrastructure.Dispatching.AuthorizationBehavior<TRequest, TResult>.AuthorizationBehavior(System.Collections.Generic.IEnumerable<Prism.Studio.Infrastructure.Dispatching.IRequestAuthorizer<TRequest>!>! authorizers) -> void
+Prism.Studio.Infrastructure.Dispatching.AuthorizationBehavior<TRequest, TResult>.HandleAsync(TRequest request, Prism.Studio.Infrastructure.Dispatching.RequestHandlerDelegate<TResult>! next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.Dispatcher
+Prism.Studio.Infrastructure.Dispatching.Dispatcher.Dispatcher(System.IServiceProvider! services) -> void
+Prism.Studio.Infrastructure.Dispatching.Dispatcher.QueryAsync<TResult>(Prism.Studio.Infrastructure.Dispatching.IQuery<TResult>! query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.Dispatcher.SendAsync<TResult>(Prism.Studio.Infrastructure.Dispatching.ICommand<TResult>! command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.DispatchingServiceCollectionExtensions
+Prism.Studio.Infrastructure.Dispatching.ICommand<TResult>
+Prism.Studio.Infrastructure.Dispatching.ICommandHandler<TCommand, TResult>
+Prism.Studio.Infrastructure.Dispatching.ICommandHandler<TCommand, TResult>.HandleAsync(TCommand command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.IDispatcher
+Prism.Studio.Infrastructure.Dispatching.IDispatcher.QueryAsync<TResult>(Prism.Studio.Infrastructure.Dispatching.IQuery<TResult>! query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.IDispatcher.SendAsync<TResult>(Prism.Studio.Infrastructure.Dispatching.ICommand<TResult>! command, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.IPipelineBehavior<TRequest, TResult>
+Prism.Studio.Infrastructure.Dispatching.IPipelineBehavior<TRequest, TResult>.HandleAsync(TRequest request, Prism.Studio.Infrastructure.Dispatching.RequestHandlerDelegate<TResult>! next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.IQuery<TResult>
+Prism.Studio.Infrastructure.Dispatching.IQueryHandler<TQuery, TResult>
+Prism.Studio.Infrastructure.Dispatching.IQueryHandler<TQuery, TResult>.HandleAsync(TQuery query, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.IRequest<TResult>
+Prism.Studio.Infrastructure.Dispatching.IRequestAuthorizer<TRequest>
+Prism.Studio.Infrastructure.Dispatching.IRequestAuthorizer<TRequest>.AuthorizeAsync(TRequest request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result>!
+Prism.Studio.Infrastructure.Dispatching.IRequestValidator<TRequest>
+Prism.Studio.Infrastructure.Dispatching.IRequestValidator<TRequest>.Validate(TRequest request) -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>!
+Prism.Studio.Infrastructure.Dispatching.RequestHandlerDelegate<TResult>
+Prism.Studio.Infrastructure.Dispatching.UnitOfWorkBehavior<TRequest, TResult>
+Prism.Studio.Infrastructure.Dispatching.UnitOfWorkBehavior<TRequest, TResult>.HandleAsync(TRequest request, Prism.Studio.Infrastructure.Dispatching.RequestHandlerDelegate<TResult>! next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.UnitOfWorkBehavior<TRequest, TResult>.UnitOfWorkBehavior(System.Collections.Generic.IEnumerable<Prism.Studio.Infrastructure.Persistence.IUnitOfWork!>! units) -> void
+Prism.Studio.Infrastructure.Dispatching.ValidationBehavior<TRequest, TResult>
+Prism.Studio.Infrastructure.Dispatching.ValidationBehavior<TRequest, TResult>.HandleAsync(TRequest request, Prism.Studio.Infrastructure.Dispatching.RequestHandlerDelegate<TResult>! next, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+Prism.Studio.Infrastructure.Dispatching.ValidationBehavior<TRequest, TResult>.ValidationBehavior(System.Collections.Generic.IEnumerable<Prism.Studio.Infrastructure.Dispatching.IRequestValidator<TRequest>!>! validators) -> void
+Prism.Studio.Infrastructure.Health.HealthCheckView
+Prism.Studio.Infrastructure.Health.HealthCheckView.<Clone>$() -> Prism.Studio.Infrastructure.Health.HealthCheckView!
+Prism.Studio.Infrastructure.Health.HealthCheckView.At.get -> System.DateTimeOffset?
+Prism.Studio.Infrastructure.Health.HealthCheckView.At.init -> void
+Prism.Studio.Infrastructure.Health.HealthCheckView.Deconstruct(out string! Name, out Prism.Studio.Infrastructure.Health.HealthState Status, out string! Summary) -> void
+Prism.Studio.Infrastructure.Health.HealthCheckView.Equals(Prism.Studio.Infrastructure.Health.HealthCheckView? other) -> bool
+Prism.Studio.Infrastructure.Health.HealthCheckView.HealthCheckView(string! Name, Prism.Studio.Infrastructure.Health.HealthState Status, string! Summary) -> void
+Prism.Studio.Infrastructure.Health.HealthCheckView.Name.get -> string!
+Prism.Studio.Infrastructure.Health.HealthCheckView.Name.init -> void
+Prism.Studio.Infrastructure.Health.HealthCheckView.Status.get -> Prism.Studio.Infrastructure.Health.HealthState
+Prism.Studio.Infrastructure.Health.HealthCheckView.Status.init -> void
+Prism.Studio.Infrastructure.Health.HealthCheckView.Summary.get -> string!
+Prism.Studio.Infrastructure.Health.HealthCheckView.Summary.init -> void
+Prism.Studio.Infrastructure.Health.HealthCheckView.Value.get -> double?
+Prism.Studio.Infrastructure.Health.HealthCheckView.Value.init -> void
+Prism.Studio.Infrastructure.Health.HealthState
+Prism.Studio.Infrastructure.Health.HealthState.Degraded = 1 -> Prism.Studio.Infrastructure.Health.HealthState
+Prism.Studio.Infrastructure.Health.HealthState.Healthy = 0 -> Prism.Studio.Infrastructure.Health.HealthState
+Prism.Studio.Infrastructure.Health.HealthState.Unhealthy = 2 -> Prism.Studio.Infrastructure.Health.HealthState
+Prism.Studio.Infrastructure.Health.HealthStates
+Prism.Studio.Infrastructure.Health.ISystemHealthContributor
+Prism.Studio.Infrastructure.Health.ISystemHealthContributor.ReadAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Infrastructure.Health.HealthCheckView!>!>
+Prism.Studio.Infrastructure.Http.CappedContent
+Prism.Studio.Infrastructure.Http.EndpointAllowList
+Prism.Studio.Infrastructure.Http.GuardedHttpClientFactory
+Prism.Studio.Infrastructure.Http.GuardedHttpClientFactory.CreateClient() -> System.Net.Http.HttpClient!
+Prism.Studio.Infrastructure.Http.GuardedHttpClientFactory.Dispose() -> void
+Prism.Studio.Infrastructure.Http.GuardedHttpClientFactory.GuardedHttpClientFactory(Prism.Studio.Infrastructure.Http.OutboundHttpOptions! options, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Net.IPAddress![]!>>? resolve = null) -> void
+Prism.Studio.Infrastructure.Http.GuardedHttpClientFactory.Options.get -> Prism.Studio.Infrastructure.Http.OutboundHttpOptions!
+Prism.Studio.Infrastructure.Http.OutboundBlockedException
+Prism.Studio.Infrastructure.Http.OutboundBlockedException.Host.get -> string!
+Prism.Studio.Infrastructure.Http.OutboundBlockedException.OutboundBlockedException(string! host, string! message) -> void
+Prism.Studio.Infrastructure.Http.OutboundGuard
+Prism.Studio.Infrastructure.Http.OutboundGuard.Allows(string! host, System.Net.IPAddress! address) -> bool
+Prism.Studio.Infrastructure.Http.OutboundGuard.CheckAsync(string! host, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<System.Net.IPAddress!>!>
+Prism.Studio.Infrastructure.Http.OutboundGuard.ConnectAsync(System.Net.Http.SocketsHttpConnectionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.IO.Stream!>
+Prism.Studio.Infrastructure.Http.OutboundGuard.OutboundGuard(Prism.Studio.Infrastructure.Http.OutboundHttpOptions! options, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Net.IPAddress![]!>>? resolve = null) -> void
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.AllowPrivateNetworks.get -> bool
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.AllowPrivateNetworks.set -> void
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.AllowedHosts.get -> System.Collections.Generic.IList<string!>!
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.MaxRedirects.get -> int
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.MaxRedirects.set -> void
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.MaxResponseBytes.get -> long
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.MaxResponseBytes.set -> void
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.OutboundHttpOptions() -> void
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.Timeout.get -> System.TimeSpan
+Prism.Studio.Infrastructure.Http.OutboundHttpOptions.Timeout.set -> void
+Prism.Studio.Infrastructure.Jobs.IJobQueue
+Prism.Studio.Infrastructure.Jobs.IJobQueue.CompleteAsync(System.Guid job, string! worker, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Infrastructure.Jobs.IJobQueue.EnqueueAsync(Prism.Studio.Infrastructure.Jobs.JobRequest! job, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Guid>
+Prism.Studio.Infrastructure.Jobs.IJobQueue.FailAsync(System.Guid job, string! worker, System.DateTimeOffset? retryAt, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Infrastructure.Jobs.IJobQueue.LeaseAsync(string! queue, string! worker, int limit, System.TimeSpan leaseFor, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Prism.Studio.Infrastructure.Jobs.LeasedJob!>!>
+Prism.Studio.Infrastructure.Jobs.IJobQueue.RenewAsync(System.Guid job, string! worker, System.TimeSpan leaseFor, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Infrastructure.Jobs.ILeaseStore
+Prism.Studio.Infrastructure.Jobs.ILeaseStore.ReleaseAsync(string! name, string! holder, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Infrastructure.Jobs.ILeaseStore.TryAcquireAsync(string! name, string! holder, System.TimeSpan duration, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Infrastructure.Jobs.JobRequest
+Prism.Studio.Infrastructure.Jobs.JobRequest.<Clone>$() -> Prism.Studio.Infrastructure.Jobs.JobRequest!
+Prism.Studio.Infrastructure.Jobs.JobRequest.AvailableAt.get -> System.DateTimeOffset?
+Prism.Studio.Infrastructure.Jobs.JobRequest.AvailableAt.init -> void
+Prism.Studio.Infrastructure.Jobs.JobRequest.Deconstruct(out string! Queue, out string! Kind, out System.Text.Json.JsonElement Payload) -> void
+Prism.Studio.Infrastructure.Jobs.JobRequest.Equals(Prism.Studio.Infrastructure.Jobs.JobRequest? other) -> bool
+Prism.Studio.Infrastructure.Jobs.JobRequest.FairKey.get -> string?
+Prism.Studio.Infrastructure.Jobs.JobRequest.FairKey.init -> void
+Prism.Studio.Infrastructure.Jobs.JobRequest.JobRequest(string! Queue, string! Kind, System.Text.Json.JsonElement Payload) -> void
+Prism.Studio.Infrastructure.Jobs.JobRequest.Kind.get -> string!
+Prism.Studio.Infrastructure.Jobs.JobRequest.Kind.init -> void
+Prism.Studio.Infrastructure.Jobs.JobRequest.Payload.get -> System.Text.Json.JsonElement
+Prism.Studio.Infrastructure.Jobs.JobRequest.Payload.init -> void
+Prism.Studio.Infrastructure.Jobs.JobRequest.Queue.get -> string!
+Prism.Studio.Infrastructure.Jobs.JobRequest.Queue.init -> void
+Prism.Studio.Infrastructure.Jobs.JobRequest.TraceParent.get -> string?
+Prism.Studio.Infrastructure.Jobs.JobRequest.TraceParent.init -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob
+Prism.Studio.Infrastructure.Jobs.LeasedJob.<Clone>$() -> Prism.Studio.Infrastructure.Jobs.LeasedJob!
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Attempts.get -> int
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Attempts.init -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Deconstruct(out System.Guid Id, out string? Workspace, out string! Queue, out string! Kind, out System.Text.Json.JsonElement Payload, out int Attempts, out string? TraceParent, out System.DateTimeOffset LeaseUntil) -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Equals(Prism.Studio.Infrastructure.Jobs.LeasedJob? other) -> bool
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Id.get -> System.Guid
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Id.init -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Kind.get -> string!
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Kind.init -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.LeaseUntil.get -> System.DateTimeOffset
+Prism.Studio.Infrastructure.Jobs.LeasedJob.LeaseUntil.init -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.LeasedJob(System.Guid Id, string? Workspace, string! Queue, string! Kind, System.Text.Json.JsonElement Payload, int Attempts, string? TraceParent, System.DateTimeOffset LeaseUntil) -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Payload.get -> System.Text.Json.JsonElement
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Payload.init -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Queue.get -> string!
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Queue.init -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.TraceParent.get -> string?
+Prism.Studio.Infrastructure.Jobs.LeasedJob.TraceParent.init -> void
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Workspace.get -> string?
+Prism.Studio.Infrastructure.Jobs.LeasedJob.Workspace.init -> void
+Prism.Studio.Infrastructure.Limits.IRateLimiter
+Prism.Studio.Infrastructure.Limits.IRateLimiter.TryAcquireAsync(Prism.Studio.Infrastructure.Limits.RateLimit! limit, string! key, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Infrastructure.Limits.RateDecision!>
+Prism.Studio.Infrastructure.Limits.RateDecision
+Prism.Studio.Infrastructure.Limits.RateDecision.<Clone>$() -> Prism.Studio.Infrastructure.Limits.RateDecision!
+Prism.Studio.Infrastructure.Limits.RateDecision.Admitted.get -> bool
+Prism.Studio.Infrastructure.Limits.RateDecision.Admitted.init -> void
+Prism.Studio.Infrastructure.Limits.RateDecision.Deconstruct(out bool Admitted, out System.DateTimeOffset Reset) -> void
+Prism.Studio.Infrastructure.Limits.RateDecision.Equals(Prism.Studio.Infrastructure.Limits.RateDecision? other) -> bool
+Prism.Studio.Infrastructure.Limits.RateDecision.RateDecision(bool Admitted, System.DateTimeOffset Reset) -> void
+Prism.Studio.Infrastructure.Limits.RateDecision.Reset.get -> System.DateTimeOffset
+Prism.Studio.Infrastructure.Limits.RateDecision.Reset.init -> void
+Prism.Studio.Infrastructure.Limits.RateDecision.RetryAfterSeconds.get -> int
+Prism.Studio.Infrastructure.Limits.RateDecision.RetryAfterSeconds.init -> void
+Prism.Studio.Infrastructure.Limits.RateDecision.ToError(string! what) -> Prism.Studio.Error!
+Prism.Studio.Infrastructure.Limits.RateLimit
+Prism.Studio.Infrastructure.Limits.RateLimit.<Clone>$() -> Prism.Studio.Infrastructure.Limits.RateLimit!
+Prism.Studio.Infrastructure.Limits.RateLimit.Count.get -> int
+Prism.Studio.Infrastructure.Limits.RateLimit.Count.init -> void
+Prism.Studio.Infrastructure.Limits.RateLimit.Deconstruct(out string! Name, out int Count, out System.TimeSpan Window) -> void
+Prism.Studio.Infrastructure.Limits.RateLimit.Equals(Prism.Studio.Infrastructure.Limits.RateLimit? other) -> bool
+Prism.Studio.Infrastructure.Limits.RateLimit.Name.get -> string!
+Prism.Studio.Infrastructure.Limits.RateLimit.Name.init -> void
+Prism.Studio.Infrastructure.Limits.RateLimit.RateLimit(string! Name, int Count, System.TimeSpan Window) -> void
+Prism.Studio.Infrastructure.Limits.RateLimit.Window.get -> System.TimeSpan
+Prism.Studio.Infrastructure.Limits.RateLimit.Window.init -> void
+Prism.Studio.Infrastructure.Localization.PlatformLanguages
+Prism.Studio.Infrastructure.Localization.ProblemTexts
+Prism.Studio.Infrastructure.Localization.ResourceStrings
+Prism.Studio.Infrastructure.Localization.ResourceStrings.Get(string! key, System.Globalization.CultureInfo! culture) -> string!
+Prism.Studio.Infrastructure.Localization.ResourceStrings.KeyOfEnglish(string? text) -> string?
+Prism.Studio.Infrastructure.Localization.ResourceStrings.KeysOf(string! language) -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Infrastructure.Localization.ResourceStrings.Languages.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Infrastructure.Localization.ResourceStrings.ResourceStrings(System.Reflection.Assembly! assembly, string! name) -> void
+Prism.Studio.Infrastructure.Messaging.IInbox
+Prism.Studio.Infrastructure.Messaging.IInbox.ProcessOnceAsync(string! consumer, System.Guid messageId, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! work, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<bool>
+Prism.Studio.Infrastructure.Messaging.IIntegrationEventHandler
+Prism.Studio.Infrastructure.Messaging.IIntegrationEventHandler.HandleAsync(Prism.Studio.Infrastructure.Messaging.OutboxMessage! message, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Infrastructure.Messaging.IIntegrationEventHandler.Types.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Prism.Studio.Infrastructure.Messaging.OutboxMessage
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.<Clone>$() -> Prism.Studio.Infrastructure.Messaging.OutboxMessage!
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Deconstruct(out System.Guid Id, out string! Type, out System.Text.Json.JsonElement Payload, out string? Workspace, out System.DateTimeOffset OccurredAt) -> void
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Equals(Prism.Studio.Infrastructure.Messaging.OutboxMessage? other) -> bool
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Id.get -> System.Guid
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Id.init -> void
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.OccurredAt.get -> System.DateTimeOffset
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.OccurredAt.init -> void
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.OutboxMessage(System.Guid Id, string! Type, System.Text.Json.JsonElement Payload, string? Workspace, System.DateTimeOffset OccurredAt) -> void
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Payload.get -> System.Text.Json.JsonElement
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Payload.init -> void
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.TraceParent.get -> string?
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.TraceParent.init -> void
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Type.get -> string!
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Type.init -> void
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Workspace.get -> string?
+Prism.Studio.Infrastructure.Messaging.OutboxMessage.Workspace.init -> void
+Prism.Studio.Infrastructure.Operations.IOperationSource
+Prism.Studio.Infrastructure.Operations.IOperationSource.FindAsync(Prism.Studio.WorkspaceId workspace, System.Guid id, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<Prism.Studio.Infrastructure.Operations.OperationView?>
+Prism.Studio.Infrastructure.Operations.OperationError
+Prism.Studio.Infrastructure.Operations.OperationError.<Clone>$() -> Prism.Studio.Infrastructure.Operations.OperationError!
+Prism.Studio.Infrastructure.Operations.OperationError.Code.get -> string!
+Prism.Studio.Infrastructure.Operations.OperationError.Code.init -> void
+Prism.Studio.Infrastructure.Operations.OperationError.Deconstruct(out string! Code, out string! Message) -> void
+Prism.Studio.Infrastructure.Operations.OperationError.Equals(Prism.Studio.Infrastructure.Operations.OperationError? other) -> bool
+Prism.Studio.Infrastructure.Operations.OperationError.Message.get -> string!
+Prism.Studio.Infrastructure.Operations.OperationError.Message.init -> void
+Prism.Studio.Infrastructure.Operations.OperationError.OperationError(string! Code, string! Message) -> void
+Prism.Studio.Infrastructure.Operations.OperationStates
+Prism.Studio.Infrastructure.Operations.OperationView
+Prism.Studio.Infrastructure.Operations.OperationView.<Clone>$() -> Prism.Studio.Infrastructure.Operations.OperationView!
+Prism.Studio.Infrastructure.Operations.OperationView.CompletedAt.get -> System.DateTimeOffset?
+Prism.Studio.Infrastructure.Operations.OperationView.CompletedAt.init -> void
+Prism.Studio.Infrastructure.Operations.OperationView.CreatedAt.get -> System.DateTimeOffset
+Prism.Studio.Infrastructure.Operations.OperationView.CreatedAt.init -> void
+Prism.Studio.Infrastructure.Operations.OperationView.Deconstruct(out System.Guid Id, out string! Kind, out string! State, out System.DateTimeOffset CreatedAt) -> void
+Prism.Studio.Infrastructure.Operations.OperationView.Equals(Prism.Studio.Infrastructure.Operations.OperationView? other) -> bool
+Prism.Studio.Infrastructure.Operations.OperationView.Error.get -> Prism.Studio.Infrastructure.Operations.OperationError?
+Prism.Studio.Infrastructure.Operations.OperationView.Error.init -> void
+Prism.Studio.Infrastructure.Operations.OperationView.Id.get -> System.Guid
+Prism.Studio.Infrastructure.Operations.OperationView.Id.init -> void
+Prism.Studio.Infrastructure.Operations.OperationView.Kind.get -> string!
+Prism.Studio.Infrastructure.Operations.OperationView.Kind.init -> void
+Prism.Studio.Infrastructure.Operations.OperationView.OperationView(System.Guid Id, string! Kind, string! State, System.DateTimeOffset CreatedAt) -> void
+Prism.Studio.Infrastructure.Operations.OperationView.Progress.get -> double?
+Prism.Studio.Infrastructure.Operations.OperationView.Progress.init -> void
+Prism.Studio.Infrastructure.Operations.OperationView.Result.get -> object?
+Prism.Studio.Infrastructure.Operations.OperationView.Result.init -> void
+Prism.Studio.Infrastructure.Operations.OperationView.State.get -> string!
+Prism.Studio.Infrastructure.Operations.OperationView.State.init -> void
+Prism.Studio.Infrastructure.Persistence.AppendOnlyRowAttribute
+Prism.Studio.Infrastructure.Persistence.AppendOnlyRowAttribute.AppendOnlyRowAttribute() -> void
+Prism.Studio.Infrastructure.Persistence.ConcurrencyToken
+Prism.Studio.Infrastructure.Persistence.EntityConfigurationForAttribute
+Prism.Studio.Infrastructure.Persistence.EntityConfigurationForAttribute.Context.get -> System.Type!
+Prism.Studio.Infrastructure.Persistence.EntityConfigurationForAttribute.EntityConfigurationForAttribute(System.Type! context) -> void
+Prism.Studio.Infrastructure.Persistence.IModuleInterceptor<TContext>
+Prism.Studio.Infrastructure.Persistence.IPersistenceModule
+Prism.Studio.Infrastructure.Persistence.IPersistenceModule.Name.get -> string!
+Prism.Studio.Infrastructure.Persistence.IUnitOfWork
+Prism.Studio.Infrastructure.Persistence.IUnitOfWork.DiscardChanges() -> void
+Prism.Studio.Infrastructure.Persistence.IUnitOfWork.HasChanges.get -> bool
+Prism.Studio.Infrastructure.Persistence.IUnitOfWork.SaveChangesAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result>!
+Prism.Studio.Infrastructure.Persistence.JsonColumnConvention
+Prism.Studio.Infrastructure.Persistence.JsonColumnConvention.JsonColumnConvention() -> void
+Prism.Studio.Infrastructure.Persistence.JsonColumnConvention.ProcessModelFinalizing(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! modelBuilder, Microsoft.EntityFrameworkCore.Metadata.Conventions.IConventionContext<Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder!>! context) -> void
+Prism.Studio.Infrastructure.Persistence.JsonColumnExtensions
+Prism.Studio.Infrastructure.Persistence.ModuleBoundaryConvention
+Prism.Studio.Infrastructure.Persistence.ModuleBoundaryConvention.ModuleBoundaryConvention(System.Reflection.Assembly! moduleAssembly, string! module) -> void
+Prism.Studio.Infrastructure.Persistence.ModuleBoundaryConvention.ProcessModelFinalizing(Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder! modelBuilder, Microsoft.EntityFrameworkCore.Metadata.Conventions.IConventionContext<Microsoft.EntityFrameworkCore.Metadata.Builders.IConventionModelBuilder!>! context) -> void
+Prism.Studio.Infrastructure.Persistence.ModuleDbContext<TModule>
+Prism.Studio.Infrastructure.Persistence.ModuleDbContext<TModule>.ModuleDbContext(Microsoft.EntityFrameworkCore.DbContextOptions! options) -> void
+Prism.Studio.Infrastructure.Persistence.PersistenceErrors
+Prism.Studio.Infrastructure.Persistence.PersistenceServiceCollectionExtensions
+Prism.Studio.Infrastructure.Persistence.SnakeCase
+Prism.Studio.Infrastructure.Persistence.StronglyTypedIdConvention
+Prism.Studio.Infrastructure.Persistence.StronglyTypedIdConverter<TId>
+Prism.Studio.Infrastructure.Persistence.StronglyTypedIdConverter<TId>.StronglyTypedIdConverter() -> void
+Prism.Studio.Infrastructure.Persistence.UnitOfWork<TContext>
+Prism.Studio.Infrastructure.Persistence.UnitOfWork<TContext>.DiscardChanges() -> void
+Prism.Studio.Infrastructure.Persistence.UnitOfWork<TContext>.HasChanges.get -> bool
+Prism.Studio.Infrastructure.Persistence.UnitOfWork<TContext>.SaveChangesAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result>!
+Prism.Studio.Infrastructure.Persistence.UnitOfWork<TContext>.UnitOfWork(TContext! context) -> void
+Prism.Studio.Infrastructure.Security.CredentialFormat
+Prism.Studio.Infrastructure.Security.EmbedOrigins
+Prism.Studio.Infrastructure.Security.ISecretWriter
+Prism.Studio.Infrastructure.Security.ISecretWriter.CanWrite.get -> bool
+Prism.Studio.Infrastructure.Security.ISecretWriter.DeleteAsync(Prism.Studio.WorkspaceId workspace, string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Infrastructure.Security.ISecretWriter.EraseAsync(Prism.Studio.WorkspaceId workspace, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<long>
+Prism.Studio.Infrastructure.Security.ISecretWriter.WriteAsync(Prism.Studio.WorkspaceId workspace, string! name, string! value, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<int>
+Prism.Studio.Infrastructure.Security.IServiceTokenSource
+Prism.Studio.Infrastructure.Security.IServiceTokenSource.MintAsync(Prism.Studio.Principal! principal, string! audience, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<string!>
+Prism.Studio.Infrastructure.Security.IServiceTokenSource.MintSharedAsync(Prism.Studio.Principal! principal, string! audience, byte[]! sharedKey, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<string!>
+Prism.Studio.Infrastructure.Security.IWorkspaceSecretReader
+Prism.Studio.Infrastructure.Security.IWorkspaceSecretReader.ReadAsync(Prism.Studio.WorkspaceId workspace, string! name, System.Threading.CancellationToken ct) -> System.Threading.Tasks.ValueTask<string!>
+Prism.Studio.Infrastructure.Security.PiiPatterns
+Prism.Studio.Infrastructure.Tenancy.ISystemScopeAuditor
+Prism.Studio.Infrastructure.Tenancy.ISystemScopeAuditor.Opened(string! reason, Prism.Studio.WorkspaceId? workspace, Prism.Studio.Kernel.Ids.UserId? user, System.DateTimeOffset at) -> void
+Prism.Studio.Infrastructure.Tenancy.LoggingSystemScopeAuditor
+Prism.Studio.Infrastructure.Tenancy.LoggingSystemScopeAuditor.LoggingSystemScopeAuditor(Microsoft.Extensions.Logging.ILogger<Prism.Studio.Infrastructure.Tenancy.LoggingSystemScopeAuditor!>! logger) -> void
+Prism.Studio.Infrastructure.Tenancy.LoggingSystemScopeAuditor.Opened(string! reason, Prism.Studio.WorkspaceId? workspace, Prism.Studio.Kernel.Ids.UserId? user, System.DateTimeOffset at) -> void
+Prism.Studio.Infrastructure.Tenancy.SystemScope
+Prism.Studio.Infrastructure.Tenancy.SystemScope.Begin(string! reason) -> System.IDisposable!
+Prism.Studio.Infrastructure.Tenancy.SystemScope.SystemScope(Prism.Studio.Infrastructure.Tenancy.ISystemScopeAuditor! auditor, System.TimeProvider! timeProvider) -> void
+Prism.Studio.Infrastructure.Tenancy.WorkspaceScope
+const Prism.Studio.Infrastructure.Api.EndpointModuleExtensions.WorkspaceRouteValue = "workspace" -> string!
+const Prism.Studio.Infrastructure.Api.HostCookies.Prefix = "__Host-" -> string!
+const Prism.Studio.Infrastructure.Api.OpenAiErrors.BasePath = "/openai/v1" -> string!
+const Prism.Studio.Infrastructure.Api.ProblemMapping.TypeBase = "https://prism.example/errors/" -> string!
+const Prism.Studio.Infrastructure.Api.ProblemMapping.UnexpectedCode = "studio.internal" -> string!
+const Prism.Studio.Infrastructure.Api.RequestProtection.AllowPlainHttpSetting = "Prism:Studio:Security:AllowPlainHttp" -> string!
+const Prism.Studio.Infrastructure.Api.RequestProtection.AntiforgeryHeader = "X-CSRF-Token" -> string!
+const Prism.Studio.Infrastructure.Api.RequestProtectionCodes.AntiforgeryFailed = "studio.auth.forgery_failed" -> string!
+const Prism.Studio.Infrastructure.Api.RequestProtectionCodes.HttpsRequired = "studio.auth.https_required" -> string!
+const Prism.Studio.Infrastructure.Audit.AuditActors.Key = "key" -> string!
+const Prism.Studio.Infrastructure.Audit.AuditActors.System = "system" -> string!
+const Prism.Studio.Infrastructure.Audit.AuditActors.User = "user" -> string!
+const Prism.Studio.Infrastructure.Http.EndpointAllowList.ContextKey = "Prism:Studio:Planes:Context:AllowedEndpoints" -> string!
+const Prism.Studio.Infrastructure.Http.OutboundHttpOptions.Section = "Prism:Studio:Http:Outbound" -> string!
+const Prism.Studio.Infrastructure.Localization.PlatformLanguages.Source = "en" -> string!
+const Prism.Studio.Infrastructure.Operations.OperationStates.Failed = "failed" -> string!
+const Prism.Studio.Infrastructure.Operations.OperationStates.Queued = "queued" -> string!
+const Prism.Studio.Infrastructure.Operations.OperationStates.Running = "running" -> string!
+const Prism.Studio.Infrastructure.Operations.OperationStates.Succeeded = "succeeded" -> string!
+const Prism.Studio.Infrastructure.Persistence.ConcurrencyToken.PropertyName = "xmin" -> string!
+const Prism.Studio.Infrastructure.Persistence.ModuleDbContext<TModule>.Schema = "prism_studio" -> string!
+const Prism.Studio.Infrastructure.Persistence.PersistenceErrors.StaleCode = "persistence.stale" -> string!
+const Prism.Studio.Infrastructure.Security.CredentialFormat.ApiKey = "psk_" -> string!
+const Prism.Studio.Infrastructure.Security.CredentialFormat.EmbedToken = "pet_" -> string!
+const Prism.Studio.Infrastructure.Security.CredentialFormat.ScannerPattern = "\\b(psk|pet)_[a-z0-9]{12}_[A-Za-z0-9_-]{43}\\b" -> string!
+override Prism.Studio.Infrastructure.Health.HealthCheckView.Equals(object? obj) -> bool
+override Prism.Studio.Infrastructure.Health.HealthCheckView.GetHashCode() -> int
+override Prism.Studio.Infrastructure.Health.HealthCheckView.ToString() -> string!
+override Prism.Studio.Infrastructure.Jobs.JobRequest.Equals(object? obj) -> bool
+override Prism.Studio.Infrastructure.Jobs.JobRequest.GetHashCode() -> int
+override Prism.Studio.Infrastructure.Jobs.JobRequest.ToString() -> string!
+override Prism.Studio.Infrastructure.Jobs.LeasedJob.Equals(object? obj) -> bool
+override Prism.Studio.Infrastructure.Jobs.LeasedJob.GetHashCode() -> int
+override Prism.Studio.Infrastructure.Jobs.LeasedJob.ToString() -> string!
+override Prism.Studio.Infrastructure.Limits.RateDecision.Equals(object? obj) -> bool
+override Prism.Studio.Infrastructure.Limits.RateDecision.GetHashCode() -> int
+override Prism.Studio.Infrastructure.Limits.RateDecision.ToString() -> string!
+override Prism.Studio.Infrastructure.Limits.RateLimit.Equals(object? obj) -> bool
+override Prism.Studio.Infrastructure.Limits.RateLimit.GetHashCode() -> int
+override Prism.Studio.Infrastructure.Limits.RateLimit.ToString() -> string!
+override Prism.Studio.Infrastructure.Messaging.OutboxMessage.Equals(object? obj) -> bool
+override Prism.Studio.Infrastructure.Messaging.OutboxMessage.GetHashCode() -> int
+override Prism.Studio.Infrastructure.Messaging.OutboxMessage.ToString() -> string!
+override Prism.Studio.Infrastructure.Operations.OperationError.Equals(object? obj) -> bool
+override Prism.Studio.Infrastructure.Operations.OperationError.GetHashCode() -> int
+override Prism.Studio.Infrastructure.Operations.OperationError.ToString() -> string!
+override Prism.Studio.Infrastructure.Operations.OperationView.Equals(object? obj) -> bool
+override Prism.Studio.Infrastructure.Operations.OperationView.GetHashCode() -> int
+override Prism.Studio.Infrastructure.Operations.OperationView.ToString() -> string!
+override Prism.Studio.Infrastructure.Persistence.ModuleDbContext<TModule>.ConfigureConventions(Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder) -> void
+override Prism.Studio.Infrastructure.Persistence.ModuleDbContext<TModule>.OnConfiguring(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder) -> void
+override sealed Prism.Studio.Infrastructure.Persistence.ModuleDbContext<TModule>.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
+static Prism.Studio.Infrastructure.Api.EndpointModuleExtensions.AddEndpointModule<TModule>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Infrastructure.Api.EndpointModuleExtensions.MapApiGroup(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix, string! tag) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static Prism.Studio.Infrastructure.Api.EndpointModuleExtensions.MapPrismStudioEndpoints(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
+static Prism.Studio.Infrastructure.Api.EndpointModuleExtensions.MapWorkspaceGroup(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! prefix, string! tag) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static Prism.Studio.Infrastructure.Api.HostCookies.For(Microsoft.Extensions.Configuration.IConfiguration! configuration, Microsoft.Extensions.Hosting.IHostEnvironment! environment) -> Prism.Studio.Infrastructure.Api.HostCookies!
+static Prism.Studio.Infrastructure.Api.KernelProblems.Map(Prism.Studio.Kernel.ErrorKind kind) -> Prism.Studio.ErrorKind
+static Prism.Studio.Infrastructure.Api.KernelProblems.ToHttpResult(this Prism.Studio.Kernel.Result result) -> Microsoft.AspNetCore.Http.IResult!
+static Prism.Studio.Infrastructure.Api.KernelProblems.ToHttpResult<T>(this Prism.Studio.Kernel.Result<T> result) -> Microsoft.AspNetCore.Http.IResult!
+static Prism.Studio.Infrastructure.Api.KernelProblems.ToProblem(this Prism.Studio.Kernel.Error! error) -> Microsoft.AspNetCore.Http.IResult!
+static Prism.Studio.Infrastructure.Api.KernelProblems.ToStudio(this Prism.Studio.Kernel.Error! error) -> Prism.Studio.Error!
+static Prism.Studio.Infrastructure.Api.OpenAiErrors.Body(Prism.Studio.Error! error, string? param = null) -> System.Text.Json.Nodes.JsonObject!
+static Prism.Studio.Infrastructure.Api.OpenAiErrors.Body(int status, string! message, string? code, string? param = null) -> System.Text.Json.Nodes.JsonObject!
+static Prism.Studio.Infrastructure.Api.OpenAiErrors.Result(Prism.Studio.Error! error, string? param = null) -> Microsoft.AspNetCore.Http.IResult!
+static Prism.Studio.Infrastructure.Api.OpenAiErrors.Result(int status, string! message, string? code, string? param = null) -> Microsoft.AspNetCore.Http.IResult!
+static Prism.Studio.Infrastructure.Api.OpenAiErrors.TypeOf(int status) -> string!
+static Prism.Studio.Infrastructure.Api.OpenAiErrors.WriteAsync(Microsoft.AspNetCore.Http.HttpContext! context, Prism.Studio.Error! error) -> System.Threading.Tasks.Task!
+static Prism.Studio.Infrastructure.Api.ProblemMapping.TitleOf(Prism.Studio.ErrorKind kind) -> string!
+static Prism.Studio.Infrastructure.Api.ProblemMapping.ToHttpResult<T>(this Prism.Studio.Result<T> result) -> Microsoft.AspNetCore.Http.IResult!
+static Prism.Studio.Infrastructure.Api.ProblemMapping.ToProblem(this Prism.Studio.Error! error) -> Microsoft.AspNetCore.Http.IResult!
+static Prism.Studio.Infrastructure.Api.ProblemMapping.ToProblemDetails(Prism.Studio.Error! error, string? traceId = null) -> Microsoft.AspNetCore.Mvc.ProblemDetails!
+static Prism.Studio.Infrastructure.Api.RequestProtection.AllowsPlainHttp(Microsoft.Extensions.Configuration.IConfiguration! configuration, Microsoft.Extensions.Hosting.IHostEnvironment! environment) -> bool
+static Prism.Studio.Infrastructure.Api.RequestProtection.Protected(this Microsoft.AspNetCore.Routing.RouteGroupBuilder! group) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static Prism.Studio.Infrastructure.Audit.AuditActors.Of(Prism.Studio.Principal! principal) -> (string! Kind, string! Id)
+static Prism.Studio.Infrastructure.Dispatching.DispatchingServiceCollectionExtensions.AddPrismStudioDispatching(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Infrastructure.Dispatching.DispatchingServiceCollectionExtensions.AddRequestHandlersFrom(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Reflection.Assembly! assembly) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Infrastructure.Health.HealthCheckView.operator !=(Prism.Studio.Infrastructure.Health.HealthCheckView? left, Prism.Studio.Infrastructure.Health.HealthCheckView? right) -> bool
+static Prism.Studio.Infrastructure.Health.HealthCheckView.operator ==(Prism.Studio.Infrastructure.Health.HealthCheckView? left, Prism.Studio.Infrastructure.Health.HealthCheckView? right) -> bool
+static Prism.Studio.Infrastructure.Health.HealthStates.Worst(System.Collections.Generic.IEnumerable<Prism.Studio.Infrastructure.Health.HealthState>! states) -> Prism.Studio.Infrastructure.Health.HealthState
+static Prism.Studio.Infrastructure.Http.CappedContent.ReadAsStringAsync(System.Net.Http.HttpResponseMessage! response, long maxBytes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<(string! Text, bool Truncated)>!
+static Prism.Studio.Infrastructure.Http.EndpointAllowList.IsAllowed(System.Uri? endpoint, System.Collections.Generic.IEnumerable<string!>? allowed) -> bool
+static Prism.Studio.Infrastructure.Http.EndpointAllowList.IsWellFormed(System.Uri? endpoint) -> bool
+static Prism.Studio.Infrastructure.Http.OutboundGuard.IsPrivate(System.Net.IPAddress! address) -> bool
+static Prism.Studio.Infrastructure.Jobs.JobRequest.operator !=(Prism.Studio.Infrastructure.Jobs.JobRequest? left, Prism.Studio.Infrastructure.Jobs.JobRequest? right) -> bool
+static Prism.Studio.Infrastructure.Jobs.JobRequest.operator ==(Prism.Studio.Infrastructure.Jobs.JobRequest? left, Prism.Studio.Infrastructure.Jobs.JobRequest? right) -> bool
+static Prism.Studio.Infrastructure.Jobs.LeasedJob.operator !=(Prism.Studio.Infrastructure.Jobs.LeasedJob? left, Prism.Studio.Infrastructure.Jobs.LeasedJob? right) -> bool
+static Prism.Studio.Infrastructure.Jobs.LeasedJob.operator ==(Prism.Studio.Infrastructure.Jobs.LeasedJob? left, Prism.Studio.Infrastructure.Jobs.LeasedJob? right) -> bool
+static Prism.Studio.Infrastructure.Limits.RateDecision.Admit(System.DateTimeOffset reset) -> Prism.Studio.Infrastructure.Limits.RateDecision!
+static Prism.Studio.Infrastructure.Limits.RateDecision.Refuse(System.DateTimeOffset reset, System.DateTimeOffset now) -> Prism.Studio.Infrastructure.Limits.RateDecision!
+static Prism.Studio.Infrastructure.Limits.RateDecision.operator !=(Prism.Studio.Infrastructure.Limits.RateDecision? left, Prism.Studio.Infrastructure.Limits.RateDecision? right) -> bool
+static Prism.Studio.Infrastructure.Limits.RateDecision.operator ==(Prism.Studio.Infrastructure.Limits.RateDecision? left, Prism.Studio.Infrastructure.Limits.RateDecision? right) -> bool
+static Prism.Studio.Infrastructure.Limits.RateLimit.App.get -> Prism.Studio.Infrastructure.Limits.RateLimit!
+static Prism.Studio.Infrastructure.Limits.RateLimit.AppCaller.get -> Prism.Studio.Infrastructure.Limits.RateLimit!
+static Prism.Studio.Infrastructure.Limits.RateLimit.Key.get -> Prism.Studio.Infrastructure.Limits.RateLimit!
+static Prism.Studio.Infrastructure.Limits.RateLimit.Publish.get -> Prism.Studio.Infrastructure.Limits.RateLimit!
+static Prism.Studio.Infrastructure.Limits.RateLimit.Test.get -> Prism.Studio.Infrastructure.Limits.RateLimit!
+static Prism.Studio.Infrastructure.Limits.RateLimit.operator !=(Prism.Studio.Infrastructure.Limits.RateLimit? left, Prism.Studio.Infrastructure.Limits.RateLimit? right) -> bool
+static Prism.Studio.Infrastructure.Limits.RateLimit.operator ==(Prism.Studio.Infrastructure.Limits.RateLimit? left, Prism.Studio.Infrastructure.Limits.RateLimit? right) -> bool
+static Prism.Studio.Infrastructure.Localization.PlatformLanguages.Of(string? locale) -> System.Globalization.CultureInfo!
+static Prism.Studio.Infrastructure.Localization.PlatformLanguages.OfAcceptLanguage(System.Collections.Generic.IList<Microsoft.Net.Http.Headers.StringWithQualityHeaderValue!>? accepted) -> System.Globalization.CultureInfo!
+static Prism.Studio.Infrastructure.Localization.PlatformLanguages.Supported.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Infrastructure.Localization.PlatformLanguages.UsePrismStudioLanguage(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
+static Prism.Studio.Infrastructure.Localization.ProblemTexts.All.get -> Prism.Studio.Infrastructure.Localization.ResourceStrings!
+static Prism.Studio.Infrastructure.Localization.ProblemTexts.Codes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Prism.Studio.Infrastructure.Localization.ProblemTexts.Detail(string! code, System.Globalization.CultureInfo? culture = null) -> string?
+static Prism.Studio.Infrastructure.Localization.ProblemTexts.Next(string! code, System.Globalization.CultureInfo? culture = null) -> string?
+static Prism.Studio.Infrastructure.Localization.ProblemTexts.Title(string! code, System.Globalization.CultureInfo? culture = null) -> string?
+static Prism.Studio.Infrastructure.Messaging.OutboxMessage.operator !=(Prism.Studio.Infrastructure.Messaging.OutboxMessage? left, Prism.Studio.Infrastructure.Messaging.OutboxMessage? right) -> bool
+static Prism.Studio.Infrastructure.Messaging.OutboxMessage.operator ==(Prism.Studio.Infrastructure.Messaging.OutboxMessage? left, Prism.Studio.Infrastructure.Messaging.OutboxMessage? right) -> bool
+static Prism.Studio.Infrastructure.Operations.OperationError.operator !=(Prism.Studio.Infrastructure.Operations.OperationError? left, Prism.Studio.Infrastructure.Operations.OperationError? right) -> bool
+static Prism.Studio.Infrastructure.Operations.OperationError.operator ==(Prism.Studio.Infrastructure.Operations.OperationError? left, Prism.Studio.Infrastructure.Operations.OperationError? right) -> bool
+static Prism.Studio.Infrastructure.Operations.OperationView.operator !=(Prism.Studio.Infrastructure.Operations.OperationView? left, Prism.Studio.Infrastructure.Operations.OperationView? right) -> bool
+static Prism.Studio.Infrastructure.Operations.OperationView.operator ==(Prism.Studio.Infrastructure.Operations.OperationView? left, Prism.Studio.Infrastructure.Operations.OperationView? right) -> bool
+static Prism.Studio.Infrastructure.Persistence.ConcurrencyToken.Apply(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
+static Prism.Studio.Infrastructure.Persistence.JsonColumnExtensions.OwnsJson<TEntity, TDocument>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, TDocument?>!>! navigation, System.Action<Microsoft.EntityFrameworkCore.Metadata.Builders.OwnedNavigationBuilder<TEntity!, TDocument!>!>? configure = null) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
+static Prism.Studio.Infrastructure.Persistence.PersistenceErrors.From(Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException! exception) -> Prism.Studio.Kernel.Error!
+static Prism.Studio.Infrastructure.Persistence.PersistenceServiceCollectionExtensions.AddModuleDbContext<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Prism.Studio.Infrastructure.Persistence.SnakeCase.Of(string! name) -> string!
+static Prism.Studio.Infrastructure.Persistence.StronglyTypedIdConvention.Configure(Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, System.Collections.Generic.IEnumerable<System.Reflection.Assembly!>! assemblies) -> void
+static Prism.Studio.Infrastructure.Persistence.StronglyTypedIdConvention.IdTypesOf(System.Reflection.Assembly! assembly) -> System.Collections.Generic.IEnumerable<System.Type!>!
+static Prism.Studio.Infrastructure.Security.CredentialFormat.Hash(string! value) -> byte[]!
+static Prism.Studio.Infrastructure.Security.CredentialFormat.Matches(string! presented, byte[]! stored) -> bool
+static Prism.Studio.Infrastructure.Security.CredentialFormat.New(string! kind) -> (string! Value, string! Prefix, byte[]! Hash)
+static Prism.Studio.Infrastructure.Security.CredentialFormat.Parse(string? value) -> (string! Kind, string! Prefix)?
+static Prism.Studio.Infrastructure.Security.EmbedOrigins.Admits(Microsoft.AspNetCore.Http.HttpRequest! request, System.Collections.Generic.IReadOnlyList<string!>! origins) -> bool
+static Prism.Studio.Infrastructure.Security.EmbedOrigins.FrameAncestors(System.Collections.Generic.IEnumerable<string!>? origins) -> string!
+static Prism.Studio.Infrastructure.Security.EmbedOrigins.IsCrossOrigin(Microsoft.AspNetCore.Http.HttpRequest! request) -> bool
+static Prism.Studio.Infrastructure.Security.EmbedOrigins.Normalise(string? origin) -> string?
+static Prism.Studio.Infrastructure.Security.EmbedOrigins.Of(Microsoft.AspNetCore.Http.HttpRequest! request) -> string?
+static Prism.Studio.Infrastructure.Security.EmbedOrigins.Own(Microsoft.AspNetCore.Http.HttpRequest! request) -> string!
+static Prism.Studio.Infrastructure.Security.PiiPatterns.IsIban(string! value) -> bool
+static Prism.Studio.Infrastructure.Security.PiiPatterns.Mask(string! text, System.Collections.Generic.IEnumerable<string!>! kinds) -> (string! Text, System.Collections.Generic.IReadOnlyList<string!>! Found)
+static Prism.Studio.Infrastructure.Security.PiiPatterns.PassesLuhn(string! value) -> bool
+static Prism.Studio.Infrastructure.Tenancy.WorkspaceScope.Begin(Prism.Studio.WorkspaceId workspace, Prism.Studio.Kernel.Ids.UserId? user = null, Prism.Studio.Kernel.WorkspaceRole? role = null) -> System.IDisposable!
+static Prism.Studio.Infrastructure.Tenancy.WorkspaceScope.CurrentRole.get -> Prism.Studio.Kernel.WorkspaceRole?
+static Prism.Studio.Infrastructure.Tenancy.WorkspaceScope.CurrentUser.get -> Prism.Studio.Kernel.Ids.UserId?
+static Prism.Studio.Infrastructure.Tenancy.WorkspaceScope.CurrentWorkspace.get -> Prism.Studio.WorkspaceId?
+static Prism.Studio.Infrastructure.Tenancy.WorkspaceScope.IsSystem.get -> bool
+static Prism.Studio.Infrastructure.Tenancy.WorkspaceScope.SystemReason.get -> string?
+static readonly Prism.Studio.Infrastructure.Api.HostCookies.HttpsOnly -> Prism.Studio.Infrastructure.Api.HostCookies!
+static readonly Prism.Studio.Infrastructure.Api.HostCookies.PlainHttpAllowed -> Prism.Studio.Infrastructure.Api.HostCookies!
+static readonly Prism.Studio.Infrastructure.Security.PiiPatterns.Kinds -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly Prism.Studio.Infrastructure.Security.PiiPatterns.MatchTimeout -> System.TimeSpan
+virtual Prism.Studio.Infrastructure.Dispatching.RequestHandlerDelegate<TResult>.Invoke() -> System.Threading.Tasks.Task<Prism.Studio.Kernel.Result<TResult>>!
+virtual Prism.Studio.Infrastructure.Persistence.ModuleDbContext<TModule>.ConfigureModule(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void

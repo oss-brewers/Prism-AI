@@ -1,4 +1,3 @@
-using System.Net;
 using System.Runtime.CompilerServices;
 using Microsoft.Kiota.Abstractions;
 using Microsoft.Kiota.Abstractions.Authentication;
@@ -7,8 +6,8 @@ using Microsoft.Kiota.Bundle;
 using Microsoft.Kiota.Http.HttpClientLibrary;
 using Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options;
 using PrismRag.Client.Generated;
-using PrismRag.Client.Generated.Api.V1;
 using PrismRag.Client.Generated.Models;
+using PrismRag.Client.Generated.Rag.V1;
 
 namespace PrismRag.Client;
 
@@ -33,8 +32,6 @@ public sealed class PrismRagClient : IDisposable
         Api = new PrismRagApiClient(adapter);
         Datasets = new DatasetOperations(this);
         Documents = new DocumentOperations(this);
-        Assistants = new AssistantOperations(this);
-        Agents = new AgentOperations(this);
     }
 
     /// <summary>The workspace the following requests act in, such as one switched to after signing in; the personal one when null.</summary>
@@ -48,7 +45,7 @@ public sealed class PrismRagClient : IDisposable
     public PrismRagApiClient Api { get; }
 
     /// <summary>Version 1 of the management API, such as <c>V1.Me.GetAsync()</c>.</summary>
-    public V1RequestBuilder V1 => Api.Api.V1;
+    public V1RequestBuilder V1 => Api.Rag.V1;
 
     /// <summary>Datasets beyond the generated API: <see cref="DatasetOperations.UploadAsync(string, Stream, string, UploadOptions?, CancellationToken)"/>, a file sent in parts that resumes after a failed part.</summary>
     public DatasetOperations Datasets { get; }
@@ -56,11 +53,6 @@ public sealed class PrismRagClient : IDisposable
     /// <summary>Documents beyond the generated API: <see cref="DocumentOperations.WaitForIngestionAsync"/>.</summary>
     public DocumentOperations Documents { get; }
 
-    /// <summary>Chat assistants beyond the generated API: <see cref="AssistantOperations.AskAsync(string, string, CancellationToken)"/>, an answer streamed as typed events.</summary>
-    public AssistantOperations Assistants { get; }
-
-    /// <summary>Agents beyond the generated API: <see cref="AgentOperations.RunAsync(string, string, CancellationToken)"/>, a run streamed as typed events.</summary>
-    public AgentOperations Agents { get; }
 
     /// <summary>The HTTP client underneath, with the same credential, workspace and retries, for what the generated API does not cover.</summary>
     public HttpClient Http => _http;
@@ -92,10 +84,6 @@ public sealed class PrismRagClient : IDisposable
         var transport = options.Transport ?? new SocketsHttpHandler { UseCookies = false };
         var handlers = KiotaClientFactory.CreateDefaultHandlers([new RetryHandlerOption { MaxRetry = options.MaxRetries }]);
         handlers.Add(new CredentialHandler(options));
-        if (options.ApiKey is null)
-        {
-            handlers.Add(new CookieHandler(options.Cookies ?? new CookieContainer()));
-        }
 
         var http = new HttpClient(KiotaClientFactory.ChainHandlersCollectionAndGetFirstLink(transport, [.. handlers])!)
         {
@@ -128,7 +116,7 @@ public sealed class PrismRagClient : IDisposable
     /// is not resumed when its connection drops: ask for it again. A failure before the stream begins is thrown as the
     /// <see cref="Problem"/> the API answered with.
     /// </summary>
-    /// <param name="path">The address, relative to the deployment, such as <c>/api/v1/models/chat</c>.</param>
+    /// <param name="path">The address, relative to the deployment, such as <c>/rag/v1/models/chat</c>.</param>
     /// <param name="body">The request, a model of the generated client.</param>
     /// <param name="cancellationToken">Stops the request and the reading.</param>
     /// <returns>The events, until the server ends the stream.</returns>
@@ -175,54 +163,14 @@ public sealed class PrismRagClient : IDisposable
         _http.Dispose();
     }
 
-    /// <summary>Keeps the cookies of a session, as a browser does, whatever the transport underneath.</summary>
-    private sealed class CookieHandler(CookieContainer cookies) : DelegatingHandler
-    {
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            var address = request.RequestUri!;
-            if (cookies.GetCookieHeader(address) is { Length: > 0 } header)
-            {
-                request.Headers.Remove("Cookie");
-                request.Headers.Add("Cookie", header);
-            }
-
-            var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-            if (response.Headers.TryGetValues("Set-Cookie", out var values))
-            {
-                foreach (var value in values)
-                {
-                    cookies.SetCookies(address, value);
-                }
-            }
-
-            return response;
-        }
-    }
-
-    /// <summary>Adds the API key, or the anti-forgery token of a session, and the workspace to every request.</summary>
+    /// <summary>Adds the credential (an API key or an access token) and the workspace to every request.</summary>
     private sealed class CredentialHandler(PrismRagClientOptions options) : DelegatingHandler
     {
-        // The anti-forgery cookie, under the __Host- prefix where the deployment does not allow plain HTTP, and without it where it does.
-        private const string AntiforgeryCookie = "prismrag_antiforgery=";
-        private const string HostPrefixedAntiforgeryCookie = "__Host-" + AntiforgeryCookie;
-
-        private static readonly HashSet<HttpMethod> _stateChanging = [HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete];
-
-        private readonly SemaphoreSlim _antiforgeryLock = new(1, 1);
-        private (string Header, string Token)? _antiforgery;
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (options.ApiKey is { } key)
+            if (options.ApiKey is { } key && request.Headers.Authorization is null)
             {
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
-            }
-            else if (_stateChanging.Contains(request.Method))
-            {
-                var (header, token) = await AntiforgeryAsync(request.RequestUri!, cancellationToken).ConfigureAwait(false);
-                request.Headers.Remove(header);
-                request.Headers.Add(header, token);
             }
 
             if (options.Workspace is { Length: > 0 } workspace && !request.Headers.Contains(WorkspaceHeader))
@@ -230,60 +178,7 @@ public sealed class PrismRagClient : IDisposable
                 request.Headers.Add(WorkspaceHeader, workspace);
             }
 
-            var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-
-            // The token belongs to the session it was issued in: signing in or out starts another, which needs its own.
-            if (response.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(cookie => !cookie.StartsWith(AntiforgeryCookie, StringComparison.Ordinal) && !cookie.StartsWith(HostPrefixedAntiforgeryCookie, StringComparison.Ordinal)))
-            {
-                _antiforgery = null;
-            }
-
-            return response;
-        }
-
-        /// <summary>The session's anti-forgery token, fetched once; its cookie lands in the container beside the session's.</summary>
-        private async Task<(string Header, string Token)> AntiforgeryAsync(Uri requestUri, CancellationToken cancellationToken)
-        {
-            if (_antiforgery is { } known)
-            {
-                return known;
-            }
-
-            await _antiforgeryLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                if (_antiforgery is { } fetched)
-                {
-                    return fetched;
-                }
-
-                using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(requestUri, "/api/v1/auth/antiforgery"));
-                using var response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-                if (!response.IsSuccessStatusCode)
-                {
-                    throw new HttpRequestException($"The deployment gave no anti-forgery token ({(int)response.StatusCode}).", null, response.StatusCode);
-                }
-
-                using var body = await System.Text.Json.JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), cancellationToken: cancellationToken).ConfigureAwait(false);
-                var token = body.RootElement.GetProperty("token").GetString() ?? string.Empty;
-                var header = body.RootElement.TryGetProperty("headerName", out var name) && name.GetString() is { Length: > 0 } named ? named : "X-CSRF-TOKEN";
-                _antiforgery = (header, token);
-                return (header, token);
-            }
-            finally
-            {
-                _antiforgeryLock.Release();
-            }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                _antiforgeryLock.Dispose();
-            }
-
-            base.Dispose(disposing);
+            return base.SendAsync(request, cancellationToken);
         }
     }
 }

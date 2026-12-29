@@ -82,6 +82,41 @@ Describe 'The results of the controls' {
     }
 }
 
+Describe 'The files of the pack' {
+    It 'says which are present, which a skipped writer could not write, and which a writer that ran did not write' {
+        $pack = Join-Path $TestDrive 'files'
+        New-Item -ItemType Directory -Force (Join-Path $pack 'data-flow') | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $pack 'data-flow/egress-observed.json'), '{}')
+        $writers = [ordered]@{
+            'data-flow/egress-observed.json'     = 'EgressInventoryTests'
+            'data-flow/data-flow-inventory.json' = 'DataFlowInventoryTests'
+            'controls/linked-tests.json'         = 'EvidencePackBuildTests'
+            'retention/deletion-reports.json'    = 'DeletionCheckTests'
+        }
+        $byClass = @{
+            'N.Security.EgressInventoryTests'     = [pscustomobject]@{ Class = 'N.Security.EgressInventoryTests'; Passed = 1; Failed = 0; NotRun = 0 }
+            'N.Compliance.DataFlowInventoryTests' = [pscustomobject]@{ Class = 'N.Compliance.DataFlowInventoryTests'; Passed = 0; Failed = 0; NotRun = 5 }
+            'N.Compliance.EvidencePackBuildTests' = [pscustomobject]@{ Class = 'N.Compliance.EvidencePackBuildTests'; Passed = 2; Failed = 0; NotRun = 4 }
+        }
+
+        $states = @(Get-PackFileState -Pack $pack -Writers $writers -ByClass $byClass)
+
+        $states.State | Should -Be @('present', 'skipped', 'missing', 'skipped')
+        $states[2].Writer | Should -Be 'EvidencePackBuildTests'
+    }
+
+    It 'expects exactly the files the writers write, and none of the retired audit and retention parts' {
+        $builder = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot '../../build/targets/evidence-pack.ps1'))
+        $expected = [regex]::Match($builder, '\$expectedFiles\s*=\s*@\(([^)]*)\)').Groups[1].Value
+        $listed = @([regex]::Matches($expected, "'([^']+)'") | ForEach-Object { $_.Groups[1].Value })
+        $written = @([regex]::Matches([regex]::Match($builder, '(?s)\$writers = \[ordered\]@\{(.*?)\r?\n\}').Groups[1].Value, "'([^']+)'\s*=") | ForEach-Object { $_.Groups[1].Value })
+
+        $listed | Should -Be $written
+        $listed | Should -Not -Contain 'audit/audit-sample.jsonl'
+        $listed | Should -Not -Contain 'retention/deletion-reports.json'
+    }
+}
+
 Describe 'The manifest' {
     It 'lists every file but itself with its SHA-256, under the commit' {
         $folder = Join-Path $TestDrive 'pack'

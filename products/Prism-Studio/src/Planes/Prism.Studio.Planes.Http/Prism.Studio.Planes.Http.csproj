@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The HTTP bindings of the model, agent and run planes (T12.3; L06, sections 1, 2.2, 4 and 9): Prism Gateway, Prism-Agents and Prism AI
+       Workflow reached at an address over their own HTTP APIs, each call with a service token for the component's audience. It references
+       nothing of a component (design 01, section 3, rule 5): the wire forms are written here from the components' published descriptions. Also
+       the HTTP reader of published artefacts, and the readers of a run's identity and passages from the apps part, for a runtime host that is not given
+       access to Studio's schema (L09, section 7). -->
+  <PropertyGroup>
+    <RootNamespace>Prism.Studio.Planes.Http</RootNamespace>
+    <Description>The HTTP planes of Prism AI Studio: Prism Gateway, Prism-Agents and Prism AI Workflow at an address, and published artefacts read from the design part.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Prism.Studio.Planes.Http.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Abstractions\Prism.Studio.Abstractions\Prism.Studio.Abstractions.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\Prism.Studio.Infrastructure\Prism.Studio.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

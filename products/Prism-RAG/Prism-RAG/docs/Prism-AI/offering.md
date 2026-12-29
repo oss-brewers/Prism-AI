@@ -1,79 +1,64 @@
 # The offering
 
-**Level:** Beginner → Intermediate · **Status:** Partly available — every row below says whether it is built or designed, and which work package and release bring what is not built yet
+**Level:** Beginner → Intermediate · **Status:** Nothing of the suite is released. Prism-RAG's state is from its [status](../../../design/implementation/STATUS.md); the other components' from the suite architecture of 2026-12-25 and Prism AI Studio's status of 2026-12-27
 
 ## In short
 
-The suite offers two things an organisation adopting AI needs: **knowledge it can trust** (Prism-RAG) and **processes it can govern** (Prism Workflow). This page lists what each product offers, area by area, with an honest status: *Built* means on the product's main branch and tested; *Designed — WP-x.y (Rn)* means specified in full and scheduled, but not usable yet. Prism-RAG's statuses come from its [status tracker](../../../implementation/STATUS.md); Prism Workflow's from its own [README](https://github.com/oss-brewers/Prism-Workflow#readme) and [wiki](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/wiki.md#current-implementation-status).
+The suite gives a .NET organisation AI that it runs on its own infrastructure and can hold to account: solutions people build without code (Prism AI Studio), answers that cite their sources (Prism-RAG), agents whose every action is bounded and recorded (Prism-Agents), work that survives restarts and waits for people (Prism AI Workflow), and model use that is metered and capped (Prism Gateway). It needs PostgreSQL and a model endpoint, hosted or local, and nothing else. This page says what each component offers, used alone and together, and where each stands.
 
-## Who the suite is for
+## Who starts where
 
-| Organisation | Starts with | Adds |
+| Starting point | First step | Next steps |
 |---|---|---|
-| A .NET shop that wants answers from its own documents, with sources | Prism-RAG: datasets, retrieval, chat assistants | Prism Workflow when answers must feed an approved process |
-| A team automating regulated or long-running processes | Prism Workflow: workflows, gates, audit records | Prism-RAG when a step needs evidence from documents |
-| A platform team that wants one place to operate every AI workflow | Both, with Prism Workflow hosting Prism-RAG's runs | — |
+| AI solutions for an organisation, built without code | Prism AI Studio | Prism-RAG, when a solution needs a context layer; the rest comes with Studio |
+| A knowledge backend for an application of one's own | **Prism-RAG** | Prism-Agents when the application's agents should use it; Studio when people should build on it without code |
+| An AI feature in a .NET application | Prism-Agents, in process | Prism AI Workflow for runs that survive restarts or wait for approval; Prism-RAG for the organisation's knowledge |
+| A business process that must not lose its place | Prism AI Workflow | Prism-Agents for a step done by an agent; Prism-RAG for a step that needs cited evidence |
+| Several model providers under one budget | Prism Gateway | Prism-Agents when calls become agents; Prism AI Workflow when they become steps of a process |
 
-## Prism-RAG
+## Prism-RAG: the context layer
 
-A self-hostable knowledge and agent platform for .NET. See [What is Prism-RAG?](../getting-started/what-is-prism-rag.md).
+A knowledge backend with a REST API, an MCP server, clients and a command-line tool, and no screen. See [What is Prism-RAG?](../getting-started/what-is-prism-rag.md).
 
-| Area | What it offers | Status |
+| Area | What it offers | State |
 |---|---|---|
-| **Accounts and workspaces** | Local accounts, bootstrap of the first administrator, workspaces with owner, admin, editor and viewer roles, invitations, API keys with scopes, embed tokens, workspace isolation in the application and the database | Built (Phase 1) |
-| **Administration** | Runtime settings, hash-chained append-only audit log with export and verification, operations, system information, rate and body-size limits | Built (Phase 1) |
-| **Plugins** | Every external dependency behind a port, with conformance kits; compiled-in and dynamically loaded plugins | Built (Phase 0) |
-| **Clients and tools** | Versioned REST API with its OpenAPI description, a .NET client, a TypeScript client, the `prismrag` CLI, the web shell | Built (WP-1.11, WP-1.12) |
-| **Model providers** | Provider catalogue and instances, model registry and defaults, usage metering; OpenAI, OpenAI-compatible and Ollama providers first, then Azure OpenAI, Anthropic, Google and Bedrock | Designed — Phase 2 (R1); the further providers R2–R3 |
-| **Datasets and ingestion** | Upload, parse, chunk with templates, embed and index; ingestion as durable workflow runs; chunk inspection and correction | Designed — Phase 3 (R1) |
-| **Retrieval and chat** | Hybrid keyword and vector retrieval, reranking, cited answers, chat assistants, an OpenAI-compatible API | Designed — Phase 4 (R1) |
-| **Document intelligence** | Layout-aware PDF parsing with OCR and table recognition, enrichment | Designed — Phase 5 (R2) |
-| **Agents and workflows** | Agents and canvas workflows on Agent Framework, tools, MCP, a code sandbox, approvals, triggers; the workflow host port with a built-in host | Designed — Phase 6 (R3); port WP-3.15 |
-| **Knowledge depth and reach** | Knowledge compilation, memory, connectors to drives, wikis and mail, chat channels | Designed — Phases 7 and 8 (R4) |
-| **Enterprise hardening** | Selected P3 requirements, more provider plugins, a migration toolkit | Designed — Phase 10 (R5) |
+| Content | Datasets, documents with generations, chunks you can inspect and correct, metadata, tags, access lists; streamed, resumable, scanned uploads | Built |
+| Sources | Thirteen connectors (drives, wikis, object stores, sites, feeds, REST, GitHub), scheduled sync, prune, permissions from the source | Built |
+| Understanding | Parsing with layout analysis in a supervised child process, chunking, enrichment, extraction to metadata, records, a graph or claims | Built |
+| Templates, skills and functions | Versioned templates of six kinds (ingestion, extraction, compilation, retrieval, ontology, profile), tested before publication; skills that guide a model; deterministic supporting functions; built-in ontologies (general, organisation, legal, biomedical) and seven profiles | Built (C4, C5) |
+| Compiled knowledge | Trees, page indexes, timelines, wikis, the graph of entities and relations, communities and their reports | Built (C4, C5) |
+| Retrieval | One pipeline; the strategies `hybrid`, `graph`, `corrective`, `agentic` (with a host's agent) and `sql`; reranking; evaluation by strategy | Built (C5); each strategy's record under real models at the milestone *Four forms of RAG* |
+| Answers | A stateless, streamed, cited answer; an answer check that removes unsupported sentences; attribution of a caller's own text | Built (C5) |
+| Memory | Messages and extracted items, searched by user, agent and session; an end user's data forgotten in one call | Built (C6) |
+| Access | Tenants and principals from any identity provider's tokens, `prk_` API keys, grants, document access on every path | Built (C6) |
+| Operations | Tenant limits, erasure and export, outbound webhooks, index migration and rebuild, re-embedding, health, telemetry | Built (C6); deployment assets and images (C7.3) |
+| Embedding | The server package: `AddPrismRag` and `MapPrismRag` in another host, with chosen route groups behind its policy | Built (C6.6); packable with the engine's packages (C7.3), published with release 1.0 (C7.6) |
 
-Deployment: one container and PostgreSQL at the smallest, scaling out to separate workers and specialised stores; see [deployment profiles](../operate/deployment-profiles.md). Licence: Apache 2.0.
+Deployment: one container and PostgreSQL at the smallest, scaling out to separate workers and specialised stores. Licence: Apache 2.0. Release 1.0 is work package C7.6, which waits on the owner.
 
-## Prism Workflow
+## The other components
 
-A .NET workflow runtime and HTTP host for durable, observable workflow instances, built on Agent Framework workflows. See its [README](https://github.com/oss-brewers/Prism-Workflow#readme).
-
-| Area | What it offers | Status |
+| Component | Used alone, it offers | State |
 |---|---|---|
-| **Authoring** | Workflows in C# (`IWorkflowDefinition`) or as JSON documents in the Prism DSL (`prism.workflow/1.0`), validated against a published schema; node kinds `transform`, `http`, `llm`, `delay`, `approval`, `publish`, `wait-event`, `fan-in`, `custom` | Built |
-| **Durable execution** | Version resolution, bounded concurrency, leases, retries with failure classification, checkpoints, cancellation, suspend and resume, retry and rerun | Built; the [wiki](https://github.com/oss-brewers/Prism-Workflow/blob/master/docs/wiki.md#current-implementation-status) names one gap: an instance parked on an approval re-runs its graph from the start after the decision |
-| **Human approval gates** | Gates on any node, always or under a predicate; assignees, quorum, expiry with `deadStop`, `reject`, `autoApprove` or `escalate`; segregation of duties; locked gates as floors | Built |
-| **Per-tenant configuration** | Tenants change whether each node runs autonomously or waits for approval, per workflow version, without a redeploy | Built (API only; not yet in the control plane) |
-| **Events and history** | A durable, gap-free event log per instance; server-sent events with `Last-Event-ID` catch-up; notification levels per workflow | Built |
-| **Event-driven pipelines** | A topic broker: publish a domain event, start a workflow on one, or park an instance until one arrives; in-process by default, RabbitMQ or Redis across services | Built |
-| **Model calls** | `LlmExecutor` with `llm.completed` per call (model, prompt version, tokens, cost, latency), optional streamed deltas, cost drift | Built |
-| **Audit records** | Per-workflow records of plan, input and output sections, read back with the instance's state | Built |
-| **Operations** | Control plane (dashboard, workflow catalogue, instance detail with a live graph and event stream, approval queue), health probes, OpenTelemetry | Built |
-| **Embedding** | The runtime without its HTTP interface beneath another platform: workflows from a run-time source, Agent Framework executors with gates, every engine event recorded, store contracts for a host's own stores | Built (Prism Workflow's commit `d315645`, 2026-11-25) |
-| **Durable infrastructure** | SQL Server stores, Redis Streams and broker, RabbitMQ broker; in-memory stores by default (development only) | Built |
-
-Delivery: the library `PrismAI.Workflow` on nuget.org with its contract kit `PrismAI.Workflow.Testing`; the reference host as a container image, `ghcr.io/oss-brewers/prism-workflow`. Licence: MIT.
+| Prism AI Studio | Not used alone: it is the composition of the others. A visual canvas for agents, teams of agents, flows and context layers; a catalogue; publication as immutable versions; apps for end users (chat, API, webhooks, schedules, channels); accounts, workspaces and roles; one console | Being built: on 2026-12-27 phases T0 to T8 and T13 done, T9 to T12 partly done or not started; its context layers (phase T10) not started ([status](../../../../../design/Prism-Studio/implementation/STATUS.md)) |
+| Prism-Agents | Governed agents in a .NET application: limits, budgets and loop control, tools and MCP connections under policy, a code sandbox, guardrails, approvals of tool calls, tenant policy and quotas, an audit record, a kit to test and evaluate agents | Built, in review on 2026-12-25 (of 98 work packages, 65 done and 33 in review); not released |
+| Prism AI Workflow | Durable business processes, with or without AI: runs that survive restarts, approval gates with quorum, deadlines and segregation of duties, triggers on events, an event history for each run, an operator console; workflows in C# or as a JSON document | Release 1.0.0 built with the suite's changes on .NET 11, not released on 2026-12-25; the latest published release is Prism Flowline 1.1.1, its former name |
+| Prism Gateway | Model access for any .NET code: providers and connections, a tenant's own credentials, a catalogue with capability checks, routes and defaults, retry, fallback and rate limits, usage and cost for every call, quotas and a ledger; an optional host in OpenAI's form | Built; at 1.0.0 since 2026-12-29, as every product of the suite; Prism-RAG uses this version in process |
 
 ## Together
 
-| Capability | How | Status |
+| Pair | What the pair adds | State |
 |---|---|---|
-| A Prism Workflow workflow that asks Prism-RAG for cited evidence before an approver decides | Seam ① of the [architecture](suite-architecture.md#the-three-seams): an `http` or custom node calling Prism-RAG's API with an API key | The coupling works today; Prism-RAG's retrieval and chat routes are designed for R1 |
-| A Prism-RAG agent that hands a decision to a governed business process | Seam ②: an HTTP or MCP tool, or a canvas node, calling Prism Workflow's API | Prism-RAG's HTTP and MCP tools are designed for R3; no work package names Prism Workflow yet |
-| Prism-RAG's agent, ingestion and compilation runs executed by Prism Workflow, on PostgreSQL in Prism-RAG's database | Seam ③: the `workflowhost.prismworkflow` provider beneath `IWorkflowHost` | Designed — WP-6.18 (R3), after the probe WP-3.14 |
-| One operations surface for the workflows of both products | Prism Workflow's instance interface showing Prism-RAG's runs by their run id | Built — WP-6.18 (R3), read only, off by default |
-| Approval policies set per Prism-RAG workspace outside the canvas | Prism Workflow's per-tenant gate policies, with the workspace as tenant | Designed — WP-6.18 (R3) |
+| Prism-Agents and Prism-RAG | Agents that know what the organisation's content says: retrieval with citations, the toolset and memory, as the user who asked. In one process Prism-Agents also supplies the agent behind Prism-RAG's `agentic` strategy and the runner of skill scripts | Prism-Agents' adapter was built against Prism-RAG's earlier API; the strategies, the answer operation and the host interfaces it implements now exist in Prism-RAG. The acceptance of agentic retrieval waits for Prism-Agents' side |
+| Prism AI Workflow and Prism-RAG | Business processes that ask for cited evidence, or a cited answer, before a step decides or a person approves | Works over the REST API with a key; no adapter is needed |
+| Prism AI Studio and Prism-RAG | Context layers drawn on Studio's canvas and published as Prism-RAG templates; datasets and sources managed from Studio; a profile's parameters shown as a form | Prism-RAG's side (templates, catalogue, profiles, the route groups a designer uses) is built; Studio's context layers are its phase T10, not started |
+| Every component and Prism Gateway | One registration of the gateway in a process: one set of connections, one price table, one ledger and one quota for each tenant | Prism-RAG obtains every model from the gateway since phase C2 |
 
 ## Licensing and support
 
-| | Prism-RAG | Prism Workflow |
-|---|---|---|
-| Licence | Apache 2.0 | MIT |
-| Third-party licences | Checked by the `scan` gate against a permitted list; see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md) | Listed in its repository |
-| When embedded | Prism Workflow's licence must pass Prism-RAG's licence gate (ADR-024), question 9 of the probe WP-3.14 | — |
-| Support | Self-hosted, open source; no commercial support offering is described in either repository | |
+Every component is licensed under the Apache License 2.0 (Prism AI Workflow from its release 1.0.0; Prism Flowline's releases stay MIT). Prism-RAG's third-party licences are checked by the `scan` gate against a permitted list and listed in [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md). No commercial support offering is described.
 
 ## Related
 
-- [The Prism AI Suite](README.md) · [Suite architecture](suite-architecture.md) · [Prism Workflow as Prism-RAG's workflow host](prism-workflow-as-workflow-host.md)
-- [What works today](../current-status.md) · [Roadmap and release criteria](../../../product/06-roadmap-and-release-criteria.md) · [Functional requirements](../../../product/02-functional-requirements.md)
+- [The Prism AI suite](README.md) · [Suite architecture](suite-architecture.md) · [What works today](../current-status.md)
+- [Suite architecture](../../../../../design/architecture/prism-suite-architecture.md), sections 1 and 2

@@ -1,55 +1,4 @@
 #nullable enable
-~override PrismRag.SharedKernel.Ids.DatasetId.Equals(object obj) -> bool
-~override PrismRag.SharedKernel.Ids.DocumentId.Equals(object obj) -> bool
-~override PrismRag.SharedKernel.Ids.RunId.Equals(object obj) -> bool
-~override PrismRag.SharedKernel.Ids.UserId.Equals(object obj) -> bool
-~override PrismRag.SharedKernel.Ids.WorkspaceId.Equals(object obj) -> bool
-~override PrismRag.SharedKernel.Paging.PageRequest.Equals(object obj) -> bool
-~override PrismRag.SharedKernel.Paging.PageRequest.ToString() -> string
-const PrismRag.SharedKernel.ContentHash.ByteLength = 32 -> int
-const PrismRag.SharedKernel.ContentHash.DefaultShortLength = 26 -> int
-const PrismRag.SharedKernel.ContentHash.MaximumShortLength = 52 -> int
-const PrismRag.SharedKernel.Paging.Cursor.CurrentVersion = 1 -> byte
-const PrismRag.SharedKernel.Paging.PageRequest.DefaultLimit = 30 -> int
-const PrismRag.SharedKernel.Paging.PageRequest.MaximumLimit = 200 -> int
-const PrismRag.SharedKernel.ValidationError.DefaultCode = "validation.failed" -> string!
-override PrismRag.SharedKernel.ContentHash.Equals(object? obj) -> bool
-override PrismRag.SharedKernel.ContentHash.GetHashCode() -> int
-override PrismRag.SharedKernel.ContentHash.ToString() -> string!
-override PrismRag.SharedKernel.Domain.Entity<TId>.Equals(object? obj) -> bool
-override PrismRag.SharedKernel.Domain.Entity<TId>.GetHashCode() -> int
-override PrismRag.SharedKernel.Error.Equals(object? obj) -> bool
-override PrismRag.SharedKernel.Error.GetHashCode() -> int
-override PrismRag.SharedKernel.Error.ToString() -> string!
-override PrismRag.SharedKernel.Ids.DatasetId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.DatasetId.ToString() -> string!
-override PrismRag.SharedKernel.Ids.DocumentId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.DocumentId.ToString() -> string!
-override PrismRag.SharedKernel.Ids.RunId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.RunId.ToString() -> string!
-override PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TId
-override PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.ReadAsPropertyName(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TId
-override PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.Write(System.Text.Json.Utf8JsonWriter! writer, TId value, System.Text.Json.JsonSerializerOptions! options) -> void
-override PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.WriteAsPropertyName(System.Text.Json.Utf8JsonWriter! writer, TId value, System.Text.Json.JsonSerializerOptions! options) -> void
-override PrismRag.SharedKernel.Ids.UserId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.UserId.ToString() -> string!
-override PrismRag.SharedKernel.Ids.WorkspaceId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.WorkspaceId.ToString() -> string!
-override PrismRag.SharedKernel.Paging.Page<T>.Equals(object? obj) -> bool
-override PrismRag.SharedKernel.Paging.Page<T>.GetHashCode() -> int
-override PrismRag.SharedKernel.Paging.Page<T>.ToString() -> string!
-override PrismRag.SharedKernel.Paging.PageRequest.GetHashCode() -> int
-override PrismRag.SharedKernel.Result.Equals(object? obj) -> bool
-override PrismRag.SharedKernel.Result.GetHashCode() -> int
-override PrismRag.SharedKernel.Result.ToString() -> string!
-override PrismRag.SharedKernel.Result<T>.Equals(object? obj) -> bool
-override PrismRag.SharedKernel.Result<T>.GetHashCode() -> int
-override PrismRag.SharedKernel.Result<T>.ToString() -> string!
-override PrismRag.SharedKernel.ValidationError.<Clone>$() -> PrismRag.SharedKernel.ValidationError!
-override PrismRag.SharedKernel.ValidationError.Equals(object? obj) -> bool
-override PrismRag.SharedKernel.ValidationError.GetHashCode() -> int
-override PrismRag.SharedKernel.ValidationError.ToString() -> string!
-override sealed PrismRag.SharedKernel.ValidationError.Equals(PrismRag.SharedKernel.Error? other) -> bool
 PrismRag.SharedKernel.ContentHash
 PrismRag.SharedKernel.ContentHash.Bytes.get -> System.ReadOnlySpan<byte>
 PrismRag.SharedKernel.ContentHash.ContentHash() -> void
@@ -82,6 +31,7 @@ PrismRag.SharedKernel.Error.WithMetadata(string! key, object? value) -> PrismRag
 PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.Conflict = 5 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.DependencyFailed = 11 -> PrismRag.SharedKernel.ErrorKind
+PrismRag.SharedKernel.ErrorKind.Gone = 12 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.Forbidden = 3 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.NotFound = 4 -> PrismRag.SharedKernel.ErrorKind
 PrismRag.SharedKernel.ErrorKind.NotImplemented = 10 -> PrismRag.SharedKernel.ErrorKind
@@ -96,6 +46,30 @@ PrismRag.SharedKernel.FileNames
 PrismRag.SharedKernel.Guard
 PrismRag.SharedKernel.IClock
 PrismRag.SharedKernel.IClock.UtcNow.get -> System.DateTimeOffset
+PrismRag.SharedKernel.Ids.AgentId
+PrismRag.SharedKernel.Ids.AgentId.AgentId() -> void
+PrismRag.SharedKernel.Ids.AgentId.AgentId(System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.AgentId.Deconstruct(out System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.AgentId.Equals(PrismRag.SharedKernel.Ids.AgentId other) -> bool
+PrismRag.SharedKernel.Ids.AgentId.IsEmpty.get -> bool
+PrismRag.SharedKernel.Ids.AgentId.Value.get -> System.Guid
+PrismRag.SharedKernel.Ids.AgentId.Value.init -> void
+PrismRag.SharedKernel.Ids.AssistantId
+PrismRag.SharedKernel.Ids.AssistantId.AssistantId() -> void
+PrismRag.SharedKernel.Ids.AssistantId.AssistantId(System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.AssistantId.Deconstruct(out System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.AssistantId.Equals(PrismRag.SharedKernel.Ids.AssistantId other) -> bool
+PrismRag.SharedKernel.Ids.AssistantId.IsEmpty.get -> bool
+PrismRag.SharedKernel.Ids.AssistantId.Value.get -> System.Guid
+PrismRag.SharedKernel.Ids.AssistantId.Value.init -> void
+PrismRag.SharedKernel.Ids.ConversationId
+PrismRag.SharedKernel.Ids.ConversationId.ConversationId() -> void
+PrismRag.SharedKernel.Ids.ConversationId.ConversationId(System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.ConversationId.Deconstruct(out System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.ConversationId.Equals(PrismRag.SharedKernel.Ids.ConversationId other) -> bool
+PrismRag.SharedKernel.Ids.ConversationId.IsEmpty.get -> bool
+PrismRag.SharedKernel.Ids.ConversationId.Value.get -> System.Guid
+PrismRag.SharedKernel.Ids.ConversationId.Value.init -> void
 PrismRag.SharedKernel.Ids.DatasetId
 PrismRag.SharedKernel.Ids.DatasetId.DatasetId() -> void
 PrismRag.SharedKernel.Ids.DatasetId.DatasetId(System.Guid Value) -> void
@@ -112,13 +86,13 @@ PrismRag.SharedKernel.Ids.DocumentId.Equals(PrismRag.SharedKernel.Ids.DocumentId
 PrismRag.SharedKernel.Ids.DocumentId.IsEmpty.get -> bool
 PrismRag.SharedKernel.Ids.DocumentId.Value.get -> System.Guid
 PrismRag.SharedKernel.Ids.DocumentId.Value.init -> void
-PrismRag.SharedKernel.Ids.IdFactory
-PrismRag.SharedKernel.Ids.IdFactory.IdFactory(System.TimeProvider! timeProvider) -> void
-PrismRag.SharedKernel.Ids.IdFactory.NewGuid() -> System.Guid
 PrismRag.SharedKernel.Ids.IStronglyTypedId<TSelf>
 PrismRag.SharedKernel.Ids.IStronglyTypedId<TSelf>.FromGuid(System.Guid value) -> TSelf
 PrismRag.SharedKernel.Ids.IStronglyTypedId<TSelf>.Prefix.get -> string!
 PrismRag.SharedKernel.Ids.IStronglyTypedId<TSelf>.Value.get -> System.Guid
+PrismRag.SharedKernel.Ids.IdFactory
+PrismRag.SharedKernel.Ids.IdFactory.IdFactory(System.TimeProvider! timeProvider) -> void
+PrismRag.SharedKernel.Ids.IdFactory.NewGuid() -> System.Guid
 PrismRag.SharedKernel.Ids.RunId
 PrismRag.SharedKernel.Ids.RunId.Deconstruct(out System.Guid Value) -> void
 PrismRag.SharedKernel.Ids.RunId.Equals(PrismRag.SharedKernel.Ids.RunId other) -> bool
@@ -130,22 +104,15 @@ PrismRag.SharedKernel.Ids.RunId.Value.init -> void
 PrismRag.SharedKernel.Ids.StronglyTypedId
 PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>
 PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.StronglyTypedIdJsonConverter() -> void
-PrismRag.SharedKernel.Ids.UserId
-PrismRag.SharedKernel.Ids.UserId.Deconstruct(out System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.UserId.Equals(PrismRag.SharedKernel.Ids.UserId other) -> bool
-PrismRag.SharedKernel.Ids.UserId.IsEmpty.get -> bool
-PrismRag.SharedKernel.Ids.UserId.UserId() -> void
-PrismRag.SharedKernel.Ids.UserId.UserId(System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.UserId.Value.get -> System.Guid
-PrismRag.SharedKernel.Ids.UserId.Value.init -> void
-PrismRag.SharedKernel.Ids.WorkspaceId
-PrismRag.SharedKernel.Ids.WorkspaceId.Deconstruct(out System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.WorkspaceId.Equals(PrismRag.SharedKernel.Ids.WorkspaceId other) -> bool
-PrismRag.SharedKernel.Ids.WorkspaceId.IsEmpty.get -> bool
-PrismRag.SharedKernel.Ids.WorkspaceId.Value.get -> System.Guid
-PrismRag.SharedKernel.Ids.WorkspaceId.Value.init -> void
-PrismRag.SharedKernel.Ids.WorkspaceId.WorkspaceId() -> void
-PrismRag.SharedKernel.Ids.WorkspaceId.WorkspaceId(System.Guid Value) -> void
+PrismRag.SharedKernel.Ids.TenantId
+PrismRag.SharedKernel.Ids.TenantId.CompareTo(PrismRag.SharedKernel.Ids.TenantId other) -> int
+PrismRag.SharedKernel.Ids.TenantId.Equals(PrismRag.SharedKernel.Ids.TenantId other) -> bool
+PrismRag.SharedKernel.Ids.TenantId.IsEmpty.get -> bool
+PrismRag.SharedKernel.Ids.TenantId.TenantId() -> void
+PrismRag.SharedKernel.Ids.TenantId.TenantId(string! value) -> void
+PrismRag.SharedKernel.Ids.TenantId.Value.get -> string!
+PrismRag.SharedKernel.Ids.TenantIdJsonConverter
+PrismRag.SharedKernel.Ids.TenantIdJsonConverter.TenantIdJsonConverter() -> void
 PrismRag.SharedKernel.Paging.Cursor
 PrismRag.SharedKernel.Paging.Page<T>
 PrismRag.SharedKernel.Paging.Page<T>.<Clone>$() -> PrismRag.SharedKernel.Paging.Page<T>!
@@ -198,15 +165,69 @@ PrismRag.SharedKernel.SystemClock.UtcNow.get -> System.DateTimeOffset
 PrismRag.SharedKernel.ValidationError
 PrismRag.SharedKernel.ValidationError.Equals(PrismRag.SharedKernel.ValidationError? other) -> bool
 PrismRag.SharedKernel.ValidationError.Errors.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
-PrismRag.SharedKernel.ValidationError.ValidationError(string! field, string! message) -> void
 PrismRag.SharedKernel.ValidationError.ValidationError(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string!>>! failures, string! code = "validation.failed", string! message = "One or more values are not valid.") -> void
+PrismRag.SharedKernel.ValidationError.ValidationError(string! field, string! message) -> void
 PrismRag.SharedKernel.WorkspaceRole
 PrismRag.SharedKernel.WorkspaceRole.Admin = 2 -> PrismRag.SharedKernel.WorkspaceRole
 PrismRag.SharedKernel.WorkspaceRole.Editor = 1 -> PrismRag.SharedKernel.WorkspaceRole
 PrismRag.SharedKernel.WorkspaceRole.Owner = 3 -> PrismRag.SharedKernel.WorkspaceRole
 PrismRag.SharedKernel.WorkspaceRole.Viewer = 0 -> PrismRag.SharedKernel.WorkspaceRole
 PrismRag.SharedKernel.WorkspaceRoles
+const PrismRag.SharedKernel.ContentHash.ByteLength = 32 -> int
+const PrismRag.SharedKernel.ContentHash.DefaultShortLength = 26 -> int
+const PrismRag.SharedKernel.ContentHash.MaximumShortLength = 52 -> int
+const PrismRag.SharedKernel.Ids.TenantId.MaximumLength = 64 -> int
+const PrismRag.SharedKernel.Paging.Cursor.CurrentVersion = 1 -> byte
+const PrismRag.SharedKernel.Paging.PageRequest.DefaultLimit = 30 -> int
+const PrismRag.SharedKernel.Paging.PageRequest.MaximumLimit = 200 -> int
+const PrismRag.SharedKernel.ValidationError.DefaultCode = "validation.failed" -> string!
+override PrismRag.SharedKernel.ContentHash.Equals(object? obj) -> bool
+override PrismRag.SharedKernel.ContentHash.GetHashCode() -> int
+override PrismRag.SharedKernel.ContentHash.ToString() -> string!
+override PrismRag.SharedKernel.Domain.Entity<TId>.Equals(object? obj) -> bool
+override PrismRag.SharedKernel.Domain.Entity<TId>.GetHashCode() -> int
+override PrismRag.SharedKernel.Error.Equals(object? obj) -> bool
+override PrismRag.SharedKernel.Error.GetHashCode() -> int
+override PrismRag.SharedKernel.Error.ToString() -> string!
+override PrismRag.SharedKernel.Ids.AgentId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.AgentId.ToString() -> string!
+override PrismRag.SharedKernel.Ids.AssistantId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.AssistantId.ToString() -> string!
+override PrismRag.SharedKernel.Ids.ConversationId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.ConversationId.ToString() -> string!
+override PrismRag.SharedKernel.Ids.DatasetId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.DatasetId.ToString() -> string!
+override PrismRag.SharedKernel.Ids.DocumentId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.DocumentId.ToString() -> string!
+override PrismRag.SharedKernel.Ids.RunId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.RunId.ToString() -> string!
+override PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TId
+override PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.ReadAsPropertyName(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TId
+override PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.Write(System.Text.Json.Utf8JsonWriter! writer, TId value, System.Text.Json.JsonSerializerOptions! options) -> void
+override PrismRag.SharedKernel.Ids.StronglyTypedIdJsonConverter<TId>.WriteAsPropertyName(System.Text.Json.Utf8JsonWriter! writer, TId value, System.Text.Json.JsonSerializerOptions! options) -> void
+override PrismRag.SharedKernel.Ids.TenantId.GetHashCode() -> int
+override PrismRag.SharedKernel.Ids.TenantId.ToString() -> string!
+override PrismRag.SharedKernel.Ids.TenantIdJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> PrismRag.SharedKernel.Ids.TenantId
+override PrismRag.SharedKernel.Ids.TenantIdJsonConverter.ReadAsPropertyName(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> PrismRag.SharedKernel.Ids.TenantId
+override PrismRag.SharedKernel.Ids.TenantIdJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, PrismRag.SharedKernel.Ids.TenantId value, System.Text.Json.JsonSerializerOptions! options) -> void
+override PrismRag.SharedKernel.Ids.TenantIdJsonConverter.WriteAsPropertyName(System.Text.Json.Utf8JsonWriter! writer, PrismRag.SharedKernel.Ids.TenantId value, System.Text.Json.JsonSerializerOptions! options) -> void
+override PrismRag.SharedKernel.Paging.Page<T>.Equals(object? obj) -> bool
+override PrismRag.SharedKernel.Paging.Page<T>.GetHashCode() -> int
+override PrismRag.SharedKernel.Paging.Page<T>.ToString() -> string!
+override PrismRag.SharedKernel.Paging.PageRequest.GetHashCode() -> int
+override PrismRag.SharedKernel.Result.Equals(object? obj) -> bool
+override PrismRag.SharedKernel.Result.GetHashCode() -> int
+override PrismRag.SharedKernel.Result.ToString() -> string!
+override PrismRag.SharedKernel.Result<T>.Equals(object? obj) -> bool
+override PrismRag.SharedKernel.Result<T>.GetHashCode() -> int
+override PrismRag.SharedKernel.Result<T>.ToString() -> string!
+override PrismRag.SharedKernel.ValidationError.<Clone>$() -> PrismRag.SharedKernel.ValidationError!
+override PrismRag.SharedKernel.ValidationError.Equals(object? obj) -> bool
+override PrismRag.SharedKernel.ValidationError.GetHashCode() -> int
+override PrismRag.SharedKernel.ValidationError.ToString() -> string!
+override sealed PrismRag.SharedKernel.ValidationError.Equals(PrismRag.SharedKernel.Error? other) -> bool
 static PrismRag.SharedKernel.ContentHash.Combine(params System.ReadOnlySpan<PrismRag.SharedKernel.ContentHash> parts) -> PrismRag.SharedKernel.ContentHash
+static PrismRag.SharedKernel.ContentHash.FromBytes(System.ReadOnlySpan<byte> sha256) -> PrismRag.SharedKernel.ContentHash
 static PrismRag.SharedKernel.ContentHash.OfBytes(System.ReadOnlySpan<byte> data) -> PrismRag.SharedKernel.ContentHash
 static PrismRag.SharedKernel.ContentHash.OfStreamAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<PrismRag.SharedKernel.ContentHash>!
 static PrismRag.SharedKernel.ContentHash.OfString(string! text) -> PrismRag.SharedKernel.ContentHash
@@ -216,11 +237,10 @@ static PrismRag.SharedKernel.Domain.Entity<TId>.operator !=(PrismRag.SharedKerne
 static PrismRag.SharedKernel.Domain.Entity<TId>.operator ==(PrismRag.SharedKernel.Domain.Entity<TId>? left, PrismRag.SharedKernel.Domain.Entity<TId>? right) -> bool
 static PrismRag.SharedKernel.Error.Conflict(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.DependencyFailed(string! code, string! message) -> PrismRag.SharedKernel.Error!
+static PrismRag.SharedKernel.Error.Gone(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.Forbidden(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.NotFound(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.NotImplemented(string! code, string! message) -> PrismRag.SharedKernel.Error!
-static PrismRag.SharedKernel.Error.operator !=(PrismRag.SharedKernel.Error? left, PrismRag.SharedKernel.Error? right) -> bool
-static PrismRag.SharedKernel.Error.operator ==(PrismRag.SharedKernel.Error? left, PrismRag.SharedKernel.Error? right) -> bool
 static PrismRag.SharedKernel.Error.PayloadTooLarge(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.PreconditionFailed(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.RateLimited(string! code, string! message) -> PrismRag.SharedKernel.Error!
@@ -228,6 +248,8 @@ static PrismRag.SharedKernel.Error.Unauthenticated(string! code, string! message
 static PrismRag.SharedKernel.Error.Unexpected(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.Unprocessable(string! code, string! message) -> PrismRag.SharedKernel.Error!
 static PrismRag.SharedKernel.Error.Validation(string! code, string! message) -> PrismRag.SharedKernel.Error!
+static PrismRag.SharedKernel.Error.operator !=(PrismRag.SharedKernel.Error? left, PrismRag.SharedKernel.Error? right) -> bool
+static PrismRag.SharedKernel.Error.operator ==(PrismRag.SharedKernel.Error? left, PrismRag.SharedKernel.Error? right) -> bool
 static PrismRag.SharedKernel.FileNames.WithoutPath(string? name) -> string!
 static PrismRag.SharedKernel.Guard.HasItems<T>(System.Collections.Generic.IReadOnlyCollection<T>? value, string? name = null) -> System.Collections.Generic.IReadOnlyCollection<T>!
 static PrismRag.SharedKernel.Guard.InRange<T>(T value, T minimum, T maximum, string? name = null) -> T
@@ -238,55 +260,75 @@ static PrismRag.SharedKernel.Guard.RequireInRange<T>(T value, T minimum, T maxim
 static PrismRag.SharedKernel.Guard.RequireMaxLength(string? value, int maximum, string! field) -> PrismRag.SharedKernel.Result<string!>
 static PrismRag.SharedKernel.Guard.RequireNotEmpty(string? value, string! field) -> PrismRag.SharedKernel.Result<string!>
 static PrismRag.SharedKernel.Guard.RequireNotNull<T>(T? value, string! field) -> PrismRag.SharedKernel.Result<T!>
+static PrismRag.SharedKernel.Ids.AgentId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.AgentId
+static PrismRag.SharedKernel.Ids.AgentId.New() -> PrismRag.SharedKernel.Ids.AgentId
+static PrismRag.SharedKernel.Ids.AgentId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.AgentId
+static PrismRag.SharedKernel.Ids.AgentId.Parse(string! text) -> PrismRag.SharedKernel.Ids.AgentId
+static PrismRag.SharedKernel.Ids.AgentId.Prefix.get -> string!
+static PrismRag.SharedKernel.Ids.AgentId.TryParse(string? text, out PrismRag.SharedKernel.Ids.AgentId id) -> bool
+static PrismRag.SharedKernel.Ids.AgentId.operator !=(PrismRag.SharedKernel.Ids.AgentId left, PrismRag.SharedKernel.Ids.AgentId right) -> bool
+static PrismRag.SharedKernel.Ids.AgentId.operator ==(PrismRag.SharedKernel.Ids.AgentId left, PrismRag.SharedKernel.Ids.AgentId right) -> bool
+static PrismRag.SharedKernel.Ids.AssistantId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.AssistantId
+static PrismRag.SharedKernel.Ids.AssistantId.New() -> PrismRag.SharedKernel.Ids.AssistantId
+static PrismRag.SharedKernel.Ids.AssistantId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.AssistantId
+static PrismRag.SharedKernel.Ids.AssistantId.Parse(string! text) -> PrismRag.SharedKernel.Ids.AssistantId
+static PrismRag.SharedKernel.Ids.AssistantId.Prefix.get -> string!
+static PrismRag.SharedKernel.Ids.AssistantId.TryParse(string? text, out PrismRag.SharedKernel.Ids.AssistantId id) -> bool
+static PrismRag.SharedKernel.Ids.AssistantId.operator !=(PrismRag.SharedKernel.Ids.AssistantId left, PrismRag.SharedKernel.Ids.AssistantId right) -> bool
+static PrismRag.SharedKernel.Ids.AssistantId.operator ==(PrismRag.SharedKernel.Ids.AssistantId left, PrismRag.SharedKernel.Ids.AssistantId right) -> bool
+static PrismRag.SharedKernel.Ids.ConversationId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.ConversationId
+static PrismRag.SharedKernel.Ids.ConversationId.New() -> PrismRag.SharedKernel.Ids.ConversationId
+static PrismRag.SharedKernel.Ids.ConversationId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.ConversationId
+static PrismRag.SharedKernel.Ids.ConversationId.Parse(string! text) -> PrismRag.SharedKernel.Ids.ConversationId
+static PrismRag.SharedKernel.Ids.ConversationId.Prefix.get -> string!
+static PrismRag.SharedKernel.Ids.ConversationId.TryParse(string? text, out PrismRag.SharedKernel.Ids.ConversationId id) -> bool
+static PrismRag.SharedKernel.Ids.ConversationId.operator !=(PrismRag.SharedKernel.Ids.ConversationId left, PrismRag.SharedKernel.Ids.ConversationId right) -> bool
+static PrismRag.SharedKernel.Ids.ConversationId.operator ==(PrismRag.SharedKernel.Ids.ConversationId left, PrismRag.SharedKernel.Ids.ConversationId right) -> bool
 static PrismRag.SharedKernel.Ids.DatasetId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.DatasetId
 static PrismRag.SharedKernel.Ids.DatasetId.New() -> PrismRag.SharedKernel.Ids.DatasetId
 static PrismRag.SharedKernel.Ids.DatasetId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.DatasetId
-static PrismRag.SharedKernel.Ids.DatasetId.operator !=(PrismRag.SharedKernel.Ids.DatasetId left, PrismRag.SharedKernel.Ids.DatasetId right) -> bool
-static PrismRag.SharedKernel.Ids.DatasetId.operator ==(PrismRag.SharedKernel.Ids.DatasetId left, PrismRag.SharedKernel.Ids.DatasetId right) -> bool
 static PrismRag.SharedKernel.Ids.DatasetId.Parse(string! text) -> PrismRag.SharedKernel.Ids.DatasetId
 static PrismRag.SharedKernel.Ids.DatasetId.Prefix.get -> string!
 static PrismRag.SharedKernel.Ids.DatasetId.TryParse(string? text, out PrismRag.SharedKernel.Ids.DatasetId id) -> bool
+static PrismRag.SharedKernel.Ids.DatasetId.operator !=(PrismRag.SharedKernel.Ids.DatasetId left, PrismRag.SharedKernel.Ids.DatasetId right) -> bool
+static PrismRag.SharedKernel.Ids.DatasetId.operator ==(PrismRag.SharedKernel.Ids.DatasetId left, PrismRag.SharedKernel.Ids.DatasetId right) -> bool
 static PrismRag.SharedKernel.Ids.DocumentId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.DocumentId
 static PrismRag.SharedKernel.Ids.DocumentId.New() -> PrismRag.SharedKernel.Ids.DocumentId
 static PrismRag.SharedKernel.Ids.DocumentId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.DocumentId
-static PrismRag.SharedKernel.Ids.DocumentId.operator !=(PrismRag.SharedKernel.Ids.DocumentId left, PrismRag.SharedKernel.Ids.DocumentId right) -> bool
-static PrismRag.SharedKernel.Ids.DocumentId.operator ==(PrismRag.SharedKernel.Ids.DocumentId left, PrismRag.SharedKernel.Ids.DocumentId right) -> bool
 static PrismRag.SharedKernel.Ids.DocumentId.Parse(string! text) -> PrismRag.SharedKernel.Ids.DocumentId
 static PrismRag.SharedKernel.Ids.DocumentId.Prefix.get -> string!
 static PrismRag.SharedKernel.Ids.DocumentId.TryParse(string? text, out PrismRag.SharedKernel.Ids.DocumentId id) -> bool
+static PrismRag.SharedKernel.Ids.DocumentId.operator !=(PrismRag.SharedKernel.Ids.DocumentId left, PrismRag.SharedKernel.Ids.DocumentId right) -> bool
+static PrismRag.SharedKernel.Ids.DocumentId.operator ==(PrismRag.SharedKernel.Ids.DocumentId left, PrismRag.SharedKernel.Ids.DocumentId right) -> bool
 static PrismRag.SharedKernel.Ids.IdFactory.System.get -> PrismRag.SharedKernel.Ids.IdFactory!
 static PrismRag.SharedKernel.Ids.RunId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.RunId
 static PrismRag.SharedKernel.Ids.RunId.New() -> PrismRag.SharedKernel.Ids.RunId
 static PrismRag.SharedKernel.Ids.RunId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.RunId
-static PrismRag.SharedKernel.Ids.RunId.operator !=(PrismRag.SharedKernel.Ids.RunId left, PrismRag.SharedKernel.Ids.RunId right) -> bool
-static PrismRag.SharedKernel.Ids.RunId.operator ==(PrismRag.SharedKernel.Ids.RunId left, PrismRag.SharedKernel.Ids.RunId right) -> bool
 static PrismRag.SharedKernel.Ids.RunId.Parse(string! text) -> PrismRag.SharedKernel.Ids.RunId
 static PrismRag.SharedKernel.Ids.RunId.Prefix.get -> string!
 static PrismRag.SharedKernel.Ids.RunId.TryParse(string? text, out PrismRag.SharedKernel.Ids.RunId id) -> bool
+static PrismRag.SharedKernel.Ids.RunId.operator !=(PrismRag.SharedKernel.Ids.RunId left, PrismRag.SharedKernel.Ids.RunId right) -> bool
+static PrismRag.SharedKernel.Ids.RunId.operator ==(PrismRag.SharedKernel.Ids.RunId left, PrismRag.SharedKernel.Ids.RunId right) -> bool
 static PrismRag.SharedKernel.Ids.StronglyTypedId.Format<TId>(TId id) -> string!
 static PrismRag.SharedKernel.Ids.StronglyTypedId.New<TId>(PrismRag.SharedKernel.Ids.IdFactory? factory = null) -> TId
 static PrismRag.SharedKernel.Ids.StronglyTypedId.Parse<TId>(string! text) -> TId
 static PrismRag.SharedKernel.Ids.StronglyTypedId.TryParse<TId>(string? text, out TId id) -> bool
-static PrismRag.SharedKernel.Ids.UserId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.UserId
-static PrismRag.SharedKernel.Ids.UserId.New() -> PrismRag.SharedKernel.Ids.UserId
-static PrismRag.SharedKernel.Ids.UserId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.UserId
-static PrismRag.SharedKernel.Ids.UserId.operator !=(PrismRag.SharedKernel.Ids.UserId left, PrismRag.SharedKernel.Ids.UserId right) -> bool
-static PrismRag.SharedKernel.Ids.UserId.operator ==(PrismRag.SharedKernel.Ids.UserId left, PrismRag.SharedKernel.Ids.UserId right) -> bool
-static PrismRag.SharedKernel.Ids.UserId.Parse(string! text) -> PrismRag.SharedKernel.Ids.UserId
-static PrismRag.SharedKernel.Ids.UserId.Prefix.get -> string!
-static PrismRag.SharedKernel.Ids.UserId.TryParse(string? text, out PrismRag.SharedKernel.Ids.UserId id) -> bool
-static PrismRag.SharedKernel.Ids.WorkspaceId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.WorkspaceId
-static PrismRag.SharedKernel.Ids.WorkspaceId.New() -> PrismRag.SharedKernel.Ids.WorkspaceId
-static PrismRag.SharedKernel.Ids.WorkspaceId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.WorkspaceId
-static PrismRag.SharedKernel.Ids.WorkspaceId.operator !=(PrismRag.SharedKernel.Ids.WorkspaceId left, PrismRag.SharedKernel.Ids.WorkspaceId right) -> bool
-static PrismRag.SharedKernel.Ids.WorkspaceId.operator ==(PrismRag.SharedKernel.Ids.WorkspaceId left, PrismRag.SharedKernel.Ids.WorkspaceId right) -> bool
-static PrismRag.SharedKernel.Ids.WorkspaceId.Parse(string! text) -> PrismRag.SharedKernel.Ids.WorkspaceId
-static PrismRag.SharedKernel.Ids.WorkspaceId.Prefix.get -> string!
-static PrismRag.SharedKernel.Ids.WorkspaceId.TryParse(string? text, out PrismRag.SharedKernel.Ids.WorkspaceId id) -> bool
+static PrismRag.SharedKernel.Ids.TenantId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.TenantId
+static PrismRag.SharedKernel.Ids.TenantId.IsValid(string? text) -> bool
+static PrismRag.SharedKernel.Ids.TenantId.New() -> PrismRag.SharedKernel.Ids.TenantId
+static PrismRag.SharedKernel.Ids.TenantId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.TenantId
+static PrismRag.SharedKernel.Ids.TenantId.Parse(string! text) -> PrismRag.SharedKernel.Ids.TenantId
+static PrismRag.SharedKernel.Ids.TenantId.TryParse(string? text, out PrismRag.SharedKernel.Ids.TenantId tenant) -> bool
+static PrismRag.SharedKernel.Ids.TenantId.operator !=(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
+static PrismRag.SharedKernel.Ids.TenantId.operator <(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
+static PrismRag.SharedKernel.Ids.TenantId.operator <=(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
+static PrismRag.SharedKernel.Ids.TenantId.operator ==(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
+static PrismRag.SharedKernel.Ids.TenantId.operator >(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
+static PrismRag.SharedKernel.Ids.TenantId.operator >=(PrismRag.SharedKernel.Ids.TenantId left, PrismRag.SharedKernel.Ids.TenantId right) -> bool
 static PrismRag.SharedKernel.Paging.Cursor.Decode(string? token, System.ReadOnlySpan<byte> key) -> PrismRag.SharedKernel.Result<byte[]!>
 static PrismRag.SharedKernel.Paging.Cursor.DecodeString(string? token, System.ReadOnlySpan<byte> key) -> PrismRag.SharedKernel.Result<string!>
-static PrismRag.SharedKernel.Paging.Cursor.Encode(string! payload, System.ReadOnlySpan<byte> key) -> string!
 static PrismRag.SharedKernel.Paging.Cursor.Encode(System.ReadOnlySpan<byte> payload, System.ReadOnlySpan<byte> key) -> string!
+static PrismRag.SharedKernel.Paging.Cursor.Encode(string! payload, System.ReadOnlySpan<byte> key) -> string!
 static PrismRag.SharedKernel.Paging.Page<T>.operator !=(PrismRag.SharedKernel.Paging.Page<T>? left, PrismRag.SharedKernel.Paging.Page<T>? right) -> bool
 static PrismRag.SharedKernel.Paging.Page<T>.operator ==(PrismRag.SharedKernel.Paging.Page<T>? left, PrismRag.SharedKernel.Paging.Page<T>? right) -> bool
 static PrismRag.SharedKernel.Paging.PageRequest.Create(int? limit = null, string? cursor = null) -> PrismRag.SharedKernel.Result<PrismRag.SharedKernel.Paging.PageRequest>
@@ -294,11 +336,11 @@ static PrismRag.SharedKernel.Paging.PageRequest.operator !=(PrismRag.SharedKerne
 static PrismRag.SharedKernel.Paging.PageRequest.operator ==(PrismRag.SharedKernel.Paging.PageRequest left, PrismRag.SharedKernel.Paging.PageRequest right) -> bool
 static PrismRag.SharedKernel.Result.Failure(PrismRag.SharedKernel.Error! error) -> PrismRag.SharedKernel.Result
 static PrismRag.SharedKernel.Result.Failure<T>(PrismRag.SharedKernel.Error! error) -> PrismRag.SharedKernel.Result<T>
+static PrismRag.SharedKernel.Result.Success() -> PrismRag.SharedKernel.Result
+static PrismRag.SharedKernel.Result.Success<T>(T value) -> PrismRag.SharedKernel.Result<T>
 static PrismRag.SharedKernel.Result.implicit operator PrismRag.SharedKernel.Result(PrismRag.SharedKernel.Error! error) -> PrismRag.SharedKernel.Result
 static PrismRag.SharedKernel.Result.operator !=(PrismRag.SharedKernel.Result left, PrismRag.SharedKernel.Result right) -> bool
 static PrismRag.SharedKernel.Result.operator ==(PrismRag.SharedKernel.Result left, PrismRag.SharedKernel.Result right) -> bool
-static PrismRag.SharedKernel.Result.Success() -> PrismRag.SharedKernel.Result
-static PrismRag.SharedKernel.Result.Success<T>(T value) -> PrismRag.SharedKernel.Result<T>
 static PrismRag.SharedKernel.Result<T>.implicit operator PrismRag.SharedKernel.Result<T>(PrismRag.SharedKernel.Error! error) -> PrismRag.SharedKernel.Result<T>
 static PrismRag.SharedKernel.Result<T>.implicit operator PrismRag.SharedKernel.Result<T>(T value) -> PrismRag.SharedKernel.Result<T>
 static PrismRag.SharedKernel.Result<T>.operator !=(PrismRag.SharedKernel.Result<T> left, PrismRag.SharedKernel.Result<T> right) -> bool
@@ -320,61 +362,12 @@ virtual PrismRag.SharedKernel.Error.<Clone>$() -> PrismRag.SharedKernel.Error!
 virtual PrismRag.SharedKernel.Error.EqualityContract.get -> System.Type!
 virtual PrismRag.SharedKernel.Error.Equals(PrismRag.SharedKernel.Error? other) -> bool
 virtual PrismRag.SharedKernel.Error.PrintMembers(System.Text.StringBuilder! builder) -> bool
-static PrismRag.SharedKernel.ContentHash.FromBytes(System.ReadOnlySpan<byte> sha256) -> PrismRag.SharedKernel.ContentHash
-~override PrismRag.SharedKernel.Ids.AssistantId.Equals(object obj) -> bool
-override PrismRag.SharedKernel.Ids.AssistantId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.AssistantId.ToString() -> string!
-PrismRag.SharedKernel.Ids.AssistantId
-PrismRag.SharedKernel.Ids.AssistantId.AssistantId() -> void
-PrismRag.SharedKernel.Ids.AssistantId.AssistantId(System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.AssistantId.Deconstruct(out System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.AssistantId.Equals(PrismRag.SharedKernel.Ids.AssistantId other) -> bool
-PrismRag.SharedKernel.Ids.AssistantId.IsEmpty.get -> bool
-PrismRag.SharedKernel.Ids.AssistantId.Value.get -> System.Guid
-PrismRag.SharedKernel.Ids.AssistantId.Value.init -> void
-static PrismRag.SharedKernel.Ids.AssistantId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.AssistantId
-static PrismRag.SharedKernel.Ids.AssistantId.New() -> PrismRag.SharedKernel.Ids.AssistantId
-static PrismRag.SharedKernel.Ids.AssistantId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.AssistantId
-static PrismRag.SharedKernel.Ids.AssistantId.operator !=(PrismRag.SharedKernel.Ids.AssistantId left, PrismRag.SharedKernel.Ids.AssistantId right) -> bool
-static PrismRag.SharedKernel.Ids.AssistantId.operator ==(PrismRag.SharedKernel.Ids.AssistantId left, PrismRag.SharedKernel.Ids.AssistantId right) -> bool
-static PrismRag.SharedKernel.Ids.AssistantId.Parse(string! text) -> PrismRag.SharedKernel.Ids.AssistantId
-static PrismRag.SharedKernel.Ids.AssistantId.Prefix.get -> string!
-static PrismRag.SharedKernel.Ids.AssistantId.TryParse(string? text, out PrismRag.SharedKernel.Ids.AssistantId id) -> bool
-~override PrismRag.SharedKernel.Ids.ConversationId.Equals(object obj) -> bool
-override PrismRag.SharedKernel.Ids.ConversationId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.ConversationId.ToString() -> string!
-PrismRag.SharedKernel.Ids.ConversationId
-PrismRag.SharedKernel.Ids.ConversationId.ConversationId() -> void
-PrismRag.SharedKernel.Ids.ConversationId.ConversationId(System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.ConversationId.Deconstruct(out System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.ConversationId.Equals(PrismRag.SharedKernel.Ids.ConversationId other) -> bool
-PrismRag.SharedKernel.Ids.ConversationId.IsEmpty.get -> bool
-PrismRag.SharedKernel.Ids.ConversationId.Value.get -> System.Guid
-PrismRag.SharedKernel.Ids.ConversationId.Value.init -> void
-static PrismRag.SharedKernel.Ids.ConversationId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.ConversationId
-static PrismRag.SharedKernel.Ids.ConversationId.New() -> PrismRag.SharedKernel.Ids.ConversationId
-static PrismRag.SharedKernel.Ids.ConversationId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.ConversationId
-static PrismRag.SharedKernel.Ids.ConversationId.operator !=(PrismRag.SharedKernel.Ids.ConversationId left, PrismRag.SharedKernel.Ids.ConversationId right) -> bool
-static PrismRag.SharedKernel.Ids.ConversationId.operator ==(PrismRag.SharedKernel.Ids.ConversationId left, PrismRag.SharedKernel.Ids.ConversationId right) -> bool
-static PrismRag.SharedKernel.Ids.ConversationId.Parse(string! text) -> PrismRag.SharedKernel.Ids.ConversationId
-static PrismRag.SharedKernel.Ids.ConversationId.Prefix.get -> string!
-static PrismRag.SharedKernel.Ids.ConversationId.TryParse(string? text, out PrismRag.SharedKernel.Ids.ConversationId id) -> bool
 ~override PrismRag.SharedKernel.Ids.AgentId.Equals(object obj) -> bool
-override PrismRag.SharedKernel.Ids.AgentId.GetHashCode() -> int
-override PrismRag.SharedKernel.Ids.AgentId.ToString() -> string!
-PrismRag.SharedKernel.Ids.AgentId
-PrismRag.SharedKernel.Ids.AgentId.AgentId() -> void
-PrismRag.SharedKernel.Ids.AgentId.AgentId(System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.AgentId.Deconstruct(out System.Guid Value) -> void
-PrismRag.SharedKernel.Ids.AgentId.Equals(PrismRag.SharedKernel.Ids.AgentId other) -> bool
-PrismRag.SharedKernel.Ids.AgentId.IsEmpty.get -> bool
-PrismRag.SharedKernel.Ids.AgentId.Value.get -> System.Guid
-PrismRag.SharedKernel.Ids.AgentId.Value.init -> void
-static PrismRag.SharedKernel.Ids.AgentId.FromGuid(System.Guid value) -> PrismRag.SharedKernel.Ids.AgentId
-static PrismRag.SharedKernel.Ids.AgentId.New() -> PrismRag.SharedKernel.Ids.AgentId
-static PrismRag.SharedKernel.Ids.AgentId.New(PrismRag.SharedKernel.Ids.IdFactory! factory) -> PrismRag.SharedKernel.Ids.AgentId
-static PrismRag.SharedKernel.Ids.AgentId.operator !=(PrismRag.SharedKernel.Ids.AgentId left, PrismRag.SharedKernel.Ids.AgentId right) -> bool
-static PrismRag.SharedKernel.Ids.AgentId.operator ==(PrismRag.SharedKernel.Ids.AgentId left, PrismRag.SharedKernel.Ids.AgentId right) -> bool
-static PrismRag.SharedKernel.Ids.AgentId.Parse(string! text) -> PrismRag.SharedKernel.Ids.AgentId
-static PrismRag.SharedKernel.Ids.AgentId.Prefix.get -> string!
-static PrismRag.SharedKernel.Ids.AgentId.TryParse(string? text, out PrismRag.SharedKernel.Ids.AgentId id) -> bool
+~override PrismRag.SharedKernel.Ids.AssistantId.Equals(object obj) -> bool
+~override PrismRag.SharedKernel.Ids.ConversationId.Equals(object obj) -> bool
+~override PrismRag.SharedKernel.Ids.DatasetId.Equals(object obj) -> bool
+~override PrismRag.SharedKernel.Ids.DocumentId.Equals(object obj) -> bool
+~override PrismRag.SharedKernel.Ids.RunId.Equals(object obj) -> bool
+~override PrismRag.SharedKernel.Ids.TenantId.Equals(object obj) -> bool
+~override PrismRag.SharedKernel.Paging.PageRequest.Equals(object obj) -> bool
+~override PrismRag.SharedKernel.Paging.PageRequest.ToString() -> string

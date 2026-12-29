@@ -31,7 +31,7 @@ internal static partial class CrossPageMerger
                     {
                         result[at] = previous with
                         {
-                            Text = previous.Text.EndsWith('-') ? previous.Text[..^1] + item.Text : previous.Text + " " + item.Text,
+                            Text = previous.Text.EndsWith('-', StringComparison.Ordinal) ? previous.Text[..^1] + item.Text : previous.Text + " " + item.Text,
                             Continuations = [.. previous.Continuations, (item.PageIndex, item.Box)],
                         };
                         continue;

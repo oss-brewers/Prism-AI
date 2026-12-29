@@ -25,6 +25,8 @@ openapi/
 # hashed or compared
 tests/fixtures/canvas/
 tests/fixtures/checkpoints/
+# The parity fixtures: the output of the paths under test at the fixed point, which their tests compare line by line
+tests/fixtures/parity/
 
 # Formatted by other tools, or prose that Prettier would re-flow
 *.md

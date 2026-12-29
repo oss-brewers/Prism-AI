@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "2.0",
+  "kind": "team",
+  "settings": {
+    "pattern": "group",
+    "maxTurns": 8
+  },
+  "variables": {
+    "conversation": [],
+    "environment": []
+  },
+  "nodes": [
+    {
+      "id": "chair",
+      "type": "manager",
+      "config": {
+        "rule": "round-robin"
+      }
+    },
+    {
+      "id": "critic",
+      "type": "member",
+      "config": {
+        "design": "critic-agent"
+      }
+    },
+    {
+      "id": "author",
+      "type": "member",
+      "config": {
+        "design": "author-agent"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "chair",
+      "to": "critic"
+    },
+    {
+      "from": "chair",
+      "to": "author"
+    }
+  ],
+  "layout": {},
+  "x-generator": {
+    "by": "a newer client",
+    "version": "2.3"
+  }
+}

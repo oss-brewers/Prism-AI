@@ -23,7 +23,8 @@ public sealed class MemoryContractTests(MemoryApiHost host) : IClassFixture<Memo
     [Fact]
     public void The_routes__are_those_of_the_api_description()
     {
-        ModuleRoutes.Mapped(host.Host, "Memory").Should().HaveCount(13).And.Equal(ModuleRoutes.Described("Memory"));
+        // Forgetting a user across the tenant's memories came with C6.4.
+        ModuleRoutes.Mapped(host.Host, "Memory").Should().HaveCount(14).And.Equal(ModuleRoutes.Described("Memory"));
     }
 
     [Fact]

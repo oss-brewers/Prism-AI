@@ -17,6 +17,7 @@ RAG = dict(name="Prism-RAG", color="#6D28D9", tint="#F5F3FF")
 AG = dict(name="Prism-Agents", color="#1D4ED8", tint="#EFF6FF")
 WF = dict(name="Prism AI Workflow", color="#B45309", tint="#FFFBEB")
 GW = dict(name="Prism Gateway", color="#0F766E", tint="#F0FDFA")
+ST = dict(name="Prism AI Studio", color="#BE185D", tint="#FDF2F8")
 GRAY = dict(name="", color="#4B5563", tint="#F3F4F6")
 
 
@@ -72,66 +73,70 @@ class Svg:
 
 # ---------------------------------------------------------------- figure 2: a request, end to end
 def request():
-    lanes = [("Employee", GRAY, True), ("Prism-RAG", RAG, False), ("Prism-Agents", AG, False),
-             ("Prism AI Workflow", WF, False), ("Prism Gateway", GW, False), ("Model provider", GRAY, False),
-             ("Approver", GRAY, True)]
-    U, R, A, F, G, M, P = range(7)
-    X = [104 + i * 190 for i in range(7)]
-    W = X[-1] + 104
+    lanes = [("Employee", GRAY, True), ("Prism AI Studio", ST, False), ("Prism-Agents", AG, False),
+             ("Prism AI Workflow", WF, False), ("Prism-RAG", RAG, False), ("Prism Gateway", GW, False),
+             ("Model provider", GRAY, False), ("Approver", GRAY, True)]
+    U, S_, A, F, R, G, M, P = range(8)
+    X = [96 + i * 172 for i in range(8)]
+    W = X[-1] + 96
     steps = [
-        (U, R, "Ask the assistant", False),
-        (R, A, "Start a run for this agent version and session", False),
+        (U, S_, "Ask in a chat app", False),
+        (S_, A, "Run the published agent, as the user", False),
         (A, F, "Start an instance with the run id and tenant", False),
-        (A, R, "Retrieve passages", False),
+        (A, R, "Retrieve, as the user", False),
         (R, A, "Passages with their sources", True),
         (A, G, "Model call for the tenant and step", False),
         (G, M, "Within quota, by the route", False),
         (M, G, "Asks for a tool call", True),
         (G, A, "Response, with usage and cost", True),
         (A, F, "This call needs approval", False),
-        (F, U, "The run is parked and holds no process", True),
-        (P, F, "Approve", False),
+        (F, S_, "Parked; the approval is in the inbox", True),
+        (P, S_, "Approve in Studio's inbox", False),
+        (S_, F, "Decide, through the approval service", False),
         (F, A, "Resume from the checkpoint", False),
         (A, A, "Run the tool and record its result", False),
         (A, G, "Model call with the result", False),
         (G, M, "Retried or failed over if needed", False),
         (M, G, "Answer", True),
         (G, A, "Answer, with usage and cost", True),
-        (A, R, "Answer, sources and usage", True),
-        (R, U, "Answer with citations", True),
+        (A, S_, "Answer, citations and usage", True),
+        (S_, U, "Answer with citations", True),
     ]
-    park = next(i for i, st in enumerate(steps) if st[2].startswith("The run is parked"))
-    last = next(i for i, st in enumerate(steps) if st[2] == "Answer, sources and usage")
+    park = next(i for i, st in enumerate(steps) if st[2].startswith("Parked"))
+    last = next(i for i, st in enumerate(steps) if st[2] == "Answer, citations and usage")
     Y, y = [], 170
     for i in range(len(steps)):
         Y.append(y)
         y += 100 if i == park else (58 if steps[i][0] == steps[i][1] else 44)
     H = Y[-1] + 96
-    s = Svg(W, H, "Sequence of an assistant request: Prism-RAG starts a run on Prism-Agents, which starts a "
-                  "Prism AI Workflow instance, retrieves passages, calls the model through Prism Gateway, parks the "
-                  "run for a person's approval, resumes from the checkpoint and returns a cited answer.")
+    s = Svg(W, H, "Sequence of a request: an employee asks a chat app of Prism AI Studio, which runs the published agent "
+                  "on Prism-Agents; Prism-Agents starts a Prism AI Workflow instance, retrieves from Prism-RAG as the user, "
+                  "calls the model through Prism Gateway, parks the run for an approval decided in Studio's inbox, resumes "
+                  "from the checkpoint and returns a cited answer.")
     s.title("A request, end to end",
-            "An employee asks an assistant a question that needs knowledge and one tool call a person must approve.")
+            "An employee asks a Studio app a question that needs knowledge and one tool call a person must approve.")
 
     # parked band
     b0, b1 = Y[park] + 16, Y[park + 1] - 26
     s.add(f'<rect x="30" y="{b0}" width="{W - 60}" height="{b1 - b0}" rx="10" fill="#FEF3C7"/>')
-    s.text((30 + X[F] - 8) / 2, (b0 + b1) / 2 + 5, "Parked: no process is held while the approver decides, "
-           "for days if need be", 13, "#92400E", "600", "middle", bg="#FEF3C7")
 
     # lane heads and lifelines
     for (name, c, actor), x in zip(lanes, X):
         s.line(x, 128, x, H - 64, dashed=True, color=LINE, marker=None, width=1.5)
         if c is GRAY:
-            s.add(f'<rect x="{x - 84}" y="92" width="168" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>')
+            s.add(f'<rect x="{x - 80}" y="92" width="160" height="40" rx="10" fill="#FFFFFF" stroke="#9CA3AF"/>')
             if actor:
-                s.person(x - 54, 112, SEAM)
+                s.person(x - 52, 112, SEAM)
                 s.text(x + 10, 117, name, 14, INK, "600", "middle")
             else:
                 s.text(x, 117, name, 14, INK, "600", "middle")
         else:
-            s.add(f'<rect x="{x - 84}" y="92" width="168" height="40" rx="10" fill="{c["color"]}"/>')
+            s.add(f'<rect x="{x - 80}" y="92" width="160" height="40" rx="10" fill="{c["color"]}"/>')
             s.text(x, 117, name, 14, "#FFFFFF", "700", "middle")
+
+    # the banner's words go over the lifelines
+    s.text((X[F] + 8 + W - 30) / 2, (b0 + b1) / 2 + 5, "Parked: no process is held while the approver decides, "
+           "for days if need be", 13, "#92400E", "600", "middle", bg="#FEF3C7")
 
     # the durable instance on the Prism AI Workflow lifeline
     s.add(f'<rect x="{X[F] - 6}" y="{Y[2] - 6}" width="12" height="{Y[last] - Y[2] + 12}" rx="4" '
@@ -164,64 +169,71 @@ def request():
     s.line(150, fy - 4, 190, fy - 4, dashed=True)
     s.text(198, fy, "reply", 12, MUTED)
     s.add(f'<rect x="250" y="{fy - 11}" width="12" height="14" rx="3" fill="{WF["tint"]}" stroke="{WF["color"]}" stroke-width="1.5"/>')
-    s.text(270, fy, "the Prism AI Workflow instance: the run survives a restart at any step after the third", 12, MUTED)
+    s.text(270, fy, "the Prism AI Workflow instance: the run survives a restart at any step after the third. "
+           "Without a context layer, steps 4 and 5 do not happen", 12, MUTED)
     s.text(W - 36, fy, f"One tenant, one run id and one trace through all {len(steps)} steps", 12, INK, "600", "end")
     s.save("prism-suite-request.svg")
 
 
 # ---------------------------------------------------------------- figure 3: the Minimal profile
 def minimal():
-    s = Svg(980, 548, "The Minimal profile: one container runs Prism-RAG's API and workers with Prism-Agents, "
-                      "Prism AI Workflow and Prism Gateway in process; it needs PostgreSQL and a model endpoint, which "
-                      "it reaches through Prism Gateway, and can export to an optional OpenTelemetry collector.")
-    s.title("The Minimal profile", "All four components in one container. PostgreSQL and a model endpoint are all it needs.")
-    s.add(f'<rect x="36" y="104" width="452" height="390" rx="14" fill="#FAFAFB" stroke="#9CA3AF" stroke-width="1.5"/>')
-    s.text(58, 132, "One application container", 15, INK, "700")
-    rows = [(RAG, "API and workers, all roles"), (AG, "in process"), (WF, "in process"),
-            (GW, "in process · every model call passes it")]
-    for i, (p, sub) in enumerate(rows):
-        y = 150 + i * 84
-        s.add(f'<rect x="58" y="{y}" width="408" height="70" rx="10" fill="{p["tint"]}" stroke="{p["color"]}" stroke-width="1.5"/>')
-        s.text(78, y + 30, p["name"], 16, p["color"], "700")
-        s.text(78, y + 52, sub, 12.5, MUTED)
+    s = Svg(980, 600, "The Minimal profile: one container runs Prism AI Studio's host with every role: Studio's design and "
+                      "apps, Prism-Agents, Prism AI Workflow and Prism Gateway, and Prism-RAG when the deployment has a "
+                      "context layer. It needs PostgreSQL and a model endpoint, which it reaches through Prism Gateway, "
+                      "and can export to an optional OpenTelemetry collector.")
+    s.title("The Minimal profile", "Studio's host with every role in one container. PostgreSQL and a model endpoint are all it needs.")
+    s.add(f'<rect x="36" y="104" width="452" height="448" rx="14" fill="#FAFAFB" stroke="#9CA3AF" stroke-width="1.5"/>')
+    s.text(58, 132, "One application container: Studio's host", 15, INK, "700")
+    rows = [(ST, "roles design and apps", False), (AG, "role runtime", False), (WF, "role runtime", False),
+            (RAG, "role context, when the deployment has a context layer", True),
+            (GW, "role runtime · every model call passes it", False)]
+    for i, (p, sub, opt) in enumerate(rows):
+        y = 148 + i * 80
+        dash = ' stroke-dasharray="6 4"' if opt else ""
+        s.add(f'<rect x="58" y="{y}" width="408" height="66" rx="10" fill="{p["tint"]}" stroke="{p["color"]}" stroke-width="1.5"{dash}/>')
+        s.text(78, y + 28, p["name"], 16, p["color"], "700")
+        s.text(78, y + 50, sub, 12.5, MUTED)
 
     # PostgreSQL cylinder
-    cx, top, w, h = 760, 112, 300, 200
+    cx, top, w, h = 760, 112, 300, 230
     l, r = cx - w / 2, cx + w / 2
     s.add(f'<path d="M{l} {top + 16} V{top + h} a{w / 2} 16 0 0 0 {w} 0 V{top + 16}" fill="#F3F4F6" stroke="{SEAM}" stroke-width="1.5"/>')
     s.add(f'<ellipse cx="{cx}" cy="{top + 16}" rx="{w / 2}" ry="16" fill="#E5E7EB" stroke="{SEAM}" stroke-width="1.5"/>')
     s.text(cx, top + 50, "PostgreSQL", 16, INK, "700", "middle")
     s.text(cx, top + 68, "one database, row-level security per tenant", 11.5, MUTED, anchor="middle")
-    for i, p in enumerate((RAG, AG, WF, GW)):
+    for i, p in enumerate((ST, AG, WF, RAG, GW)):
         y = top + 80 + i * 29
-        s.add(f'<rect x="{l + 30}" y="{y}" width="{w - 60}" height="24" rx="6" fill="#FFFFFF" stroke="{p["color"]}"/>')
+        dash = ' stroke-dasharray="4 3"' if p is RAG else ""
+        s.add(f'<rect x="{l + 30}" y="{y}" width="{w - 60}" height="24" rx="6" fill="#FFFFFF" stroke="{p["color"]}"{dash}/>')
         s.text(cx, y + 16.5, p["name"] + " schema", 12, p["color"], "600", "middle")
 
-    boxes = [(415, "Model endpoint", "hosted or local", False), (470, "OpenTelemetry collector", "optional", True)]
+    gy = 148 + 4 * 80 + 33
+    boxes = [(gy - 22, "Model endpoint", "hosted or local", False), (gy + 40, "OpenTelemetry collector", "optional", True)]
     for y, name, sub, opt in boxes:
         dash = ' stroke-dasharray="6 4"' if opt else ""
         s.add(f'<rect x="{l}" y="{y}" width="{w}" height="44" rx="10" fill="#FFFFFF" stroke="{"#9CA3AF" if opt else SEAM}" stroke-width="1.5"{dash}/>')
         s.text(cx, y + 27, f"{name}  ·  {sub}", 13, MUTED if opt else INK, "600", "middle")
 
-    s.line(489, 210, l - 3, 210);              s.text(550, 200, "SQL", 12, MUTED, anchor="middle")
-    s.line(467, 437, l - 3, 437);              s.text(550, 427, "model calls", 12, MUTED, anchor="middle")
-    s.line(489, 488, l - 3, 488, dashed=True, color=FAINT, marker="arrf")
-    s.text(550, 478, "OTLP", 12, MUTED, anchor="middle")
+    s.line(489, 220, l - 3, 220);              s.text(550, 210, "SQL", 12, MUTED, anchor="middle")
+    s.line(467, gy, l - 3, gy);                s.text(550, gy - 10, "model calls", 12, MUTED, anchor="middle")
+    s.line(489, gy + 62, l - 3, gy + 62, dashed=True, color=FAINT, marker="arrf")
+    s.text(550, gy + 52, "OTLP", 12, MUTED, anchor="middle")
+    s.text(36, 580, "Dashed: present only when the deployment has a context layer.", 12, MUTED)
     s.save("prism-suite-minimal-profile.svg")
 
 
 # ---------------------------------------------------------------- figure 4: audit and lineage
 def lineage():
     s = Svg(1240, 520, "Lineage: an answer leads back to citations, chunks, a document version and the source item; "
-                       "an action to its tool call, approval, approvers and policy version; a run to its agent "
-                       "version, model calls and their usage and cost in Prism Gateway's ledger. Answers and actions "
-                       "both belong to a run.")
+                       "an action to its tool call, approval, approvers and policy version; a run to its published "
+                       "version, agent version, model calls and their usage and cost in Prism Gateway's ledger. "
+                       "Answers and actions both belong to a run.")
     s.title("Audit and lineage", "Start from any result and walk back to its causes. Each arrow reads \"leads back to\".")
     NW, NH, GAP = 190, 58, 52
     col = lambda c: 40 + c * (NW + GAP)
     rows = {
         "answer": (118, [("An answer", None), ("Citations", RAG), ("Chunks", RAG), ("Document version", RAG), ("Source item", RAG)]),
-        "run": (236, [("A run", None), ("Agent version", AG), ("Model calls", AG), ("Usage and cost", GW)]),
+        "run": (236, [("A run", None), ("Published version", ST), ("Agent version", AG), ("Model calls", AG), ("Usage and cost", GW)]),
         "action": (354, [("An action", None), ("Tool call", AG), ("Approval", WF), ("Approvers and\npolicy version", WF)]),
     }
     for y, nodes in rows.values():
@@ -246,7 +258,7 @@ def lineage():
     ly = 452
     s.text(40, ly, "Record held by:", 12, MUTED, "600")
     x = 140
-    for p in (RAG, AG, WF, GW):
+    for p in (ST, RAG, AG, WF, GW):
         s.add(f'<rect x="{x}" y="{ly - 12}" width="16" height="16" rx="4" fill="{p["tint"]}" stroke="{p["color"]}" stroke-width="1.5"/>')
         s.text(x + 24, ly, p["name"], 12, INK)
         x += 24 + tw(p["name"]) + 30

@@ -42,7 +42,7 @@ internal sealed class RecordFilter(IndexRecord record) : IFilterVisitor<bool>
         object? value = field switch
         {
             IndexFields.Id => record.Id,
-            IndexFields.WorkspaceId => record.Workspace.ToString(),
+            IndexFields.TenantId => record.Workspace.ToString(),
             IndexFields.DatasetId => record.Dataset.ToString(),
             IndexFields.DocumentId => record.Document?.ToString(),
             IndexFields.Generation => (long)record.Generation,

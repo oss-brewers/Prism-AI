@@ -1,0 +1,495 @@
+{
+  "app": {
+    "name": "Prism AI Studio",
+    "loading": "Loading…"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "details": "Details",
+    "dismiss": "Dismiss",
+    "moreActions": "More actions",
+    "reload": "Reload",
+    "retry": "Try again",
+    "undo": "Undo",
+    "done": "Done"
+  },
+  "shell": {
+    "skipToContent": "Skip to content",
+    "skipToNav": "Skip to navigation",
+    "navigation": "Main navigation",
+    "expandNav": "Expand navigation",
+    "collapseNav": "Collapse navigation",
+    "openNav": "Open navigation",
+    "home": "Prism AI Studio home",
+    "palette": "Search or run a command…",
+    "inbox_one": "Inbox: {{count}} item waiting",
+    "inbox_other": "Inbox: {{count}} items waiting",
+    "navCount": "{{label}}, {{count}} waiting",
+    "help": "Help",
+    "account": "Account of {{name}}",
+    "signOut": "Sign out",
+    "workspace": {
+      "title": "Switch workspace",
+      "switch": "Workspace: {{name}}. Switch workspace",
+      "choose": "Choose a workspace",
+      "search": "Find a workspace",
+      "none": "No workspace matches."
+    }
+  },
+  "area": {
+    "home": {
+      "title": "Home"
+    },
+    "solutions": {
+      "title": "Build",
+      "firstUse": "Build your first solution",
+      "intro": "A solution holds the agents, teams, flows and context layers you design, and the apps you publish from them."
+    },
+    "apps": {
+      "title": "Apps",
+      "firstUse": "No apps yet",
+      "intro": "Apps are what people use: a chat, an API or a flow published from a design."
+    },
+    "inbox": {
+      "title": "Inbox",
+      "firstUse": "Nothing waits for you",
+      "intro": "Approvals and questions that runs ask of you will appear here."
+    },
+    "runs": {
+      "title": "Runs",
+      "firstUse": "No runs yet",
+      "intro": "Every run of the workspace's apps, with its trace, will appear here."
+    },
+    "catalogue": {
+      "title": "Catalogue"
+    },
+    "context": {
+      "title": "Context"
+    },
+    "operate": {
+      "title": "Operate"
+    },
+    "settings": {
+      "title": "Settings"
+    },
+    "admin": {
+      "title": "Admin"
+    },
+    "account": {
+      "title": "Account"
+    }
+  },
+  "page": {
+    "breadcrumbs": "Breadcrumbs",
+    "documentTitle": "{{title}} · Prism AI Studio"
+  },
+  "status": {
+    "draft": "Draft",
+    "unsaved": "Unsaved changes",
+    "saving": "Saving",
+    "saved": "Saved",
+    "conflict": "Conflict",
+    "offline": "Offline",
+    "live": "Live",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "queued": "Queued",
+    "running": "Running",
+    "waiting": "Waiting",
+    "succeeded": "Succeeded",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "expired": "Expired",
+    "provisioning": "Provisioning",
+    "active": "Active",
+    "suspended": "Suspended",
+    "deleting": "Deleting",
+    "healthy": "Healthy",
+    "degraded": "Degraded",
+    "unhealthy": "Unhealthy",
+    "notInEffect": "Not yet in effect"
+  },
+  "kind": {
+    "agent": "Agent",
+    "team": "Team",
+    "flow": "Flow",
+    "context": "Context layer"
+  },
+  "problem": {
+    "authRequired": "Your session has ended.",
+    "mfaRequired": "Your second factor is needed to continue.",
+    "forbidden": "You don't have permission to do this.",
+    "componentRefused": "Part of Studio refused this although your role allows it. Tell your administrator.",
+    "forgeryFailed": "This page's security token has expired. Reload the page and try again.",
+    "httpsRequired": "Sign-in needs a secure connection. Open Studio over HTTPS.",
+    "registrationClosed": "New accounts are not being created here. Ask an administrator for an invitation.",
+    "emailUnconfirmed": "Confirm your email address first: open the link we sent you.",
+    "tokenInvalid": "This link has expired or was already used.",
+    "secondFactorExpired": "Your sign-in waited too long for its second factor.",
+    "externalProviderUnknown": "This sign-in provider is not offered here.",
+    "externalStateInvalid": "The sign-in with your provider could not be checked.",
+    "externalEmailUnverified": "Your provider has not verified your email address, so it can't open an account here.",
+    "externalFailed": "Signing in with your provider didn't work.",
+    "bootstrapUnavailable": "Studio already has its first administrator.",
+    "bootstrapCodeInvalid": "The set-up code is not right.",
+    "mfaCodeInvalid": "That code isn't right. Enter the code your app shows now.",
+    "mfaNotStarted": "The set-up of your authenticator app has to start again.",
+    "mfaNotEnrolled": "You have no second factor to change.",
+    "passkeyInvalid": "Your passkey couldn't be checked.",
+    "passkeyNotFound": "This passkey no longer exists.",
+    "emailTaken": "Another account uses this email address.",
+    "passwordMismatch": "Your current password isn't right.",
+    "lastOperator": "Studio must keep an active operator. Make someone else one first.",
+    "userNotFound": "This account doesn't exist.",
+    "workspaceNotActive": "This workspace is {{state}}.",
+    "workspaceLastOwner": "A workspace keeps an owner: make another member an owner first.",
+    "invitationInvalid": "This invitation has expired, was revoked or was already used. Ask for a new one.",
+    "notFound": "This doesn't exist, or you can't see it.",
+    "validation": "Some fields need your attention.",
+    "idempotencyMismatch": "This was already submitted with different values. Reload and try again.",
+    "draftChanged": "This draft changed elsewhere.",
+    "designLocked": "{{person}} is editing this design.",
+    "designInvalid": "This design has problems to fix before it can be saved.",
+    "designTooLarge": "This design is too large to save.",
+    "designUnreadable": "This design can't be read.",
+    "nodeNotRunnable": "This step can't run alone. Run the whole draft as a test instead.",
+    "publishUnresolved": "Some references in this design can't be resolved.",
+    "publishConflict": "Someone else published a version at the same time.",
+    "publishCollision": "Publishing clashed with something that already exists. Try again.",
+    "contextNotInstalled": "This deployment has no context layer service.",
+    "contextUnavailable": "The context layer service isn't answering. Your work is safe.",
+    "contextRejected": "The context layer service refused these settings.",
+    "catalogueInUse": "A live version uses this, so it can't be deleted.",
+    "outsidePolicy": "This is outside the workspace's policy: {{rule}}",
+    "mcpToolsChanged": "The server's tools have changed since they were accepted.",
+    "exceedsDeployment": "This goes beyond what the deployment allows: {{rule}}",
+    "policyVersionChanged": "Someone else changed the policy while you were editing.",
+    "modelBadTarget": "That model can't be found.",
+    "appUnavailable": "This app isn't available right now.",
+    "appInvalid": "This app's settings need your attention.",
+    "appGateFailed": "This version didn't pass its checks, so it can't go live.",
+    "appVersionUnknown": "That version doesn't exist.",
+    "sessionBusy": "This conversation is still answering. Try again in a moment.",
+    "sessionWaiting": "This conversation is waiting for an approval or an answer.",
+    "alreadyDecided": "{{person}} already decided this.",
+    "notAssigned": "This isn't assigned to you.",
+    "rateLimited": "Too many requests — try again in {{n}} seconds.",
+    "planeUnavailable": "{{component}} isn't answering. Your work is safe.",
+    "planeUnsupported": "This isn't available in this deployment yet.",
+    "planeVersionConflict": "This changed elsewhere. Reload to see the latest.",
+    "planeInvalidRequest": "Studio sent a request that couldn't be handled. Try again.",
+    "webhookSignature": "The webhook's signature didn't match.",
+    "webhookReplay": "This webhook was already received.",
+    "importUnmapped": "The package needs things this workspace doesn't have.",
+    "deletionUnconfirmed": "The address or password you typed isn't this account's. Type them again to delete it.",
+    "ownsWorkspaces": "You still own other workspaces. Make someone else their owner, or delete them, first.",
+    "attachmentRefused": "This app doesn't accept files of this type.",
+    "attachmentTooLarge": "This file is too large for this app.",
+    "channelPlatformUnknown": "This platform isn't available here.",
+    "channelRefused": "The platform refused these settings. Check the token and try again.",
+    "groupNotFound": "This group doesn't exist.",
+    "scimTokenInvalid": "This provisioning token isn't valid. Ask an operator for a new one.",
+    "scimTokenNotFound": "This provisioning token no longer exists.",
+    "appChanged": "Someone else changed this app's live version. Reload to see it.",
+    "channelNameTaken": "Another channel has this name.",
+    "contextRefused": "The context layer service refused this request.",
+    "evaluationCaseExists": "This set already has a case with that identifier.",
+    "evaluationInvalid": "Some cases need your attention.",
+    "evaluationSetExists": "Another evaluation set has this name.",
+    "evaluationSetInUse": "This set gates a live version. Take it out of the app's gates first.",
+    "privacyIncomplete": "Part of this request didn't finish. Try it again.",
+    "runInputUnavailable": "This run's input is no longer kept, so it can't be run again.",
+    "runtimeGuardrailSettings": "A guardrail's settings don't fit it. Correct them, then publish again.",
+    "runtimeMcpNotRegistered": "An MCP server this design uses isn't registered.",
+    "runtimeMcpUnavailable": "This deployment can't reach MCP servers yet.",
+    "runtimeSkillsUnavailable": "This deployment can't read skills yet.",
+    "runtimeToolSettings": "A tool's settings don't fit it. Correct them, then publish again.",
+    "runtimeUnknownGuardrail": "A guardrail this design uses isn't installed here.",
+    "runtimeUnknownToolSource": "A tool this design uses comes from something not installed here.",
+    "runtimeUnsupportedPart": "Part of this design isn't supported by this deployment.",
+    "webhookMethod": "The webhook doesn't take this method.",
+    "webhookTooLarge": "The webhook's body is too large.",
+    "internal": "Something went wrong on our side.",
+    "unreachable": "Studio can't be reached. Check your connection.",
+    "code": "Code: {{code}}",
+    "trace": "Trace: {{trace}}",
+    "copyDetails": "Copy details",
+    "action": {
+      "signIn": "Sign in again",
+      "retryIn": "Try again in {{n}} s",
+      "review": "Review the changes",
+      "showDecision": "Show the decision"
+    },
+    "hint": {
+      "askAdmin": "Ask an administrator of this workspace.",
+      "openPolicy": "An administrator can change the workspace's policy.",
+      "contactBuilder": "Ask whoever built this app."
+    },
+    "signInFailed": "That email and password don't match an account."
+  },
+  "table": {
+    "loading": "Loading {{label}}",
+    "noMatches": "Nothing matches these filters",
+    "selectAll": "Select all rows",
+    "selectRow": "Select {{name}}",
+    "rowActions": "Actions for {{name}}",
+    "actionsColumn": "Actions",
+    "resizeColumn": "Resize the {{column}} column",
+    "columnHint": "Drag to move the column, or press Alt with an arrow.",
+    "columnMoved": "Moved {{column}} to position {{position}}",
+    "showMore": "Show more"
+  },
+  "filter": {
+    "clear": "Clear filters",
+    "active": "Active filters",
+    "remove": "Remove filter {{label}}",
+    "clearSearch": "Clear the search",
+    "withCount": "{{label}} ({{count}})"
+  },
+  "bulk": {
+    "toolbar": "Actions for the selected rows",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "clear": "Clear selection"
+  },
+  "panel": {
+    "openFullPage": "Open the full page",
+    "resize": "Resize the side panel",
+    "resizeList": "Resize the list"
+  },
+  "dialog": {
+    "typeToConfirm": "Type {{name}} to confirm",
+    "secret": {
+      "once": "Copy it now. You will not see it again.",
+      "value": "Value",
+      "acknowledge": "I have copied it"
+    }
+  },
+  "inlineEdit": {
+    "edit": "{{label}}: {{value}}. Edit"
+  },
+  "drop": {
+    "browse": "Browse",
+    "refused": "Can't drop here",
+    "onlyOne": "Choose one file only.",
+    "wrongType": "{{name}} isn't a file this accepts ({{types}}).",
+    "tooLarge": "{{name}} is larger than {{size}}."
+  },
+  "sortable": {
+    "handle": "Reorder {{name}}",
+    "actions": "Actions for {{name}}",
+    "instructions": "To reorder, press Space to pick the item up, the arrow keys to move it, Space to drop it, or Escape to cancel.",
+    "picked": "Picked up {{name}}, position {{position}} of {{count}}.",
+    "over": "{{name}} is over position {{position}} of {{count}}.",
+    "moved": "Moved {{name}} to position {{position}}.",
+    "cancelled": "Cancelled. {{name}} was not moved.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveUpKeys": "Alt+↑",
+    "moveDownKeys": "Alt+↓"
+  },
+  "code": {
+    "plain": "Text",
+    "copy": "Copy code",
+    "region": "Code, {{language}}"
+  },
+  "operation": {
+    "working": "Working",
+    "progress": "{{percent}} % done",
+    "steps": "Steps",
+    "skipped": "Skipped"
+  },
+  "palette": {
+    "title": "Command palette",
+    "placeholder": "Search for anything, or type a command",
+    "results": "Results",
+    "recent": "Recent",
+    "actions": "Actions",
+    "objects": "Found",
+    "nothing": "Nothing matches “{{query}}”."
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "action": "Action",
+    "keys": "Keys",
+    "then": "then"
+  },
+  "command": {
+    "palette": "Open the command palette",
+    "shortcuts": "Keyboard shortcuts",
+    "goTo": "Go to {{area}}",
+    "switchWorkspace": "Switch to {{name}}",
+    "theme": "Use the {{theme}} theme",
+    "density": "Use {{density}} density"
+  },
+  "theme": {
+    "label": "Theme",
+    "system": "follow the system",
+    "light": "light",
+    "dark": "dark",
+    "highContrast": "high contrast"
+  },
+  "density": {
+    "label": "Density",
+    "comfortable": "comfortable",
+    "compact": "compact"
+  },
+  "banner": {
+    "degraded": "Some parts of Studio aren't working: {{components}}",
+    "degradedBody": "Work that needs them may fail until they recover.",
+    "offline": "You're offline",
+    "offlineBody": "Changes are kept on this device and saved when you're back.",
+    "workspace": {
+      "provisioning": "{{name}} is being set up. Some things won't work until it's ready.",
+      "suspended": "{{name}} is suspended. Its apps don't answer, and nothing can be changed.",
+      "deleting": "{{name}} is being deleted."
+    }
+  },
+  "guard": {
+    "noAccess": "You don't have access to this",
+    "noAccessBody": "An administrator of the workspace can give you access.",
+    "noWorkspaceAccess": "You don't have access to this workspace",
+    "noWorkspaceAccessBody": "It doesn't exist, or you aren't a member of it.",
+    "chooseWorkspace": "Choose another workspace",
+    "noWorkspaces": "You aren't in a workspace yet",
+    "noWorkspacesBody": "Ask an administrator to invite you to one.",
+    "notFound": "This page doesn't exist",
+    "notFoundBody": "Check the address, or start again from Home.",
+    "goHome": "Go to Home",
+    "wider": "This needs a wider screen",
+    "widerBody": "Open the same page on a computer or a tablet held sideways.",
+    "copyLink": "Copy the link"
+  },
+  "form": {
+    "optional": "{{label}} (optional)",
+    "none": "None",
+    "summary": "Fix these fields:",
+    "recovered": "We kept what you typed last time.",
+    "discard": "Start again",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "What you typed here hasn't been saved.",
+    "leave": "Leave",
+    "secret": {
+      "set": "Set {{label}}",
+      "replace": "Replace {{label}}",
+      "isSet": "A value is set. It is never shown; type a new one to replace it."
+    },
+    "json": "Values (JSON)"
+  },
+  "format": {
+    "duration": {
+      "ms": "{{n}} ms",
+      "h": "{{n}} h",
+      "min": "{{n}} min",
+      "s": "{{n}} s"
+    }
+  },
+  "embed": {
+    "loading": "Loading the chat…",
+    "noToken": "This chat has no address. Ask whoever gave you the page for a new link.",
+    "unavailable": "This chat isn't available. Its link may have been withdrawn."
+  },
+  "role": {
+    "owner": "Owner",
+    "admin": "Administrator",
+    "builder": "Builder",
+    "viewer": "Viewer"
+  },
+  "session": {
+    "ending": "Your session ends in 2 minutes",
+    "endingBody": "You've been inactive for a while. Stay signed in to keep your place.",
+    "stay": "Stay signed in"
+  },
+  "chat": {
+    "title": "Conversation with {{name}}",
+    "conversations": "Conversations",
+    "new": "New conversation",
+    "showConversations": "Show conversations",
+    "hideConversations": "Hide conversations",
+    "messages": "Messages",
+    "composer": "Message",
+    "placeholder": "Ask something…",
+    "send": "Send",
+    "stop": "Stop",
+    "stopped": "Stopped",
+    "stoppedNote": "You stopped this answer.",
+    "retry": "Try again",
+    "failed": "The answer failed.",
+    "answered": "Answered",
+    "thinking": "Thinking…",
+    "waiting": "Waiting for something outside this conversation.",
+    "showReasoning": "Show reasoning",
+    "hideReasoning": "Hide reasoning",
+    "tools": "Tool calls",
+    "tool": {
+      "running": "Calling {{name}}…",
+      "ok": "Called {{name}}",
+      "error": "{{name}} failed",
+      "denied": "{{name}} was refused"
+    },
+    "sources": "Sources",
+    "source": "[{{n}}] {{name}}",
+    "pages": "p. {{pages}}",
+    "feedback": {
+      "title": "Was this helpful?",
+      "helpful": "Helpful",
+      "notHelpful": "Not helpful",
+      "comment": "What was wrong?",
+      "send": "Send",
+      "thanks": "Thanks for the feedback."
+    },
+    "approval": {
+      "title": "Approval needed",
+      "approve": "Approve",
+      "reject": "Reject",
+      "waitingFor": "Waiting for approval by {{people}}"
+    },
+    "question": {
+      "title": "A question for you",
+      "inInbox": "Answer it from the inbox."
+    },
+    "attach": "Attach files",
+    "attachments": "Attachments",
+    "removeAttachment": "Remove {{name}}",
+    "uploading": "Uploading {{name}}",
+    "uploadFailed": "The upload failed.",
+    "dropHere": "Drop files to attach them"
+  },
+  "search": {
+    "title": "Search",
+    "box": "Search",
+    "placeholder": "What are you looking for?",
+    "submit": "Search",
+    "prompt": "Type what you are looking for and press Enter.",
+    "searching": "Searching…",
+    "found_one": "{{count}} document found",
+    "found_other": "{{count}} documents found",
+    "results": "Results",
+    "documents": "Documents found",
+    "none": "Nothing found for “{{query}}”.",
+    "passages_one": "{{count}} passage",
+    "passages_other": "{{count}} passages",
+    "pages_one": "Page {{pages}}",
+    "pages_other": "Pages {{pages}}",
+    "passagesOf": "Passages of {{name}}",
+    "open": "Open the source",
+    "summary": "Summary",
+    "sources": "Sources",
+    "source": "Source {{n}}: {{name}}",
+    "related": "Related searches",
+    "mindMap": "Mind map",
+    "paging": "Pages of results",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{n}}",
+    "failed": {
+      "results": "The results could not be found this time. Try searching again.",
+      "summary": "The summary could not be written this time.",
+      "related": "Related searches could not be suggested this time.",
+      "mindmap": "The mind map could not be drawn this time."
+    }
+  }
+}

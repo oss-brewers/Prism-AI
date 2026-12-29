@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Prism-RAG in a host (L11, section 2): AddPrismRag and PrismRagBuilder, the request pipeline (UsePrismRag), the route
+    groups (MapPrismRag), the MCP server (MapPrismRagMcp), the external retrieval API and the published description.
+    The reference API host is a composition of these calls; another host embeds Prism-RAG with the same ones.
+  -->
+
+  <!-- Packed with the engine's packages as its dependencies (C7.3): the modules and the infrastructure, PrismAI.RAG.*. -->
+  <PropertyGroup>
+    <RootNamespace>PrismRag.Server</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>PrismAI.RAG.Server</PackageId>
+    <Title>Prism AI RAG - server</Title>
+    <Description>Prism-RAG's registration, request pipeline, route groups and MCP server, for a host of its own or one that embeds it.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>prism-rag;rag;server;mcp</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- The usings the web SDK gives its projects: the code here came from the API host. -->
+  <ItemGroup>
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <Using Include="System.Net.Http.Json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrismRag.Api" />
+    <InternalsVisibleTo Include="PrismRag.Api.Tests" />
+    <InternalsVisibleTo Include="PrismRag.Security.Tests" />
+    <InternalsVisibleTo Include="PrismRag.Testing.ApiHost" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/PrismRag.Infrastructure/PrismRag.Infrastructure.csproj" />
+    <ProjectReference Include="../../Modules/Access/PrismRag.Access/PrismRag.Access.csproj" />
+    <ProjectReference Include="../../Modules/Platform/PrismRag.Platform/PrismRag.Platform.csproj" />
+    <ProjectReference Include="../../Modules/Knowledge/PrismRag.Knowledge/PrismRag.Knowledge.csproj" />
+    <ProjectReference Include="../../Modules/Ingestion/PrismRag.Ingestion/PrismRag.Ingestion.csproj" />
+    <ProjectReference Include="../../Modules/Retrieval/PrismRag.Retrieval/PrismRag.Retrieval.csproj" />
+    <ProjectReference Include="../../Modules/Compilation/PrismRag.Compilation/PrismRag.Compilation.csproj" />
+    <ProjectReference Include="../../Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />
+    <ProjectReference Include="../../Modules/Templates/PrismRag.Templates/PrismRag.Templates.csproj" />
+    <ProjectReference Include="../../Modules/Connectors/PrismRag.Connectors/PrismRag.Connectors.csproj" />
+  </ItemGroup>
+
+</Project>

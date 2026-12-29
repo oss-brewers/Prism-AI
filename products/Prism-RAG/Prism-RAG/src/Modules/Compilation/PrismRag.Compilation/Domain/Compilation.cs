@@ -1,186 +1,18 @@
-using System.Text.Json;
-using PrismRag.Compilation.Contracts;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Tenancy;
-using PrismRag.SharedKernel;
-using PrismRag.SharedKernel.Domain;
 using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Compilation.Domain;
-
-/// <summary>One template of a group (table <c>compilation_templates</c>): a kind of artifact, its rules and its compiler's settings.</summary>
-internal sealed class Template : IWorkspaceOwned
-{
-    public Guid Id { get; set; }
-
-    public WorkspaceId WorkspaceId { get; set; }
-
-    public Guid GroupId { get; set; }
-
-    public string Kind { get; set; } = string.Empty;
-
-    public string? GlobalRules { get; set; }
-
-    /// <summary>The compiler's settings as JSON, or null for its defaults.</summary>
-    public string? Settings { get; set; }
-
-    public TemplateDto ToDto() => new(Kind, GlobalRules, Settings is null ? null : JsonDocument.Parse(Settings).RootElement.Clone());
-}
-
-/// <summary>
-/// A template group (FR-KC-001; table <c>compilation_template_groups</c>): templates of distinct kinds, which a
-/// pipeline's Compiler stage names together with the model to use. Each template's settings are checked against its
-/// compiler's schema, and a group holds at most one template of a kind.
-/// </summary>
-internal sealed class TemplateGroup : AggregateRoot<Guid>, IWorkspaceOwned, IShareable
-{
-    public const int MaximumNameLength = 128;
-
-    public const int MaximumDescriptionLength = 2000;
-
-    public const int MaximumRulesLength = 4000;
-
-    private readonly List<Template> _templates = [];
-
-    private TemplateGroup(Guid id)
-        : base(id)
-    {
-    }
-
-    public WorkspaceId WorkspaceId { get; private set; }
-
-    public UserId OwnerUserId { get; private set; }
-
-    public SharingScope SharingScope { get; private set; }
-
-    public string Name { get; private set; } = string.Empty;
-
-    public string? Description { get; private set; }
-
-    public IReadOnlyList<Template> Templates => _templates;
-
-    public DateTimeOffset CreatedAt { get; private set; }
-
-    public DateTimeOffset UpdatedAt { get; private set; }
-
-    /// <summary>
-    /// A new group, or the problems of its request. The schemas are the settings schema of each kind the platform
-    /// compiles; a kind not in them is unknown.
-    /// </summary>
-    public static Result<TemplateGroup> Create(Guid id, WorkspaceId workspace, UserId owner, TemplateGroupRequest request, IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> schemas, DateTimeOffset now)
-    {
-        var group = new TemplateGroup(id) { WorkspaceId = workspace, OwnerUserId = owner, CreatedAt = now };
-        var applied = group.Apply(request, schemas, now);
-        return applied.IsFailure ? applied.Error : group;
-    }
-
-    /// <summary>Replaces every setting and template with the request's.</summary>
-    public Result Replace(TemplateGroupRequest request, IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> schemas, DateTimeOffset now) => Apply(request, schemas, now);
-
-    public TemplateGroupDto ToDto() =>
-        new(Id, Name, Description, SharingScope.ToWireName(), [.. _templates.OrderBy(template => Order(template.Kind)).Select(template => template.ToDto())], OwnerUserId, CreatedAt, UpdatedAt);
-
-    /// <summary>The template of a kind, or null.</summary>
-    public Template? Of(string kind) => _templates.Find(template => string.Equals(template.Kind, kind, StringComparison.Ordinal));
-
-    private static int Order(string kind)
-    {
-        var index = ArtifactKinds.All.ToList().IndexOf(kind);
-        return index < 0 ? int.MaxValue : index;
-    }
-
-    private Result Apply(TemplateGroupRequest request, IReadOnlyDictionary<string, Abstractions.Common.JsonSchemaDocument> schemas, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(schemas);
-        var failures = new List<KeyValuePair<string, string>>();
-        var name = request.Name?.Trim() ?? string.Empty;
-        if (name.Length is 0 or > MaximumNameLength)
-        {
-            failures.Add(new("name", $"Give the group a name of at most {MaximumNameLength} characters."));
-        }
-
-        if (request.Description is { Length: > MaximumDescriptionLength })
-        {
-            failures.Add(new("description", $"A description has at most {MaximumDescriptionLength} characters."));
-        }
-
-        SharingScope scope = SharingScope.Private;
-        if (request.SharingScope is { } named && !SharingScopes.TryParse(named, out scope))
-        {
-            failures.Add(new("sharingScope", "The sharing scope is private or workspace."));
-        }
-
-        var templates = request.Templates ?? [];
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (var index = 0; index < templates.Count; index++)
-        {
-            var template = templates[index];
-            var field = $"templates[{index}]";
-            if (template is null || string.IsNullOrWhiteSpace(template.Kind))
-            {
-                failures.Add(new($"{field}.kind", "Name the kind of artifact."));
-                continue;
-            }
-
-            if (!schemas.TryGetValue(template.Kind, out var schema))
-            {
-                failures.Add(new($"{field}.kind", $"{template.Kind} is not a kind the platform compiles; it compiles {string.Join(", ", schemas.Keys.Order(StringComparer.Ordinal))}."));
-                continue;
-            }
-
-            if (!seen.Add(template.Kind))
-            {
-                failures.Add(new($"{field}.kind", $"The group has a {template.Kind} template already; a group holds one template of a kind."));
-            }
-
-            if (template.GlobalRules is { Length: > MaximumRulesLength })
-            {
-                failures.Add(new($"{field}.globalRules", $"The rules have at most {MaximumRulesLength} characters."));
-            }
-
-            if (template.Settings is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } settings)
-            {
-                foreach (var problem in PrismRag.Abstractions.Agents.JsonSchemaChecker.Check(schema.Root, settings))
-                {
-                    failures.Add(new($"{field}.settings", problem));
-                }
-            }
-        }
-
-        if (failures.Count > 0)
-        {
-            return new ValidationError(failures, CompilationErrors.Invalid);
-        }
-
-        Name = name;
-        Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
-        SharingScope = scope;
-        _templates.Clear();
-        _templates.AddRange(templates.Select(template => new Template
-        {
-            Id = IdFactory.System.NewGuid(),
-            WorkspaceId = WorkspaceId,
-            GroupId = Id,
-            Kind = template.Kind,
-            GlobalRules = string.IsNullOrWhiteSpace(template.GlobalRules) ? null : template.GlobalRules.Trim(),
-            Settings = template.Settings is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } given ? given.GetRawText() : null,
-        }));
-        UpdatedAt = now;
-        return Result.Success();
-    }
-}
 
 /// <summary>
 /// A compiled artifact (table <c>artifacts</c>): its identity is the dataset, the kind and the slug; a document-scope
 /// artifact names its document. Its body is JSON, its sources the chunks it was made from, its content hash what decides
 /// whether a compile changed it, and a manual one keeps a person's edit until a regeneration is asked for.
 /// </summary>
-internal sealed class Artifact : IWorkspaceOwned
+internal sealed class Artifact : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -214,11 +46,11 @@ internal sealed class Artifact : IWorkspaceOwned
 }
 
 /// <summary>A relation between two artifacts of a dataset (table <c>artifact_edges</c>), such as two entities of a graph.</summary>
-internal sealed class ArtifactEdge : IWorkspaceOwned
+internal sealed class ArtifactEdge : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -250,11 +82,11 @@ internal static class BacklogReasons
 /// 13.1): one item per dataset, kind and document, claimed with a lease by the scheduler that compiles it, and released
 /// with a backoff when the compilation fails.
 /// </summary>
-internal sealed class CompileBacklogItem : IWorkspaceOwned
+internal sealed class CompileBacklogItem : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -263,11 +95,10 @@ internal sealed class CompileBacklogItem : IWorkspaceOwned
 
     public string Kind { get; set; } = string.Empty;
 
-    public Guid TemplateGroupId { get; set; }
+    /// <summary>The compilation template version the change is compiled with; its <c>model</c> is the chat model.</summary>
+    public Guid TemplateVersionId { get; set; }
 
     public string Reason { get; set; } = BacklogReasons.Added;
-
-    public string? ChatModel { get; set; }
 
     public DateTimeOffset EnqueuedAt { get; set; }
 
@@ -295,11 +126,11 @@ internal static class CompileRunStates
 }
 
 /// <summary>One compilation of a kind of artifact of a dataset (table <c>compile_runs</c>), with its counts and its cost.</summary>
-internal sealed class CompileRun : IWorkspaceOwned
+internal sealed class CompileRun : ITenantOwned
 {
     public Guid Id { get; set; }
 
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     public DatasetId DatasetId { get; set; }
 
@@ -307,11 +138,8 @@ internal sealed class CompileRun : IWorkspaceOwned
 
     public string Status { get; set; } = CompileRunStates.Running;
 
-    /// <summary>The template group the run compiled with, which a regeneration uses again.</summary>
-    public Guid TemplateGroupId { get; set; }
-
-    /// <summary>The chat model the run used, <c>model@instance@provider</c>; the workspace's default when null.</summary>
-    public string? ChatModel { get; set; }
+    /// <summary>The compilation template version the run compiled with, which a regeneration uses again.</summary>
+    public Guid TemplateVersionId { get; set; }
 
     /// <summary>The counts of the run as JSON: documents, artifacts written and unchanged, input and output tokens.</summary>
     public string Counters { get; set; } = "{}";
@@ -324,9 +152,9 @@ internal sealed class CompileRun : IWorkspaceOwned
 }
 
 /// <summary>What a compiler cached for some content (table <c>compilation_cache</c>), keyed by the compiler, the model and the compiler's key.</summary>
-internal sealed class CompilationCacheEntry : IWorkspaceOwned
+internal sealed class CompilationCacheEntry : ITenantOwned
 {
-    public WorkspaceId WorkspaceId { get; set; }
+    public TenantId TenantId { get; set; }
 
     /// <summary>The SHA-256 of the compiler, the model and the compiler's own key, in lower-case hexadecimal.</summary>
     public string Key { get; set; } = string.Empty;

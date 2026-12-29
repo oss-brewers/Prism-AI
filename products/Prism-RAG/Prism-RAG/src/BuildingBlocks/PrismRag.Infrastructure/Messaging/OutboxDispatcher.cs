@@ -28,7 +28,8 @@ public sealed class OutboxOptions
 }
 
 /// <summary>
-/// Sends what the outbox holds: events to the bus, jobs to the queue (design document 02, section 8.1). Every
+/// Sends what the outbox holds: events to the bus, jobs to the queue, audit records to the audit sink (design document
+/// 02, section 8.1; L09, section 8). Every
 /// host runs one. A claim locks the oldest waiting message of each ordering key and skips what another
 /// dispatcher has locked, so two dispatchers never send the same message at once and the messages of one
 /// aggregate leave in order. A message is marked sent in the transaction that claimed it; if the process dies
@@ -40,10 +41,11 @@ public sealed partial class OutboxDispatcher(
     IJobQueue queue,
     OutboxOptions options,
     TimeProvider timeProvider,
-    ILogger<OutboxDispatcher> logger) : BackgroundService
+    ILogger<OutboxDispatcher> logger,
+    PrismRag.Abstractions.Hosting.IKnowledgeAuditSink? audit = null) : BackgroundService
 {
     private const string Claim = """
-        SELECT o.id, o.kind, o.type, o.destination, o.payload::text, o.workspace_id, o.trace_parent, o.occurred_at, o.attempts
+        SELECT o.id, o.kind, o.type, o.destination, o.payload::text, o.tenant_id, o.trace_parent, o.occurred_at, o.attempts
         FROM outbox_messages o
         WHERE o.dispatched_at IS NULL AND o.dead_at IS NULL AND o.next_attempt_at <= @now
           AND NOT EXISTS (
@@ -200,7 +202,7 @@ public sealed partial class OutboxDispatcher(
                         reader.GetString(2),
                         await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(3),
                         reader.GetString(4),
-                        await reader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : WorkspaceId.FromGuid(reader.GetGuid(5)),
+                        await reader.IsDBNullAsync(5, cancellationToken).ConfigureAwait(false) ? null : new TenantId(reader.GetString(5)),
                         await reader.IsDBNullAsync(6, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(6),
                         await reader.GetFieldValueAsync<DateTimeOffset>(7, cancellationToken).ConfigureAwait(false),
                         reader.GetInt32(8)));
@@ -213,6 +215,14 @@ public sealed partial class OutboxDispatcher(
 
     private Task SendAsync(ClaimedMessage message, CancellationToken cancellationToken)
     {
+        if (message.Kind == OutboxMessage.AuditKind)
+        {
+            var record = JsonSerializer.Deserialize<PrismRag.Abstractions.Hosting.KnowledgeAuditRecord>(message.Payload, OutboxJson.Options)
+                ?? throw new InvalidDataException($"Outbox message {message.Id} holds no audit record.");
+            // A dispatcher made without a sink, as some tests make one, has nowhere to write: the record is let go.
+            return audit is null ? Task.CompletedTask : audit.WriteAsync(record, cancellationToken).AsTask();
+        }
+
         if (message.Kind == OutboxMessage.JobKind)
         {
             var scheduled = JsonSerializer.Deserialize<ScheduledJob>(message.Payload, OutboxJson.Options)
@@ -261,5 +271,5 @@ public sealed partial class OutboxDispatcher(
     [LoggerMessage(EventId = 2, Level = LogLevel.Error, Message = "The outbox dispatcher cannot reach the database; it tries again after the poll interval")]
     private static partial void LogUnavailable(ILogger logger, Exception exception);
 
-    private sealed record ClaimedMessage(Guid Id, string Kind, string Type, string? Destination, string Payload, WorkspaceId? Workspace, string? TraceParent, DateTimeOffset OccurredAt, int Attempts);
+    private sealed record ClaimedMessage(Guid Id, string Kind, string Type, string? Destination, string Payload, TenantId? Workspace, string? TraceParent, DateTimeOffset OccurredAt, int Attempts);
 }

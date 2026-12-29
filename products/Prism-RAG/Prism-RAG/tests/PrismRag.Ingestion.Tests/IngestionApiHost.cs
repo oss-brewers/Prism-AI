@@ -1,15 +1,12 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PrismRag.AI.Canvas;
 using PrismRag.Client;
 using PrismRag.Ingestion.Application;
 using PrismRag.Ingestion.Domain;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Ingestion.Tests;
 
@@ -18,13 +15,13 @@ internal sealed class FixedPipelines(string behaviour) : IPipelineCatalog
 {
     public string RefFor(EffectiveConfiguration configuration) => "test:" + behaviour;
 
-    public CanvasDocument? Resolve(EffectiveConfiguration configuration) => TestPipelines.ForTemplate(behaviour);
+    public IReadOnlyList<PrismRag.Ingestion.Stages.PlannedStage>? Plan(EffectiveConfiguration configuration) => TestPipelines.ForTemplate(behaviour);
 }
 
 /// <summary>
 /// The API host on a test server with an owner, a team workspace with the scripted provider's embedding model as its
 /// default, and a dataset. With <c>runsJobs</c> it also has the ingestion role, serves the queue and runs the test
-/// pipeline of the behaviour given, with the stub stage nodes.
+/// pipeline of the behaviour given, with the stub stages.
 /// </summary>
 internal sealed class IngestionApiHost : IAsyncDisposable
 {
@@ -50,21 +47,21 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         var settings = new Dictionary<string, string?>();
         if (runsJobs)
         {
-            settings["PrismRag:Host:Roles"] = "ingestion";
-            settings["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2";
+            settings["Prism:Rag:Host:Roles"] = "ingestion";
+            settings["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2";
         }
 
         if (realPipeline)
         {
             // The parsers, chunkers and text analyser the hosts ship, and a short guard: longer than the transition set is kept.
-            settings["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text";
-            settings["PrismRag:Plugins:Load:Enabled:2"] = "parsing.web";
-            settings["PrismRag:Plugins:Load:Enabled:3"] = "parsing.office";
-            settings["PrismRag:Plugins:Load:Enabled:4"] = "parsing.pdf";
-            settings["PrismRag:Plugins:Load:Enabled:5"] = "chunking.builtin";
-            settings["PrismRag:Plugins:Load:Enabled:6"] = "analysis.standard";
-            settings["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200";
-            settings["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400";
+            settings["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text";
+            settings["Prism:Rag:Plugins:Load:Enabled:2"] = "parsing.web";
+            settings["Prism:Rag:Plugins:Load:Enabled:3"] = "parsing.office";
+            settings["Prism:Rag:Plugins:Load:Enabled:4"] = "parsing.pdf";
+            settings["Prism:Rag:Plugins:Load:Enabled:5"] = "chunking.builtin";
+            settings["Prism:Rag:Plugins:Load:Enabled:6"] = "analysis.standard";
+            settings["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.200";
+            settings["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.400";
         }
 
         foreach (var (key, value) in extra ?? new Dictionary<string, string?>())
@@ -92,10 +89,10 @@ internal sealed class IngestionApiHost : IAsyncDisposable
             Configure = realPipeline ? configure : builder =>
             {
                 builder.Services.Replace(ServiceDescriptor.Singleton<IPipelineCatalog>(new FixedPipelines(behaviour)));
-                builder.Services.RemoveAll<PrismRag.Abstractions.Agents.IWorkflowNodeFactory>();
-                foreach (var factory in TestPipelines.Factories(log))
+                builder.Services.RemoveAll<PrismRag.Ingestion.Stages.IIngestionStage>();
+                foreach (var stage in TestPipelines.Stages(log))
                 {
-                    builder.Services.AddSingleton(factory);
+                    builder.Services.AddSingleton(stage);
                 }
             },
         }, TestContext.Current.CancellationToken);
@@ -106,12 +103,14 @@ internal sealed class IngestionApiHost : IAsyncDisposable
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync()
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync()
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = Team;
-        return client;
+        return Task.FromResult(client);
     }
 
     /// <summary>Uploads files to the dataset and answers their document ids.</summary>
@@ -128,7 +127,22 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return [.. JsonDocument.Parse(text).RootElement.EnumerateArray().Select(document => document.GetProperty("id").GetString()!)];
+        return [.. JsonElement.Parse(text).EnumerateArray().Select(document => document.GetProperty("id").GetString()!)];
+    }
+
+    /// <summary>
+    /// Publishes an ingestion template that extends the general one with the parse stage given, and pins the dataset to it:
+    /// parser settings are a template's (C7.1), not the dataset's.
+    /// </summary>
+    public async Task PinParseStageAsync(PrismRagClient owner, string name, object parse)
+    {
+        var document = new { template = "prism.rag/1.0", kind = "ingestion", extends = "builtin/general@1", stages = new { parse } };
+        var (saved, draft) = await SendAsync(owner, HttpMethod.Put, $"api/v1/templates/ingestion/{name}/draft", new { baseHash = (string?)null, document });
+        saved.Should().Be(HttpStatusCode.OK, draft.ToString());
+        var (published, version) = await SendAsync(owner, HttpMethod.Post, $"api/v1/templates/ingestion/{name}:publish", new { draftHash = draft.GetProperty("draftHash").GetString() });
+        published.Should().Be(HttpStatusCode.OK, version.ToString());
+        var (pinned, pins) = await SendAsync(owner, HttpMethod.Put, $"api/v1/datasets/{Dataset}/templates", new { templates = new[] { name } });
+        pinned.Should().Be(HttpStatusCode.OK, pins.ToString());
     }
 
     public static async Task<(HttpStatusCode Status, JsonElement Body)> SendAsync(PrismRagClient client, HttpMethod method, string path, object? body = null)
@@ -137,7 +151,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body is null ? null : JsonContent.Create(body) };
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     /// <summary>
@@ -174,7 +188,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.Created, text);
-        return JsonDocument.Parse(text).RootElement.EnumerateArray().ToDictionary(document => document.GetProperty("name").GetString()!, document => document.GetProperty("id").GetString()!, StringComparer.Ordinal);
+        return JsonElement.Parse(text).EnumerateArray().ToDictionary(document => document.GetProperty("name").GetString()!, document => document.GetProperty("id").GetString()!, StringComparer.Ordinal);
     }
 
     /// <summary>Waits until no document of the dataset is queued or running, and answers each document as the API shows it, by id.</summary>
@@ -206,7 +220,7 @@ internal sealed class IngestionApiHost : IAsyncDisposable
         var search = Host.App.Services.GetRequiredService<PrismRag.Abstractions.Search.ISearchIndexProvider>();
         var index = search.GetIndex(PrismRag.Abstractions.Search.CollectionName.Chunks(dimensions));
         var records = new List<PrismRag.Abstractions.Search.IndexRecord>();
-        var request = new PrismRag.Abstractions.Search.ScanRequest(new PrismRag.Abstractions.Search.IndexScope(SharedKernel.Ids.WorkspaceId.Parse(Team), SharedKernel.Ids.DatasetId.Parse(Dataset)))
+        var request = new PrismRag.Abstractions.Search.ScanRequest(new PrismRag.Abstractions.Search.IndexScope(SharedKernel.Ids.TenantId.Parse(Team), SharedKernel.Ids.DatasetId.Parse(Dataset)))
         {
             Filter = PrismRag.Abstractions.Search.Filter.Eq(PrismRag.Abstractions.Search.IndexFields.DocumentId, document),
             Fields = PrismRag.Abstractions.Search.FieldSelection.All,
@@ -225,16 +239,11 @@ internal sealed class IngestionApiHost : IAsyncDisposable
     private async Task SetUpAsync()
     {
         var cancellation = TestContext.Current.CancellationToken;
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: cancellation);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
-        using var owner = Connect();
-        await owner.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: cancellation);
-        Team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = "Ingestion team" }, cancellationToken: cancellation))!.Id!;
+        using var owner = Connect(Email);
+        Team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = Team;
-        (await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey })).Status.Should().Be(HttpStatusCode.Created);
         var (status, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = "Ingested", embeddingModel = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
         status.Should().Be(HttpStatusCode.Created, dataset.ToString());
         Dataset = dataset.GetProperty("id").GetString()!;

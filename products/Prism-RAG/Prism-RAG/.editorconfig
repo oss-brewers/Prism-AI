@@ -108,7 +108,7 @@ dotnet_diagnostic.CA2225.severity = none
 dotnet_diagnostic.CA1711.severity = none
 
 # Libraries that other hosts may consume must not capture a synchronisation context.
-[src/BuildingBlocks/PrismRag.{SharedKernel,Abstractions,Abstractions.Agents,Plugins.Sdk}/**.cs]
+[src/BuildingBlocks/PrismRag.{SharedKernel,Abstractions,Plugins.Sdk}/**.cs]
 dotnet_diagnostic.CA2007.severity = error
 
 [src/Clients/**.cs]
@@ -134,11 +134,6 @@ dotnet_diagnostic.CA2000.severity = none
 [src/BuildingBlocks/PrismRag.Infrastructure/Http/GuardedHttp.cs]
 dotnet_diagnostic.EXTEXP0001.severity = none
 
-# EXTEXP0001: the remote sandbox's client drops the hosts' standard resilience, which would run the code again; the only
-# way to drop it is an evaluation API.
-[src/Plugins/Sandbox/PrismRag.Plugins.Sandbox.Remote/RemoteSandbox.cs]
-dotnet_diagnostic.EXTEXP0001.severity = none
-
 # EXTEXP0001: the search engines', Azure AI Search's and Vault's clients drop the hosts' standard resilience, whose time limits would cut a
 # long bulk write or deletion short and whose retries would repeat a key rotation; the plugins keep their own limit. The only way to drop it is an evaluation API.
 [src/Plugins/{Search/PrismRag.Plugins.Search.Elasticsearch/SearchElasticsearchPlugin.cs,Search/PrismRag.Plugins.Search.OpenSearch/SearchOpenSearchPlugin.cs,Search/PrismRag.Plugins.Search.AzureAISearch/SearchAzureAISearchPlugin.cs,Secrets/PrismRag.Plugins.Secrets.Vault/SecretsVaultPlugin.cs}]
@@ -152,7 +147,7 @@ dotnet_diagnostic.CA1031.severity = none
 # A secret store may throw anything before it returns a task; the exception is kept in a faulted task and rethrown, wrapped, by the reveal's caller.
 dotnet_diagnostic.CA1031.severity = none
 
-[src/BuildingBlocks/PrismRag.{Abstractions,Abstractions.Agents}/**.cs]
+[src/BuildingBlocks/PrismRag.{Abstractions}/**.cs]
 # Portable field and value types are named after what they hold (Integer, Float, String), as every search store names them.
 dotnet_diagnostic.CA1720.severity = none
 
@@ -210,14 +205,6 @@ dotnet_diagnostic.CA2100.severity = none
 [src/Plugins/Secrets/PrismRag.Plugins.Secrets.DataProtection/**.cs]
 dotnet_diagnostic.CA2100.severity = none
 
-# CA2100: the stores' statements are built from their own constant fragments; every value goes in as a parameter, and the only name put into SQL text is the role, checked to be a plain identifier.
-[src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/Stores/**.cs]
-dotnet_diagnostic.CA2100.severity = none
-
-# CA2100: the only name put into SQL is the migrator's history table, which MigrationsHistory.TableFor allows to be a plain identifier only.
-[src/Plugins/WorkflowHost/PrismRag.Plugins.WorkflowHost.PrismWorkflow/Composition/PrismWorkflowSchemaCheck.cs]
-dotnet_diagnostic.CA2100.severity = none
-
 # CA2000: a file the store opens passes to the stream it returns, or to an await-using block; the analyser does not follow it through the helper that opens it.
 [src/Plugins/Storage/PrismRag.Plugins.Storage.FileSystem/FileSystemBlobStore.cs]
 dotnet_diagnostic.CA2000.severity = none
@@ -245,14 +232,6 @@ dotnet_diagnostic.CA2000.severity = none
 dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.CA2000.severity = none
 
-# CA2000: a channel's long-lived connection owns the WebSocket lease it is given, and the lease its handler; the analyser does not follow the lease into the connection that disposes it.
-[{src/Plugins/Channels/PrismRag.Plugins.Channels/ChannelSupport.cs,src/Plugins/Channels/PrismRag.Plugins.Channels/Slack.cs,src/Plugins/Channels/PrismRag.Plugins.Channels/Discord.cs}]
-dotnet_diagnostic.CA2000.severity = none
-
-# CA2100: the SQL tool runs the query an agent gives it, by design; SqlExecutor admits one query that writes nothing, inside a read-only transaction that is rolled back.
-[src/Plugins/Tools/PrismRag.Plugins.Tools.Sql/SqlTool.cs]
-dotnet_diagnostic.CA2100.severity = none
-
 # CA2100: the statements of partition maintenance are the dialect's own, or built from table and partition names that SqlIdentifier has checked.
 [src/BuildingBlocks/PrismRag.Infrastructure/Persistence/Partitions.cs]
 dotnet_diagnostic.CA2100.severity = none
@@ -274,6 +253,10 @@ dotnet_diagnostic.CA1308.severity = none
 [src/BuildingBlocks/PrismRag.Abstractions/Connectors/Connectors.cs]
 dotnet_diagnostic.CA1308.severity = none
 
+# CA1308: domains are kept and compared in lower case, the form the source principals write them in (C6.3).
+[{src/Modules/Knowledge/PrismRag.Knowledge/Domain/DocumentAcl.cs,src/Modules/Platform/PrismRag.Platform/Domain/Tenants.cs}]
+dotnet_diagnostic.CA1308.severity = none
+
 # CA5350: TOTP is HMAC-SHA1 (RFC 6238 over RFC 4226), the one algorithm every authenticator app reads; HMAC-SHA1 is not broken as a MAC.
 [src/Modules/Identity/PrismRag.Identity/Domain/Mfa.cs]
 dotnet_diagnostic.CA5350.severity = none
@@ -285,10 +268,6 @@ dotnet_diagnostic.CA1308.severity = none
 # CA5350: the suite computes authenticator-app codes as an app does, with HMAC-SHA1 (RFC 6238).
 [tests/PrismRag.Security.Tests/MfaAndProvisioningSecurityTests.cs]
 dotnet_diagnostic.CA5350.severity = none
-
-[src/Hosts/PrismRag.SandboxExecutor/Program.cs]
-# The executor's entry point is public for its tests' WebApplicationFactory<Program>.
-dotnet_diagnostic.CA1515.severity = none
 
 [tests/**.cs]
 # Test names read Method_or_behaviour__condition__expected.
@@ -316,6 +295,14 @@ dotnet_diagnostic.CA2100.severity = none
 [tests/PrismRag.LoadTests/**.cs]
 dotnet_diagnostic.CA5394.severity = none
 
+# CA2012: NSubstitute configures a member that returns a ValueTask by calling it; that ValueTask only receives Returns(), and is never awaited.
+[tests/PrismRag.Templates.Tests/{ExtractionRunnerTests,TemplateValidatorTests}.cs]
+dotnet_diagnostic.CA2012.severity = none
+
+# CA5394: TCK-FUNCTION draws its inputs from a seeded generator so that a failing case can be run again; nothing here is secret.
+[tests/PrismRag.Conformance/FunctionKit.cs]
+dotnet_diagnostic.CA5394.severity = none
+
 # CA1031: an operation of a load run may fail in any way; each failure is counted as an error of the run, not thrown.
 [tests/PrismRag.LoadTests/Harness/LoadDriver.cs]
 dotnet_diagnostic.CA1031.severity = none
@@ -325,7 +312,7 @@ dotnet_diagnostic.CA1031.severity = none
 dotnet_diagnostic.CA1819.severity = none
 
 # RS0030: the tests of the guard drive its primary handler directly, with a client of their own, to see what it refuses before any connection.
-[tests/PrismRag.Infrastructure.Tests/Resilience/ProviderResilienceTests.cs]
+[tests/PrismRag.Infrastructure.Tests/Resilience/SsrfGuardTests.cs]
 dotnet_diagnostic.RS0030.severity = none
 
 # RS0030, CA2000: the fake stores of the connector tests hand out clients over themselves, as the guarded factory would; the store owns its handler.
@@ -341,6 +328,10 @@ dotnet_diagnostic.RS0030.severity = none
 [tests/PrismRag.Plugins.Parsing.Office.Tests/LegacyOfficeTests.cs]
 dotnet_diagnostic.RS0030.severity = none
 
+# RS0030: the transcription client's tests hand it a factory whose client runs over a scripted handler, as the host's factory would.
+[tests/PrismRag.Plugins.Parsing.Media.Tests/TranscriptionTests.cs]
+dotnet_diagnostic.RS0030.severity = none
+
 # CA1814: the reader library gives a table as a two-dimensional array of cells, which the test builds as it does.
 [tests/PrismRag.Plugins.Parsing.MarkItDown.Tests/IngestionReaderAdapterTests.cs]
 dotnet_diagnostic.CA1814.severity = none
@@ -349,31 +340,21 @@ dotnet_diagnostic.CA1814.severity = none
 [tests/PrismRag.Plugins.Parsing.{DocumentIntelligence,Docling}.Tests/*.cs]
 dotnet_diagnostic.RS0030.severity = none
 
-# MAAI001: the agent framework marks its compaction strategies and provider, its to-do provider, and the invocation context the skills tests call a provider with, for evaluation;
-# design document 04 sections 3.4 and 11 choose them, and section 14 lists them among the framework surface to re-verify
-# at each pinned version. Compaction.cs and AgenticRetrieval.cs allow it themselves, for the mutation tool (D-R1-75).
-[{tests/PrismRag.AI.Tests/Agents/*.cs,tests/PrismRag.AI.Tests/Skills/*.cs}]
-dotnet_diagnostic.MAAI001.severity = none
-
-# MAAI001, MEAI001: the protocol adapters (WP-10.6) are built on the framework's preview hosting, whose session stores
-# and A2A types are marked for evaluation; the adapters are optional, and confined by build/PreviewAdapters.txt.
-[{src/Adapters/**.cs,tests/PrismRag.Adapters.Tests/**.cs}]
-dotnet_diagnostic.MAAI001.severity = none
-dotnet_diagnostic.MEAI001.severity = none
-
-# CA2000: the A2A adapter hands the server of a request to the result that writes the answer, which disposes of it once written.
-[src/Adapters/PrismRag.Adapters.A2A/A2AAdapter.cs]
-dotnet_diagnostic.CA2000.severity = none
-
-# CA2000: the skills provider of an Agent node owns the skills source it is given (ownsSource), and disposes of it with itself.
-[src/BuildingBlocks/PrismRag.AI/Skills/FileManagerSkills.cs]
-dotnet_diagnostic.CA2000.severity = none
-
-# CA2000: the MCP client takes the transport it is created with and closes it with its session, when the pool disposes the client.
-[src/Plugins/Tools/PrismRag.Plugins.Tools.Mcp/McpTools.cs]
-dotnet_diagnostic.CA2000.severity = none
-
 # SCME0001: the OpenAI client sends and reads extension fields (extra_body) through its JsonPatch, marked for evaluation;
 # journey J4 asks for the citations of /openai/v1 with it, as a developer using that client does.
 [tests/PrismRag.E2E.Tests/Journeys/JourneyJ4Tests.cs]
 dotnet_diagnostic.SCME0001.severity = none
+
+# A template finding's location is a JSON Pointer (RFC 6901), named Pointer as the low-level design names it (L04,
+# section 5); it is not the pointer type CA1720 means.
+[src/Modules/Templates/PrismRag.Templates.Contracts/**.cs]
+dotnet_diagnostic.CA1720.severity = none
+
+[src/Plugins/Rerank/PrismRag.Plugins.Rerank.Http/GatewayRerankProvider.cs]
+# RS0030, CA2000: Prism Gateway gives a provider its transport, already guarded and pooled by the gateway; the client wraps it without owning it, and lives as long as the reranker the gateway caches.
+dotnet_diagnostic.RS0030.severity = none
+dotnet_diagnostic.CA2000.severity = none
+
+# RS0030: the Minimal profile's test calls the deployment from outside it, as a client would, where no factory, resilience or guard of a host applies.
+[tests/PrismRag.E2E.Tests/MinimalProfileTests.cs]
+dotnet_diagnostic.RS0030.severity = none

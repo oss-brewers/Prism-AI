@@ -8,9 +8,8 @@ using PrismRag.Abstractions.Models;
 using PrismRag.Abstractions.Storage;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Ingestion.Application;
-using PrismRag.Ingestion.Pipeline;
+using PrismRag.Ingestion.Stages;
 using PrismRag.Knowledge.Contracts;
-using PrismRag.Models.Contracts;
 using PrismRag.Plugins.Parsing.Media;
 using PrismRag.Plugins.Parsing.Pdf;
 using PrismRag.SharedKernel.Ids;
@@ -30,7 +29,7 @@ internal static class Images
         return encoded.ToArray();
     }
 
-    public static async Task<ImageAsset> StoreAsync(IBlobStore blobs, WorkspaceId workspace, DocumentId document, string id, byte[] bytes)
+    public static async Task<ImageAsset> StoreAsync(IBlobStore blobs, TenantId workspace, DocumentId document, string id, byte[] bytes)
     {
         var key = BlobKey.DocumentImage(workspace, document, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)), "png");
         using var content = new MemoryStream(bytes);
@@ -50,7 +49,7 @@ internal static class Images
 public sealed class ImageAssetStoreTests
 {
     private readonly InMemoryBlobStore _blobs = new();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly DocumentId _document = DocumentId.New();
 
     [Fact]
@@ -142,11 +141,11 @@ public sealed class ImageAssetStoreTests
 public sealed class VisionEnhancementStepTests
 {
     private readonly InMemoryBlobStore _blobs = new();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
     private readonly DocumentId _document = DocumentId.New();
     private readonly FakeModels _models = new();
 
-    private static VisionOptions Settings(string json) => VisionOptions.From(JsonDocument.Parse(json).RootElement);
+    private static VisionOptions Settings(string json) => VisionOptions.From(JsonElement.Parse(json));
 
     [Fact]
     public async Task A_description__is_attached_to_each_figure_from_its_image()
@@ -248,7 +247,7 @@ public sealed class IngestionParserModelsTests
         var models = new FakeModels { Speech = new ScriptedSpeechToText() };
         var document = DocumentId.New();
 
-        var speech = await new IngestionParserModels(models, document).GetSpeechToTextAsync("whisper@main@openai", TestContext.Current.CancellationToken);
+        var speech = await new IngestionParserModels(models, models, document).GetSpeechToTextAsync("whisper@main@openai", TestContext.Current.CancellationToken);
 
         speech.Should().BeSameAs(models.Speech);
         models.Uses.Single().Should().Be(new ModelUse(IngestionParserModels.TranscriptionFeature, document.ToString()) { Lane = ModelLane.Background });
@@ -260,8 +259,8 @@ public sealed class IngestionParserModelsTests
         var models = new FakeModels { Chat = new ScriptedChatClient() };
         var document = DocumentId.New();
 
-        var chat = await new IngestionParserModels(models, document).GetVisionChatClientAsync(null, TestContext.Current.CancellationToken);
-        var failing = () => new IngestionParserModels(new FakeModels(), document).GetVisionChatClientAsync("gpt-4o@main@openai", TestContext.Current.CancellationToken);
+        var chat = await new IngestionParserModels(models, models, document).GetVisionChatClientAsync(null, TestContext.Current.CancellationToken);
+        var failing = () => new IngestionParserModels(new FakeModels(), null, document).GetVisionChatClientAsync("gpt-4o@main@openai", TestContext.Current.CancellationToken);
 
         chat.Should().BeSameAs(models.Chat);
         models.Uses.Single().Should().Be(new ModelUse(IngestionParserModels.VisionParsingFeature, document.ToString()) { Requires = ModelCapabilities.Vision, Lane = ModelLane.Background });
@@ -291,7 +290,7 @@ public sealed class IngestionParserModelsTests
     [InlineData(null)]
     public async Task A_bad_reference_or_no_model__fails_the_parse_as_permanent(string? model)
     {
-        var act = () => new IngestionParserModels(new FakeModels(), DocumentId.New()).GetSpeechToTextAsync(model, TestContext.Current.CancellationToken);
+        var act = () => new IngestionParserModels(new FakeModels(), new FakeModels(), DocumentId.New()).GetSpeechToTextAsync(model, TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<PermanentPortException>();
     }
@@ -302,7 +301,7 @@ public sealed class ThumbnailGeneratorTests
 {
     private readonly InMemoryBlobStore _blobs = new();
     private readonly FakeDocuments _documents = new();
-    private readonly WorkspaceId _workspace = WorkspaceId.New();
+    private readonly TenantId _workspace = TenantId.New();
 
     [Fact]
     public async Task A_pdf__gets_its_first_page_as_its_thumbnail()
@@ -424,7 +423,7 @@ public sealed class ThumbnailOnUploadTests
         await using var host = await IngestionApiHost.StartAsync();
         await using var scope = host.Host.App.Services.CreateAsyncScope();
         var handler = scope.ServiceProvider.GetRequiredService<ThumbnailOnUpload>();
-        var workspace = WorkspaceId.Parse(host.Team);
+        var workspace = TenantId.Parse(host.Team);
 
         var result = await handler.HandleAsync(new DocumentsUploaded(workspace, DatasetId.Parse(host.Dataset), [DocumentId.New(), DocumentId.New()], AutoParse: false), null!, TestContext.Current.CancellationToken);
 

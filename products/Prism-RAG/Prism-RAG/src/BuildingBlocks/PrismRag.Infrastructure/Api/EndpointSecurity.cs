@@ -2,7 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.SharedKernel;
 using PrismRag.SharedKernel.Ids;
 
@@ -22,16 +23,6 @@ public sealed record AnonymousEndpoint(string Reason) : EndpointSecurity;
 /// <summary>The route needs a signed-in caller acting on their own things, which its handler checks.</summary>
 /// <param name="Reason">What the caller acts on.</param>
 public sealed record SignedInEndpoint(string Reason) : EndpointSecurity;
-
-/// <summary>
-/// The route needs an identity provider's provisioning token (FR-ID-007), and nothing else opens it: the SCIM endpoints.
-/// </summary>
-/// <param name="Reason">What the identity provider does there.</param>
-public sealed record ProvisioningEndpoint(string Reason) : EndpointSecurity
-{
-    /// <summary>The authorization policy of the routes.</summary>
-    public const string Policy = "PrismRag.Provisioning";
-}
 
 /// <summary>The route needs a permission on a resource, which <see cref="PermissionEndpointFilter"/> checks before the handler runs.</summary>
 /// <param name="Permission">The permission.</param>
@@ -80,10 +71,10 @@ public sealed class WorkspaceResourceResolver : IResourceRefResolver
         ArgumentNullException.ThrowIfNull(context);
         if (context.Request.RouteValues.TryGetValue(RouteValue, out var named))
         {
-            return ValueTask.FromResult(WorkspaceId.TryParse(named?.ToString(), out var workspace) ? ResourceRef.ForWorkspace(workspace) : null);
+            return ValueTask.FromResult(TenantId.TryParse(named?.ToString(), out var workspace) ? ResourceRef.ForWorkspace(workspace) : null);
         }
 
-        var current = context.RequestServices.GetRequiredService<IWorkspaceContext>().Current;
+        var current = context.RequestServices.GetRequiredService<IKnowledgeContext>().Current;
         return ValueTask.FromResult(current is { } acting ? ResourceRef.ForWorkspace(acting) : null);
     }
 }
@@ -107,7 +98,7 @@ public sealed class PermissionEndpointFilter : IEndpointFilter
         var resource = await resolver.ResolveAsync(http, http.RequestAborted).ConfigureAwait(false);
         var decision = resource is null
             ? PermissionDecision.DenyNotFound
-            : await http.RequestServices.GetRequiredService<IPermissionService>().DecideAsync(required.Permission, resource, required.Scope, http.RequestAborted).ConfigureAwait(false);
+            : await http.RequestServices.GetRequiredService<IKnowledgeAuthorizer>().DecideAsync(required.Permission, resource, required.Scope, http.RequestAborted).ConfigureAwait(false);
 
         // A document its access list keeps from the caller does not exist for them, whatever the route does with it.
         if (decision == PermissionDecision.Allow
@@ -146,14 +137,6 @@ public static class EndpointSecurityExtensions
         return builder.RequireAuthorization().WithMetadata(new SignedInEndpoint(reason));
     }
 
-    /// <summary>The route needs an identity provider's provisioning token.</summary>
-    public static TBuilder RequireProvisioningToken<TBuilder>(this TBuilder builder, string reason)
-        where TBuilder : IEndpointConventionBuilder
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        return builder.RequireAuthorization(ProvisioningEndpoint.Policy).WithMetadata(new ProvisioningEndpoint(reason));
-    }
-
     /// <summary>The route needs a permission on a resource of the given kind (the workspace by default).</summary>
     public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, Permission permission, string? scope = null, string resourceKind = ResourceRef.WorkspaceKind)
         where TBuilder : IEndpointConventionBuilder
@@ -175,8 +158,7 @@ public static class EndpointSecurityExtensions
         services.AddSingleton<AuditEndpointFilter>();
         services.AddSingleton<IResourceRefResolver, WorkspaceResourceResolver>();
         services.AddAuthorizationBuilder()
-            .AddPolicy(PlatformAdminEndpoint.Policy, policy => policy.RequireAuthenticatedUser().RequireClaim(PrismRagClaimTypes.PlatformAdmin, "true"))
-            .AddPolicy(ProvisioningEndpoint.Policy, policy => policy.RequireAuthenticatedUser().RequireClaim(PrismRagClaimTypes.Credential, CredentialKinds.ScimToken));
+            .AddPolicy(PlatformAdminEndpoint.Policy, policy => policy.RequireAuthenticatedUser().RequireClaim(PrismRagClaimTypes.PlatformAdmin, "true"));
         return services;
     }
 }
@@ -187,8 +169,11 @@ public static class EndpointSecurityExtensions
 /// <param name="Security">What it requires; null when it declares nothing, which the rule refuses.</param>
 public sealed record EndpointSecurityMetadata(string Pattern, IReadOnlyList<string> Methods, EndpointSecurity? Security)
 {
-    /// <summary>The prefixes of the product's APIs: every route under them declares what it requires.</summary>
-    public static IReadOnlyList<string> ApiPrefixes { get; } = ["/api/", "/openai/", "/mcp"];
+    /// <summary>
+    /// The prefixes of the product's APIs: every route under them declares what it requires. The REST API is under
+    /// <c>/rag/</c> since C6.6; <c>/api/</c> stays for a host that maps routes there.
+    /// </summary>
+    public static IReadOnlyList<string> ApiPrefixes { get; } = ["/rag/", "/api/", "/openai/", "/mcp"];
 
     /// <summary>Every route of the API's prefixes, with what it declares.</summary>
     public static IReadOnlyList<EndpointSecurityMetadata> Describe(IEnumerable<EndpointDataSource> sources)

@@ -8,6 +8,7 @@ using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
 using PrismRag.Infrastructure.Persistence;
+using PrismRag.Infrastructure.Tenancy;
 
 namespace PrismRag.Connectors;
 
@@ -24,6 +25,9 @@ public static class ConnectorsModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddModuleDbContext<ConnectorsDbContext>();
+        services.AddScoped<PrismRag.Abstractions.Operations.ITenantDataEraser, ConnectorSecretEraser>();
+        services.AddTenantRowEraser("connectors", "source_items", "sync_runs", "data_source_links", "data_sources");
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<PrismRag.Abstractions.Operations.ITenantExportContributor, ConnectorsExportContributor>());
         services.AddSingleton<IIntegrationEventMapper, ConnectorsEventMapper>();
         services.AddPrismRagEndpointSecurity();
         services.AddScoped<ConnectorCatalog>();

@@ -14,7 +14,7 @@
     <Product>Prism Gateway</Product>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <Version>1.0.0-alpha.1</Version>
+    <Version>1.0.0</Version>
     <IsGatewaySource Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)src$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsGatewaySource>
     <IsGatewayTest Condition="$(MSBuildProjectDirectory.Contains('$([System.IO.Path]::DirectorySeparatorChar)tests$([System.IO.Path]::DirectorySeparatorChar)'))">true</IsGatewayTest>
   </PropertyGroup>

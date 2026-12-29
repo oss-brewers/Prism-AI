@@ -132,11 +132,12 @@ public sealed class AzureTranslatorTests
     public void A_scope_id_given_as_a_plain_uuid__is_compared_in_the_platform_s_spelling()
     {
         var document = DocumentId.New();
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var dataset = DatasetId.New();
 
         AzureFilterTranslator.Translate(Filter.Eq(IndexFields.DocumentId, document.Value.ToString()), _layout).Should().Be($"document_id eq '{document}'");
-        AzureFilterTranslator.Translate(Filter.Eq(IndexFields.WorkspaceId, workspace.Value.ToString()), _layout).Should().Be($"workspace_id eq '{workspace}'");
+        AzureFilterTranslator.Translate(Filter.Eq(IndexFields.TenantId, workspace.Value), _layout).Should().Be($"tenant_id eq '{workspace}'");
+        AzureFilterTranslator.Translate(Filter.Eq(IndexFields.TenantId, Guid.Empty.ToString()), _layout).Should().Be($"tenant_id eq '{Guid.Empty}'", "the tenant is an opaque string, kept as written");
         AzureFilterTranslator.Translate(Filter.Eq(IndexFields.DatasetId, dataset.Value.ToString()), _layout).Should().Be($"dataset_id eq '{dataset}'");
         AzureFilterTranslator.Translate(Filter.Eq(IndexFields.Kind, Guid.Empty.ToString()), _layout).Should().Be($"kind eq '{Guid.Empty}'");
     }
@@ -153,18 +154,18 @@ public sealed class AzureTranslatorTests
     [Fact]
     public void The_scope__names_the_workspace_and_its_datasets_and_leaves_out_what_is_switched_off()
     {
-        var workspace = WorkspaceId.New();
+        var workspace = TenantId.New();
         var first = DatasetId.New();
         var second = DatasetId.New();
         var datasets = new IndexScope(workspace, first, second).Datasets.Select(dataset => dataset.ToString()).ToArray();
         var withoutAvailability = new AzureSearchLayout(SearchKit.Collection, [FieldSpec.Keyword(IndexFields.Kind)]);
 
         AzureFilterTranslator.Scope(new IndexScope(workspace, first, second), includeUnavailable: false, Filter.Eq(IndexFields.Kind, "table"), _layout)
-            .Should().Be($"workspace_id eq '{workspace}' and search.in(dataset_id, '{datasets[0]}|{datasets[1]}', '|') and available ne false and (kind eq 'table')");
+            .Should().Be($"tenant_id eq '{workspace}' and search.in(dataset_id, '{datasets[0]}|{datasets[1]}', '|') and available ne false and (kind eq 'table')");
         AzureFilterTranslator.Scope(new IndexScope(workspace, first), includeUnavailable: true, null, _layout)
-            .Should().Be($"workspace_id eq '{workspace}' and dataset_id eq '{first}'");
+            .Should().Be($"tenant_id eq '{workspace}' and dataset_id eq '{first}'");
         AzureFilterTranslator.Scope(new IndexScope(workspace, first), includeUnavailable: false, null, withoutAvailability)
-            .Should().Be($"workspace_id eq '{workspace}' and dataset_id eq '{first}'");
+            .Should().Be($"tenant_id eq '{workspace}' and dataset_id eq '{first}'");
     }
 
     [Fact]
@@ -235,8 +236,8 @@ public sealed class AzureTranslatorTests
 
         definition["name"]!.GetValue<string>().Should().Be("tck-chunks-d4");
         fields[AzureSearchLayout.KeyField]["key"]!.GetValue<bool>().Should().BeTrue();
-        fields[IndexFields.WorkspaceId]["analyzer"]!.GetValue<string>().Should().Be("keyword");
-        fields[IndexFields.WorkspaceId]["filterable"]!.GetValue<bool>().Should().BeTrue();
+        fields[IndexFields.TenantId]["analyzer"]!.GetValue<string>().Should().Be("keyword");
+        fields[IndexFields.TenantId]["filterable"]!.GetValue<bool>().Should().BeTrue();
         fields[IndexFields.Generation]["type"]!.GetValue<string>().Should().Be("Edm.Int64");
         fields[IndexFields.Text]["analyzer"]!.GetValue<string>().Should().Be("standard.lucene");
         fields["german"]["analyzer"]!.GetValue<string>().Should().Be("de.lucene");
@@ -270,7 +271,7 @@ public sealed class AzureTranslatorTests
     {
         var options = new AzureAISearchOptions();
 
-        FluentActions.Invoking(() => AzureSearchLayout.FieldDefinitions(FieldSpec.SparseVector(IndexFields.Sparse), options).ToList()).Should().Throw<CapabilityNotSupportedException>();
+        FluentActions.Invoking(() => AzureSearchLayout.FieldDefinitions(FieldSpec.SparseVector(SparseQuery.DefaultField), options).ToList()).Should().Throw<CapabilityNotSupportedException>();
         FluentActions.Invoking(() => AzureSearchLayout.FieldDefinitions(FieldSpec.Keyword("a__b"), options).ToList()).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => AzureSearchLayout.FieldDefinitions(FieldSpec.Keyword("_a"), options).ToList()).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => AzureSearchLayout.Read(SearchKit.Collection, new JsonObject { ["fields"] = new JsonArray() })).Should().Throw<PermanentPortException>();
@@ -293,7 +294,7 @@ public sealed class AzureTranslatorTests
         var record = new IndexRecord
         {
             Id = "c/1+x",
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Dataset = DatasetId.New(),
             Document = DocumentId.New(),
             Generation = 2,
@@ -351,7 +352,7 @@ public sealed class AzureTranslatorTests
     public void A_value_its_field_cannot_hold__and_a_field_the_collection_lacks__are_refused()
     {
         var layout = new AzureSearchLayout(SearchKit.Collection, SearchKit.Spec.Fields);
-        IndexRecord With(string field, object? value) => new() { Id = "r", Workspace = WorkspaceId.New(), Dataset = DatasetId.New(), Fields = new Dictionary<string, object?> { [field] = value } };
+        IndexRecord With(string field, object? value) => new() { Id = "r", Workspace = TenantId.New(), Dataset = DatasetId.New(), Fields = new Dictionary<string, object?> { [field] = value } };
 
         FluentActions.Invoking(() => AzureSearchCodec.Document(With(IndexFields.Ordinal, "three"), layout)).Should().Throw<PermanentPortException>();
         FluentActions.Invoking(() => AzureSearchCodec.Document(With(IndexFields.Priority, double.NaN), layout)).Should().Throw<PermanentPortException>();

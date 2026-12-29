@@ -1,9 +1,9 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using PrismRag.Identity.Contracts;
+using PrismRag.Abstractions.Access;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
@@ -11,79 +11,50 @@ using PrismRag.Testing.Models;
 
 namespace PrismRag.Platform.Tests;
 
-/// <summary>A client that keeps the cookies the server sets, and sends the anti-forgery token on state-changing requests.</summary>
-internal sealed class BrowserClient(HttpClient client) : IDisposable
+/// <summary>A caller of the API as a user of the test identity provider: each request carries a token for its workspace.</summary>
+internal sealed class BrowserClient(HttpClient client, TestIdentities? identities = null) : IDisposable
 {
-    private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
-    private string? _antiforgery;
+    public TenantId? Workspace { get; set; }
 
-    /// <summary>The workspace sent in <c>X-Workspace-Id</c>, if any.</summary>
-    public WorkspaceId? Workspace { get; set; }
+    /// <summary>The user the caller is, once signed up.</summary>
+    public TestUser? User { get; set; }
+
+    public TestIdentities? Identities { get; } = identities;
 
     public async Task<HttpResponseMessage> GetAsync(string path) => await SendAsync(new HttpRequestMessage(HttpMethod.Get, path));
 
     public async Task<HttpResponseMessage> PostAsync(string path, object? body) =>
-        await SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = body is null ? null : JsonContent.Create(body) }, withAntiforgery: true);
+        await SendAsync(new HttpRequestMessage(HttpMethod.Post, path) { Content = body is null ? null : JsonContent.Create(body) });
 
     public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body) =>
-        await SendAsync(new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) }, withAntiforgery: method != HttpMethod.Get);
+        await SendAsync(new HttpRequestMessage(method, path) { Content = body is null ? null : JsonContent.Create(body) });
 
-    /// <summary>Sends content of any kind, such as a multipart upload, with the anti-forgery token.</summary>
     public async Task<HttpResponseMessage> SendContentAsync(HttpMethod method, string path, HttpContent content) =>
-        await SendAsync(new HttpRequestMessage(method, path) { Content = content }, withAntiforgery: true);
-
-    /// <summary>Fetches a fresh anti-forgery token: a token belongs to the user, so it changes when one signs in.</summary>
-    public async Task RefreshAntiforgeryAsync()
-    {
-        var response = await GetAsync("/api/v1/auth/antiforgery");
-        _antiforgery = (await response.Content.ReadFromJsonAsync<AntiforgeryResponse>(TestContext.Current.CancellationToken))!.Token;
-    }
+        await SendAsync(new HttpRequestMessage(method, path) { Content = content });
 
     public void Dispose() => client.Dispose();
 
-    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, bool withAntiforgery = false)
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
     {
         using (request)
         {
-            if (_cookies.Count > 0)
-            {
-                request.Headers.Add("Cookie", string.Join("; ", _cookies.Select(cookie => $"{cookie.Key}={cookie.Value}")));
-            }
-
             if (Workspace is { } workspace)
             {
-                request.Headers.Add(WorkspaceHeaders.WorkspaceId, workspace.ToString());
+                request.Headers.Add(WorkspaceHeaders.TenantId, workspace.ToString());
             }
 
-            if (withAntiforgery && _antiforgery is not null)
+            if (Identities is not null && User is not null)
             {
-                request.Headers.Add("X-CSRF-TOKEN", _antiforgery);
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Identities.Token(User, Workspace?.ToString()));
             }
 
-            var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
-            foreach (var header in response.Headers.TryGetValues("Set-Cookie", out var values) ? values : [])
-            {
-                var pair = header.Split(';')[0];
-                var separator = pair.IndexOf('=', StringComparison.Ordinal);
-                var name = pair[..separator];
-                var value = pair[(separator + 1)..];
-                if (value.Length == 0 || header.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase))
-                {
-                    _cookies.Remove(name);
-                }
-                else
-                {
-                    _cookies[name] = value;
-                }
-            }
-
-            return response;
+            return await client.SendAsync(request, TestContext.Current.CancellationToken);
         }
     }
 }
 
 /// <summary>A signed-in user of the whole API, with their browser.</summary>
-internal sealed record ApiUser(BrowserClient Browser, UserId Id, string Email, WorkspaceId Personal);
+internal sealed record ApiUser(BrowserClient Browser, string Id, string Email, TenantId Personal);
 
 /// <summary>
 /// The whole API host, as production builds it, for usage, quotas and data retention (WP-9.3): users sign up through the
@@ -101,6 +72,9 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
 
     public ApiTestHost Host { get; }
 
+    /// <summary>What the host's audit sink received.</summary>
+    public RecordingAuditSink Audit { get; private init; } = new();
+
     public IServiceProvider Services => Host.App.Services;
 
     public string Database => Host.Database;
@@ -112,18 +86,18 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     /// <summary>Starts the host; with workers, it serves the ingestion queue, which parses documents and runs the jobs.</summary>
-    public static async Task<DataLifecycleApi> StartAsync(PostgresFixture server, bool workers, IReadOnlyDictionary<string, string?>? settings = null, ScriptedCompletions? script = null)
+    public static async Task<DataLifecycleApi> StartAsync(PostgresFixture server, bool workers, IReadOnlyDictionary<string, string?>? settings = null, ScriptedCompletions? script = null, Action<IServiceCollection>? services = null)
     {
         var values = new Dictionary<string, string?>(settings ?? new Dictionary<string, string?>());
         var plugins = new List<System.Reflection.Assembly>();
         if (workers)
         {
-            values["PrismRag:Host:Roles"] = "ingestion";
-            values["PrismRag:Jobs:Queues:ingestion:Concurrency"] = "2";
-            values["PrismRag:Plugins:Load:Enabled:1"] = "parsing.text";
-            values["PrismRag:Plugins:Load:Enabled:2"] = "chunking.builtin";
-            values["PrismRag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100";
-            values["PrismRag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050";
+            values["Prism:Rag:Host:Roles"] = "ingestion";
+            values["Prism:Rag:Jobs:Queues:ingestion:Concurrency"] = "2";
+            values["Prism:Rag:Plugins:Load:Enabled:1"] = "parsing.text";
+            values["Prism:Rag:Plugins:Load:Enabled:2"] = "chunking.builtin";
+            values["Prism:Rag:Ingestion:Indexing:GuardDelay"] = "00:00:00.100";
+            values["Prism:Rag:Knowledge:TransitionSet:CacheLifetime"] = "00:00:00.050";
             plugins.Add(typeof(PrismRag.Plugins.Parsing.Text.ParsingTextPlugin).Assembly);
             plugins.Add(typeof(PrismRag.Plugins.Chunking.ChunkingPlugin).Assembly);
         }
@@ -138,67 +112,61 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
             plugins.AddRange(ScriptedCompletions.Plugins);
         }
 
+        var audit = new RecordingAuditSink();
         return new DataLifecycleApi(await ApiTestHost.StartAsync(
             server,
-            new ApiTestHostOptions { Settings = values, Plugins = plugins, Configure = script is null ? null : script.Configure },
-            Cancellation));
+            new ApiTestHostOptions
+            {
+                Settings = values,
+                Plugins = plugins,
+                Configure = builder =>
+                {
+                    script?.Configure(builder);
+                    builder.Services.AddSingleton<PrismRag.Abstractions.Hosting.IKnowledgeAuditSink>(audit);
+                    services?.Invoke(builder.Services);
+                },
+            },
+            Cancellation))
+        { Audit = audit };
     }
 
     public BrowserClient NewBrowser()
     {
         var client = Host.App.GetTestClient();
         client.BaseAddress = Host.Address;
-        var browser = new BrowserClient(client);
+        var browser = new BrowserClient(client, Host.Identities);
         _browsers.Add(browser);
         return browser;
     }
 
-    /// <summary>Creates the platform administrator with the bootstrap code and signs in; only while no user exists.</summary>
-    public async Task<ApiUser> AdministratorAsync()
-    {
-        var browser = NewBrowser();
-        var email = $"administrator-{IdFactory.System.NewGuid():N}@example.com";
-        await browser.RefreshAntiforgeryAsync();
-        (await browser.PostAsync("/api/v1/auth/bootstrap", new BootstrapRequest(ApiTestHost.BootstrapCode, email, ApiTestHost.Password, "Administrator"))).StatusCode.Should().Be(HttpStatusCode.Created);
-        return await SignedInAsync(browser, email);
-    }
+    /// <summary>A user of the test identity provider whose tokens say they administer the deployment.</summary>
+    public Task<ApiUser> AdministratorAsync() =>
+        Task.FromResult(SignedIn(NewBrowser(), Host.Identities.Register($"administrator-{IdFactory.System.NewGuid():N}@example.com", platformAdmin: true)));
 
-    /// <summary>Registers an account, signs it in, and waits for its personal workspace.</summary>
-    public async Task<ApiUser> SignUpAsync(string name)
-    {
-        var browser = NewBrowser();
-        var email = $"user-{IdFactory.System.NewGuid():N}@example.com";
-        await browser.RefreshAntiforgeryAsync();
-        (await browser.PostAsync("/api/v1/auth/register", new RegisterRequest(email, ApiTestHost.Password, name))).StatusCode.Should().Be(HttpStatusCode.Accepted);
-        return await SignedInAsync(browser, email);
-    }
+    public Task<ApiUser> SignUpAsync(string name) =>
+        Task.FromResult(SignedIn(NewBrowser(), Host.Identities.Register($"{name}-{IdFactory.System.NewGuid():N}@example.com")));
 
-    /// <summary>A workspace of the owner's, with the members given joined in their roles.</summary>
-    public static async Task<WorkspaceId> TeamAsync(ApiUser owner, string name, params (ApiUser Member, string Role)[] members)
+    public static Task<TenantId> TeamAsync(ApiUser owner, string name, params (ApiUser Member, string Role)[] members)
     {
+        ArgumentNullException.ThrowIfNull(owner);
         owner.Browser.Workspace = null;
-        var team = (await ReadAsync<WorkspaceResponse>(await owner.Browser.PostAsync("/api/v1/workspaces", new CreateWorkspaceRequest(name)))).Id;
+        var identities = owner.Browser.Identities!;
+        var team = identities.CreateTenant(owner.Browser.User!);
         foreach (var (member, role) in members)
         {
-            var invitation = await ReadAsync<InvitationResponse>(await owner.Browser.PostAsync($"/api/v1/workspaces/{team}/invitations", new InviteMemberRequest(member.Email, role)));
-            var token = Uri.UnescapeDataString(invitation.Link!.Split("token=")[1]);
-            (await member.Browser.PostAsync($"/api/v1/invitations/{Uri.EscapeDataString(token)}/accept", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+            identities.Join(member.Browser.User!, team, role);
         }
 
-        return team;
+        return Task.FromResult(TenantId.Parse(team));
     }
 
-    /// <summary>The scripted model provider's instance in the workspace, and its chat and embedding models as the defaults.</summary>
-    public static async Task ModelsAsync(ApiUser owner, WorkspaceId workspace)
+    public static async Task ModelsAsync(ApiUser owner, TenantId workspace)
     {
         owner.Browser.Workspace = workspace;
-        (await owner.Browser.PostAsync("/api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = Instance, apiKey = ScriptedModelProvider.ValidKey })).StatusCode.Should().Be(HttpStatusCode.Created);
-        (await owner.Browser.SendAsync(HttpMethod.Put, "/api/v1/default-models/chat", new { model = ChatModel })).IsSuccessStatusCode.Should().BeTrue();
-        (await owner.Browser.SendAsync(HttpMethod.Put, "/api/v1/default-models/embedding", new { model = EmbeddingModel })).IsSuccessStatusCode.Should().BeTrue();
     }
 
     /// <summary>A dataset in the workspace, embedded with the workspace's scripted model; its id and width.</summary>
-    public static async Task<(string Id, int Dimensions)> DatasetAsync(ApiUser owner, WorkspaceId workspace, string? name = null)
+    public static async Task<(string Id, int Dimensions)> DatasetAsync(ApiUser owner, TenantId workspace, string? name = null)
     {
         owner.Browser.Workspace = workspace;
         var dataset = await ReadAsync<JsonElement>(await owner.Browser.PostAsync("/api/v1/datasets", new { name = name ?? $"dataset-{IdFactory.System.NewGuid():N}", embeddingModel = EmbeddingModel }));
@@ -206,7 +174,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     }
 
     /// <summary>Uploads a text document to the dataset, parsed at once when asked to; the answer.</summary>
-    public static async Task<HttpResponseMessage> UploadAsync(ApiUser uploader, WorkspaceId workspace, string dataset, string name, string content, bool parse = false)
+    public static async Task<HttpResponseMessage> UploadAsync(ApiUser uploader, TenantId workspace, string dataset, string name, string content, bool parse = false)
     {
         uploader.Browser.Workspace = workspace;
         using var body = new MultipartFormDataContent();
@@ -215,14 +183,14 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     }
 
     /// <summary>Uploads a text document to the dataset; its id.</summary>
-    public static async Task<string> DocumentAsync(ApiUser uploader, WorkspaceId workspace, string dataset, string name, string content, bool parse = false)
+    public static async Task<string> DocumentAsync(ApiUser uploader, TenantId workspace, string dataset, string name, string content, bool parse = false)
     {
         var uploaded = await ReadAsync<JsonElement>(await UploadAsync(uploader, workspace, dataset, name, content, parse));
         return uploaded.EnumerateArray().Single().GetProperty("id").GetString()!;
     }
 
     /// <summary>Waits for the ingestion workers to parse and index the document.</summary>
-    public static async Task IndexedAsync(ApiUser user, WorkspaceId workspace, string dataset, string document)
+    public static async Task IndexedAsync(ApiUser user, TenantId workspace, string dataset, string document)
     {
         user.Browser.Workspace = workspace;
         await Eventually.BecomesTrueAsync(
@@ -238,7 +206,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     }
 
     /// <summary>An assistant of the user's in the workspace, with the workspace's default chat model; its id.</summary>
-    public static async Task<string> AssistantAsync(ApiUser owner, WorkspaceId workspace, string name)
+    public static async Task<string> AssistantAsync(ApiUser owner, TenantId workspace, string name)
     {
         owner.Browser.Workspace = workspace;
         return (await ReadAsync<JsonElement>(await owner.Browser.PostAsync("/api/v1/assistants", new { name }))).GetProperty("id").GetString()!;
@@ -254,7 +222,7 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
     public static async Task<(HttpStatusCode Status, string? Code, string Body)> ProblemAsync(HttpResponseMessage response)
     {
         var body = await response.Content.ReadAsStringAsync(Cancellation);
-        using var document = body.Length > 0 && body.TrimStart().StartsWith('{') ? JsonDocument.Parse(body) : null;
+        using var document = body.Length > 0 && body.TrimStart().StartsWith('{', StringComparison.Ordinal) ? JsonDocument.Parse(body) : null;
         return (response.StatusCode, document?.RootElement.TryGetProperty("code", out var code) == true ? code.GetString() : null, body);
     }
 
@@ -296,16 +264,9 @@ internal sealed class DataLifecycleApi : IAsyncDisposable
         await Host.DisposeAsync();
     }
 
-    private static async Task<ApiUser> SignedInAsync(BrowserClient browser, string email)
+    private static ApiUser SignedIn(BrowserClient browser, TestUser user)
     {
-        (await browser.PostAsync("/api/v1/auth/sign-in", new SignInRequest(email, ApiTestHost.Password))).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await browser.RefreshAntiforgeryAsync();
-        var profile = await ReadAsync<ProfileResponse>(await browser.GetAsync("/api/v1/me"));
-        List<WorkspaceResponse> workspaces = [];
-        await Eventually.BecomesTrueAsync(
-            async () => (workspaces = await ReadAsync<List<WorkspaceResponse>>(await browser.GetAsync("/api/v1/workspaces"))).Count >= 1,
-            "the personal workspace follows from the registration event",
-            cancellationToken: Cancellation);
-        return new ApiUser(browser, profile.Id, email, workspaces[0].Id);
+        browser.User = user;
+        return new ApiUser(browser, user.Id, user.Email, TenantId.Parse(user.PersonalTenant));
     }
 }

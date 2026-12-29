@@ -1,0 +1,91 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "laws",
+  "document": "parity/documents/regulation.txt",
+  "documentSha256": "6931e66e56aa170b8363d534ff6412c6f53dd5ee6246382dd2e26d89100472ba",
+  "documentId": "doc_0193f1a0000170008000000000000008",
+  "parser": "text.plain",
+  "chunker": "laws",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "zmwuhz5y62xuaigdpbh4z4u2no",
+      "kind": "Text",
+      "ordinal": 0,
+      "textSha256": "de21335d8eae7c6dab0c977fb99c6971efb1ea1c0c38a6ac7c587bb47350e7d5",
+      "headingPath": [],
+      "pages": []
+    },
+    {
+      "id": "zts3lg37r7j5rnxpshippo2old",
+      "kind": "Text",
+      "ordinal": 1,
+      "textSha256": "88f4ce0e697ede2309a002fed8678ca70bfa054d7c03789123345ecf0b6078e1",
+      "headingPath": [
+        "Chapter 1 General Provisions",
+        "Article 1\nThis regulation sets the rules for the use of shared workshops by members of the cooperative."
+      ],
+      "pages": []
+    },
+    {
+      "id": "7skkxx6epqncnsjhg7ecrgz3vw",
+      "kind": "Text",
+      "ordinal": 2,
+      "textSha256": "4dbdcccb6c1c5643648cf2473ee29becd1c205bdc67febe15b350fd3693d25b6",
+      "headingPath": [
+        "Chapter 1 General Provisions",
+        "Article 2\nA member may book a workshop for up to four hours a day. Bookings are made through the cooperative's office."
+      ],
+      "pages": []
+    },
+    {
+      "id": "2ifzyqkls5hc6vlq72sbwjkukk",
+      "kind": "Text",
+      "ordinal": 3,
+      "textSha256": "37eded9322f883040c50e122a70a770e794cd03ebfe708d6ca7736265fc24ceb",
+      "headingPath": [
+        "Chapter 2 Safety",
+        "Article 3\nEvery user wears eye protection when a power tool is running. Long hair is tied back."
+      ],
+      "pages": []
+    },
+    {
+      "id": "ivqajebmfw2674hjymkkqntb62",
+      "kind": "Text",
+      "ordinal": 4,
+      "textSha256": "1f29a21e371d34708e277086411feffd117a002ab88f594280bf2823dcc76520",
+      "headingPath": [
+        "Chapter 2 Safety",
+        "Article 4\nA user who finds a damaged tool reports it to the office the same day and labels the tool as out of use."
+      ],
+      "pages": []
+    },
+    {
+      "id": "he7h6xsygqllsodjyo4cecbnhk",
+      "kind": "Text",
+      "ordinal": 5,
+      "textSha256": "f45f6667cd1e289d22a36391b605b326fec5ea8a944b18f8442e0f7d176b1788",
+      "headingPath": [
+        "Chapter 2 Safety",
+        "Article 5\nThe last user of the day switches off the main power and locks the door."
+      ],
+      "pages": []
+    },
+    {
+      "id": "npekhoplhlkudgiiuxyxxoaoha",
+      "kind": "Text",
+      "ordinal": 6,
+      "textSha256": "7a925a72f99536a5bf00eed6f44a0e25993383d7a8369197b20460a9e863a550",
+      "headingPath": [
+        "Chapter 3 Fees",
+        "Article 6\nMembers pay a fee of 5 pounds an hour. The fee is waived for repairs to the workshop itself."
+      ],
+      "pages": []
+    }
+  ]
+}

@@ -42,7 +42,6 @@ jobs:
           # Changed-line coverage compares with an earlier commit, so the history is needed.
           fetch-depth: 0
 
-      - uses: ./.github/actions/checkout-prism-workflow
 
       # The runner's disk holds toolchains the pipeline never uses; ci-pr's builds, images and test databases filled it
       # on 2026-12-01 ("No space left on device").
@@ -57,9 +56,9 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          # The exact SDK the lock files were written with. A different patch changes the version of the
-          # trimming analyzers that the SDK adds, and a locked restore would then fail.
-          dotnet-version: '10.0.400'
+          # The exact SDK the lock files were written with, which global.json pins. A different patch changes the
+          # version of the trimming analyzers that the SDK adds, and a locked restore would then fail.
+          global-json-file: Prism-RAG/global.json
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -98,7 +97,7 @@ jobs:
           COVERAGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           # Four test projects at a time. All at once, some 120 test hosts on the runner's four cores, the test platform's
           # TRX reporter timed out at the hosts' start (exit 134) and whole projects went unrun (2026-12-13).
-          PRISMRAG_TEST_MODULES: '4'
+          PRISM_RAG_TEST_MODULES: '4'
 
       # Where the disk went, when the run fails: the runner has run out of space twice (2026-12-01).
       - name: Disk usage

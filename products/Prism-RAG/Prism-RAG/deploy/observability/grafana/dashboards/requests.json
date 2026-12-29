@@ -235,7 +235,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (job, instance) (prismrag_host_memory_used_bytes / prismrag_host_memory_limit_bytes)",
+          "expr": "max by (job, instance) (prism_rag_host_memory_used_bytes / prism_rag_host_memory_limit_bytes)",
           "legendFormat": "{{job}} {{instance}}",
           "refId": "A"
         }
@@ -278,7 +278,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (job, instance) (prismrag_host_memory_used_bytes)",
+          "expr": "max by (job, instance) (prism_rag_host_memory_used_bytes)",
           "legendFormat": "{{job}} {{instance}} used",
           "refId": "A"
         },
@@ -287,7 +287,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (job, instance) (prismrag_host_memory_limit_bytes)",
+          "expr": "max by (job, instance) (prism_rag_host_memory_limit_bytes)",
           "legendFormat": "{{job}} {{instance}} limit",
           "refId": "B"
         }
@@ -331,7 +331,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "min by (job, instance) (prismrag_host_disk_available_bytes / prismrag_host_disk_capacity_bytes)",
+          "expr": "min by (job, instance) (prism_rag_host_disk_available_bytes / prism_rag_host_disk_capacity_bytes)",
           "legendFormat": "{{job}} {{instance}}",
           "refId": "A"
         }
@@ -374,7 +374,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "min by (job, instance) (prismrag_host_disk_available_bytes)",
+          "expr": "min by (job, instance) (prism_rag_host_disk_available_bytes)",
           "legendFormat": "{{job}} {{instance}} free",
           "refId": "A"
         },
@@ -383,7 +383,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (job, instance) (prismrag_host_disk_capacity_bytes)",
+          "expr": "max by (job, instance) (prism_rag_host_disk_capacity_bytes)",
           "legendFormat": "{{job}} {{instance}} size",
           "refId": "B"
         }
@@ -427,7 +427,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum (rate(prismrag_secrets_reveals_total[$__rate_interval]))",
+          "expr": "sum (rate(prism_rag_secrets_reveals_total[$__rate_interval]))",
           "legendFormat": "reveals",
           "refId": "A"
         }

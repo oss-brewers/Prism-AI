@@ -1,0 +1,19 @@
+{
+  "template": "prism.rag/1.0",
+  "kind": "extraction",
+  "name": "builtin/metadata-fields",
+  "description": "Fills a document's metadata fields from its text. Its schema is made, at use, from the dataset's field definitions.",
+  "scope": "document",
+  "skill": "builtin/metadata-fields",
+  "input": {
+    "select": "spread",
+    "chunks": 8
+  },
+  "output": {
+    "target": "metadata",
+    "schema": {
+      "type": "object"
+    }
+  },
+  "onInvalid": "repair-once"
+}

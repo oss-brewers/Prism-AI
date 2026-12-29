@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
@@ -9,13 +8,12 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Npgsql;
 using PrismRag.Abstractions.Search;
-using PrismRag.Api.Mcp;
 using PrismRag.Client;
+using PrismRag.Server.Mcp;
 using PrismRag.SharedKernel.Ids;
 using PrismRag.Testing.ApiHost;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Models;
-using Generated = PrismRag.Client.Generated.Models;
 
 namespace PrismRag.Api.Tests.Mcp;
 
@@ -50,13 +48,10 @@ public sealed class McpHost : IAsyncLifetime
     {
         _host = await ApiTestHost.StartAsync(await _server.Value, new ApiTestHostOptions
         {
-            Settings = new Dictionary<string, string?> { ["PrismRag:Plugins:Load:Enabled:1"] = "analysis.standard" },
+            Settings = new Dictionary<string, string?> { ["Prism:Rag:Plugins:Load:Enabled:1"] = "analysis.standard" },
             Plugins = [typeof(PrismRag.Plugins.Analysis.Standard.AnalysisStandardPlugin).Assembly],
         }, TestContext.Current.CancellationToken);
-        using (var anonymous = Connect())
-        {
-            await anonymous.V1.Auth.Bootstrap.PostAsync(new Generated.BootstrapRequest { Code = ApiTestHost.BootstrapCode, Email = Email, Password = ApiTestHost.Password, DisplayName = "Owner" }, cancellationToken: TestContext.Current.CancellationToken);
-        }
+        Host.Identities.Register(Email, platformAdmin: true);
 
         await Host.App.Services.GetRequiredService<ISearchIndexProvider>().EnsureCollectionAsync(ChunkCollection.Spec(Dimensions), TestContext.Current.CancellationToken);
         First = await TeamAsync("First team", "Handbook", [("leave", "Annual leave is twenty-five days."), ("travel", "Travel is booked through the desk."), ("expenses", "Expenses are paid monthly.")]);
@@ -73,12 +68,14 @@ public sealed class McpHost : IAsyncLifetime
 
     public PrismRagClient Connect() => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.CreateHandler(), MaxRetries = 0 });
 
-    public async Task<PrismRagClient> OwnerAsync(string? workspace)
+    /// <summary>A client that acts as the user registered under the address, with a token for each request.</summary>
+    public PrismRagClient Connect(string email) => PrismRagClient.Create(new PrismRagClientOptions { BaseAddress = Host.Address, Transport = Host.Identities.Handler(Host.Identities[email], Host.CreateHandler()), MaxRetries = 0 });
+
+    public Task<PrismRagClient> OwnerAsync(string? workspace)
     {
-        var client = Connect();
-        await client.V1.Auth.SignIn.PostAsync(new Generated.SignInRequest { Email = Email, Password = ApiTestHost.Password }, cancellationToken: TestContext.Current.CancellationToken);
+        var client = Connect(Email);
         client.Workspace = workspace;
-        return client;
+        return Task.FromResult(client);
     }
 
     /// <summary>A key of a team with the scopes given.</summary>
@@ -130,7 +127,7 @@ public sealed class McpHost : IAsyncLifetime
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body is null ? null : JsonContent.Create(body) };
         using var response = await client.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone());
+        return (response.StatusCode, text.Length == 0 ? default : JsonElement.Parse(text).Clone());
     }
 
     // A team workspace with the scripted embedding model, a dataset, a document uploaded to it whose first generation is
@@ -138,10 +135,8 @@ public sealed class McpHost : IAsyncLifetime
     private async Task<McpTeam> TeamAsync(string name, string datasetName, IReadOnlyList<(string Id, string Text)> chunks)
     {
         using var owner = await OwnerAsync(workspace: null);
-        var team = (await owner.V1.Workspaces.PostAsync(new Generated.CreateWorkspaceRequest { Name = name }, cancellationToken: TestContext.Current.CancellationToken))!.Id!;
+        var team = Host.Identities.CreateTenant(Host.Identities[Email]);
         owner.Workspace = team;
-        await SendAsync(owner, HttpMethod.Post, "api/v1/provider-instances", new { providerId = ScriptedModelProvider.ProviderId, name = "main", apiKey = ScriptedModelProvider.ValidKey });
-        await SendAsync(owner, HttpMethod.Put, "api/v1/default-models/embedding", new { model = Model });
         var (_, dataset) = await SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name = datasetName });
         var datasetId = dataset.GetProperty("id").GetString()!;
 
@@ -150,7 +145,7 @@ public sealed class McpHost : IAsyncLifetime
         file.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
         form.Add(file, "files", $"{datasetName}.txt");
         using var upload = await owner.Http.PostAsync(new Uri($"api/v1/datasets/{datasetId}/documents", UriKind.Relative), form, TestContext.Current.CancellationToken);
-        var uploaded = JsonDocument.Parse(await upload.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement;
+        var uploaded = JsonElement.Parse(await upload.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         upload.StatusCode.Should().Be(HttpStatusCode.Created, uploaded.ToString());
         var documentId = uploaded[0].GetProperty("id").GetString()!;
         await using (var connection = new NpgsqlConnection(Host.Database))
@@ -164,7 +159,7 @@ public sealed class McpHost : IAsyncLifetime
         var records = chunks.Select((chunk, ordinal) => new IndexRecord
         {
             Id = $"{chunk.Id}-{team}",
-            Workspace = WorkspaceId.Parse(team),
+            Workspace = TenantId.Parse(team),
             Dataset = DatasetId.Parse(datasetId),
             Document = DocumentId.Parse(documentId),
             Generation = 1,
@@ -195,20 +190,25 @@ public sealed class McpServerTests(McpHost host) : IClassFixture<McpHost>
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     private static JsonElement Json(CallToolResult result) =>
-        JsonDocument.Parse(result.Content.OfType<TextContentBlock>().Single().Text).RootElement.Clone();
+        JsonElement.Parse(result.Content.OfType<TextContentBlock>().Single().Text).Clone();
 
     private static Dictionary<string, object?> Arguments(params (string Name, object? Value)[] arguments) =>
         arguments.ToDictionary(argument => argument.Name, argument => argument.Value, StringComparer.Ordinal);
 
     [Fact]
-    public async Task A_client__initialises__and_lists_the_five_tools()
+    public async Task A_client__initialises__and_lists_the_tools__every_one_read_only_but_write_memory()
     {
         await using var client = await host.ClientAsync(await host.KeyAsync(host.First, "datasets:read"));
 
         var tools = await client.ListToolsAsync(cancellationToken: Cancellation);
 
         client.ServerInfo!.Name.Should().Be(McpServer.Name);
-        tools.Select(tool => tool.Name).Should().BeEquivalentTo("list_datasets", "list_documents", "retrieve", "read_chunks", "search_metadata");
+        tools.Select(tool => tool.Name).Should().BeEquivalentTo(
+            "list_datasets", "list_documents", "retrieve", "read_chunks", "search_metadata",
+            "grep_chunks", "search_keyword_chunks", "search_semantic_chunks", "navigate_tree", "navigate_structure", "graph_neighbours",
+            "answer", "search_memory", "write_memory", "list_skills", "read_skill");
+        tools.Where(tool => tool.Name != "write_memory").Should().OnlyContain(tool => tool.ProtocolTool.Annotations!.ReadOnlyHint == true);
+        tools.Single(tool => tool.Name == "write_memory").ProtocolTool.Annotations!.ReadOnlyHint.Should().BeFalse();
     }
 
     [Fact]
@@ -281,8 +281,104 @@ public sealed class McpServerTests(McpHost host) : IClassFixture<McpHost>
     public async Task A_request_without_a_key__is_401__and_a_key_without_datasets_read__is_403()
     {
         (await host.InitializeStatusAsync(key: null)).Should().Be(HttpStatusCode.Unauthorized);
-        (await host.InitializeStatusAsync(await host.KeyAsync(host.First, "chat:use"))).Should().Be(HttpStatusCode.Forbidden);
+        (await host.InitializeStatusAsync(await host.KeyAsync(host.First, "agents:run"))).Should().Be(HttpStatusCode.Forbidden);
         (await host.InitializeStatusAsync(await host.KeyAsync(host.First, "datasets:read"))).Should().Be(HttpStatusCode.OK);
+    }
+}
+
+/// <summary>The published toolset as MCP tools (C5.7, <c>McpToolsTests</c>; L10, section 6).</summary>
+[Trait("Category", "Component")]
+public sealed class McpToolsTests(McpHost host) : IClassFixture<McpHost>
+{
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    private static Dictionary<string, object?> Arguments(params (string Name, object? Value)[] arguments) =>
+        arguments.ToDictionary(argument => argument.Name, argument => argument.Value, StringComparer.Ordinal);
+
+    private static string Text(CallToolResult result) => result.Content.OfType<TextContentBlock>().Single().Text;
+
+    [Fact]
+    public async Task Grep_and_keyword_search__give_passages_with_handles__structured__and_as_source_blocks_for_a_model()
+    {
+        await using var client = await host.ClientAsync(await host.KeyAsync(host.First, "datasets:read"));
+
+        var grep = await client.CallToolAsync("grep_chunks", Arguments(("datasetIds", new[] { host.First.Dataset }), ("pattern", "twenty-five")), cancellationToken: Cancellation);
+        var keyword = await client.CallToolAsync("search_keyword_chunks", Arguments(("datasetIds", new[] { host.First.Dataset }), ("queries", new[] { "travel desk" })), cancellationToken: Cancellation);
+        var tooMany = await client.CallToolAsync("search_keyword_chunks", Arguments(("datasetIds", new[] { host.First.Dataset }), ("queries", new[] { "a", "b", "c", "d", "e", "f" })), cancellationToken: Cancellation);
+
+        grep.IsError.Should().NotBe(true, Text(grep));
+        var item = grep.StructuredContent!.Value.GetProperty("items").EnumerateArray().Should().ContainSingle().Subject;
+        item.GetProperty("chunkId").GetString().Should().Be($"leave-{host.First.Workspace}");
+        item.GetProperty("ref").GetString().Should().NotBeNullOrEmpty();
+        Text(grep).Should().StartWith("The sources below are reference material").And.Contain("<source ref=\"").And.Contain($"document=\"{host.First.Document}\"");
+        keyword.StructuredContent!.Value.GetProperty("items")[0].GetProperty("chunkId").GetString().Should().Be($"travel-{host.First.Workspace}");
+        tooMany.IsError.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task The_graph_without_a_compiled_graph__and_write_memory_without_the_permission__are_errors_the_client_reads()
+    {
+        await using var client = await host.ClientAsync(await host.KeyAsync(host.First, "datasets:read"));
+
+        var navigate = await client.CallToolAsync("graph_neighbours", Arguments(("datasetIds", new[] { host.First.Dataset }), ("entity", "leave")), cancellationToken: Cancellation);
+        var tree = await client.CallToolAsync("navigate_tree", Arguments(("datasetIds", new[] { host.First.Dataset }), ("query", "leave")), cancellationToken: Cancellation);
+        var write = await client.CallToolAsync("write_memory", Arguments(("memoryId", Guid.CreateVersion7().ToString()), ("messages", new[] { new { role = "user", content = "Remember this." } })), cancellationToken: Cancellation);
+        var other = await client.CallToolAsync("grep_chunks", Arguments(("datasetIds", new[] { host.Second.Dataset }), ("pattern", "secret")), cancellationToken: Cancellation);
+
+        navigate.IsError.Should().BeTrue();
+        Text(navigate).Should().Contain("compiled graph");
+        tree.IsError.Should().NotBe(true, "a dataset with nothing compiled navigates to no document");
+        Text(tree).Should().Be("No document's structure matches.");
+        write.IsError.Should().BeTrue();
+        other.IsError.Should().BeTrue();
+        Text(other).Should().Contain("No such dataset").And.NotContain("secret");
+    }
+
+    [Fact]
+    public async Task List_skills__gives_the_built_in_ones__and_read_skill__a_skill_s_instructions()
+    {
+        await using var client = await host.ClientAsync(await host.KeyAsync(host.First, "datasets:read"));
+
+        var listed = await client.CallToolAsync("list_skills", Arguments(("query", "summary")), cancellationToken: Cancellation);
+        var read = await client.CallToolAsync("read_skill", Arguments(("reference", "builtin/community-report")), cancellationToken: Cancellation);
+
+        listed.IsError.Should().NotBe(true, Text(listed));
+        read.IsError.Should().NotBe(true, Text(read));
+        Text(read).Should().Contain("community");
+    }
+}
+
+/// <summary>The retrieval toolset as routes (C5.7, <c>ToolRoutesTests</c>; L10, section 5).</summary>
+[Trait("Category", "Component")]
+public sealed class ToolRoutesTests(McpHost host) : IClassFixture<McpHost>
+{
+    [Fact]
+    public async Task Each_tool_route__answers_items_with_handles__within_its_limits__over_datasets_the_caller_may_read()
+    {
+        using var owner = await host.OwnerAsync(host.First.Workspace);
+
+        var (grepStatus, grep) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/grep-chunks", new { datasets = new[] { host.First.Dataset }, pattern = "Travel" });
+        var (readStatus, read) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/read-chunks", new { datasets = new[] { host.First.Dataset }, document = host.First.Document, chunks = new[] { $"travel-{host.First.Workspace}" }, neighbours = 1 });
+        var (tooManyStatus, _) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/search-semantic-chunks", new { datasets = new[] { host.First.Dataset }, queries = new[] { "a", "b", "c", "d", "e", "f" } });
+        var (otherStatus, _) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/grep-chunks", new { datasets = new[] { host.Second.Dataset }, pattern = "secret" });
+        var (navigateStatus, navigate) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/graph-neighbours", new { datasets = new[] { host.First.Dataset }, entity = "leave" });
+        var (metadataStatus, metadata) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/search-metadata", new { datasets = new[] { host.First.Dataset }, conditions = new[] { new { key = "year", @operator = "is empty" } } });
+        var (noConditionStatus, _) = await McpHost.SendAsync(owner, HttpMethod.Post, "api/v1/tools/search-metadata", new { datasets = new[] { host.First.Dataset }, conditions = Array.Empty<object>() });
+
+        grepStatus.Should().Be(HttpStatusCode.OK, grep.ToString());
+        var hit = grep.GetProperty("items").EnumerateArray().Should().ContainSingle().Subject;
+        (hit.GetProperty("chunkId").GetString(), hit.GetProperty("document").GetString()).Should().Be(($"travel-{host.First.Workspace}", host.First.Document));
+        hit.GetProperty("ref").GetString().Should().NotBeNullOrEmpty();
+        readStatus.Should().Be(HttpStatusCode.OK, read.ToString());
+        read.GetProperty("items").GetArrayLength().Should().Be(3);
+        read.GetProperty("documentChunksTotal").GetInt32().Should().Be(3);
+        tooManyStatus.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity);
+        otherStatus.Should().Be(HttpStatusCode.NotFound);
+        metadataStatus.Should().Be(HttpStatusCode.BadRequest, "the fixture's documents have no metadata field year");
+        metadata.GetProperty("detail").GetString().Should().Contain("year");
+        noConditionStatus.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity);
+        navigateStatus.Should().Be(HttpStatusCode.Conflict, navigate.ToString());
+        navigate.GetProperty("code").GetString().Should().Be("tool.unavailable");
     }
 }
 

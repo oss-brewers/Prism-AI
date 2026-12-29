@@ -9,12 +9,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Api;
 using PrismRag.Infrastructure.Api;
 using PrismRag.Infrastructure.Migrations.Postgres;
 using PrismRag.Infrastructure.Persistence;
 using PrismRag.Infrastructure.Plugins;
-using PrismRag.Platform.Contracts;
 using PrismRag.Plugins.Sdk;
 using PrismRag.Testing.Infrastructure;
 using PrismRag.Testing.Plugins;
@@ -49,6 +49,12 @@ public sealed class ApiTestHostOptions
     public bool PostgresSearch { get; init; }
 
     /// <summary>
+    /// Supply a source-principal directory that maps the email a source reports to the registered test user who has it
+    /// (<see cref="TestIdentities.Directory"/>), as a host maps its identity provider's users; the default maps no one.
+    /// </summary>
+    public bool MapSourcePrincipals { get; init; }
+
+    /// <summary>
     /// A database another host made and migrated, to start on instead of a new one: one more replica of the same
     /// deployment, or the deployment started again after all its hosts stopped.
     /// </summary>
@@ -59,29 +65,29 @@ public sealed class ApiTestHostOptions
     /// migrator records it, such as the Prism Workflow host's.
     /// </summary>
     public IReadOnlyList<PluginSchema> PluginSchemas { get; init; } = [];
+
+    /// <summary>
+    /// The identity provider of another host, whose tokens this one trusts as well: its users keep their ids, tenants and
+    /// roles across the hosts of one deployment, and across a host started again. A new one by default.
+    /// </summary>
+    public TestIdentities? Identities { get; init; }
 }
 
 /// <summary>
 /// The API host as production builds it, with the in-memory plugin and its own PostgreSQL database, migrated as the
-/// migrator migrates it. Registration is open, no email is sent (so an invitation hands its link to the inviter), the
-/// bootstrap code is <see cref="BootstrapCode"/>, and the rate limits are raised, as an operator would, for suites that
-/// sign many users in from one address.
+/// migrator migrates it. It trusts the tokens of <see cref="TestIdentities"/>, and the rate limits are raised, as an
+/// operator would, for suites that send many requests from one address.
 /// </summary>
 public sealed class ApiTestHost : IAsyncDisposable
 {
-    /// <summary>The one-time code the host is given, to create the platform administrator.</summary>
-    public const string BootstrapCode = "api-test-host-bootstrap-code";
-
-    /// <summary>A password the host accepts.</summary>
-    public const string Password = "a long enough passphrase";
-
     private static readonly SemaphoreSlim _firstMigration = new(1, 1);
     private static volatile bool _modelsMade;
 
     private string? _contentRoot;
 
-    private ApiTestHost(WebApplication app, string database, Uri address)
+    private ApiTestHost(WebApplication app, string database, Uri address, TestIdentities identities)
     {
+        Identities = identities;
         App = app;
         Database = database;
         Address = address;
@@ -89,6 +95,9 @@ public sealed class ApiTestHost : IAsyncDisposable
 
     /// <summary>The running host.</summary>
     public WebApplication App { get; }
+
+    /// <summary>The users the tests act as, with their tenants and roles, and the tokens the host trusts for them.</summary>
+    public TestIdentities Identities { get; }
 
     /// <summary>The connection string of the host's database.</summary>
     public string Database { get; }
@@ -150,23 +159,28 @@ public sealed class ApiTestHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:prismrag"] = database,
-            ["PrismRag:Identity:Registration"] = "Open",
-            ["PrismRag:Identity:BootstrapCode"] = BootstrapCode,
         });
+        builder.Configuration.AddInMemoryCollection(TestIdentities.Settings);
         if (options.PostgresSearch)
         {
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["PrismRag:Plugins:Load:Enabled:20"] = "search.postgres",
-                ["PrismRag:Plugins:SearchIndex:Provider"] = "postgres",
-                ["PrismRag:Plugins:Catalogue:search.postgres:ConnectionString"] = database,
+                ["Prism:Rag:Plugins:Load:Enabled:20"] = "search.postgres",
+                ["Prism:Rag:Plugins:SearchIndex:Provider"] = "postgres",
+                ["Prism:Rag:Plugins:Catalogue:search.postgres:ConnectionString"] = database,
             });
         }
 
         builder.Configuration.AddInMemoryCollection(options.Settings);
+        var identities = options.Identities ?? new TestIdentities();
+        if (options.MapSourcePrincipals)
+        {
+            builder.Services.AddSingleton(identities.Directory);
+        }
+
         builder.AddPrismRagApi(PluginCatalog.FromAssemblies([typeof(InMemoryPlugin).Assembly, .. options.Plugins, .. (options.PostgresSearch ? new[] { typeof(PrismRag.Plugins.Search.Postgres.SearchPostgresPlugin).Assembly } : [])]));
         options.Configure?.Invoke(builder);
-        var host = new ApiTestHost(builder.Build(), database, address) { _contentRoot = contentRoot };
+        var host = new ApiTestHost(builder.Build(), database, address, identities) { _contentRoot = contentRoot };
         try
         {
             await host.RunAsync(cancellationToken).ConfigureAwait(false);
@@ -232,14 +246,14 @@ public sealed class ApiTestHost : IAsyncDisposable
                 """
                 DO $role$
                 BEGIN
-                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'prismrag_app') THEN
-                        CREATE ROLE prismrag_app NOLOGIN;
+                    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'prism_rag_app') THEN
+                        CREATE ROLE prism_rag_app NOLOGIN;
                     END IF;
                 EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
                 END
                 $role$;
-                GRANT USAGE ON SCHEMA public TO prismrag_app;
-                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO prismrag_app;
+                GRANT USAGE ON SCHEMA public TO prism_rag_app;
+                ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO prism_rag_app;
                 """,
                 .. PrismRag.Plugins.Search.Postgres.SearchPostgresSchema.Schema.Scripts.Select(script => script.Sql),
             ];
@@ -326,10 +340,10 @@ public sealed class ApiTestHost : IAsyncDisposable
             await infrastructure.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var identity = ModuleContexts.Identity(database);
-        await using (identity.ConfigureAwait(false))
+        var access = ModuleContexts.Access(database);
+        await using (access.ConfigureAwait(false))
         {
-            await identity.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            await access.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
         var platform = ModuleContexts.Platform(database);
@@ -338,10 +352,11 @@ public sealed class ApiTestHost : IAsyncDisposable
             await platform.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var models = ModuleContexts.Models(database);
-        await using (models.ConfigureAwait(false))
+
+        var templates = ModuleContexts.Templates(database);
+        await using (templates.ConfigureAwait(false))
         {
-            await models.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
+            await templates.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
         var knowledge = ModuleContexts.Knowledge(database);
@@ -350,11 +365,6 @@ public sealed class ApiTestHost : IAsyncDisposable
             await knowledge.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var ai = ModuleContexts.AiRuntime(database);
-        await using (ai.ConfigureAwait(false))
-        {
-            await ai.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
 
         var ingestion = ModuleContexts.Ingestion(database);
         await using (ingestion.ConfigureAwait(false))
@@ -362,17 +372,7 @@ public sealed class ApiTestHost : IAsyncDisposable
             await ingestion.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var conversations = ModuleContexts.Conversations(database);
-        await using (conversations.ConfigureAwait(false))
-        {
-            await conversations.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
 
-        var agents = ModuleContexts.Agents(database);
-        await using (agents.ConfigureAwait(false))
-        {
-            await agents.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
 
         var compilation = ModuleContexts.Compilation(database);
         await using (compilation.ConfigureAwait(false))
@@ -398,13 +398,6 @@ public sealed class ApiTestHost : IAsyncDisposable
             await connectors.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var channels = ModuleContexts.Channels(database);
-        await using (channels.ConfigureAwait(false))
-        {
-            await channels.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        await ModuleContexts.SeedAgentTemplatesAsync(database, cancellationToken).ConfigureAwait(false);
 
         var connection = new NpgsqlConnection(database);
         await using (connection.ConfigureAwait(false))

@@ -160,7 +160,7 @@ public sealed class S3CompatibleConnector(IGuardedHttpClientFactory clients, ISe
             foreach (var content in root.Elements(ns + "Contents"))
             {
                 var key = content.Element(ns + "Key")?.Value;
-                if (key is null || key.EndsWith('/'))
+                if (key is null || key.EndsWith('/', StringComparison.Ordinal))
                 {
                     continue;
                 }

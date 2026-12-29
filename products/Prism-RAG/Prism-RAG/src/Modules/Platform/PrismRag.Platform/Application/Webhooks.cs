@@ -6,9 +6,10 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Messaging;
+using PrismRag.Abstractions.Operations;
 using PrismRag.Abstractions.Security;
-using PrismRag.Identity.Contracts;
 using PrismRag.Infrastructure.Http;
 using PrismRag.Infrastructure.Jobs;
 using PrismRag.Infrastructure.Messaging;
@@ -50,7 +51,7 @@ internal sealed class WebhookService(PlatformDbContext context, ISecretStore sec
         }
 
         var now = clock.GetUtcNow();
-        var subscription = new WebhookSubscription { Id = IdFactory.System.NewGuid(), WorkspaceId = current, CreatedBy = user, CreatedAt = now };
+        var subscription = new WebhookSubscription { Id = IdFactory.System.NewGuid(), TenantId = current, CreatedBy = user, CreatedAt = now };
         subscription.Apply(request, now);
         var secret = RandomNumberGenerator.GetHexString(64, lowercase: true);
         subscription.SecretRef = (await secrets.StoreAsync(SecretScope.ForWorkspace(current), $"webhook/{subscription.Id:N}", secret, cancellationToken).ConfigureAwait(false)).Value;
@@ -119,7 +120,7 @@ internal sealed class WebhookService(PlatformDbContext context, ISecretStore sec
 }
 
 /// <summary>An attempt to deliver an event to a subscription, which a worker of the <c>webhooks</c> queue makes.</summary>
-internal sealed record WebhookDeliveryJob(WorkspaceId Workspace, Guid Delivery) : IJobPayload<WebhookDeliveryJob>
+internal sealed record WebhookDeliveryJob(TenantId Workspace, Guid Delivery) : IJobPayload<WebhookDeliveryJob>
 {
     public const string Queue = "webhooks";
 
@@ -141,8 +142,8 @@ internal sealed record WebhookDeliveryJob(WorkspaceId Workspace, Guid Delivery) 
             JobId = IdFactory.System.NewGuid().ToString("N"),
             Queue = Queue,
             JobType = JobType,
-            Workspace = delivery.WorkspaceId,
-            FairShareKey = delivery.WorkspaceId.ToString(),
+            Workspace = delivery.TenantId,
+            FairShareKey = delivery.TenantId.ToString(),
             Routing = new Dictionary<string, string>(StringComparer.Ordinal) { ["delivery"] = delivery.Id.ToString() },
         }, new EnqueueOptions { DeduplicationKey = $"webhooks.deliver:{delivery.Id:N}:{delivery.Attempts.ToString(CultureInfo.InvariantCulture)}:{delivery.RetryUntil.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}", Delay = delay });
     }
@@ -251,13 +252,13 @@ internal sealed class WebhookPublisher(PlatformDbContext context, IJobScheduler 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
     /// <summary>The body of a delivery.</summary>
-    public static string Body(string eventId, string type, DateTimeOffset occurredAt, WorkspaceId workspace, object data) =>
+    public static string Body(string eventId, string type, DateTimeOffset occurredAt, TenantId workspace, object data) =>
         JsonSerializer.Serialize(new { id = eventId, type, timestamp = occurredAt, workspaceId = workspace.ToString(), data }, _json);
 
-    public async Task<int> PublishAsync(WorkspaceId workspace, string type, string eventId, DateTimeOffset occurredAt, object data, CancellationToken cancellationToken)
+    public async Task<int> PublishAsync(TenantId workspace, string type, string eventId, DateTimeOffset occurredAt, object data, CancellationToken cancellationToken)
     {
         var subscriptions = await context.WebhookSubscriptions.AsNoTracking()
-            .Where(subscription => subscription.WorkspaceId == workspace && subscription.Enabled && subscription.Events.Contains(type))
+            .Where(subscription => subscription.TenantId == workspace && subscription.Enabled && subscription.Events.Contains(type))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var body = Body(eventId, type, occurredAt, workspace, data);
         foreach (var subscription in subscriptions)
@@ -265,7 +266,7 @@ internal sealed class WebhookPublisher(PlatformDbContext context, IJobScheduler 
             var delivery = new WebhookDelivery
             {
                 Id = IdFactory.System.NewGuid(),
-                WorkspaceId = workspace,
+                TenantId = workspace,
                 SubscriptionId = subscription.Id,
                 EventId = eventId,
                 EventType = type,
@@ -299,98 +300,68 @@ internal abstract class WebhookEvents<TEvent>(WebhookPublisher publisher) : IInt
     }
 
     /// <summary>The workspace, webhook type and data of the event; null for one no webhook carries.</summary>
-    protected abstract (WorkspaceId Workspace, string Type, object Data)? Describe(TEvent integrationEvent);
+    protected abstract (TenantId Workspace, string Type, object Data)? Describe(TEvent integrationEvent);
 }
 
 /// <summary>
 /// The payloads of the integration events the webhooks deliver, as the Platform module reads them. Platform is shared
 /// by every module and references none, so it reads each event by its type name into its own record of the fields it
 /// needs; the tests hold each record to the publishing module's contract by a round trip through the outbox's JSON.
+/// The run and feedback events left with the agent runtime and the Conversations module (C3.3, C3.6).
 /// </summary>
-internal static class WatchedEvents
-{
-    /// <summary>The values of the runtime's run status that end a run as succeeded and failed.</summary>
-    public const int RunSucceeded = 3;
-
-    public const int RunFailed = 4;
-
-    /// <summary>The names of the runtime's run kinds, by their values.</summary>
-    public static IReadOnlyList<string> RunKinds { get; } = ["agent", "pipeline", "compile", "iterationChild"];
-
-    public static string KindOf(int kind) => kind >= 0 && kind < RunKinds.Count ? RunKinds[kind] : "unknown";
-}
-
 /// <summary><c>ingestion.document_ingested</c>.</summary>
-internal sealed record IngestedDocument(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
+internal sealed record IngestedDocument(TenantId TenantId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, int Generation) : IIntegrationEventPayload
 {
     public static string EventType => "ingestion.document_ingested";
 }
 
 /// <summary><c>ingestion.document_failed</c>.</summary>
-internal sealed record FailedDocument(WorkspaceId WorkspaceId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, string? Stage, string? Error) : IIntegrationEventPayload
+internal sealed record FailedDocument(TenantId TenantId, DatasetId DatasetId, DocumentId DocumentId, Guid RunId, string? Stage, string? Error) : IIntegrationEventPayload
 {
     public static string EventType => "ingestion.document_failed";
 }
 
 /// <summary><c>knowledge.dataset_deleted</c>.</summary>
-internal sealed record DeletedDataset(DatasetId DatasetId, WorkspaceId WorkspaceId) : IIntegrationEventPayload
+internal sealed record DeletedDataset(DatasetId DatasetId, TenantId TenantId) : IIntegrationEventPayload
 {
     public static string EventType => "knowledge.dataset_deleted";
 }
 
 /// <summary><c>connectors.sync_completed</c>.</summary>
-internal sealed record EndedSync(WorkspaceId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, JsonElement Counters, string? Error) : IIntegrationEventPayload
+internal sealed record EndedSync(TenantId Workspace, Guid DataSource, Guid Link, DatasetId Dataset, Guid Run, string Kind, string Status, JsonElement Counters, string? Error) : IIntegrationEventPayload
 {
     public static string EventType => "connectors.sync_completed";
-}
-
-/// <summary><c>ai.run_completed</c>.</summary>
-internal sealed record EndedRun(RunId Run, WorkspaceId Workspace, int Kind, string DefinitionId, int Status) : IIntegrationEventPayload
-{
-    public static string EventType => "ai.run_completed";
-}
-
-/// <summary><c>ai.run_suspended</c>.</summary>
-internal sealed record SuspendedRun(RunId Run, WorkspaceId Workspace, int Kind, string DefinitionId) : IIntegrationEventPayload
-{
-    public static string EventType => "ai.run_suspended";
-}
-
-/// <summary><c>conversations.message_feedback</c>.</summary>
-internal sealed record GivenFeedback(WorkspaceId Workspace, AssistantId Assistant, ConversationId Conversation, Guid Message, UserId User, int Rating, string? Comment) : IIntegrationEventPayload
-{
-    public static string EventType => "conversations.message_feedback";
 }
 
 internal sealed class DocumentIngestedWebhooks(WebhookPublisher publisher) : WebhookEvents<IngestedDocument>(publisher)
 {
     public const string Consumer = "platform.webhooks.document_ingested";
 
-    protected override (WorkspaceId, string, object)? Describe(IngestedDocument ingested) =>
-        (ingested.WorkspaceId, WebhookEventTypes.DocumentIngested, new { datasetId = ingested.DatasetId.ToString(), documentId = ingested.DocumentId.ToString(), generation = ingested.Generation });
+    protected override (TenantId, string, object)? Describe(IngestedDocument ingested) =>
+        (ingested.TenantId, WebhookEventTypes.DocumentIngested, new { datasetId = ingested.DatasetId.ToString(), documentId = ingested.DocumentId.ToString(), generation = ingested.Generation });
 }
 
 internal sealed class DocumentFailedWebhooks(WebhookPublisher publisher) : WebhookEvents<FailedDocument>(publisher)
 {
     public const string Consumer = "platform.webhooks.document_failed";
 
-    protected override (WorkspaceId, string, object)? Describe(FailedDocument failed) =>
-        (failed.WorkspaceId, WebhookEventTypes.DocumentFailed, new { datasetId = failed.DatasetId.ToString(), documentId = failed.DocumentId.ToString(), stage = failed.Stage, error = failed.Error });
+    protected override (TenantId, string, object)? Describe(FailedDocument failed) =>
+        (failed.TenantId, WebhookEventTypes.DocumentFailed, new { datasetId = failed.DatasetId.ToString(), documentId = failed.DocumentId.ToString(), stage = failed.Stage, error = failed.Error });
 }
 
 internal sealed class DatasetDeletedWebhooks(WebhookPublisher publisher) : WebhookEvents<DeletedDataset>(publisher)
 {
     public const string Consumer = "platform.webhooks.dataset_deleted";
 
-    protected override (WorkspaceId, string, object)? Describe(DeletedDataset deleted) =>
-        (deleted.WorkspaceId, WebhookEventTypes.DatasetDeleted, new { datasetId = deleted.DatasetId.ToString() });
+    protected override (TenantId, string, object)? Describe(DeletedDataset deleted) =>
+        (deleted.TenantId, WebhookEventTypes.DatasetDeleted, new { datasetId = deleted.DatasetId.ToString() });
 }
 
 internal sealed class SyncWebhooks(WebhookPublisher publisher) : WebhookEvents<EndedSync>(publisher)
 {
     public const string Consumer = "platform.webhooks.sync_completed";
 
-    protected override (WorkspaceId, string, object)? Describe(EndedSync sync) => sync.Status switch
+    protected override (TenantId, string, object)? Describe(EndedSync sync) => sync.Status switch
     {
         "succeeded" => (sync.Workspace, WebhookEventTypes.SyncCompleted, Data(sync)),
         "failed" => (sync.Workspace, WebhookEventTypes.SyncFailed, Data(sync)),
@@ -401,41 +372,27 @@ internal sealed class SyncWebhooks(WebhookPublisher publisher) : WebhookEvents<E
         new { dataSourceId = sync.DataSource, linkId = sync.Link, datasetId = sync.Dataset.ToString(), runId = sync.Run, kind = sync.Kind, counters = sync.Counters, error = sync.Error };
 }
 
-internal sealed class RunWebhooks(WebhookPublisher publisher) : WebhookEvents<EndedRun>(publisher)
+/// <summary>
+/// The secrets of an erased tenant's webhook subscriptions, deleted from the secret store before their rows go (L09,
+/// section 9; C6.5). It runs in the tenant's scope, so the subscriptions read are that tenant's.
+/// </summary>
+internal sealed class WebhookSecretEraser(PlatformDbContext context, ISecretStore secrets) : ITenantDataEraser
 {
-    public const string Consumer = "platform.webhooks.run_completed";
+    public string Name => "platform.secrets";
 
-    protected override (WorkspaceId, string, object)? Describe(EndedRun run) => run.Status switch
+    public string Module => "platform";
+
+    public TenantDataStore Store => TenantDataStore.Secrets;
+
+    public async Task<long> EraseAsync(TenantId tenant, CancellationToken cancellationToken)
     {
-        WatchedEvents.RunSucceeded => (run.Workspace, WebhookEventTypes.RunCompleted, Data(run.Run, run.Kind, run.DefinitionId, "succeeded")),
-        WatchedEvents.RunFailed => (run.Workspace, WebhookEventTypes.RunFailed, Data(run.Run, run.Kind, run.DefinitionId, "failed")),
-        _ => null,
-    };
-
-    public static object Data(RunId run, int kind, string definition, string status) =>
-        new { runId = run.ToString(), kind = WatchedEvents.KindOf(kind), definitionId = definition, status };
-}
-
-internal sealed class RunSuspendedWebhooks(WebhookPublisher publisher) : WebhookEvents<SuspendedRun>(publisher)
-{
-    public const string Consumer = "platform.webhooks.run_suspended";
-
-    protected override (WorkspaceId, string, object)? Describe(SuspendedRun run) =>
-        (run.Workspace, WebhookEventTypes.RunSuspended, RunWebhooks.Data(run.Run, run.Kind, run.DefinitionId, "suspended"));
-}
-
-internal sealed class FeedbackWebhooks(WebhookPublisher publisher) : WebhookEvents<GivenFeedback>(publisher)
-{
-    public const string Consumer = "platform.webhooks.message_feedback";
-
-    protected override (WorkspaceId, string, object)? Describe(GivenFeedback feedback) =>
-        (feedback.Workspace, WebhookEventTypes.MessageFeedback, new
+        var references = await context.WebhookSubscriptions.AsNoTracking().Where(subscription => subscription.TenantId == tenant && subscription.SecretRef != string.Empty)
+            .Select(subscription => subscription.SecretRef).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var reference in references)
         {
-            assistantId = feedback.Assistant.ToString(),
-            conversationId = feedback.Conversation.ToString(),
-            messageId = feedback.Message,
-            userId = feedback.User.ToString(),
-            rating = feedback.Rating,
-            comment = feedback.Comment,
-        });
+            await secrets.DeleteAsync(new SecretRef(reference), cancellationToken).ConfigureAwait(false);
+        }
+
+        return references.Count;
+    }
 }

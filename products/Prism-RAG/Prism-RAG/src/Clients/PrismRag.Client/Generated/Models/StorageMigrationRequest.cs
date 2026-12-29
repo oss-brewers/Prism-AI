@@ -8,7 +8,7 @@ using System;
 namespace PrismRag.Client.Generated.Models
 {
     /// <summary>
-    /// Copies every blob of the store the hosts use into another (WP-9.6, `prismrag admin storage migrate`), each read backand verified by its hash; a migration started again skips what the target holds already.
+    /// Copies every blob of the store the hosts use into another (WP-9.6, `prism-rag admin storage migrate`), each read backand verified by its hash; a migration started again skips what the target holds already.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class StorageMigrationRequest : IParsable
@@ -21,13 +21,13 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string Target { get; set; }
 #endif
-        /// <summary>Only the blobs of this workspace; every blob of the store when none is given.</summary>
+        /// <summary>The tenantId property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? WorkspaceId { get; set; }
+        public global::PrismRag.Client.Generated.Models.TenantId? TenantId { get; set; }
 #nullable restore
 #else
-        public string WorkspaceId { get; set; }
+        public global::PrismRag.Client.Generated.Models.TenantId TenantId { get; set; }
 #endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -48,7 +48,7 @@ namespace PrismRag.Client.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "target", n => { Target = n.GetStringValue(); } },
-                { "workspaceId", n => { WorkspaceId = n.GetStringValue(); } },
+                { "tenantId", n => { TenantId = n.GetObjectValue<global::PrismRag.Client.Generated.Models.TenantId>(global::PrismRag.Client.Generated.Models.TenantId.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -59,7 +59,7 @@ namespace PrismRag.Client.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("target", Target);
-            writer.WriteStringValue("workspaceId", WorkspaceId);
+            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.TenantId>("tenantId", TenantId);
         }
     }
 }

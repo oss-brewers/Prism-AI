@@ -26,14 +26,13 @@ public sealed partial class DatabaseAvailabilityMiddleware(DatabaseAvailability 
     /// <summary>The seconds a client is asked to wait before it tries again.</summary>
     public const int RetryAfterSeconds = 5;
 
-    private static readonly string[] _surfaces = ["/api", "/openai", "/mcp"];
 
     /// <inheritdoc />
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
-        if (!_surfaces.Any(surface => context.Request.Path.StartsWithSegments(surface, StringComparison.OrdinalIgnoreCase)))
+        if (!Api.ApiSurfaces.Includes(context.Request.Path))
         {
             await next(context).ConfigureAwait(false);
             return;

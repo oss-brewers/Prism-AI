@@ -58,7 +58,7 @@ public sealed class DocumentBatchRaceTests(KnowledgeHost fixture) : IClassFixtur
     private async Task<SharedKernel.Result<DocumentBatchResponse>> BatchAsync(DatasetId dataset, string action, DocumentId document, RacingClock clock)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team));
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team));
         var services = scope.ServiceProvider;
         var handler = new DocumentBatchHandler(services.GetRequiredService<KnowledgeDbContext>(), services.GetRequiredService<DocumentRemover>(), clock);
         return await handler.HandleAsync(new DocumentBatchCommand(dataset, new DocumentBatchRequest(action, [document])), Cancellation);
@@ -93,7 +93,7 @@ public sealed class DocumentBatchRaceTests(KnowledgeHost fixture) : IClassFixtur
 
         SharedKernel.Result<int> result;
         await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team)))
+        using (WorkspaceScope.Begin(TenantId.Parse(fixture.Team)))
         {
             var services = scope.ServiceProvider;
             var remover = new DocumentRemover(services.GetRequiredService<KnowledgeDbContext>(), services.GetRequiredService<Abstractions.Search.ISearchIndexProvider>(), clock);

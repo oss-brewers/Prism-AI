@@ -1,0 +1,27 @@
+{
+  "recordedAt": "prism-rag-platform-fixed-point",
+  "pipeline": "general",
+  "document": "corpus/documents/arden-field-recorder-warranty.md",
+  "documentSha256": "6ed0cea8e14f4dbd91af7362cc3032f27b2d4af9279a9e9c2991a48b50a59f87",
+  "documentId": "doc_0193f1a0000170008000000000000001",
+  "parser": "text.markdown",
+  "chunker": "token",
+  "chunkerSettings": {
+    "chunkSize": 512,
+    "overlapPercent": 0,
+    "delimiters": "\n。！？.!?"
+  },
+  "warnings": [],
+  "chunks": [
+    {
+      "id": "uwthqwboqiqzass3aafyq3n7z4",
+      "kind": "Text",
+      "ordinal": 0,
+      "textSha256": "19436db2771c7208853ad00b1156c9163b856a6fb47804af1382a5d69229b4f6",
+      "headingPath": [
+        "Arden Field Recorder warranty"
+      ],
+      "pages": []
+    }
+  ]
+}

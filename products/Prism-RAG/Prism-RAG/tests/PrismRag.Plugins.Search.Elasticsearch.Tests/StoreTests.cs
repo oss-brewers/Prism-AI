@@ -32,9 +32,9 @@ public sealed class ElasticsearchPluginTests
         services.AddLogging();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["PrismRag:Plugins:Load:Enabled:0"] = SearchElasticsearchPlugin.PluginId,
-            ["PrismRag:Plugins:SearchIndex:Provider"] = SearchElasticsearchPlugin.ProviderKey,
-            ["PrismRag:Plugins:Catalogue:search.elasticsearch:Endpoint"] = endpoint.ToString(),
+            ["Prism:Rag:Plugins:Load:Enabled:0"] = SearchElasticsearchPlugin.PluginId,
+            ["Prism:Rag:Plugins:SearchIndex:Provider"] = SearchElasticsearchPlugin.ProviderKey,
+            ["Prism:Rag:Plugins:Catalogue:search.elasticsearch:Endpoint"] = endpoint.ToString(),
         }).Build();
         services.AddPrismRagPlugins(configuration, new Environment(), PluginCatalog.FromAssemblies(typeof(SearchElasticsearchPlugin).Assembly));
         await using var provider = services.BuildServiceProvider();

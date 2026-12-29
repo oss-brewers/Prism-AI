@@ -7,7 +7,7 @@ namespace PrismRag.Abstractions.Tests.Storage;
 
 public sealed class BlobKeyTests
 {
-    private static readonly WorkspaceId _workspace = WorkspaceId.New();
+    private static readonly TenantId _workspace = TenantId.New();
     private static readonly DocumentId _document = DocumentId.New();
     private static readonly RunId _run = RunId.New();
 
@@ -19,24 +19,24 @@ public sealed class BlobKeyTests
 
         var key = BlobKey.ContentAddressed(_workspace, hash);
 
-        key.Value.Should().Be($"ws/{_workspace}/cas/{hex[..2]}/{hex}");
+        key.Value.Should().Be($"t/{_workspace}/cas/{hex[..2]}/{hex}");
     }
 
     [Fact]
     public void Document_factories__produce_the_documented_layout()
     {
-        BlobKey.StageResult(_workspace, _document, "parse", "k3", "parsed.json").Value.Should().Be($"ws/{_workspace}/doc/{_document}/stage/parse/k3/parsed.json");
-        BlobKey.StageResult(_workspace, _document, "chunk", "k0", "chunks.jsonl").Value.Should().Be($"ws/{_workspace}/doc/{_document}/stage/chunk/k0/chunks.jsonl");
-        BlobKey.DocumentImage(_workspace, _document, "abc123", ".png").Value.Should().Be($"ws/{_workspace}/doc/{_document}/img/abc123.png");
+        BlobKey.StageResult(_workspace, _document, "parse", "k3", "parsed.json").Value.Should().Be($"t/{_workspace}/doc/{_document}/stage/parse/k3/parsed.json");
+        BlobKey.StageResult(_workspace, _document, "chunk", "k0", "chunks.jsonl").Value.Should().Be($"t/{_workspace}/doc/{_document}/stage/chunk/k0/chunks.jsonl");
+        BlobKey.DocumentImage(_workspace, _document, "abc123", ".png").Value.Should().Be($"t/{_workspace}/doc/{_document}/img/abc123.png");
         BlobKey.DocumentImage(_workspace, _document, "abc123", "jpg").Value.Should().EndWith("/img/abc123.jpg");
     }
 
     [Fact]
     public void Other_factories__produce_the_documented_layout()
     {
-        BlobKey.Artifact(_workspace, "art1", "pages/index.md").Value.Should().Be($"ws/{_workspace}/artifact/art1/pages/index.md");
-        BlobKey.Run(_workspace, _run, "out/report.csv").Value.Should().Be($"ws/{_workspace}/run/{_run}/out/report.csv");
-        BlobKey.Temporary(_workspace, "upload-7").Value.Should().Be($"ws/{_workspace}/tmp/upload-7");
+        BlobKey.Artifact(_workspace, "art1", "pages/index.md").Value.Should().Be($"t/{_workspace}/artifact/art1/pages/index.md");
+        BlobKey.Run(_workspace, _run, "out/report.csv").Value.Should().Be($"t/{_workspace}/run/{_run}/out/report.csv");
+        BlobKey.Temporary(_workspace, "upload-7").Value.Should().Be($"t/{_workspace}/tmp/upload-7");
         BlobKey.ModelPack("default", "layout.onnx").Value.Should().Be("platform/models/default/layout.onnx");
     }
 
@@ -56,7 +56,7 @@ public sealed class BlobKeyTests
 
         foreach (var key in keys)
         {
-            key.Value.Should().StartWith($"ws/{_workspace}/");
+            key.Value.Should().StartWith($"t/{_workspace}/");
             key.Workspace.Should().Be(_workspace);
             key.IsEmpty.Should().BeFalse();
         }
@@ -129,7 +129,7 @@ public sealed class BlobKeyTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("other/x/y")]
-    [InlineData("ws/not-a-workspace/tmp/a")]
+    [InlineData("t/not a tenant!/tmp/a")]
     [InlineData("platform")]
     [InlineData("platform/models/../secrets")]
     [InlineData("platform//x")]
@@ -142,8 +142,8 @@ public sealed class BlobKeyTests
     [Fact]
     public void Parse__a_workspace_root_without_a_file_or_a_key_that_is_too_long__is_refused()
     {
-        var bare = () => BlobKey.Parse($"ws/{_workspace}");
-        var tooLong = () => BlobKey.Parse($"ws/{_workspace}/tmp/{new string('x', 1100)}");
+        var bare = () => BlobKey.Parse($"t/{_workspace}");
+        var tooLong = () => BlobKey.Parse($"t/{_workspace}/tmp/{new string('x', 1100)}");
 
         bare.Should().Throw<ArgumentException>();
         tooLong.Should().Throw<ArgumentException>();
@@ -166,10 +166,10 @@ public sealed class BlobKeyTests
     [Fact]
     public void BlobPrefix__selects_the_keys_under_it_and_no_others()
     {
-        var other = WorkspaceId.New();
+        var other = TenantId.New();
         var image = BlobKey.DocumentImage(_workspace, _document, "h", "png");
 
-        BlobPrefix.ForWorkspace(_workspace).Value.Should().Be($"ws/{_workspace}/");
+        BlobPrefix.ForWorkspace(_workspace).Value.Should().Be($"t/{_workspace}/");
         BlobPrefix.ForWorkspace(_workspace).Contains(image).Should().BeTrue();
         BlobPrefix.ForWorkspace(other).Contains(image).Should().BeFalse();
         BlobPrefix.ForDocument(_workspace, _document).Contains(image).Should().BeTrue();

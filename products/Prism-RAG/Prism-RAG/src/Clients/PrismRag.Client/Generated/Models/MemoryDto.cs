@@ -39,13 +39,13 @@ namespace PrismRag.Client.Generated.Models
 #else
         public string EmbeddingModel { get; set; }
 #endif
-        /// <summary>How items are extracted.</summary>
+        /// <summary>The extraction template its items are extracted with, as pinned (`name@version`).</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public global::PrismRag.Client.Generated.Models.MemoryExtractionDto? Extraction { get; set; }
+        public string? ExtractionTemplate { get; set; }
 #nullable restore
 #else
-        public global::PrismRag.Client.Generated.Models.MemoryExtractionDto Extraction { get; set; }
+        public string ExtractionTemplate { get; set; }
 #endif
         /// <summary>How it makes room: `fifo`, the oldest first.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -82,10 +82,10 @@ namespace PrismRag.Client.Generated.Models
         /// <summary>Who created it.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? OwnerUserId { get; set; }
+        public string? OwnerSubject { get; set; }
 #nullable restore
 #else
-        public string OwnerUserId { get; set; }
+        public string OwnerSubject { get; set; }
 #endif
         /// <summary>`private` or `workspace`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -131,7 +131,7 @@ namespace PrismRag.Client.Generated.Models
                 { "createdAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "description", n => { Description = n.GetStringValue(); } },
                 { "embeddingModel", n => { EmbeddingModel = n.GetStringValue(); } },
-                { "extraction", n => { Extraction = n.GetObjectValue<global::PrismRag.Client.Generated.Models.MemoryExtractionDto>(global::PrismRag.Client.Generated.Models.MemoryExtractionDto.CreateFromDiscriminatorValue); } },
+                { "extractionTemplate", n => { ExtractionTemplate = n.GetStringValue(); } },
                 { "forgettingPolicy", n => { ForgettingPolicy = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "isolation", n => { Isolation = n.GetStringValue(); } },
@@ -139,7 +139,7 @@ namespace PrismRag.Client.Generated.Models
                 { "locked", n => { Locked = n.GetBoolValue(); } },
                 { "messages", n => { Messages = n.GetLongValue(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
-                { "ownerUserId", n => { OwnerUserId = n.GetStringValue(); } },
+                { "ownerSubject", n => { OwnerSubject = n.GetStringValue(); } },
                 { "sharingScope", n => { SharingScope = n.GetStringValue(); } },
                 { "sizeBytes", n => { SizeBytes = n.GetLongValue(); } },
                 { "sizeLimitBytes", n => { SizeLimitBytes = n.GetLongValue(); } },
@@ -158,7 +158,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteDateTimeOffsetValue("createdAt", CreatedAt);
             writer.WriteStringValue("description", Description);
             writer.WriteStringValue("embeddingModel", EmbeddingModel);
-            writer.WriteObjectValue<global::PrismRag.Client.Generated.Models.MemoryExtractionDto>("extraction", Extraction);
+            writer.WriteStringValue("extractionTemplate", ExtractionTemplate);
             writer.WriteStringValue("forgettingPolicy", ForgettingPolicy);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("isolation", Isolation);
@@ -166,7 +166,7 @@ namespace PrismRag.Client.Generated.Models
             writer.WriteBoolValue("locked", Locked);
             writer.WriteLongValue("messages", Messages);
             writer.WriteStringValue("name", Name);
-            writer.WriteStringValue("ownerUserId", OwnerUserId);
+            writer.WriteStringValue("ownerSubject", OwnerSubject);
             writer.WriteStringValue("sharingScope", SharingScope);
             writer.WriteLongValue("sizeBytes", SizeBytes);
             writer.WriteLongValue("sizeLimitBytes", SizeLimitBytes);

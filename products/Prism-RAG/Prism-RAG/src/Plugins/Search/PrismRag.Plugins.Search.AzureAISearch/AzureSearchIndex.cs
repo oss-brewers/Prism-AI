@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PrismRag.Abstractions.Errors;
 using PrismRag.Abstractions.Search;
+using PrismRag.SharedKernel.Ids;
 
 namespace PrismRag.Plugins.Search.AzureAISearch;
 
@@ -21,6 +22,27 @@ internal sealed class AzureSearchIndex(AzureSearchIndexProvider provider, Collec
     public const int MaximumSkip = 100_000;
 
     private string Path => provider.IndexPath(name);
+
+    // The values of a keyword field and the records of each, under a filter, as a facet of the service counts them.
+    private async Task<List<(string Value, long Count)>> FacetCountsAsync(string? filter, string field, CancellationToken cancellationToken)
+    {
+        var body = new JsonObject
+        {
+            ["search"] = "*",
+            ["facets"] = new JsonArray { $"{field},count:{MaximumScopeFacets.ToString(CultureInfo.InvariantCulture)}" },
+            ["top"] = 0,
+            ["count"] = false,
+        };
+        if (filter is not null)
+        {
+            body["filter"] = filter;
+        }
+
+        var answer = await provider.Transport.SendAsync(HttpMethod.Post, $"{Path}/docs/search", body, cancellationToken).ConfigureAwait(false);
+        return [.. (answer?["@search.facets"]?[field]?.AsArray().OfType<JsonObject>() ?? [])
+            .Select(bucket => (Value: bucket["value"]?.GetValue<string>() ?? string.Empty, Count: bucket["count"]?.GetValue<long>() ?? 0))
+            .Where(bucket => bucket.Value.Length > 0)];
+    }
 
     /// <inheritdoc />
     public async Task UpsertAsync(IReadOnlyList<IndexRecord> records, CancellationToken cancellationToken)
@@ -302,6 +324,30 @@ internal sealed class AzureSearchIndex(AzureSearchIndexProvider provider, Collec
         }
 
         return [.. buckets.OrderByDescending(bucket => bucket.Count).ThenBy(bucket => bucket.Value.ToString(), StringComparer.Ordinal).Take(request.MaximumBuckets)];
+    }
+
+    /// <summary>The most tenants, and datasets of a tenant, one census reads: the count of the facets it asks for.</summary>
+    internal const int MaximumScopeFacets = 10_000;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken)
+    {
+        // The tenants by a facet of the tenant field, then each tenant's datasets by a facet of the dataset field.
+        await provider.LayoutAsync(name, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<string> tenants = tenant is { } only ? [only.Value] : [.. (await FacetCountsAsync(null, IndexFields.TenantId, cancellationToken).ConfigureAwait(false)).Select(bucket => bucket.Value)];
+        var counts = new List<ScopeRecordCount>();
+        foreach (var named in tenants)
+        {
+            foreach (var (value, count) in await FacetCountsAsync($"{IndexFields.TenantId} eq {AzureFilterTranslator.Quote(named)}", IndexFields.DatasetId, cancellationToken).ConfigureAwait(false))
+            {
+                if (count > 0 && DatasetId.TryParse(value, out var dataset))
+                {
+                    counts.Add(new ScopeRecordCount(new TenantId(named), dataset, count));
+                }
+            }
+        }
+
+        return [.. counts.OrderBy(count => count.Tenant.Value, StringComparer.Ordinal).ThenBy(count => count.Dataset.Value)];
     }
 
     /// <summary>

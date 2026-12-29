@@ -24,7 +24,7 @@ public class PackageDependencyTests
         // The host's pin; one copy of Workflow, Executor and IWorkflowContext must cross the boundary.
         ["Microsoft.Agents.AI.Workflows"] = new(1, 29, 0),
 
-        // 11.1.0, above Agent Framework 1.29.0's own 11.0.1: Prism Gateway 1.0.0-alpha.1 needs it (FL-6),
+        // 11.1.0, above Agent Framework 1.29.0's own 11.0.1: Prism Gateway 1.0.0 needs it (FL-6),
         // and Prism-Agents, the other consumer of both, pins the same.
         ["Microsoft.Extensions.AI.Abstractions"] = new(11, 1, 0),
 

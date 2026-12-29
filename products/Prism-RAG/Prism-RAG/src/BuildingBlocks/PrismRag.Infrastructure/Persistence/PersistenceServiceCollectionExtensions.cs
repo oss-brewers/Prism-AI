@@ -15,13 +15,13 @@ public sealed class PersistenceOptions
     /// <summary>The name of the connection string, under <c>ConnectionStrings</c>. The application model gives it this name.</summary>
     public const string ConnectionStringName = "prismrag";
 
-    /// <summary>The setting that chooses the relational provider: <c>Postgres</c>, the default, or <c>MySql</c> (tier 2).</summary>
-    public const string ProviderSetting = "PrismRag:Database:Provider";
+    /// <summary>The setting that chooses the relational provider: <c>Postgres</c>, the default and only value.</summary>
+    public const string ProviderSetting = "Prism:Rag:Database:Provider";
 
     /// <summary>The connection string of the database.</summary>
     public required string ConnectionString { get; init; }
 
-    /// <summary>The database the connection string points at (design document 02, section 10). PostgreSQL unless a deployment chooses MySQL.</summary>
+    /// <summary>The database the connection string points at PostgreSQL.</summary>
     public RelationalProvider Provider { get; init; } = RelationalProvider.Postgres;
 
     /// <summary>
@@ -65,15 +65,6 @@ public static class PersistenceServiceCollectionExtensions
         }
 
         var provider = ProviderOf(configuration);
-        if (provider != RelationalProvider.Postgres && checkSchemaVersion)
-        {
-            // The schema, the migrator and the tenancy enforcement exist for MySQL; the services that write SQL by hand
-            // (the queue, the outbox's notifications, partitions, retention and others) speak PostgreSQL only, so a host
-            // refuses to start rather than fail on its first such statement (WP-10.3, design document 02, section 10).
-            throw new InvalidOperationException(
-                $"{PersistenceOptions.ProviderSetting} is {provider}: this release migrates a {provider} database (the migrator), but the API host and the worker run against PostgreSQL only. "
-                + "Set it to Postgres, or leave it unset.");
-        }
 
         // A host waits a few seconds, not the driver's 15, for a connection to a server that accepts and does not answer.
         var hostConnectionString = checkSchemaVersion && provider == RelationalProvider.Postgres ? WithConnectTimeout(connectionString) : connectionString;

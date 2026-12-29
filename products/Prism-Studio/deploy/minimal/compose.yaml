@@ -1,0 +1,107 @@
+# The Minimal profile of Prism AI Studio (T12.4; L11, section 7.2): one container of the image prism-studio with every role, and PostgreSQL. The
+# migrator runs first and exits; the host starts once it has. Prism Gateway, Prism AI Workflow and Prism-Agents run inside the host, on the same
+# database, each in its own schema. For a context layer, add compose.context.yaml (Prism-RAG beside it, reached over HTTP).
+#
+#   ./deploy/secrets.ps1                                              # once: deploy/secrets/ and minimal/.env
+#   docker compose -f deploy/minimal/compose.yaml up -d --wait        # from products/Prism-Studio
+#
+# The first start writes a one-time bootstrap code to the host's log (docker compose -f deploy/minimal/compose.yaml logs studio): the first
+# operator signs in with it at POST /api/v1/auth/bootstrap, or in the web client, and it works once.
+#
+# Logins (L11, section 6): the migrator connects as the owner, which owns every schema; the host as prism_app, which has data rights only, with
+# row-level security forced; Prism-Agents' retention pass and a workspace's deletion as prism_mgmt, which reads across its tenants and writes
+# nothing. Their passwords are files under deploy/secrets, never in this file or the environment.
+name: ${COMPOSE_PROJECT_NAME:-prism-studio}
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: prism
+      POSTGRES_USER: prism_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/owner_password
+    secrets: [owner_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U prism_owner -d prism']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [backend]
+
+  migrate:
+    image: ${PRISM_STUDIO_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-studio-migrator:${PRISM_STUDIO_VERSION:?set PRISM_STUDIO_VERSION}
+    restart: 'no'
+    command: ['migrate', '--all', '--app-login', 'prism_app', '--management-login', 'prism_mgmt', '${PRISM_STUDIO_DB_TRANSPORT:---allow-insecure-transport}']
+    environment:
+      Prism__Studio__Stores__PostgreSql__OwnerConnectionString: Host=${PRISM_STUDIO_DB_HOST:-db};Database=prism;Username=prism_owner;Passfile=/run/secrets/pgpass
+      Prism__Studio__Stores__PostgreSql__AppPasswordFile: /run/secrets/app_password
+      Prism__Studio__Stores__PostgreSql__ManagementPasswordFile: /run/secrets/management_password
+    secrets: [pgpass, app_password, management_password]
+    depends_on:
+      db: { condition: service_healthy }
+    <<: *hardening
+    networks: [backend]
+
+  studio:
+    image: ${PRISM_STUDIO_IMAGE_PREFIX:-ghcr.io/oss-brewers}/prism-studio:${PRISM_STUDIO_VERSION:?set PRISM_STUDIO_VERSION}
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # Prism Gateway's connections and default models (Prism__Gateway__Connections__…), when the operator gives them.
+    env_file:
+      - path: ./models.env
+        required: false
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${PRISM_STUDIO_ENVIRONMENT:-Production}
+      Prism__Studio__Host__Roles: all
+      Prism__Studio__Host__PublicAddress: ${PRISM_STUDIO_PUBLIC_URL:-http://localhost:8080}
+      Prism__Studio__Stores__PostgreSql__ConnectionString: Host=${PRISM_STUDIO_DB_HOST:-db};Database=prism;Username=prism_app;Passfile=/run/secrets/pgpass
+      Prism__Agents__Stores__PostgreSql__ManagementConnectionString: Host=${PRISM_STUDIO_DB_HOST:-db};Database=prism;Username=prism_mgmt;Passfile=/run/secrets/pgpass
+      Prism__Studio__Host__KeyRing__KeyFile: /run/secrets/key_ring_key
+      # The bundled database is reached inside the Compose network without TLS; a database elsewhere is reached with it (.env).
+      Prism__Gateway__Stores__PostgreSql__AllowInsecureTransport: ${PRISM_STUDIO_DB_ALLOW_INSECURE:-true}
+      Prism__Agents__Stores__PostgreSql__AllowInsecureTransport: ${PRISM_STUDIO_DB_ALLOW_INSECURE:-true}
+      # One workspace and no sign-in, for one machine (Single); outside loopback only with the confirmation, which exposes it to the network.
+      Prism__Studio__Tenancy__Mode: ${PRISM_STUDIO_TENANCY:-Multi}
+      Prism__Studio__Tenancy__SingleWorkspace: ${PRISM_STUDIO_SINGLE_WORKSPACE:-}
+      Prism__Studio__Tenancy__AllowSingleOutsideLoopback: ${PRISM_STUDIO_SINGLE_OUTSIDE_LOOPBACK:-false}
+      Prism__Studio__Planes__Context__Enabled: 'false'
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    secrets: [pgpass, key_ring_key]
+    ports:
+      - '${PRISM_STUDIO_HTTP_PORT:-8080}:8080'
+    healthcheck:
+      test: ['CMD', 'dotnet', '/app/Prism.Studio.Host.dll', 'probe']
+      interval: 5s
+      timeout: 5s
+      retries: 36
+      start_period: 20s
+    <<: *hardening
+    networks: [backend]
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+
+secrets:
+  owner_password:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/owner_password
+  app_password:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/app_password
+  management_password:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/management_password
+  pgpass:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/pgpass
+  key_ring_key:
+    file: ${PRISM_STUDIO_SECRETS:-../secrets}/key_ring_key

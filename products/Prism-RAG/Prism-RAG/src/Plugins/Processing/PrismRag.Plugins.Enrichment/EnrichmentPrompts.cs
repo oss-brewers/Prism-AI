@@ -107,6 +107,16 @@ public static class EnrichmentPrompts
             ? prompt
             : fallback;
 
+    /// <summary>
+    /// The prompt an enricher sends (C4.6): the dataset's own (a setting), else the instructions of the skill it works by,
+    /// which the enrich stage gives it, else its own text, for a run with no skill library.
+    /// </summary>
+    public static string Of(EnrichmentContext context, string name, string fallback)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return Of(context.Settings, name, context.Instructions.TryGetValue(name, out var instructions) && instructions.Length > 0 ? instructions : fallback);
+    }
+
     /// <summary>A whole number setting within its bounds, or the fallback.</summary>
     public static int Number(JsonElement? settings, string name, int fallback, int minimum, int maximum) =>
         settings is { ValueKind: JsonValueKind.Object } given && given.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
@@ -170,7 +180,7 @@ public static class StructuredCall
         }
 
         var start = text.IndexOf('{', StringComparison.Ordinal);
-        var end = text.LastIndexOf('}');
+        var end = text.LastIndexOf('}', StringComparison.Ordinal);
         if (start < 0 || end <= start)
         {
             return null;

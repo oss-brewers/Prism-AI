@@ -14,7 +14,7 @@
 #                                         same baseline (EvaluationOnQdrantTests, run nightly)
 #
 # A recording in tests/eval/recordings is replayed when it exists, so that the pull-request job scores the models the
-# scheduled Live job recorded (PRISMRAG_EVAL_BASE_URL and the models, with --mode record) without reaching them.
+# scheduled Live job recorded (PRISM_RAG_EVAL_BASE_URL and the models, with --mode record) without reaching them.
 param([Parameter(Mandatory)][hashtable]$Context)
 . (Join-Path $PSScriptRoot '_common.ps1')
 

@@ -1,0 +1,259 @@
+// Models (design 12, section 6.9; STU-CAT-1 to STU-CAT-3): connections with Check and a credential that is written and never read back,
+// defaults by kind, routes whose fallbacks are reordered by drag, quotas with their use, and prices read-only. The settings' version guards
+// a concurrent edit: a stale one is refused as "changed elsewhere". The playground sends one prompt to up to four models side by side, each
+// streaming with its tokens, cost and time; one failing leaves the others.
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AddRegular, DismissRegular, PlayRegular, PlugConnectedRegular } from '@fluentui/react-icons';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api, buildRequest } from '@/api/client';
+import { key } from '@/api/keys';
+import { useModels } from '@/api/hooks/solutions';
+import { asModelSettings } from '@/api/models';
+import type { ModelEntry, ModelSettings } from '@/api/pending';
+import { formatCurrency, formatDuration, formatNumber } from '@/lib/format';
+import { isActive } from '@/lib/runState';
+import { atLeast, useRequiredWorkspace } from '@/lib/session';
+import { useRunStream } from '@/lib/useRunStream';
+import { MarkdownView } from '@/ui/MarkdownView';
+import { Button, Caption1, Card, Field, Input, makeStyles, ProgressBar, Select, Subtitle2, Text, Textarea, tokens, Tooltip } from '@/ui/primitives';
+import { SortableList } from '@/ui/SortableList';
+import { ErrorState, SkeletonBlock } from '@/ui/States';
+import { useNotify } from '@/ui/Toaster';
+
+const useStyles = makeStyles({
+  grid: { display: 'grid', gap: tokens.spacingHorizontalL, gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', alignItems: 'start' },
+  card: { display: 'grid', gap: tokens.spacingVerticalS },
+  row: { display: 'flex', gap: tokens.spacingHorizontalS, alignItems: 'end', flexWrap: 'wrap' },
+  grow: { flexGrow: 1 },
+  list: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingVerticalS },
+  muted: { color: tokens.colorNeutralForeground3 },
+  table: { borderCollapse: 'collapse', width: '100%', '& th, & td': { textAlign: 'start', padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`, borderBottom: `1px solid ${tokens.colorNeutralStroke2}` } },
+  actions: { display: 'flex', gap: tokens.spacingHorizontalS, marginBlockStart: tokens.spacingVerticalL },
+  columns: { display: 'grid', gap: tokens.spacingHorizontalM, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginBlockStart: tokens.spacingVerticalM },
+  column: { display: 'grid', gap: tokens.spacingVerticalS, alignContent: 'start', minHeight: '160px' },
+});
+
+type Draft = Pick<ModelSettings, 'connections' | 'defaults' | 'routes'>;
+const kindsWithDefaults = ['chat', 'embedding'] as const;
+
+export function ModelSettingsPage() {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const client = useQueryClient();
+  const notify = useNotify();
+  const workspace = useRequiredWorkspace();
+  const ws = workspace.slug;
+  const canChange = atLeast(workspace.role, 'admin');
+  const settings = useQuery({
+    queryKey: key(ws, 'models', 'settings'),
+    queryFn: async ({ signal }) => asModelSettings((await api.GET('/api/v1/workspaces/{workspace}/models/settings', { signal, params: { path: { workspace: ws } } })).data!),
+  });
+  const models = useModels(ws);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [checks, setChecks] = useState<Record<string, { ok: boolean; text: string }>>({});
+  const [adding, setAdding] = useState<Record<string, string>>({});
+  // Credentials are typed into uncontrolled fields and read only when saving: they are never held in state (L10, section 12).
+  const credentialFields = useRef<Record<string, HTMLInputElement | null>>({});
+  const current: Draft | null = draft ?? (settings.data ? { connections: settings.data.connections, defaults: settings.data.defaults, routes: settings.data.routes } : null);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const connections = current!.connections.map((c) => {
+        const typed = credentialFields.current[c.name]?.value ?? '';
+        return { name: c.name, provider: c.provider, endpoint: c.endpoint, ...(typed ? { credential: typed } : {}) };
+      });
+      return asModelSettings((await api.PUT('/api/v1/workspaces/{workspace}/models/settings', {
+        params: { path: { workspace: ws } }, body: { version: settings.data!.version, connections, defaults: current!.defaults, routes: current!.routes },
+      })).data!);
+    },
+    onSuccess: (saved) => {
+      for (const field of Object.values(credentialFields.current)) if (field) field.value = '';
+      client.setQueryData(key(ws, 'models', 'settings'), saved);
+      setDraft(null);
+      notify.success(t('catalogue.models.saved'));
+    },
+  });
+  const check = async (name: string) => {
+    const r = (await api.POST('/api/v1/workspaces/{workspace}/models/connections/{name}:check', { params: { path: { workspace: ws, name } } })).data!;
+    setChecks((c) => ({ ...c, [name]: { ok: r.ok, text: r.ok ? t('catalogue.models.checkOk', { ms: r.latencyMs ?? 0 }) : (r.message ?? t('catalogue.models.checkFailed')) } }));
+  };
+
+  if (settings.error) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
+  if (!current || !settings.data) return <SkeletonBlock lines={6} label={t('app.loading')} />;
+  const change = (next: Partial<Draft>) => setDraft({ ...current, ...next });
+  const modelOptions: readonly ModelEntry[] = models.data?.items ?? [];
+  const nameOf = (id: string) => modelOptions.find((m) => m.id === id)?.name ?? id;
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <div className={styles.grid}>
+        <Card className={styles.card}>
+          <Subtitle2 as="h2">{t('catalogue.models.connections')}</Subtitle2>
+          <ul className={styles.list} aria-label={t('catalogue.models.connections')}>
+            {current.connections.map((c, i) => (
+              <li key={c.name}>
+                <div className={styles.card} role="group" aria-label={c.name}>
+                <div className={styles.row}>
+                  <Text weight="semibold" className={styles.grow}>{c.name} · {c.provider}</Text>
+                  <Button size="small" icon={<PlugConnectedRegular />} onClick={() => void check(c.name)}>{t('catalogue.models.check')}</Button>
+                </div>
+                {checks[c.name] && <Caption1 role="status" style={{ color: checks[c.name]!.ok ? tokens.colorPaletteGreenForeground1 : tokens.colorPaletteRedForeground1 }}>{checks[c.name]!.text}</Caption1>}
+                <Field label={t('catalogue.models.endpoint')}>
+                  <Input value={c.endpoint} disabled={!canChange} onChange={(_, d) => change({ connections: current.connections.map((x, j) => (j === i ? { ...x, endpoint: d.value } : x)) })} />
+                </Field>
+                <Field label={c.credentialSet ? t('catalogue.models.replaceCredential') : t('catalogue.models.setCredential')} hint={c.credentialSet ? t('catalogue.models.credentialIsSet') : t('catalogue.models.credentialNotSet')}>
+                  <input ref={(el) => { credentialFields.current[c.name] = el; }} type="password" autoComplete="off" disabled={!canChange}
+                    aria-label={c.credentialSet ? t('catalogue.models.replaceCredentialOf', { name: c.name }) : t('catalogue.models.setCredentialOf', { name: c.name })}
+                    style={{ padding: '6px 8px', border: `1px solid ${tokens.colorNeutralStroke1}`, borderRadius: 4 }} onChange={() => { if (!draft) setDraft(current); }} />
+                </Field>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card className={styles.card}>
+          <Subtitle2 as="h2">{t('catalogue.models.defaults')}</Subtitle2>
+          {kindsWithDefaults.map((k) => (
+            <Field key={k} label={t(`catalogue.models.defaultFor.${k}`)}>
+              <Select value={current.defaults[k] ?? ''} disabled={!canChange} onChange={(_, d) => change({ defaults: { ...current.defaults, [k]: d.value } })}>
+                <option value="">{t('catalogue.models.none')}</option>
+                {modelOptions.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </Select>
+            </Field>
+          ))}
+          <Subtitle2 as="h2">{t('catalogue.models.routes')}</Subtitle2>
+          {current.routes.map((route, r) => (
+            <div key={route.name} className={styles.card}>
+              <Text weight="semibold">{route.name}</Text>
+              <SortableList label={t('catalogue.models.fallbacksOf', { name: route.name })} items={route.models} getId={(m) => m} getLabel={nameOf} disabled={!canChange}
+                renderItem={(m, index) => <Text>{index === 0 ? t('catalogue.models.first', { name: nameOf(m) }) : t('catalogue.models.then', { name: nameOf(m) })}</Text>}
+                onMove={(from, to) => {
+                  const list = [...route.models];
+                  const [moved] = list.splice(from, 1);
+                  list.splice(to, 0, moved!);
+                  change({ routes: current.routes.map((x, j) => (j === r ? { ...x, models: list } : x)) });
+                }}
+                itemActions={(m) => [{ id: 'remove', label: t('catalogue.models.removeFallback'), danger: true, onSelect: () => change({ routes: current.routes.map((x, j) => (j === r ? { ...x, models: x.models.filter((y) => y !== m) } : x)) }) }]} />
+              {canChange && (
+                <div className={styles.row}>
+                  <Select aria-label={t('catalogue.models.addFallbackTo', { name: route.name })} value={adding[route.name] ?? ''} onChange={(_, d) => setAdding((a) => ({ ...a, [route.name]: d.value }))}>
+                    <option value="">{t('catalogue.models.chooseModel')}</option>
+                    {modelOptions.filter((m) => !route.models.includes(m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </Select>
+                  <Button size="small" icon={<AddRegular />} disabled={!adding[route.name]}
+                    onClick={() => { change({ routes: current.routes.map((x, j) => (j === r ? { ...x, models: [...x.models, adding[route.name]!] } : x)) }); setAdding((a) => ({ ...a, [route.name]: '' })); }}>
+                    {t('catalogue.models.addFallback')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </Card>
+        <Card className={styles.card}>
+          <Subtitle2 as="h2">{t('catalogue.models.quotas')}</Subtitle2>
+          {settings.data.quotas.map((q) => (
+            <div key={q.name}>
+              <Caption1>{q.name}: {q.unit.length === 3 ? `${formatCurrency(q.used, q.unit)} / ${formatCurrency(q.limit, q.unit)}` : `${formatNumber(q.used)} / ${formatNumber(q.limit)} ${q.unit}`}</Caption1>
+              <ProgressBar value={Math.min(1, q.used / q.limit)} max={1} color={q.used / q.limit > 0.9 ? 'error' : 'brand'} aria-label={q.name} />
+            </div>
+          ))}
+          <Subtitle2 as="h2">{t('catalogue.models.prices')}</Subtitle2>
+          <table className={styles.table} aria-label={t('catalogue.models.prices')}>
+            <thead><tr><th>{t('catalogue.models.model')}</th><th>{t('catalogue.models.typicalCall')}</th></tr></thead>
+            <tbody>{modelOptions.map((m) => <tr key={m.id}><td>{m.name}</td><td>{m.typicalCall ? formatCurrency(m.typicalCall.cost, m.typicalCall.currency) : '—'}</td></tr>)}</tbody>
+          </table>
+        </Card>
+      </div>
+      {save.error && <ErrorState error={save.error} compact onRetry={() => { void settings.refetch(); setDraft(null); save.reset(); }} />}
+      {canChange && (
+        <div className={styles.actions}>
+          <Button type="submit" appearance="primary" disabled={!draft || save.isPending}>{t('catalogue.models.save')}</Button>
+          <Button disabled={!draft} onClick={() => { setDraft(null); for (const f of Object.values(credentialFields.current)) if (f) f.value = ''; }}>{t('catalogue.models.discard')}</Button>
+        </div>
+      )}
+    </form>
+  );
+}
+
+const maxColumns = 4;
+
+function Column({ ws, model, models, request, onModel, onRemove }: {
+  ws: string; model: string; models: readonly ModelEntry[]; request: { id: number; prompt: string } | null;
+  onModel: (id: string) => void; onRemove?: (() => void) | undefined;
+}) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const stream = useRunStream();
+  const { state } = stream;
+  const start = stream.start;
+  useEffect(() => {
+    if (!request || !model) return;
+    start(() => buildRequest(`/api/v1/workspaces/${encodeURIComponent(ws)}/playground/completions`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: request.prompt }] }),
+    }));
+  // A new request starts the column again; the model is read when it starts.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request?.id]);
+  const done = state.events.find((e) => e.event === 'run.completed');
+  const ms = typeof done?.data.durationMs === 'number' ? done.data.durationMs : undefined;
+  const name = models.find((m) => m.id === model)?.name ?? model;
+  return (
+    <Card className={styles.column} role="region" aria-label={t('catalogue.playground.column', { name })}>
+      <div className={styles.row}>
+        <Select className={styles.grow} aria-label={t('catalogue.playground.model')} value={model} onChange={(_, d) => onModel(d.value)} disabled={isActive(state)}>
+          {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </Select>
+        {onRemove && <Tooltip content={t('catalogue.playground.remove', { name })} relationship="label"><Button appearance="subtle" icon={<DismissRegular />} onClick={onRemove} /></Tooltip>}
+      </div>
+      {stream.failure !== null ? <ErrorState error={stream.failure} compact /> : state.status === 'idle' ? <Caption1 className={styles.muted}>{t('catalogue.playground.ready')}</Caption1> : (
+        <>
+          <MarkdownView>{state.content || '…'}</MarkdownView>
+          {!isActive(state) && (
+            <Caption1 aria-label={t('catalogue.playground.figures')}>
+              {state.usage ? t('catalogue.playground.tokens', { input: formatNumber(state.usage.inputTokens), output: formatNumber(state.usage.outputTokens) }) : ''}
+              {state.usage?.cost !== undefined ? ` · ${formatNumber(state.usage.cost, { style: 'currency', currency: state.usage.currency ?? 'GBP', maximumFractionDigits: 4 })}` : ''}
+              {ms !== undefined ? ` · ${formatDuration(ms)}` : ''}
+            </Caption1>
+          )}
+          {state.error && !stream.failure && <Caption1 role="alert">{state.error.message || t('catalogue.playground.failed')}</Caption1>}
+        </>
+      )}
+    </Card>
+  );
+}
+
+export function Playground() {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const ws = useRequiredWorkspace().slug;
+  const models = useModels(ws);
+  const list = models.data?.items ?? [];
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const columns = picked ?? list.slice(0, 2).map((m) => m.id);
+  const [prompt, setPrompt] = useState('');
+  const [request, setRequest] = useState<{ id: number; prompt: string } | null>(null);
+  if (models.isPending) return <SkeletonBlock lines={4} label={t('app.loading')} />;
+  return (
+    <div>
+      <form onSubmit={(e) => { e.preventDefault(); if (prompt.trim()) setRequest((r) => ({ id: (r?.id ?? 0) + 1, prompt: prompt.trim() })); }}>
+        <Field label={t('catalogue.playground.prompt')}>
+          <Textarea value={prompt} onChange={(_, d) => setPrompt(d.value)} rows={3} />
+        </Field>
+        <div className={styles.actions}>
+          <Button type="submit" appearance="primary" icon={<PlayRegular />} disabled={prompt.trim() === '' || columns.length === 0}>{t('catalogue.playground.run')}</Button>
+          <Button icon={<AddRegular />} disabled={columns.length >= maxColumns} onClick={() => setPicked([...columns, list.find((m) => !columns.includes(m.id))?.id ?? list[0]?.id ?? ''])}>{t('catalogue.playground.addModel')}</Button>
+        </div>
+      </form>
+      <div className={styles.columns}>
+        {columns.map((model, i) => (
+          <Column key={`${i}`} ws={ws} model={model} models={list} request={request}
+            onModel={(id) => setPicked(columns.map((m, j) => (j === i ? id : m)))}
+            onRemove={columns.length > 1 ? () => setPicked(columns.filter((_, j) => j !== i)) : undefined} />
+        ))}
+      </div>
+    </div>
+  );
+}
+

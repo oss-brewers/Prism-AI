@@ -20,7 +20,6 @@
     <ProjectReference Include="../../src/Modules/Memory/PrismRag.Memory/PrismRag.Memory.csproj" />
     <ProjectReference Include="../../src/Clients/PrismRag.Client/PrismRag.Client.csproj" />
     <ProjectReference Include="../PrismRag.Testing.ApiHost/PrismRag.Testing.ApiHost.csproj" />
-    <ProjectReference Include="../../src/Plugins/Nodes/PrismRag.Plugins.Nodes/PrismRag.Plugins.Nodes.csproj" />
   </ItemGroup>
 
 </Project>

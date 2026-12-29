@@ -268,7 +268,7 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
             if (records.Count > provider.Options.MaximumOrderedScan)
             {
                 throw new PermanentPortException(
-                    $"An ordered scan of more than {provider.Options.MaximumOrderedScan} records is refused: narrow it with a filter, or raise PrismRag:Plugins:Catalogue:search.qdrant:MaximumOrderedScan.");
+                    $"An ordered scan of more than {provider.Options.MaximumOrderedScan} records is refused: narrow it with a filter, or raise Prism:Rag:Plugins:Catalogue:search.qdrant:MaximumOrderedScan.");
             }
         }
 
@@ -395,13 +395,43 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
     };
 
     // The scope of a call: the workspace, the datasets, and unless asked otherwise only the records that are switched on.
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ScopeRecordCount>> CountScopesAsync(TenantId? tenant, CancellationToken cancellationToken)
+    {
+        // A scroll of the tenant's points, or of every point, reading only the two scope fields of each.
+        await provider.LayoutAsync(name, cancellationToken).ConfigureAwait(false);
+        var conditions = tenant is { } only ? new QdrantFilter { Must = { MatchKeyword(IndexFields.TenantId, only.Value) } } : null;
+        var selector = new WithPayloadSelector { Include = new PayloadIncludeSelector { Fields = { IndexFields.TenantId, IndexFields.DatasetId } } };
+        var counts = new Dictionary<(TenantId Tenant, DatasetId Dataset), long>();
+        PointId? offset = null;
+        do
+        {
+            var page = await QdrantSearchIndexProvider.CallAsync(
+                () => provider.Client.ScrollAsync(Collection, conditions, 1_000, offset, selector, new WithVectorsSelector { Enable = false }, cancellationToken: cancellationToken),
+                cancellationToken).ConfigureAwait(false);
+            foreach (var point in page.Result)
+            {
+                var key = (new TenantId(point.Payload[IndexFields.TenantId].StringValue), new DatasetId(Guid.Parse(point.Payload[IndexFields.DatasetId].StringValue)));
+                counts[key] = counts.GetValueOrDefault(key) + 1;
+            }
+
+            offset = page.NextPageOffset;
+        }
+        while (offset is not null);
+
+        return [.. counts
+            .Select(pair => new ScopeRecordCount(pair.Key.Tenant, pair.Key.Dataset, pair.Value))
+            .OrderBy(count => count.Tenant.Value, StringComparer.Ordinal)
+            .ThenBy(count => count.Dataset.Value)];
+    }
+
     private static QdrantFilter Combined(IndexScope scope, bool includeUnavailable, TranslatedFilter filter)
     {
         var conditions = new QdrantFilter
         {
             Must =
             {
-                MatchKeyword(IndexFields.WorkspaceId, PayloadCodec.Uuid(scope.Workspace.Value)),
+                MatchKeyword(IndexFields.TenantId, scope.Workspace.Value),
                 Match(IndexFields.DatasetId, [.. scope.Datasets.Select(dataset => PayloadCodec.Uuid(dataset.Value))]),
             },
         };
@@ -419,7 +449,7 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
     // What a leg reads of a candidate it need not test: its identity and the fields of the rank features.
     private static WithPayloadSelector Identifying() => new()
     {
-        Include = new PayloadIncludeSelector { Fields = { PayloadCodec.IdKey, IndexFields.WorkspaceId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation, IndexFields.Priority, IndexFields.TagFeatures } },
+        Include = new PayloadIncludeSelector { Fields = { PayloadCodec.IdKey, IndexFields.TenantId, IndexFields.DatasetId, IndexFields.DocumentId, IndexFields.Generation, IndexFields.Priority, IndexFields.TagFeatures } },
     };
 
     private static WithVectorsSelector Vectors(CollectionLayout layout, FieldSelection fields) =>
@@ -448,7 +478,7 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
         return new IndexRecord
         {
             Id = payload.TryGetValue(PayloadCodec.IdKey, out var id) ? id.StringValue : string.Empty,
-            Workspace = new WorkspaceId(Guid.Parse(payload[IndexFields.WorkspaceId].StringValue)),
+            Workspace = TenantId.Parse(payload[IndexFields.TenantId].StringValue),
             Dataset = new DatasetId(Guid.Parse(payload[IndexFields.DatasetId].StringValue)),
             Document = payload.TryGetValue(IndexFields.DocumentId, out var document) && Guid.TryParse(document.StringValue, out var documentId) ? new DocumentId(documentId) : null,
             Generation = payload.TryGetValue(IndexFields.Generation, out var generation) ? (int)generation.IntegerValue : 0,
@@ -481,7 +511,7 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
         }
 
         point.Payload[PayloadCodec.IdKey] = record.Id;
-        point.Payload[IndexFields.WorkspaceId] = PayloadCodec.Uuid(record.Workspace.Value);
+        point.Payload[IndexFields.TenantId] = record.Workspace.Value;
         point.Payload[IndexFields.DatasetId] = PayloadCodec.Uuid(record.Dataset.Value);
         if (record.Document is { } document)
         {
@@ -495,7 +525,7 @@ internal sealed class QdrantSearchIndex(QdrantSearchIndexProvider provider, Coll
 
     // The records of a search's page in full, with their vectors when asked for, a batch at a time; a record deleted since
     // its leg found it is left out.
-    private async Task<List<SearchHit>> ReadPageAsync(CollectionLayout layout, WorkspaceId workspace, List<SearchHit> hits, FieldSelection fields, CancellationToken cancellationToken)
+    private async Task<List<SearchHit>> ReadPageAsync(CollectionLayout layout, TenantId workspace, List<SearchHit> hits, FieldSelection fields, CancellationToken cancellationToken)
     {
         var read = new Dictionary<Guid, IndexRecord>();
         foreach (var batch in hits.Chunk(PageReadBatch))

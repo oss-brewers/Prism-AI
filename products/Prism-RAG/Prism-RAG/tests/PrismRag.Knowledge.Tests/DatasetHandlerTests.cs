@@ -35,17 +35,17 @@ public sealed class DatasetHandlerTests(KnowledgeHost fixture) : IClassFixture<K
 {
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private async Task<Result<T>> DispatchAsync<T>(Func<IDispatcher, Task<Result<T>>> send, UserId? user = null)
+    private async Task<Result<T>> DispatchAsync<T>(Func<IDispatcher, Task<Result<T>>> send, string? user = null)
     {
         await using var scope = fixture.Host.App.Services.CreateAsyncScope();
-        using var acting = WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team), user, user is null ? null : WorkspaceRole.Owner);
+        using var acting = WorkspaceScope.Begin(TenantId.Parse(fixture.Team), user, user is null ? null : WorkspaceRole.Owner);
         return await send(scope.ServiceProvider.GetRequiredService<IDispatcher>());
     }
 
     [Fact]
     public async Task A_dataset_that_is_gone__is_not_found_by_any_handler__and_creation_needs_a_user()
     {
-        var workspace = WorkspaceId.Parse(fixture.Team);
+        var workspace = TenantId.Parse(fixture.Team);
         var missing = DatasetId.New(IdFactory.System);
 
         var updated = await DispatchAsync(dispatcher => dispatcher.SendAsync(new UpdateDatasetCommand(workspace, missing, new UpdateDatasetRequest(Priority: 1), 0), Cancellation));
@@ -62,19 +62,18 @@ public sealed class DatasetHandlerTests(KnowledgeHost fixture) : IClassFixture<K
     public async Task An_empty_dataset_takes_another_embedding_model_with_its_dimensions__but_one_with_chunks_does_not()
     {
         using var owner = await fixture.OwnerAsync();
-        var instance = (await SendAsync<JsonElement>(owner, HttpMethod.Get, "api/v1/provider-instances")).EnumerateArray().Single(item => item.GetProperty("name").GetString() == Instance).GetProperty("id").GetString();
-        var model = $"hand-embed-{IdFactory.System.NewGuid():N}"[..20];
-        await SendAsync<JsonElement>(owner, HttpMethod.Post, $"api/v1/provider-instances/{instance}/models", new { name = model, capabilities = new[] { "embedding" }, contextWindow = 512, embeddingDimensions = 32 }, HttpStatusCode.Created);
+        // An embedding model 32 wide: the scripted provider reads the width from its name (C2.3).
+        var model = $"hand-embed-x{IdFactory.System.NewGuid():N}"[..20] + "-32";
         var (dataset, etag) = await CreateAsync(owner, new { name = UniqueName("Remodel") });
         var id = dataset.GetProperty("id").GetString()!;
         var path = $"api/v1/datasets/{id}";
 
         using var unknown = await SendRawAsync(owner, HttpMethod.Patch, path, new { embeddingModel = $"nowhere@{Instance}@{ScriptedModelProvider.ProviderId}" }, etag);
         using var badScope = await SendRawAsync(owner, HttpMethod.Patch, path, new { sharingScope = "everyone" }, etag);
-        using var changed = await SendRawAsync(owner, HttpMethod.Patch, path, new { embeddingModel = $"{model}@{Instance}@{ScriptedModelProvider.ProviderId}" }, etag);
-        var body = JsonDocument.Parse(await changed.Content.ReadAsStringAsync(Cancellation)).RootElement;
+        using var changed = await SendRawAsync(owner, HttpMethod.Patch, path, new { embeddingModel = $"{Instance}/{model}" }, etag);
+        var body = JsonElement.Parse(await changed.Content.ReadAsStringAsync(Cancellation));
         await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
-        using (WorkspaceScope.Begin(WorkspaceId.Parse(fixture.Team)))
+        using (WorkspaceScope.Begin(TenantId.Parse(fixture.Team)))
         {
             var context = scope.ServiceProvider.GetRequiredService<KnowledgeDbContext>();
             var row = await context.Datasets.SingleAsync(candidate => candidate.Id == DatasetId.Parse(id), Cancellation);

@@ -10,7 +10,7 @@ internal static class Fixtures
 {
     public const string Root = "tests/PrismRag.Plugins.Parsing.Text.Tests/Fixtures";
 
-    public static ParserOptions Records { get; } = new() { Settings = JsonDocument.Parse("""{"mode":"records"}""").RootElement };
+    public static ParserOptions Records { get; } = new() { Settings = JsonElement.Parse("""{"mode":"records"}""") };
 
     public static Task<ParsedDocument> ParseAsync(IDocumentParser parser, string text, string extension, ParserOptions? options = null) =>
         ParseAsync(parser, Encoding.UTF8.GetBytes(text), extension, options);
@@ -20,7 +20,7 @@ internal static class Fixtures
         using var content = new MemoryStream(bytes);
         var request = new ParseRequest
         {
-            Workspace = WorkspaceId.New(),
+            Workspace = TenantId.New(),
             Document = DocumentId.New(),
             File = new SourceFileInfo($"file.{extension}", extension, bytes.Length),
             Content = content,
