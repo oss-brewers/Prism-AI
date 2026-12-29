@@ -1,0 +1,12 @@
+# Added by deploy.ps1 with shared-database-studio.yaml when Prism-RAG runs inside a minimal Studio (Studio's compose.context.yaml): Prism-RAG's
+# migrator and host reach Studio's database `prism` on the suite's PostgreSQL, which has pgvector, instead of Studio's own server.
+services:
+  prism-rag-migrate:
+    depends_on: !reset {}
+    environment:
+      Prism__Rag__Database__Host: prism-postgres
+    networks: [backend, database]
+  prism-rag:
+    environment:
+      Prism__Rag__Database__Host: prism-postgres
+    networks: [backend, database]

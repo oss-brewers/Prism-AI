@@ -1,0 +1,31 @@
+# Added by deploy.ps1 to Prism-Agents' deployment (through PRISM_COMPOSE_OVERRIDES): the host uses the suite's PostgreSQL (deploy/database)
+# instead of its own, which is left out. Its logins are the ones of its own deployment (agents_owner, agents_app, agents_management, with the
+# passwords of its .env), in the database prism_agents that deploy.ps1 made for them. It still connects with TLS and checks the server's name,
+# now against the suite's CA (PRISM_SUITE_DATABASE_CA, deploy/database/certs/ca.crt).
+services:
+  postgres:
+    profiles: [own-database]
+  migrate:
+    depends_on: !reset {}
+    environment:
+      PRISM_AGENTS_CONNECTION: >-
+        Host=prism-postgres;Database=prism_agents;Username=agents_owner;Password=${PRISM_OWNER_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
+    volumes:
+      - { type: bind, source: '${PRISM_SUITE_DATABASE_CA:?set by deploy/deploy.ps1}', target: /prism/certs/ca.crt, read_only: true }
+    networks: [backend, database]
+  agents:
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+    environment:
+      Prism__Agents__Stores__PostgreSql__ConnectionString: >-
+        Host=prism-postgres;Database=prism_agents;Username=agents_app;Password=${PRISM_APP_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
+      Prism__Agents__Stores__PostgreSql__ManagementConnectionString: >-
+        Host=prism-postgres;Database=prism_agents;Username=agents_management;Password=${PRISM_MANAGEMENT_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
+    volumes:
+      - { type: bind, source: '${PRISM_SUITE_DATABASE_CA:?set by deploy/deploy.ps1}', target: /prism/certs/ca.crt, read_only: true }
+    networks: [backend, frontend, sandbox, database]
+
+networks:
+  database:
+    name: prism-suite-database
+    external: true

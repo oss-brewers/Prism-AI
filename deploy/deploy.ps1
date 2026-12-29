@@ -16,13 +16,15 @@
       Prism AI Workflow  deploy/workflow/compose.yaml (the service host and PostgreSQL)     http://localhost:8084
 
     Studio carries Prism Gateway, Prism AI Workflow and Prism-Agents inside its own image as libraries; the standalone Gateway, Agents and Workflow
-    stacks are the products' own hosts, for use apart from Studio. Each product keeps its own database. The ports are in deploy/suite.env.
+    stacks are the products' own hosts, for use apart from Studio. Every product keeps its data on the suite's one PostgreSQL server (deploy/database,
+    with pgvector), each in a database of its own: Studio and Prism-RAG beside it in `prism`. The ports are in deploy/suite.env.
 
     Verbs:
-      init      Writes deploy/suite.env and each product's secrets and settings, each only if absent (the products' own init steps).
+      init      Writes deploy/suite.env, the database's password and certificates, and each product's secrets and settings, each only if absent.
       images    Builds the products' images from the source at this commit, tagged with the suite's version (local images).
-      up        Starts the products and waits until each is ready. Prism-Agents, Gateway and Workflow first, then Prism-RAG, then Studio.
-      down      Stops them, Studio first. With -Volumes -Force it also deletes their data.
+      up        Starts the database, makes each product's logins and database on it, then starts the products and waits until each is ready:
+                Prism-Agents, Gateway and Workflow first, then Prism-RAG, then Studio.
+      down      Stops them, Studio first, and the database with the whole suite. With -Volumes -Force it also deletes their data.
       status    Shows each product's containers and whether it answers ready.
       logs      Shows one product's logs (-Products names one), or one service's (-Service); -Follow keeps them coming.
       urls      Prints where each product answers.
@@ -87,6 +89,20 @@ $WorkflowCompose = Join-Path $PSScriptRoot 'workflow/compose.yaml'
 $WorkflowSecrets = Join-Path $PSScriptRoot 'workflow/secrets'
 $StudioRagOverlay = Join-Path $PSScriptRoot 'overlays/studio-reaches-rag.yaml'
 $RagStudioOverlay = Join-Path $PSScriptRoot 'overlays/rag-trusts-studio.yaml'
+# The suite's one PostgreSQL server (deploy/database), and the overlays that point each product at it instead of a server of its own.
+$DatabaseRoot = Join-Path $PSScriptRoot 'database'
+$DatabaseCompose = Join-Path $DatabaseRoot 'compose.yaml'
+$DatabaseCa = Join-Path $DatabaseRoot 'certs/ca.crt'
+$SharedDatabase = @{
+    studio        = Join-Path $PSScriptRoot 'overlays/shared-database-studio.yaml'
+    studioRuntime = Join-Path $PSScriptRoot 'overlays/shared-database-studio-runtime.yaml'
+    studioContext = Join-Path $PSScriptRoot 'overlays/shared-database-studio-context.yaml'
+    rag           = Join-Path $PSScriptRoot 'overlays/shared-database-rag.yaml'
+    gateway       = Join-Path $PSScriptRoot 'overlays/shared-database-gateway.yaml'
+    agents        = Join-Path $PSScriptRoot 'overlays/shared-database-agents.yaml'
+}
+# Each product's database on the suite's server. Prism-RAG beside a minimal Studio shares Studio's.
+$DatabaseName = @{ studio = 'prism'; rag = 'prismrag'; gateway = 'prism_gateway'; agents = 'prism_agents'; workflow = 'prism_workflow' }
 $Order = @('studio', 'rag', 'gateway', 'agents', 'workflow')
 # Prism-RAG's own deployment runs as a project of the suite's, apart from the prismrag project a developer of Prism-RAG uses on this machine.
 $RagProject = 'prism-suite-rag'
@@ -198,8 +214,9 @@ $Image = if ($Images -eq 'local') {
 
 function Get-StudioFiles {
     $folder = Join-Path $Roots.studio "deploy/$StudioProfile"
-    $files = @(Join-Path $folder 'compose.yaml')
-    if ($RagMode -eq 'overlay') { $files += Join-Path $folder 'compose.context.yaml' }
+    $files = @((Join-Path $folder 'compose.yaml'), $SharedDatabase.studio)
+    if ($StudioProfile -eq 'standard') { $files += $SharedDatabase.studioRuntime }
+    if ($RagMode -eq 'overlay') { $files += (Join-Path $folder 'compose.context.yaml'), $SharedDatabase.studioContext }
     if ($RagMode -eq 'standalone' -and $StudioProfile -eq 'standard' -and 'studio' -in $Selected) { $files += $StudioRagOverlay }
     return $files
 }
@@ -210,6 +227,10 @@ function Get-StudioEnvironment {
         PRISM_STUDIO_VERSION      = $Version
         PRISM_STUDIO_HTTP_PORT    = $Port.studio
         PRISM_STUDIO_PUBLIC_URL   = "http://localhost:$($Port.studio)"
+        # Studio is reached at http://localhost here: without this it refuses sign-in outside development (studio.auth.https_required).
+        PRISM_STUDIO_ALLOW_PLAIN_HTTP = 'true'
+        # The suite's PostgreSQL (shared-database-studio.yaml), reached inside the Docker network without TLS as Studio's own server was.
+        PRISM_STUDIO_DB_HOST      = 'prism-postgres'
         PRISM_RAG_IMAGE_PREFIX    = $Image.RagPrefix
         PRISM_RAG_VERSION         = $Version
     }
@@ -221,7 +242,7 @@ function Get-StudioEnvironment {
 }
 
 function Get-RagFiles {
-    $files = @(Join-Path $Roots.rag 'deploy/compose/minimal/compose.yaml')
+    $files = @((Join-Path $Roots.rag 'deploy/compose/minimal/compose.yaml'), $SharedDatabase.rag)
     if ($StudioWithRag) { $files += $RagStudioOverlay }
     return $files
 }
@@ -246,6 +267,182 @@ function Get-WorkflowEnvironment {
 }
 
 function Get-ProductScript([string] $Product) { Join-Path $Roots[$Product] 'deploy/deploy.ps1' }
+
+# Runs Gateway's or Prism-Agents' own script with the suite's overlay (PRISM_COMPOSE_OVERRIDES), which points it at the suite's PostgreSQL.
+function Invoke-ProductScript([string] $Product, [string] $ProductVerb, [hashtable] $Parameters = @{}) {
+    $variables = [ordered]@{ PRISM_COMPOSE_OVERRIDES = $SharedDatabase[$Product]; PRISM_SUITE_DATABASE_CA = $DatabaseCa.Replace('\', '/') }
+    Use-Environment $variables { & (Get-ProductScript $Product) $ProductVerb @Parameters }
+}
+
+# ------------------------------------------------------------------------------------------------------------ the suite's PostgreSQL
+
+function Read-Secret([string] $Path) {
+    if (-not (Test-Path $Path)) { throw "$Path is missing. Run ./deploy/deploy.ps1 init first." }
+    return (Get-Content -Raw $Path).Trim()
+}
+
+# A CA of the suite's own and a certificate for the server's name on the network, prism-postgres, signed by it. Prism Gateway and Prism-Agents
+# trust that CA alone (Root Certificate=...) and check the name (SSL Mode=VerifyFull), as with their own servers.
+function New-DatabaseCertificates([string] $Folder) {
+    New-Item -ItemType Directory -Force $Folder | Out-Null
+    $now = [DateTimeOffset]::UtcNow
+    $caKey = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+    $caRequest = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=Prism AI suite database CA', $caKey, [Security.Cryptography.HashAlgorithmName]::SHA256)
+    $caRequest.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($true, $true, 0, $true))
+    $caRequest.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new(
+        [Security.Cryptography.X509Certificates.X509KeyUsageFlags]'KeyCertSign, CrlSign', $true))
+    $caRequest.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509SubjectKeyIdentifierExtension]::new($caRequest.PublicKey, $false))
+    $ca = $caRequest.CreateSelfSigned($now.AddDays(-1), $now.AddYears(10))
+
+    $serverKey = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+    $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=prism-postgres', $serverKey, [Security.Cryptography.HashAlgorithmName]::SHA256)
+    $request.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($false, $false, 0, $true))
+    $request.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new(
+        [Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature, $true))
+    $usages = [Security.Cryptography.OidCollection]::new(); [void] $usages.Add([Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.1'))
+    $request.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($usages, $false))
+    $names = [Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
+    $names.AddDnsName('prism-postgres'); $names.AddDnsName('localhost')
+    $request.CertificateExtensions.Add($names.Build($false))
+    $request.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509AuthorityKeyIdentifierExtension]::CreateFromCertificate($ca, $true, $false))
+    $serial = [byte[]]::new(16); [Security.Cryptography.RandomNumberGenerator]::Fill($serial); $serial[0] = $serial[0] -band 0x7F
+    $server = $request.Create($ca, $now.AddDays(-1), $now.AddYears(5), $serial)
+
+    # The CA's key is not kept: a new certificate comes from a new CA (delete certs/ and run init again).
+    Set-Content -Path (Join-Path $Folder 'ca.crt') -Value $ca.ExportCertificatePem() -NoNewline
+    Set-Content -Path (Join-Path $Folder 'server.crt') -Value $server.ExportCertificatePem() -NoNewline
+    Set-Content -Path (Join-Path $Folder 'server.key') -Value $serverKey.ExportPkcs8PrivateKeyPem() -NoNewline
+    Write-Host "Wrote the database's CA and server certificate to $Folder (valid until $($server.NotAfter.ToString('yyyy-MM-dd')))."
+}
+
+function Initialize-Database {
+    $secrets = New-Item -ItemType Directory -Force (Join-Path $DatabaseRoot 'secrets')
+    $password = Join-Path $secrets 'postgres_password'
+    if (Test-Path $password) { Write-Host "Kept $password" } else { [IO.File]::WriteAllText($password, (New-RandomBase64 24)); Write-Host "Wrote $password" }
+    $certs = Join-Path $DatabaseRoot 'certs'
+    if (Test-Path (Join-Path $certs 'server.crt')) { Write-Host "Kept $certs" } else { New-DatabaseCertificates $certs }
+}
+
+function Start-Database {
+    foreach ($path in (Join-Path $DatabaseRoot 'secrets/postgres_password'), $DatabaseCa, (Join-Path $DatabaseRoot 'certs/server.crt'), (Join-Path $DatabaseRoot 'certs/server.key')) {
+        if (-not (Test-Path $path)) { throw "$path is missing. Run ./deploy/deploy.ps1 init first." }
+    }
+    Write-Host '--- database' -ForegroundColor Cyan
+    Invoke-Compose @($DatabaseCompose) @('up', '-d', '--wait', '--wait-timeout', "$Timeout")
+}
+
+function Test-DatabaseRunning {
+    @(docker ps --quiet --filter 'label=com.docker.compose.project=prism-suite-database' --filter 'label=com.docker.compose.service=postgres').Count -gt 0
+}
+
+# psql inside the server's container, as its superuser over the socket; the statements (with the passwords) on standard input, never the command line.
+function Invoke-DatabaseSql([string] $What, [string[]] $Statements) {
+    $sql = (@('SET client_min_messages = warning;') + $Statements) -join "`n"
+    Invoke-Native $What { $sql | docker compose -f $DatabaseCompose exec -T postgres psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres }
+}
+
+# The database passwords of Gateway's or Prism-Agents' own .env.
+function Read-ProductSecrets([string] $Product, [string[]] $Names) {
+    $path = Join-Path $Roots[$Product] 'deploy/.env'
+    $settings = Read-EnvFile $path
+    foreach ($name in $Names) { if (-not $settings[$name]) { throw "$name is missing from $path. Run ./deploy/deploy.ps1 init first." } }
+    return $settings
+}
+
+function ConvertTo-SqlLiteral([string] $Value) { "'" + $Value.Replace("'", "''") + "'" }
+
+# A role, made when it is missing and then given its attributes, its password and its groups: on every up, so that a changed password follows.
+function Get-RoleSql([string] $Name, [string] $Attributes, [string] $Password, [string[]] $InRoles = @()) {
+    $alter = "ALTER ROLE $Name $Attributes" + $(if ($Password) { " PASSWORD $(ConvertTo-SqlLiteral $Password)" } else { '' }) + ';'
+    @("DO `$`$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$Name') THEN CREATE ROLE $Name; END IF; END `$`$;", $alter) +
+        @($InRoles | ForEach-Object { "GRANT $_ TO $Name;" })
+}
+
+# A product's database, made when it is missing. Roles are the server's, not a database's: no login may open it but the product's own.
+function Get-DatabaseSql([string] $Name, [string] $Owner, [string[]] $Connect = @(), [switch] $Vector) {
+    $lines = @(
+        "SELECT 'CREATE DATABASE $Name OWNER $Owner' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$Name')\gexec",
+        "REVOKE ALL ON DATABASE $Name FROM PUBLIC;"
+    )
+    if ($Connect.Count -gt 0) { $lines += "GRANT CONNECT, TEMPORARY ON DATABASE $Name TO $($Connect -join ', ');" }
+    if ($Vector) { $lines += "\connect $Name", 'SET client_min_messages = warning;', 'CREATE EXTENSION IF NOT EXISTS vector;', '\connect postgres' }
+    return $lines
+}
+
+# The logins and database of a product, from the product's own secrets: what its bundled server's image or init script made before.
+function Get-ProvisionSql([string] $Product) {
+    switch ($Product) {
+        'studio' {
+            # Studio's owner was its bundled server's superuser; its migrator makes every component's roles and the extensions it needs (citext).
+            # The hosts' logins are made here first, which the migrator accepts (it makes them only when missing), so that the database admits them.
+            $secrets = Join-Path $Roots.studio 'deploy/secrets'
+            $login = 'LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE'
+            (Get-RoleSql 'prism_owner' 'LOGIN SUPERUSER' (Read-Secret (Join-Path $secrets 'owner_password'))) +
+            (Get-RoleSql 'prism_app' $login (Read-Secret (Join-Path $secrets 'app_password'))) +
+            (Get-RoleSql 'prism_mgmt' $login (Read-Secret (Join-Path $secrets 'management_password'))) +
+            (Get-DatabaseSql $DatabaseName.studio 'prism_owner' @('prism_app', 'prism_mgmt') -Vector)
+        }
+        'rag' {
+            # Prism-RAG's owner was its bundled server's superuser; its hosts connect as the owner and take the role prism_rag_app.
+            (Get-RoleSql 'prism_rag_owner' 'LOGIN SUPERUSER' (Read-Secret (Join-Path $Roots.rag 'deploy/compose/secrets/postgres_password'))) +
+            (Get-DatabaseSql $DatabaseName.rag 'prism_rag_owner' -Vector)
+        }
+        'gateway' {
+            # As products/Prism-Gateway/deploy/postgres/initdb/10-prism-roles.sh does on its own server.
+            $settings = Read-ProductSecrets 'gateway' @('PRISM_OWNER_PASSWORD', 'PRISM_APP_PASSWORD')
+            $db = $DatabaseName.gateway
+            (Get-RoleSql 'prism_gateway_owner' 'NOLOGIN NOBYPASSRLS') +
+            (Get-RoleSql 'prism_gateway_app' 'NOLOGIN NOBYPASSRLS NOCREATEDB NOCREATEROLE') +
+            (Get-RoleSql 'gateway_owner' 'LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE' $settings['PRISM_OWNER_PASSWORD'] @('prism_gateway_owner')) +
+            (Get-RoleSql 'gateway_app' 'LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE' $settings['PRISM_APP_PASSWORD'] @('prism_gateway_app')) +
+            (Get-DatabaseSql $db 'postgres' @('gateway_owner', 'gateway_app')) +
+            @("GRANT CREATE ON DATABASE $db TO gateway_owner;")
+        }
+        'agents' {
+            # As products/Prism-Agents/deploy/postgres/initdb/10-prism-roles.sh does on its own server.
+            $settings = Read-ProductSecrets 'agents' @('PRISM_OWNER_PASSWORD', 'PRISM_APP_PASSWORD', 'PRISM_MANAGEMENT_PASSWORD')
+            $db = $DatabaseName.agents
+            $login = 'LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE'
+            (Get-RoleSql 'prism_agents_owner' 'NOLOGIN NOBYPASSRLS') +
+            (Get-RoleSql 'prism_agents_app' 'NOLOGIN NOBYPASSRLS NOCREATEDB NOCREATEROLE') +
+            (Get-RoleSql 'prism_agents_management' 'NOLOGIN NOBYPASSRLS NOCREATEDB NOCREATEROLE') +
+            (Get-RoleSql 'prism_workflow_owner' 'NOLOGIN') +
+            (Get-RoleSql 'prism_workflow_app' 'NOLOGIN') +
+            (Get-RoleSql 'agents_owner' $login $settings['PRISM_OWNER_PASSWORD'] @('prism_agents_owner', 'prism_workflow_owner')) +
+            (Get-RoleSql 'agents_app' $login $settings['PRISM_APP_PASSWORD'] @('prism_agents_app', 'prism_workflow_app')) +
+            (Get-RoleSql 'agents_management' $login $settings['PRISM_MANAGEMENT_PASSWORD'] @('prism_agents_management')) +
+            (Get-DatabaseSql $db 'postgres' @('agents_owner', 'agents_app', 'agents_management')) +
+            @("GRANT CREATE ON DATABASE $db TO prism_agents_owner, agents_owner;")
+        }
+        'workflow' {
+            # The Workflow host's login was its bundled server's superuser, and owns the database; its migrator makes the schema's roles.
+            (Get-RoleSql 'prism_workflow' 'LOGIN SUPERUSER' (Read-Secret (Join-Path $WorkflowSecrets 'db_password'))) +
+            (Get-DatabaseSql $DatabaseName.workflow 'prism_workflow')
+        }
+    }
+}
+
+# The password file the Workflow host's connection string names, from its password, for any host (the suite's server is prism-postgres).
+function Write-WorkflowPgpass {
+    $password = Read-Secret (Join-Path $WorkflowSecrets 'db_password')
+    [IO.File]::WriteAllText((Join-Path $WorkflowSecrets 'pgpass'), "*:5432:prism_workflow:prism_workflow:$password`n")
+}
+
+# The PostgreSQL server each product ran before the suite shared one: its container goes when the product next starts, its volume stays.
+function Remove-RetiredDatabase([string] $Product) {
+    $retired = switch ($Product) {
+        'studio' { if ($StudioProfile -eq 'minimal') { @('prism-studio', 'db') } else { @('prism-studio-standard', 'db') } }
+        'rag' { @($RagProject, 'postgres') }
+        'gateway' { @('prism-gateway', 'postgres') }
+        'agents' { @('prism-agents', 'postgres') }
+        'workflow' { @('prism-workflow', 'postgres') }
+    }
+    $ids = @(docker ps --all --quiet --filter "label=com.docker.compose.project=$($retired[0])" --filter "label=com.docker.compose.service=$($retired[1])")
+    if ($ids.Count -gt 0) {
+        Write-Host "Removing $($retired[0])'s own PostgreSQL container ($($retired[1])); its volume is kept, unused."
+        Invoke-Native 'docker rm' { docker rm --force @ids | Out-Null }
+    }
+}
 
 # Points a product's own .env (Gateway, Agents) at the suite's image and port; their scripts read both from it.
 function Set-ProductEnv([string] $Product) {
@@ -299,6 +496,9 @@ switch ($Verb) {
     'init' {
         if (Test-Path $SuiteEnvFile) { Write-Host 'deploy/suite.env exists; kept as it is.' }
         else { Copy-Item (Join-Path $PSScriptRoot 'suite.env.example') $SuiteEnvFile; Write-Host 'Wrote deploy/suite.env (the version, the registry and the ports).' }
+        # The suite's PostgreSQL: its superuser's password and its TLS certificates.
+        Write-Host '--- database' -ForegroundColor Cyan
+        Initialize-Database
 
         foreach ($product in $Selected) {
             Write-Host "--- $product" -ForegroundColor Cyan
@@ -329,9 +529,9 @@ switch ($Verb) {
                     else {
                         $value = New-RandomBase64 24
                         [IO.File]::WriteAllText($password, $value)
-                        [IO.File]::WriteAllText((Join-Path $WorkflowSecrets 'pgpass'), "postgres:5432:prism_workflow:prism_workflow:$value`n")
-                        Write-Host "Wrote $password and pgpass"
+                        Write-Host "Wrote $password"
                     }
+                    Write-WorkflowPgpass
                 }
             }
         }
@@ -399,16 +599,25 @@ switch ($Verb) {
     'up' {
         if (-not (Test-Path $SuiteEnvFile)) { throw 'deploy/suite.env is missing. Run ./deploy/deploy.ps1 init first.' }
         Assert-LocalImages
+        # The suite's PostgreSQL first, then each product's logins and database on it, before any product's migration.
+        Start-Database
+        foreach ($product in @('gateway', 'agents', 'workflow', 'rag', 'studio')) {
+            if ($product -notin $Selected) { continue }
+            if ($product -eq 'rag' -and $RagMode -ne 'standalone') { continue }
+            Invoke-DatabaseSql "The database of $product" (Get-ProvisionSql $product)
+        }
         foreach ($product in @('gateway', 'agents', 'workflow', 'rag', 'studio')) {
             if ($product -notin $Selected) { continue }
             if ($product -eq 'rag' -and $RagMode -ne 'standalone') { continue }
             Write-Host "--- $product" -ForegroundColor Cyan
+            Remove-RetiredDatabase $product
             switch ($product) {
                 { $_ -in 'gateway', 'agents' } {
                     Set-ProductEnv $product
-                    & (Get-ProductScript $product) up -Timeout $Timeout
+                    Invoke-ProductScript $product 'up' @{ Timeout = $Timeout }
                 }
                 'workflow' {
+                    Write-WorkflowPgpass
                     Use-Environment (Get-WorkflowEnvironment) { Invoke-Compose @($WorkflowCompose) @('up', '-d', '--wait', '--wait-timeout', "$Timeout") }
                     Wait-Ready 'Prism AI Workflow' "$(Get-Url 'workflow')/health/ready"
                 }
@@ -442,13 +651,27 @@ switch ($Verb) {
                 'workflow' { Use-Environment (Get-WorkflowEnvironment) { Invoke-Compose @($WorkflowCompose) $composeDown } }
                 { $_ -in 'gateway', 'agents' } {
                     if (-not (Test-Path (Join-Path $Roots[$product] 'deploy/.env'))) { Write-Host 'Not initialised; nothing to stop.'; continue }
-                    if ($Volumes) { & (Get-ProductScript $product) down -Volumes -Force } else { & (Get-ProductScript $product) down }
+                    if ($Volumes) { Invoke-ProductScript $product 'down' @{ Volumes = $true; Force = $true } } else { Invoke-ProductScript $product 'down' }
                 }
+            }
+        }
+        # The suite's PostgreSQL stops with the whole suite. For some products, -Volumes deletes their databases on it and leaves the others'.
+        if ($Selected.Count -eq $Order.Count) {
+            Write-Host '--- database' -ForegroundColor Cyan
+            Invoke-Compose @($DatabaseCompose) $composeDown
+        } elseif ($Volumes) {
+            $databases = @($Selected | Where-Object { -not ($_ -eq 'rag' -and $RagMode -ne 'standalone') } | ForEach-Object { $DatabaseName[$_] })
+            if (-not (Test-DatabaseRunning)) { Write-Warning "The suite's PostgreSQL is not running: the databases $($databases -join ', ') are kept." }
+            else {
+                Write-Host "--- database: deleting $($databases -join ', ')" -ForegroundColor Cyan
+                Invoke-DatabaseSql 'Deleting the databases' @($databases | ForEach-Object { "DROP DATABASE IF EXISTS $_ WITH (FORCE);" })
             }
         }
     }
 
     'status' {
+        Write-Host '--- database' -ForegroundColor Cyan
+        Invoke-Compose @($DatabaseCompose) @('ps', '--all')
         foreach ($product in $Selected) {
             if ($product -eq 'rag' -and $RagMode -eq 'overlay') { Write-Host '--- rag: inside Studio''s project (see studio)' -ForegroundColor Cyan; continue }
             Write-Host "--- $product" -ForegroundColor Cyan
@@ -458,7 +681,7 @@ switch ($Verb) {
                 'workflow' { Use-Environment (Get-WorkflowEnvironment) { Invoke-Compose @($WorkflowCompose) @('ps', '--all') } }
                 { $_ -in 'gateway', 'agents' } {
                     if (-not (Test-Path (Join-Path $Roots[$product] 'deploy/.env'))) { Write-Host 'Not initialised.'; continue }
-                    & (Get-ProductScript $product) status
+                    Invoke-ProductScript $product 'status'
                 }
             }
             if ($product -in 'studio', 'rag', 'workflow') {
@@ -490,7 +713,7 @@ switch ($Verb) {
                 $forward = @{}
                 if ($Service) { $forward['Service'] = $Service }
                 if ($Follow) { $forward['Follow'] = $true }
-                & (Get-ProductScript $product) logs @forward
+                Invoke-ProductScript $product 'logs' $forward
             }
         }
     }

@@ -5,9 +5,9 @@ as that product documents it, so each product's deploy README stays the referenc
 with Compose v2. Commands run from the repository's root.
 
 ```powershell
-./deploy/deploy.ps1 init      # deploy/suite.env, and each product's secrets and settings (kept if they exist)
+./deploy/deploy.ps1 init      # deploy/suite.env, the database's secrets, and each product's secrets and settings (kept if they exist)
 ./deploy/deploy.ps1 images    # every product's images from the source at this commit, tagged 1.0.0
-./deploy/deploy.ps1 up        # starts the suite and waits until each product is ready
+./deploy/deploy.ps1 up        # starts the database and the suite, and waits until each product is ready
 ./deploy/deploy.ps1 status
 ./deploy/deploy.ps1 down      # keeps the data; add -Volumes -Force to delete it
 ```
@@ -23,7 +23,45 @@ with Compose v2. Commands run from the repository's root.
 | Prism AI Workflow | `deploy/workflow/compose.yaml`: PostgreSQL, the schema's migration, the service host | `http://localhost:8084` |
 
 Studio's image carries Prism Gateway, Prism AI Workflow and Prism-Agents as libraries, so Studio needs none of the other stacks. The
-standalone Gateway, Agents and Workflow are the products' own hosts, for use apart from Studio. Each product keeps its own database.
+standalone Gateway, Agents and Workflow are the products' own hosts, for use apart from Studio. Every product keeps its data on the suite's
+one PostgreSQL server (below).
+
+Studio is reached over plain HTTP at `http://localhost:8080`, so the script sets `PRISM_STUDIO_ALLOW_PLAIN_HTTP=true`
+(`Prism:Studio:Security:AllowPlainHttp`). Without it, Studio refuses sign-in outside development with `studio.auth.https_required`. Do not
+reach this deployment over a network without TLS in front of it.
+
+## One PostgreSQL server
+
+`deploy/database/compose.yaml` runs one PostgreSQL 17 with pgvector (`pgvector/pgvector:pg17`). It is not published on a port: the products'
+containers reach it as `prism-postgres` on the Docker network `prism-suite-database`. Every product has its own database on it:
+
+| Product | Database | Logins |
+|---|---|---|
+| Studio, and Prism-RAG beside a minimal Studio | `prism`, with `vector` | `prism_owner` (migrations), `prism_app`, `prism_mgmt`; Prism-RAG as `prism_owner` |
+| Prism-RAG on its own | `prismrag`, with `vector` | `prism_rag_owner` |
+| Prism Gateway | `prism_gateway` | `gateway_owner`, `gateway_app` |
+| Prism-Agents | `prism_agents` | `agents_owner`, `agents_app`, `agents_management` |
+| Prism AI Workflow | `prism_workflow` | `prism_workflow` |
+
+One database for every product is not possible. Studio carries Gateway, Agents and Workflow as libraries, in schemas named like the
+standalone products' own. Roles belong to the server, so each database refuses `PUBLIC`, and only its product's logins may connect to it.
+
+- **Creating the databases.** On every `up`, before any product starts, the script makes each selected product's logins and database. It
+  reads the passwords from the product's own secrets and runs the same statements as that product's bundled server or init script. It
+  runs again safely, and a changed password follows.
+- **Superusers.** Studio's, Prism-RAG's and Workflow's owner logins are superusers, as they were on their own servers, because their
+  migrators make roles and extensions. Gateway's and Agents' logins are not.
+- **TLS.** The server has TLS, with a certificate from `deploy/database/certs`. Gateway and Agents connect with `SSL Mode=VerifyFull`
+  against that CA. Studio, Prism-RAG and Workflow keep their own connection settings: they use TLS when the server offers it, but they do
+  not check the certificate.
+- **How each product uses it.** The files in `deploy/overlays/shared-database-*.yaml` do it: they leave out the product's own server
+  (the profile `own-database`, which nothing turns on). Gateway and Agents take theirs through `PRISM_COMPOSE_OVERRIDES`, which their
+  scripts read. Workflow's compose file uses the server directly.
+- **Switching from the products' own servers.** `up` removes each product's old PostgreSQL container and keeps its volume, unused. Data
+  is not copied: the suite starts with empty databases, and Studio prints a new one-time code for the first operator.
+
+`down` stops the server only with the whole suite. `down -Volumes -Force` for some products drops their databases and keeps the others'.
+For the server's own log, run `docker compose -f deploy/database/compose.yaml logs postgres`.
 
 `-Products` picks some of them, for example `-Products studio,rag` or `-Products gateway`. `up` starts Gateway, Agents and Workflow first,
 then a standalone Prism-RAG, then Studio. `down` goes in the reverse order.
@@ -63,10 +101,11 @@ git ignores all of them:
 
 | Product | What `init` writes |
 |---|---|
+| The database | `deploy/database/secrets/postgres_password` and `deploy/database/certs/` |
 | Studio | `deploy/secrets/` and each profile's `.env` |
 | Prism-RAG | `deploy/compose/secrets/` and `minimal/.env` |
 | Gateway, Agents | `.env`, `secrets.env` and `certs/` |
-| Workflow | `deploy/workflow/secrets/` |
+| Workflow | `deploy/workflow/secrets/` (its login's password, which `up` also writes to the password file) |
 
 Model providers go where each product says:
 
@@ -82,7 +121,7 @@ Prism AI Workflow 1.0.0's service host registers no authentication of its own, a
 authorisation policy or anonymously. The suite runs it anonymously, bound to `127.0.0.1`, where `X-Tenant-Id` chooses the tenant. Keep it
 on this machine, or put it behind a host that authenticates and set `Prism__Workflow__Api__AuthorizationPolicy`.
 
-The host's own migrate-on-start is not used. Its event dispatcher starts before that migration, finds no schema and stops the host. The
+Its database is `prism_workflow` on the suite's server. The host's own migrate-on-start is not used. Its event dispatcher starts before that migration, finds no schema and stops the host. The
 suite instead runs the package's `WorkflowMigrator` as a one-off `migrate` step under the database's owner, as the stores' README asks.
 The host is a shell: it serves only the workflow definitions compiled into it.
 

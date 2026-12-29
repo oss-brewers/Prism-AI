@@ -1,0 +1,16 @@
+# Added by deploy.ps1 to Studio's minimal or standard profile: Studio uses the suite's PostgreSQL (deploy/database) instead of its own. Its own
+# server `db` is left out (the profile own-database, which nothing turns on); the migrator and the hosts join the network prism-suite-database and
+# reach the server as prism-postgres (PRISM_STUDIO_DB_HOST), in the database `prism` that deploy.ps1 made for them with pgvector in it.
+services:
+  db:
+    profiles: [own-database]
+  migrate:
+    depends_on: !reset {}
+    networks: [backend, database]
+  studio:
+    networks: [backend, database]
+
+networks:
+  database:
+    name: prism-suite-database
+    external: true

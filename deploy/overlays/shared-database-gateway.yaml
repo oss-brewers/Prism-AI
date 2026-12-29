@@ -1,0 +1,29 @@
+# Added by deploy.ps1 to Prism Gateway's deployment (through PRISM_COMPOSE_OVERRIDES): the gateway uses the suite's PostgreSQL (deploy/database)
+# instead of its own, which is left out. Its logins are the ones of its own deployment (gateway_owner, gateway_app, with the passwords of its
+# .env), in the database prism_gateway that deploy.ps1 made for them. It still connects with TLS and checks the server's name, now against the
+# suite's CA (PRISM_SUITE_DATABASE_CA, deploy/database/certs/ca.crt).
+services:
+  postgres:
+    profiles: [own-database]
+  migrate:
+    depends_on: !reset {}
+    environment:
+      Prism__Gateway__Stores__PostgreSql__OwnerConnectionString: >-
+        Host=prism-postgres;Database=prism_gateway;Username=gateway_owner;Password=${PRISM_OWNER_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
+    volumes:
+      - { type: bind, source: '${PRISM_SUITE_DATABASE_CA:?set by deploy/deploy.ps1}', target: /prism/certs/ca.crt, read_only: true }
+    networks: [backend, database]
+  gateway:
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+    environment:
+      Prism__Gateway__Stores__PostgreSql__ConnectionString: >-
+        Host=prism-postgres;Database=prism_gateway;Username=gateway_app;Password=${PRISM_APP_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
+    volumes:
+      - { type: bind, source: '${PRISM_SUITE_DATABASE_CA:?set by deploy/deploy.ps1}', target: /prism/certs/ca.crt, read_only: true }
+    networks: [backend, frontend, database]
+
+networks:
+  database:
+    name: prism-suite-database
+    external: true
