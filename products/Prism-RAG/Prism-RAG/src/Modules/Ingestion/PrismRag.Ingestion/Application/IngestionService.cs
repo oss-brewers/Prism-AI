@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using PrismRag.Abstractions.Access;
+using PrismRag.Abstractions.Hosting;
 using PrismRag.Abstractions.Messaging;
 using PrismRag.Abstractions.Operations;
 using PrismRag.Infrastructure.Api;
@@ -178,9 +179,35 @@ internal sealed class IngestionService(
     IPipelineCatalog pipelines,
     IKnowledgeContext workspace,
     TimeProvider clock,
-    IQuotaService? quotas = null) : IIngestionService
+    IQuotaService? quotas = null,
+    IDatasetCatalog? datasets = null,
+    IKnowledgeAuthorizer? authorizer = null) : IIngestionService
 {
     private readonly IdFactory _ids = new(clock);
+
+    // The decision the routes take (Edit on the dataset, with a key's write scope), taken here too, so that an in-process
+    // caller (C6.6) is allowed or refused as the route is. Prism-RAG's own work (an upload's automatic parsing, a sync, the
+    // maintenance of the search store) has no caller, or runs in a system scope, and is not refused.
+    private async Task<Error?> RefusalAsync(DatasetId dataset, CancellationToken cancellationToken)
+    {
+        if (workspace.IsSystem || workspace.User is null || datasets is null || authorizer is null)
+        {
+            return null;
+        }
+
+        if (await datasets.ReadableAsync([dataset], cancellationToken).ConfigureAwait(false) is not [var found, ..])
+        {
+            return Error.NotFound(KnowledgeErrors.DatasetNotFound, "The dataset does not exist, or you cannot see it.");
+        }
+
+        var resource = new ResourceRef(found.Workspace, KnowledgeResources.Dataset, dataset.ToString(), found.Owner, found.Sharing);
+        return await authorizer.DecideAsync(Permission.Edit, resource, Endpoints.IngestionEndpointModule.WriteScope, cancellationToken).ConfigureAwait(false) switch
+        {
+            PermissionDecision.Allow => null,
+            PermissionDecision.DenyForbidden => Error.Forbidden(PermissionErrorCodes.Forbidden, "Your role, or your key's scope, does not allow this."),
+            _ => Error.NotFound(KnowledgeErrors.DatasetNotFound, "The dataset does not exist, or you cannot see it."),
+        };
+    }
 
     private IngestionDbContext Context => recorder.Context;
 
@@ -189,6 +216,11 @@ internal sealed class IngestionService(
         if (Validate(request) is { } invalid)
         {
             return invalid;
+        }
+
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } forbidden)
+        {
+            return forbidden;
         }
 
         if (await QuotaRefusalAsync(cancellationToken).ConfigureAwait(false) is { } refused)
@@ -262,6 +294,11 @@ internal sealed class IngestionService(
     public async Task<Result<ReapplyResponse>> ReapplyAsync(DatasetId dataset, ReapplyRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } forbidden)
+        {
+            return forbidden;
+        }
+
         var succeeded = Context.Runs.AsNoTracking().Where(run => run.DatasetId == dataset && run.Status == IngestionRunStatus.Succeeded);
         if (request.DocumentIds is { Count: > 0 } only)
         {
@@ -310,6 +347,11 @@ internal sealed class IngestionService(
             return invalid;
         }
 
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } forbidden)
+        {
+            return forbidden;
+        }
+
         var wanted = request.DocumentIds.Distinct().ToList();
         var active = await Context.Runs.Where(run => run.DatasetId == dataset && wanted.Contains(run.DocumentId) && (run.Status == IngestionRunStatus.Queued || run.Status == IngestionRunStatus.Running))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -333,6 +375,11 @@ internal sealed class IngestionService(
         if (Validate(request) is { } invalid)
         {
             return invalid;
+        }
+
+        if (await RefusalAsync(dataset, cancellationToken).ConfigureAwait(false) is { } forbidden)
+        {
+            return forbidden;
         }
 
         if (await QuotaRefusalAsync(cancellationToken).ConfigureAwait(false) is { } refused)

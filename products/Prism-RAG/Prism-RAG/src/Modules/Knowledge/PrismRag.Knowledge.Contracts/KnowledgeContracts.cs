@@ -804,6 +804,9 @@ public sealed record SearchableDataset(DatasetId Id, TenantId Workspace, string 
 
     /// <summary>The dataset's owner, who reads every document of it whatever the documents' access lists say (FR-CON-011).</summary>
     public string? Owner { get; init; }
+
+    /// <summary>Who in the workspace sees it besides its owner, which a decision on it reads with its owner (C7.4).</summary>
+    public SharingScope Sharing { get; init; } = SharingScope.Private;
 }
 
 /// <summary>

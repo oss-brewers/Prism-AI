@@ -74,7 +74,7 @@ internal static class CommandTree
     /// <summary>Builds the command tree for an environment.</summary>
     public static RootCommand Build(CliEnvironment environment)
     {
-        var root = new RootCommand("The command-line tool of Prism-RAG: sign in, choose a workspace, manage API keys and model providers, try models, manage datasets and their documents, retrieve, write and share templates and skills, and administer a deployment.")
+        var root = new RootCommand("The command-line tool of Prism-RAG: sign in with a token or an API key, manage API keys and data sources, manage datasets and their documents, retrieve, write and share templates and skills, and administer a deployment.")
         {
             ProfileOption,
             OutputOption,

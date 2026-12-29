@@ -523,7 +523,7 @@ A cited answer to a question from the datasets, with the sources it rests on. No
 |---|---|---|---|---|
 | `question` | string | Yes |  | The question. |
 | `datasetIds` | string[] | Yes |  | The ids of the datasets to answer from. |
-| `template` | string | No |  | A retrieval template's reference, such as builtin/hybrid; the dataset's default when none. |
+| `template` | string | No |  | A retrieval template's reference, such as builtin/hybrid@1; the dataset's default when none. |
 | `strategy` | string | No |  | A retrieval strategy, such as hybrid, corrective or graph; the template's when none. |
 
 ### search_memory

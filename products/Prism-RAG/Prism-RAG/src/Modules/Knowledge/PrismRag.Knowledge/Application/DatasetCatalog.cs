@@ -24,7 +24,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
 
         var found = await (await ReadableDatasets.FilterAsync(permissions, context.Datasets.Live().Where(dataset => ids.Contains(dataset.Id)), cancellationToken).ConfigureAwait(false))
             .AsNoTracking()
-            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.Settings, dataset.OwnerSubject })
+            .Select(dataset => new { Searchable = new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority), dataset.Settings, dataset.OwnerSubject, dataset.SharingScope })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         // What a dataset's documents are taken to be, for filters and the strategies: the configuration of its last pin.
@@ -35,6 +35,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
             readable.Add(dataset.Searchable with
             {
                 Owner = dataset.OwnerSubject,
+                Sharing = dataset.SharingScope,
                 MetadataFields = MetadataFieldsOf(mode.Enrichment),
                 Template = mode.Template,
                 TagSource = mode.Enrichment?.AutoTags?.TagSource,
@@ -57,7 +58,7 @@ internal sealed class DatasetCatalog(KnowledgeDbContext context, IKnowledgeAutho
             .AsNoTracking()
             .OrderBy(dataset => dataset.SharingScope)
             .ThenBy(dataset => dataset.CreatedAt)
-            .Select(dataset => new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerSubject })
+            .Select(dataset => new SearchableDataset(dataset.Id, dataset.TenantId, dataset.Name, dataset.Language, dataset.EmbeddingModel, dataset.EmbeddingDimensions, dataset.Priority) { Owner = dataset.OwnerSubject, Sharing = dataset.SharingScope })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 

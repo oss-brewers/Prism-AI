@@ -452,7 +452,7 @@ internal sealed record DocumentForMatch(string MediaType, string Path, IReadOnly
 /// and the parsing mode a document ingests as, from its own pin, the first of its dataset's pins that matches it, or its
 /// dataset's parsing mode when the dataset has no pin.
 /// </summary>
-internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateResolver templates, IModelResolver models, IKnowledgeContext caller, TimeProvider clock) : ITemplateDatasets
+internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateResolver templates, IModelResolver models, IKnowledgeContext caller, TimeProvider clock, PrismRag.Abstractions.Hosting.IKnowledgeAuthorizer? authorizer = null) : ITemplateDatasets
 {
     public static Error DimensionMismatch(string reference, int? template, int? dataset) =>
         Error.Unprocessable(KnowledgeErrors.TemplateDimensionMismatch, $"The template '{reference}' embeds with {template} dimensions; the dataset's vectors have {dataset}.");
@@ -476,6 +476,29 @@ internal sealed class DatasetTemplates(KnowledgeDbContext context, ITemplateReso
     /// <summary>Replaces the pins of a dataset by its id.</summary>
     public async Task<Result<int>> PinAsync(DatasetId dataset, IReadOnlyList<string> references, CancellationToken cancellationToken)
     {
+        // The decision PUT /datasets/{id}/templates takes (Edit on the dataset, with a key's write scope), taken here too for
+        // the callers of the contract (a profile applied, an in-process caller; C7.4). Prism-RAG's own work, which has no
+        // caller or runs in a system scope, is not refused.
+        if (!caller.IsSystem && caller.User is not null && authorizer is not null)
+        {
+            var held = await context.Datasets.Live().AsNoTracking().FirstOrDefaultAsync(candidate => candidate.Id == dataset, cancellationToken).ConfigureAwait(false);
+            if (held is null)
+            {
+                return Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it.");
+            }
+
+            var resource = new ResourceRef(held.TenantId, KnowledgeResources.Dataset, held.Id.ToString(), held.OwnerSubject, held.SharingScope);
+            switch (await authorizer.DecideAsync(Permission.Edit, resource, Endpoints.KnowledgeEndpointModule.WriteScope, cancellationToken).ConfigureAwait(false))
+            {
+                case PermissionDecision.Allow:
+                    break;
+                case PermissionDecision.DenyForbidden:
+                    return Error.Forbidden(PermissionErrorCodes.Forbidden, "Your role, or your key's scope, does not allow this.");
+                default:
+                    return Error.NotFound(KnowledgeErrors.DatasetNotFound, "There is no dataset with this id in the workspace, or you cannot see it.");
+            }
+        }
+
         var set = await SetAsync(dataset, references, cancellationToken).ConfigureAwait(false);
         return set.IsFailure ? set.Error : set.Value.AffectedDocuments;
     }

@@ -1081,6 +1081,8 @@ PrismRag.Knowledge.Contracts.SearchableDataset.Name.get -> string!
 PrismRag.Knowledge.Contracts.SearchableDataset.Name.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Owner.get -> string?
 PrismRag.Knowledge.Contracts.SearchableDataset.Owner.init -> void
+PrismRag.Knowledge.Contracts.SearchableDataset.Sharing.get -> PrismRag.SharedKernel.SharingScope
+PrismRag.Knowledge.Contracts.SearchableDataset.Sharing.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.Priority.get -> int
 PrismRag.Knowledge.Contracts.SearchableDataset.Priority.init -> void
 PrismRag.Knowledge.Contracts.SearchableDataset.SearchableDataset(PrismRag.SharedKernel.Ids.DatasetId Id, PrismRag.SharedKernel.Ids.TenantId Workspace, string! Name, string! Language, string! EmbeddingModel, int EmbeddingDimensions, int Priority) -> void

@@ -73,7 +73,7 @@ internal static class Maintenance
     /// <summary>A dataset of the team, with the embedding model given, or the scripted one.</summary>
     public static async Task<string> DatasetAsync(PrismRagClient owner, string name, string? model = null)
     {
-        var (status, dataset) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name, embeddingModel = model ?? $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
+        var (status, dataset) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, "api/v1/datasets", new { name, embeddingModel = model ?? $"main/{ScriptedModelProvider.EmbeddingModel}" });
         status.Should().Be(HttpStatusCode.Created, dataset.ToString());
         return dataset.GetProperty("id").GetString()!;
     }
@@ -505,7 +505,7 @@ public sealed class ReembedDatasetTests
         var blobs = host.Host.App.Services.GetRequiredService<IBlobStore>();
         var stageResult = (string)(await IngestionServer.ScalarAsync(
             host.Host.Database,
-            "SELECT stage_results ->> (jsonb_array_length(stage_results) - 1) FROM document_generations WHERE document_id = ANY(@documents) AND state = 'Active' ORDER BY document_id DESC LIMIT 1",
+            "SELECT stage_results ->> (jsonb_array_length(stage_results) - 1) FROM document_generations WHERE document_id = ANY(@documents) AND state = 'active' ORDER BY document_id DESC LIMIT 1",
             ("documents", documents.Values.Select(id => DocumentId.Parse(id).Value).ToArray())))!;
         var key = BlobKey.Parse(stageResult);
         using var kept = new MemoryStream();
@@ -518,7 +518,7 @@ public sealed class ReembedDatasetTests
         var failed = await Maintenance.WaitAsync(owner, await Maintenance.StartOperationAsync(owner, $"api/v1/datasets/{host.Dataset}/reembed", new { model }));
         var (_, during) = await IngestionApiHost.SendAsync(owner, HttpMethod.Get, $"api/v1/datasets/{host.Dataset}");
         var stillOld = await Maintenance.RecordsAsync(Maintenance.Source(host), host.Team, host.Dataset);
-        var (other, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{host.Dataset}/reembed", new { model = $"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}" });
+        var (other, _) = await IngestionApiHost.SendAsync(owner, HttpMethod.Post, $"api/v1/datasets/{host.Dataset}/reembed", new { model = $"main/{ScriptedModelProvider.EmbeddingModel}" });
 
         await blobs.PutAsync(key, new MemoryStream(kept.ToArray()), new BlobPutOptions { ContentType = "application/x-prismrag-stage+br" }, Cancellation);
         var carried = await Maintenance.WaitAsync(owner, await Maintenance.StartOperationAsync(owner, $"api/v1/datasets/{host.Dataset}/reembed", new { model }));
@@ -526,7 +526,7 @@ public sealed class ReembedDatasetTests
 
         failed.GetProperty("status").GetString().Should().Be("failed");
         failed.GetProperty("errorMessage").GetString().Should().Contain("cannot be read");
-        during.GetProperty("embeddingModel").GetString().Should().Be($"{ScriptedModelProvider.EmbeddingModel}@main@{ScriptedModelProvider.ProviderId}");
+        during.GetProperty("embeddingModel").GetString().Should().Be($"main/{ScriptedModelProvider.EmbeddingModel}");
         stillOld.Keys.Should().BeEquivalentTo(old.Keys, "search reads the old records until the switch");
         other.Should().Be(HttpStatusCode.Conflict, "an unfinished re-embedding is carried on with its own model");
         carried.GetProperty("kind").GetString().Should().Be("dataset.reembed");

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PrismRag.Abstractions.Access;
 using PrismRag.Abstractions.Retrieval;
+using PrismRag.Ingestion.Contracts;
 using PrismRag.Memory.Contracts;
 using PrismRag.Retrieval.Contracts;
 using PrismRag.SharedKernel;
@@ -14,7 +15,7 @@ namespace PrismRag.Security.Tests;
 /// Prism-RAG embedded in another process (C6.6; L01, section 1): code that calls the contracts with a principal set by
 /// <see cref="KnowledgeScope.Begin"/> meets the same access as a caller of the routes. A retrieval, an answer and a memory
 /// write, each once through the routes and once in process, as Bob and as Alice, have the same outcome, and neither path
-/// gives Bob the restricted document.
+/// gives Bob the restricted document. An ingestion write in process is decided as its route is too (C7.4).
 /// </summary>
 [Collection(SecurityDatabaseCollection.Name)]
 [Trait("Category", "Component")]
@@ -75,6 +76,26 @@ public sealed class InProcessTests(PostgresFixture server) : RestrictedDocumentH
         bob.IsSuccess.Should().Be(routed.IsSuccessStatusCode, $"the contract decides as the route does, which answered {(int)routed.StatusCode} {await routed.Content.ReadAsStringAsync(Cancellation)}");
         alice.IsSuccess.Should().BeTrue($"the memory's owner writes to it in process{(alice.IsFailure ? $" ({alice.Error.Code}: {alice.Error.Message})" : string.Empty)}");
     }
+
+    [Fact]
+    public async Task An_ingestion_write__in_process__is_allowed_or_refused_as_the_route_is()
+    {
+        var dataset = DatasetId.Parse(_dataset);
+        var request = new IngestionDocumentsRequest([_open]);
+
+        using var routed = await _bob.SendAsync(HttpMethod.Post, $"/rag/v1/datasets/{_dataset}/documents:cancel", new { documentIds = new[] { _open.ToString() } }, _team);
+        var bob = await InProcessAsync(Bob(), services => services.GetRequiredService<IIngestionService>().CancelAsync(dataset, request, Cancellation));
+        var viewer = await InProcessAsync(Viewer(), services => services.GetRequiredService<IIngestionService>().CancelAsync(dataset, request, Cancellation));
+        var alice = await InProcessAsync(Alice(), services => services.GetRequiredService<IIngestionService>().CancelAsync(dataset, request, Cancellation));
+
+        bob.IsSuccess.Should().Be(routed.IsSuccessStatusCode, $"the contract decides as the route does, which answered {(int)routed.StatusCode} {await routed.Content.ReadAsStringAsync(Cancellation)}");
+        viewer.IsFailure.Should().BeTrue("a viewer may not change the ingestion of a dataset, in process as through the route");
+        viewer.Error.Kind.Should().BeOneOf(ErrorKind.Forbidden, ErrorKind.NotFound);
+        alice.IsSuccess.Should().BeTrue($"the dataset's owner cancels its ingestion in process{(alice.IsFailure ? $" ({alice.Error.Code}: {alice.Error.Message})" : string.Empty)}");
+    }
+
+    private KnowledgePrincipal Viewer() =>
+        new(_team, _bob.User, PrincipalKind.User) { Permissions = RagPermissions.Of(WorkspaceRole.Viewer) };
 
     private KnowledgePrincipal Bob() =>
         new(_team, _bob.User, PrincipalKind.User) { Permissions = RagPermissions.Of(WorkspaceRole.Editor) };

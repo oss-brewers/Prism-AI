@@ -189,7 +189,7 @@ internal sealed class McpKnowledgeTools
         IDatasetCatalog catalog,
         [Description("The question.")] string question,
         [Description("The ids of the datasets to answer from.")] IReadOnlyList<string> datasetIds,
-        [Description("A retrieval template's reference, such as builtin/hybrid; the dataset's default when none.")] string? template = null,
+        [Description("A retrieval template's reference, such as builtin/hybrid@1; the dataset's default when none.")] string? template = null,
         [Description("A retrieval strategy, such as hybrid, corrective or graph; the template's when none.")] string? strategy = null,
         CancellationToken cancellationToken = default)
     {
