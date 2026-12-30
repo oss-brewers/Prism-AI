@@ -1,4 +1,5 @@
 #!/usr/bin/env pwsh
+#Requires -Version 7.0
 <#
 .SYNOPSIS
     Deploys and operates Prism Gateway on one machine with Docker Compose: PostgreSQL, the schema migration, the gateway and its console.
