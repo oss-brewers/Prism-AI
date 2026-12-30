@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
+import { db } from '@/mocks/db';
 import { problem } from '@/mocks/handlers';
 import { expectAccessible } from '@/test/a11y';
 import { setViewport } from '@/test/media';
@@ -113,6 +114,29 @@ describe('The shell', () => {
     await user.click(finance);
     await waitFor(() => expect(router.state.location.pathname).toBe('/w/finance'));
     expect(await screen.findByText(/Finance operations is being set up/)).toBeInTheDocument();
+  });
+
+  it('reaches every workspace and creating one from the switcher, which offers creating only to a person who may', async () => {
+    const { user, router } = renderApp();
+    await screen.findByRole('heading', { level: 1, name: 'Home' });
+    await user.click(screen.getByRole('button', { name: /Workspace: Customer care/ }));
+    await user.click(await screen.findByRole('button', { name: 'Create workspace' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/workspaces/new'));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/workspaces'));
+    await user.click(await screen.findByRole('link', { name: /Customer care/ }));
+    await user.click(await screen.findByRole('button', { name: /Workspace: Customer care/ }));
+    await user.click(await screen.findByRole('button', { name: 'All workspaces' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/workspaces'));
+  });
+
+  it('offers no Create workspace in the switcher to a person who may not create one', async () => {
+    db.update('me', db.list('me')[0]!.id, { canCreateWorkspaces: false });
+    const { user } = renderApp();
+    await screen.findByRole('heading', { level: 1, name: 'Home' });
+    await user.click(screen.getByRole('button', { name: /Workspace: Customer care/ }));
+    expect(await screen.findByRole('button', { name: 'All workspaces' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create workspace' })).not.toBeInTheDocument();
   });
 
   it('shows a degraded component in a banner that can be dismissed', async () => {

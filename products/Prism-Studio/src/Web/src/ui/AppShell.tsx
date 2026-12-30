@@ -67,6 +67,10 @@ export interface AppShellProps {
   workspaces: readonly WorkspaceOption[];
   workspace: WorkspaceOption | undefined;
   onSwitchWorkspace: (slug: string) => void;
+  /** The list of every workspace of the person; with it, the switcher links to it. */
+  onAllWorkspaces?: () => void;
+  /** Creating a workspace, for a person who may; with it, the switcher offers it. */
+  onCreateWorkspace?: () => void;
   onOpenPalette: () => void;
   paletteShortcut: string;
   inbox?: { count: number; href: string };
@@ -152,7 +156,10 @@ function SkipLinks() {
   );
 }
 
-export function WorkspaceSwitcher({ workspaces, current, onSwitch }: { workspaces: readonly WorkspaceOption[]; current: WorkspaceOption | undefined; onSwitch: (slug: string) => void }) {
+export function WorkspaceSwitcher({ workspaces, current, onSwitch, onAll, onCreate }: {
+  workspaces: readonly WorkspaceOption[]; current: WorkspaceOption | undefined; onSwitch: (slug: string) => void;
+  onAll?: (() => void) | undefined; onCreate?: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
@@ -167,7 +174,8 @@ export function WorkspaceSwitcher({ workspaces, current, onSwitch }: { workspace
       </PopoverTrigger>
       <PopoverSurface className={styles.switcherSurface} aria-label={t('shell.workspace.title')}>
         <Suspense fallback={null}>
-          {open && <WorkspaceList workspaces={workspaces} current={current} onChoose={(slug) => { setOpen(false); onSwitch(slug); }} />}
+          {open && <WorkspaceList workspaces={workspaces} current={current} onChoose={(slug) => { setOpen(false); onSwitch(slug); }}
+            {...(onAll ? { onAll: () => { setOpen(false); onAll(); } } : {})} {...(onCreate ? { onCreate: () => { setOpen(false); onCreate(); } } : {})} />}
         </Suspense>
       </PopoverSurface>
     </Popover>
@@ -224,7 +232,7 @@ export function NavRail({ items, current, expanded, onToggle, onNavigate, drawer
   );
 }
 
-export function TopBar({ workspaces, workspace, onSwitchWorkspace, onOpenPalette, paletteShortcut, inbox, help, account, onOpenNav }: Omit<AppShellProps, 'nav' | 'current' | 'children' | 'banners'> & { onOpenNav?: () => void }) {
+export function TopBar({ workspaces, workspace, onSwitchWorkspace, onAllWorkspaces, onCreateWorkspace, onOpenPalette, paletteShortcut, inbox, help, account, onOpenNav }: Omit<AppShellProps, 'nav' | 'current' | 'children' | 'banners'> & { onOpenNav?: () => void }) {
   // The header's menus are a chunk of their own (L10, section 13): fetched as soon as the shell is up, opened from the moment they are there.
   const [openMenu, setOpenMenu] = useState<'help' | 'account' | null>(null);
   useEffect(() => { void loadShellMenus(); }, []);
@@ -243,7 +251,7 @@ export function TopBar({ workspaces, workspace, onSwitchWorkspace, onOpenPalette
         <img src="/prism.svg" alt="" className={styles.markImage} />
         {wide && <Text weight="semibold">{t('app.name')}</Text>}
       </Link>
-      <WorkspaceSwitcher workspaces={workspaces} current={workspace} onSwitch={onSwitchWorkspace} />
+      <WorkspaceSwitcher workspaces={workspaces} current={workspace} onSwitch={onSwitchWorkspace} onAll={onAllWorkspaces} onCreate={onCreateWorkspace} />
       <Button className={styles.paletteField} onClick={onOpenPalette} aria-keyshortcuts={paletteShortcut.replace('$mod', 'Control')} aria-label={t('shell.palette')}>
         <span className={styles.paletteText}><SearchRegular aria-hidden />{wide && t('shell.palette')}</span>
         {wide && <span className={styles.keys} data-keys={formatShortcut(paletteShortcut)} aria-hidden />}

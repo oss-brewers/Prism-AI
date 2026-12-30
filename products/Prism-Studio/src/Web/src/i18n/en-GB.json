@@ -36,7 +36,9 @@
       "switch": "Workspace: {{name}}. Switch workspace",
       "choose": "Choose a workspace",
       "search": "Find a workspace",
-      "none": "No workspace matches."
+      "none": "No workspace matches.",
+      "all": "All workspaces",
+      "create": "Create workspace"
     }
   },
   "area": {

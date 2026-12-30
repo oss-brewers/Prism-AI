@@ -1284,7 +1284,11 @@
       "addTheConnection": "Add the connection",
       "cancel": "Cancel",
       "removeNew": "Remove",
-      "notSaved": "Not saved yet. Set its credential if it needs one, then Save."
+      "notSaved": "Not saved yet. Save to keep it.",
+      "apiKey": "API key",
+      "apiKeyHint": "The provider's API key. It is stored in the workspace's secrets and never shown again.",
+      "apiKeyOptional": "Only if the endpoint asks for one.",
+      "apiKeyRequired": "Enter the provider's API key."
     },
     "playground": {
       "prompt": "Prompt",

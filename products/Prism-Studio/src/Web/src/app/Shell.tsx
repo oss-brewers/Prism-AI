@@ -131,6 +131,8 @@ export function Shell() {
     ...options.filter((o) => o.slug !== workspace?.slug).map((o): Command => ({
       id: `switch-to-${o.slug}`, title: t('command.switchWorkspace', { name: o.name }), group: 'workspace', run: () => void navigate(`/w/${o.slug}`),
     })),
+    { id: 'all-workspaces', title: t('shell.workspace.all'), group: 'workspace', run: () => void navigate('/workspaces') },
+    ...(me.canCreateWorkspaces ? [{ id: 'create-workspace', title: t('shell.workspace.create'), group: 'workspace', run: () => void navigate('/workspaces/new') } satisfies Command] : []),
     ...themeChoices.map((c): Command => ({ id: `use-theme-${c}`, title: t('command.theme', { theme: t(themeText[c]) }), group: 'view', when: () => theme !== c, run: () => setTheme(c) })),
     { id: 'toggle-density', title: t('command.density', { density: t(densityText[density === 'compact' ? 'comfortable' : 'compact']) }), group: 'view', run: () => setDensity(density === 'compact' ? 'comfortable' : 'compact') },
     { id: 'toggle-navigation', title: navExpanded === false ? t('shell.expandNav') : t('shell.collapseNav'), group: 'view', run: () => setNavExpanded(navExpanded === false) },
@@ -146,6 +148,8 @@ export function Shell() {
         workspaces={options}
         workspace={current}
         onSwitchWorkspace={(slug) => void navigate(`/w/${slug}`)}
+        onAllWorkspaces={() => void navigate('/workspaces')}
+        {...(me.canCreateWorkspaces ? { onCreateWorkspace: () => void navigate('/workspaces/new') } : {})}
         onOpenPalette={() => setPalette(true)}
         paletteShortcut={paletteShortcut}
         {...(workspace !== null && inbox.data !== undefined ? { inbox: { count: inbox.data, href: `/w/${workspace.slug}/inbox` } } : {})}
