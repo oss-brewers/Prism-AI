@@ -1,16 +1,18 @@
 // Versions (design 12, section 6.4): the published versions with who published them and their notes; one chosen shows its difference from
-// the draft by node; Restore puts that version's document in the draft as one undoable change, which saves like any other.
-import { ArrowUndoRegular, HistoryRegular } from '@fluentui/react-icons';
+// the draft by node, or from another version, which the server compares; Restore puts that version's document in the draft as one undoable
+// change, which saves like any other (the canvas holds the draft, so it is not restored behind its back through …:restore). The draft's
+// history lists its saves, a save a minute kept for 30 days.
+import { ArrowUndoRegular, HistoryRegular, SaveRegular } from '@fluentui/react-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Version } from '@/api/pending';
 import { announce } from '@/lib/announce';
 import { formatRelative } from '@/lib/format';
-import { Badge, Button, Caption1, makeStyles, Spinner, Text, tokens } from '@/ui/primitives';
+import { Badge, Button, Caption1, Field, makeStyles, Select, Spinner, Text, tokens } from '@/ui/primitives';
 import { ConfirmDialog } from '@/ui/Dialogs';
 import { EmptyState, ErrorState } from '@/ui/States';
 import type { CanvasDocument } from './document';
-import type { DesignService } from './services';
+import type { DesignService, DraftSave, VersionDifference } from './services';
 import { useCanvas, useCanvasStore } from './store';
 import { toDocument } from './serializer';
 import { describeEdge, diffDocuments } from './versionDiff';
@@ -21,8 +23,72 @@ const useStyles = makeStyles({
   item: { display: 'grid', justifyItems: 'start', width: '100%', textAlign: 'start' },
   diff: { display: 'grid', alignContent: 'start', gap: tokens.spacingVerticalS },
   group: { margin: 0, paddingInlineStart: tokens.spacingHorizontalL },
-  head: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS, justifyContent: 'space-between' },
+  head: { display: 'flex', alignItems: 'end', gap: tokens.spacingHorizontalS, justifyContent: 'space-between', flexWrap: 'wrap' },
+  history: { listStyleType: 'none', margin: 0, padding: tokens.spacingHorizontalM, display: 'grid', gap: tokens.spacingVerticalXS },
+  save: { display: 'flex', gap: tokens.spacingHorizontalS, alignItems: 'baseline', flexWrap: 'wrap' },
 });
+
+type Names = (id: string) => string;
+
+/** The server's difference between two versions, by node and connection, in the same words as the draft's. */
+function ServerDifference({ difference, nameOf }: { difference: VersionDifference; nameOf: Names }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const nodes = (change: string) => difference.nodes.filter((n) => n.change === change);
+  const added = nodes('added');
+  const removed = nodes('removed');
+  const changed = nodes('changed');
+  const fieldsOf = (item: VersionDifference['nodes'][number]) => [...new Set([
+    ...(item.typeFrom ? ['type'] : []), ...(item.renamedFrom ? ['name'] : []),
+    ...(item.patch ?? []).map((p) => p.path.split('/').filter(Boolean)[0] ?? '').filter(Boolean),
+  ])].join(', ');
+  if (difference.nodes.length === 0 && difference.edges.length === 0) return <Text>{t('versions.sameAsOther')}</Text>;
+  return (
+    <>
+      {added.length > 0 && <><Badge color="success">{t('versions.added', { count: added.length })}</Badge>
+        <ul className={styles.group}>{added.map((n) => <li key={n.id}>{nameOf(n.id)}</li>)}</ul></>}
+      {removed.length > 0 && <><Badge color="danger">{t('versions.removed', { count: removed.length })}</Badge>
+        <ul className={styles.group}>{removed.map((n) => <li key={n.id}>{nameOf(n.id)}</li>)}</ul></>}
+      {changed.length > 0 && <><Badge color="warning">{t('versions.changed', { count: changed.length })}</Badge>
+        <ul className={styles.group}>{changed.map((n) => <li key={n.id}>{t('versions.changedFields', { name: nameOf(n.id), fields: fieldsOf(n) })}</li>)}</ul></>}
+      {difference.edges.length > 0 && (
+        <ul className={styles.group} aria-label={t('versions.connections')}>
+          {difference.edges.map((e) => <li key={`${e.change}${e.id}`}>{t(e.change === 'removed' ? 'versions.connectionRemoved' : e.change === 'added' ? 'versions.connectionAdded' : 'versions.connectionChanged', { edge: e.id })}</li>)}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/** The draft's saves, newest first, with who saved each and when. An earlier save is listed, not opened: no route reads its document. */
+export function DraftHistory({ service }: { service: DesignService }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const [saves, setSaves] = useState<DraftSave[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    service.history().then((h) => { if (live) setSaves(h); }, (e: unknown) => { if (live) setError(e); });
+    return () => { live = false; };
+  }, [service, attempt]);
+  if (error) return <ErrorState error={error} compact onRetry={() => { setError(null); setAttempt((n) => n + 1); }} />;
+  if (!saves) return <Spinner size="tiny" label={t('versions.history.loading')} />;
+  if (saves.length === 0) return <EmptyState icon={SaveRegular} title={t('versions.history.none')} body={t('versions.history.noneBody')} compact />;
+  return (
+    <section aria-label={t('versions.history.title')}>
+      <Caption1 block style={{ paddingInline: tokens.spacingHorizontalM, paddingBlockStart: tokens.spacingVerticalS }}>{t('versions.history.intro')}</Caption1>
+      <ol className={styles.history} aria-label={t('versions.history.list')}>
+        {saves.map((s) => (
+          <li key={String(s.revision)} className={styles.save}>
+            <Text weight="semibold">{t('versions.history.revision', { revision: String(s.revision) })}</Text>
+            <Caption1>{t('versions.by', { name: s.updatedBy.name, when: formatRelative(s.updatedAt) })}</Caption1>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
 export function VersionsPanel({ service }: { service: DesignService }) {
   const { t } = useTranslation();
@@ -38,6 +104,11 @@ export function VersionsPanel({ service }: { service: DesignService }) {
   const [loaded, setLoaded] = useState<{ number: number; document: CanvasDocument } | null>(null);
   const document = loaded?.number === chosen ? loaded.document : null;
   const [restoring, setRestoring] = useState(false);
+  // What the chosen version is compared with: the draft as the canvas holds it, or another version, which the server compares.
+  const [against, setAgainst] = useState<number | 'draft'>('draft');
+  const [serverDiff, setServerDiff] = useState<{ key: string; difference?: VersionDifference; error?: unknown } | null>(null);
+  const pairKey = chosen !== null && against !== 'draft' ? `${chosen}:${against}` : null;
+  const compared = serverDiff && serverDiff.key === pairKey ? serverDiff : null;
 
   useEffect(() => {
     let live = true;
@@ -52,6 +123,14 @@ export function VersionsPanel({ service }: { service: DesignService }) {
     return () => { live = false; };
   }, [chosen, service]);
 
+  useEffect(() => {
+    if (chosen === null || against === 'draft') return undefined;
+    let live = true;
+    const pair = `${chosen}:${against}`;
+    service.diff(chosen, against).then((d) => { if (live) setServerDiff({ key: pair, difference: d }); }, (e: unknown) => { if (live) setServerDiff({ key: pair, error: e }); });
+    return () => { live = false; };
+  }, [chosen, against, service]);
+
   // The draft as the canvas holds it now, so that the difference follows each change.
   const diff = useMemo(() => (document ? diffDocuments(document, toDocument(base, nodes, edges)) : null), [document, base, nodes, edges]);
 
@@ -60,13 +139,17 @@ export function VersionsPanel({ service }: { service: DesignService }) {
   if (versions.length === 0) return <EmptyState icon={HistoryRegular} title={t('versions.none')} body={t('versions.noneBody')} compact />;
   const nameOf = (n: { id: string; name?: string }) => n.name ?? n.id;
   const version = versions.find((v) => v.number === chosen);
+  // A node of the server's difference by its name in the chosen version or the draft, else its id.
+  const nameById: Names = (id) => (document?.nodes.find((n) => n.id === id)?.name ?? nodes.find((n) => n.id === id)?.data.node.name ?? id);
+  const others = versions.filter((v) => v.number !== chosen);
 
   return (
     <div className={styles.root}>
       <ol className={styles.list} aria-label={t('versions.title')}>
         {versions.map((v) => (
           <li key={v.number}>
-            <Button appearance={v.number === chosen ? 'secondary' : 'transparent'} className={styles.item} aria-pressed={v.number === chosen} onClick={() => setChosen(v.number)}>
+            <Button appearance={v.number === chosen ? 'secondary' : 'transparent'} className={styles.item} aria-pressed={v.number === chosen}
+              onClick={() => { setChosen(v.number); if (against === v.number) setAgainst('draft'); }}>
               <Text weight="semibold">{t('versions.number', { number: v.number })}</Text>
               <Caption1>{t('versions.by', { name: v.publishedBy.name, when: formatRelative(v.publishedAt) })}</Caption1>
               {v.notes && <Caption1>{v.notes}</Caption1>}
@@ -74,13 +157,28 @@ export function VersionsPanel({ service }: { service: DesignService }) {
           </li>
         ))}
       </ol>
-      <section className={styles.diff} aria-label={t('versions.difference')}>
-        {chosen === null ? <Text>{t('versions.choose')}</Text> : !diff ? <Spinner size="tiny" label={t('versions.loading')} /> : (
+      <section className={styles.diff} aria-label={against === 'draft' ? t('versions.difference') : t('versions.differenceOther')}>
+        {chosen !== null && (
+          <div className={styles.head}>
+            <Field label={t('versions.compareWith')}>
+              <Select value={String(against)} onChange={(_, d) => setAgainst(d.value === 'draft' ? 'draft' : Number(d.value))}>
+                <option value="draft">{t('versions.theDraft')}</option>
+                {others.map((v) => <option key={v.number} value={v.number}>{t('versions.number', { number: v.number })}</option>)}
+              </Select>
+            </Field>
+            <Button icon={<ArrowUndoRegular />} disabled={readOnly !== false || !document} onClick={() => setRestoring(true)}>{t('versions.restore')}</Button>
+          </div>
+        )}
+        {chosen === null ? <Text>{t('versions.choose')}</Text> : against !== 'draft' ? (
+          compared?.error !== undefined ? <ErrorState error={compared.error} compact /> : !compared?.difference ? <Spinner size="tiny" label={t('versions.loading')} /> : (
+            <>
+              <Text weight="semibold">{t('versions.againstOther', { number: chosen, other: against })}</Text>
+              <ServerDifference difference={compared.difference} nameOf={nameById} />
+            </>
+          )
+        ) : !diff ? <Spinner size="tiny" label={t('versions.loading')} /> : (
           <>
-            <div className={styles.head}>
-              <Text weight="semibold">{t('versions.against', { number: chosen })}</Text>
-              <Button icon={<ArrowUndoRegular />} disabled={readOnly !== false} onClick={() => setRestoring(true)}>{t('versions.restore')}</Button>
-            </div>
+            <Text weight="semibold">{t('versions.against', { number: chosen })}</Text>
             {diff.same ? <Text>{t('versions.same')}</Text> : (
               <>
                 {diff.added.length > 0 && <><Badge color="success">{t('versions.added', { count: diff.added.length })}</Badge>

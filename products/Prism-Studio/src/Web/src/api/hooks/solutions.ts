@@ -113,3 +113,15 @@ export function useCreateFromTemplate(workspace: string) {
     ]),
   });
 }
+
+/** Removes a template of the workspace's own from the gallery (T12.2); the deployment's are not the workspace's to remove. The gallery is read
+ * again. */
+export function useRemoveTemplate(workspace: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (template: string) => {
+      await api.DELETE('/api/v1/workspaces/{workspace}/gallery/{template}', { params: { path: { workspace, template } } });
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: areaKey(workspace, 'gallery') }),
+  });
+}

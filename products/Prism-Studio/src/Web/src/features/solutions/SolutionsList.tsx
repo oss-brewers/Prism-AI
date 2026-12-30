@@ -22,6 +22,7 @@ import { Page } from '@/ui/Page';
 import { Button, Card, Field, Input, makeStyles, Radio, RadioGroup, Text, Textarea, tokens, ToggleButton, Tooltip } from '@/ui/primitives';
 import { EmptyState, ErrorState, SkeletonRows, useDelayed } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { isWorkspaceTemplate, RemoveTemplateButton, RemoveTemplateDialog } from '@/forms/GalleryTemplates';
 import { mappingOf, TemplateShortForm } from '@/forms/TemplateShortForm';
 
 export const packageTypes = ['.json', '.zip', 'application/json', 'application/zip'] as const;
@@ -38,6 +39,8 @@ const useStyles = makeStyles({
   counts: { display: 'flex', gap: tokens.spacingHorizontalM, flexWrap: 'wrap' },
   count: { display: 'inline-flex', alignItems: 'center', gap: tokens.spacingHorizontalXXS },
   templates: { display: 'grid', gap: tokens.spacingVerticalS },
+  ownTemplates: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingVerticalXXS },
+  ownTemplate: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacingHorizontalS },
 });
 
 function KindCounts({ designs }: { designs: readonly Design[] }) {
@@ -94,8 +97,12 @@ export function TemplateDialog({ workspace, open, onClose }: { workspace: string
   const [name, setName] = useState('');
   const [model, setModel] = useState('');
   const [binding, setBinding] = useState('');
+  const [removing, setRemoving] = useState<GalleryTemplate | null>(null);
+  // An administrator removes the workspace's own templates here too.
+  const canManage = atLeast(useRequiredWorkspace().role, 'admin');
   const templates: GalleryTemplate[] = gallery.data?.items ?? [];
   const template = templates.find((tpl) => tpl.id === chosen);
+  const own = canManage ? templates.filter(isWorkspaceTemplate) : [];
   return (
     <FormDialog open={open} title={t('solutions.templateTitle')} submitLabel={t('solutions.create')} submitDisabled={chosen === '' || name.trim() === ''}
       onClose={() => { setChosen(''); setName(''); setModel(''); setBinding(''); onClose(); }}
@@ -111,6 +118,13 @@ export function TemplateDialog({ workspace, open, onClose }: { workspace: string
           {templates.map((tpl) => <Radio key={tpl.id} value={tpl.id} label={`${tpl.name} — ${tpl.description}`} />)}
         </RadioGroup>
       </Field>
+      {own.length > 0 && (
+        <ul className={styles.ownTemplates} aria-label={t('solutions.ownTemplates')}>
+          {own.map((tpl) => <li key={tpl.id} className={styles.ownTemplate}><Text>{tpl.name}</Text><RemoveTemplateButton template={tpl} onRemove={setRemoving} /></li>)}
+        </ul>
+      )}
+      <RemoveTemplateDialog workspace={workspace} template={removing} onClose={() => setRemoving(null)}
+        onRemoved={(tpl) => { if (chosen === tpl.id) setChosen(''); }} />
       <Field label={t('solutions.name')} required><Input value={name} onChange={(_, d) => setName(d.value)} /></Field>
       <TemplateShortForm workspace={workspace} template={template} model={model} binding={binding} onModel={setModel} onBinding={setBinding} />
     </FormDialog>

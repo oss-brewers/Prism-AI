@@ -165,6 +165,17 @@ export class DraftSync {
     return mine;
   }
 
+  /** Another person's save, followed by a canvas open read-only: it shows their draft, and the next save, if the canvas becomes editable, goes
+   *  against their hash. Nothing is followed over a change of this canvas's own that is not saved. */
+  follow(document: CanvasDocument, hash: string): boolean {
+    if (this.stopped || this.state.status !== 'saved' || this.options.store.getState().revision !== this.state.savedRevision) return false;
+    this.options.store.getState().load(document);
+    this.state = { status: 'saved', baseHash: hash, savedRevision: this.options.store.getState().revision };
+    this.options.onChange?.(this.state);
+    void this.options.local.remove(this.options.key);
+    return true;
+  }
+
   /** Node by node: a merged document, saved against the server's hash. */
   merge(document: CanvasDocument): void {
     const theirs = this.state.theirs;

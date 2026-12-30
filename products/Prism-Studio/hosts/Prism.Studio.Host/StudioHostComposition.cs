@@ -267,12 +267,17 @@ public static class StudioHostComposition
 
         // The components' own sections (Prism:Gateway:*, Prism:Agents:*) keep their own settings; the shared connection string fills
         // only what they leave empty.
-        // Prism Gateway, on the shared data source; the providers a deployment names in Prism:Gateway:Connections.
+        // Prism Gateway, on the shared data source; the providers a deployment names in Prism:Gateway:Connections. A workspace's connection may
+        // name an address of its own only on the public internet, over https on port 443 (PublicEndpointGuard: loopback, private, link-local and
+        // the other non-public ranges are refused, checked again on every address the name resolves to); without a guard the gateway refuses
+        // every address a workspace names, even a provider's own. A model on the operator's network is a deployment connection instead.
         services.AddPrismGateway(configuration)
             .AddPostgreSqlStores(configuration, o => o.ConnectionString ??= connection)
             .AddAnthropic()
             .AddOpenAI()
             .AddOllama();
+        // An instance, port 443 alone: registered by type, the container would choose the constructor of ports and give it none.
+        services.Replace(ServiceDescriptor.Singleton<Prism.Gateway.Hosting.IEndpointGuard>(new Prism.Gateway.Security.PublicEndpointGuard()));
         health.AddPrismGatewayStore();
 
         // The host's secret provider, which every component reads, with Studio's own in front: a workspace's secret that Studio wrote is read

@@ -49,6 +49,21 @@ function Lazy({ module }: { module: AreaId | 'auth' | 'workspaces' | 'chat' }) {
   );
 }
 
+/** The pages a person reaches without a session: the first administrator, a new account, and the links of Studio's emails. */
+const publicPages = {
+  setup: area(() => import('@/features/auth/SetupPage')),
+  'sign-up': area(() => import('@/features/auth/SignUpPage')),
+  'confirm-email': area(() => import('@/features/auth/ConfirmEmailPage')),
+  'reset-password': area(() => import('@/features/auth/ResetPasswordPage')),
+  'accept-invitation': area(() => import('@/features/auth/AcceptInvitationPage')),
+} as const satisfies Record<string, LazyExoticComponent<ComponentType>>;
+
+const publicRoutes: RouteObject[] = Object.entries(publicPages).map(([path, Page]) => ({
+  path,
+  element: <Suspense fallback={<Loading />}><Page /></Suspense>,
+  errorElement: <RouteError />,
+}));
+
 function AreaRoute({ id }: { id: AreaId }) {
   return (
     <RequireArea area={areaById(id)}>
@@ -74,6 +89,7 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { path: 'sign-in', element: <Lazy module="auth" />, errorElement: <RouteError /> },
+      ...publicRoutes,
       {
         element: <RequireSession />,
         children: [

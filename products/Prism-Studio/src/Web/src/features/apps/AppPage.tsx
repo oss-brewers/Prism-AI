@@ -1,11 +1,13 @@
 // An app (design 12, section 6.5): its tabs. Overview: what it runs and how to reach it (the link, the embed snippet, an API example with a
-// key placeholder) and its recent runs. Runs and Sessions: its own. Access: keys and embed tokens. Settings: its name, and Disable. Set live
-// picks a version of its design with the difference from the live one and the history, and rolls back to an earlier one the same way.
+// key placeholder) and its recent runs. Runs and Sessions: its own. Triggers: its schedules, its webhook or its event, as its kind and
+// design have them. Channels: the chat platforms an app of kind channel answers on. Access: keys and embed tokens. Settings: its name, and
+// Disable. Set live picks a version of its design with the difference from the live one and the history, and rolls back to an earlier one
+// the same way. Run starts it with an input and follows the run; Delete asks first, naming what goes with it.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChatRegular, CopyRegular, LiveRegular } from '@fluentui/react-icons';
+import { ChatRegular, CopyRegular, LiveRegular, PlayRegular } from '@fluentui/react-icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import { Navigate, Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { asApp } from '@/api/apps';
 import { api } from '@/api/client';
 import { areaKey, key } from '@/api/keys';
@@ -21,7 +23,10 @@ import { asStatus, StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, ErrorState, SkeletonBlock, SkeletonRows } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
 import { AccessTab } from './AccessTab';
+import { ChannelsTab } from './ChannelsTab';
+import { canRunFromPage, RunAppDialog } from './RunAppDialog';
 import { SetLiveDialog } from './SetLiveDialog';
+import { hasTriggers, TriggersTab } from './TriggersTab';
 
 const useStyles = makeStyles({
   tabs: { marginBlockEnd: tokens.spacingVerticalL },
@@ -34,8 +39,13 @@ const useStyles = makeStyles({
   form: { display: 'grid', gap: tokens.spacingVerticalM, maxWidth: '480px' },
 });
 
-const tabs = ['overview', 'runs', 'sessions', 'access', 'settings'] as const;
+const tabs = ['overview', 'runs', 'sessions', 'triggers', 'channels', 'access', 'settings'] as const;
 type TabId = (typeof tabs)[number];
+
+/** The tabs an app has: sessions for a chat, triggers where its kind or design has one, channels for kind channel. */
+export function tabsOf(app: App): readonly TabId[] {
+  return tabs.filter((tab) => (tab !== 'sessions' || app.kind === 'chat') && (tab !== 'triggers' || hasTriggers(app)) && (tab !== 'channels' || app.kind === 'channel'));
+}
 
 function useApp(ws: string, app: string) {
   return useQuery({
@@ -183,6 +193,9 @@ export function AppPage() {
   const runs = useRuns(ws, slug);
   const [settingLive, setSettingLive] = useState(false);
   const [disabling, setDisabling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [running, setRunning] = useState(false);
+  const notify = useNotify();
   const current: TabId = useMemo(() => tabs.find((tab) => location.pathname.endsWith(`/${tab}`)) ?? 'overview', [location.pathname]);
 
   if (app.error) return <Page title={t('area.apps.title')}><ErrorState error={app.error} onRetry={() => void app.refetch()} /></Page>;
@@ -193,24 +206,44 @@ export function AppPage() {
     client.setQueryData(key(ws, 'apps', 'item', a.slug), updated);
     void client.invalidateQueries({ queryKey: areaKey(ws, 'apps') });
   };
+  const remove = async () => {
+    await api.DELETE('/api/v1/workspaces/{workspace}/apps/{app}', { params: { path: { workspace: ws, app: a.slug } } });
+    notify.success(t('apps.delete.done', { name: a.name }));
+    navigate(`/w/${ws}/apps`, { replace: true });
+    client.removeQueries({ queryKey: key(ws, 'apps', 'item', a.slug) });
+    void client.invalidateQueries({ queryKey: areaKey(ws, 'apps') });
+  };
+  const runnable = canRunFromPage(a) && a.enabled && a.liveVersion !== undefined;
+  const shown = tabsOf(a);
 
   return (
     <Page title={a.name} breadcrumbs={[{ label: t('area.apps.title'), to: `/w/${ws}/apps` }]}
       state={<StatusBadge status={a.enabled ? 'enabled' : 'disabled'} />}
       primary={canBuild ? <Button appearance="primary" icon={<LiveRegular />} onClick={() => setSettingLive(true)}>{t('apps.setLive.action')}</Button> : undefined}
-      secondary={a.kind === 'chat' && a.enabled ? <Button icon={<ChatRegular />} onClick={() => navigate(`/w/${ws}/apps/${a.slug}/chat`)}>{t('apps.chat')}</Button> : undefined}
-      more={canBuild ? [{ id: 'toggle', label: a.enabled ? t('apps.disable') : t('apps.enable'), danger: a.enabled, onSelect: () => { if (a.enabled) setDisabling(true); else void toggle(); } }] : []}>
+      secondary={a.kind === 'chat' && a.enabled ? <Button icon={<ChatRegular />} onClick={() => navigate(`/w/${ws}/apps/${a.slug}/chat`)}>{t('apps.chat')}</Button>
+        : runnable ? <Button icon={<PlayRegular />} onClick={() => setRunning(true)}>{t('apps.run.action')}</Button> : undefined}
+      more={canBuild ? [
+        { id: 'toggle', label: a.enabled ? t('apps.disable') : t('apps.enable'), danger: a.enabled, onSelect: () => { if (a.enabled) setDisabling(true); else void toggle(); } },
+        { id: 'delete', label: t('apps.delete.action'), danger: true, onSelect: () => setDeleting(true) },
+      ] : []}>
       <TabList className={styles.tabs} selectedValue={current} onTabSelect={(_, d) => navigate(`/w/${ws}/apps/${a.slug}${d.value === 'overview' ? '' : `/${String(d.value)}`}`)}>
-        {tabs.map((tab) => <Tab key={tab} value={tab}>{t(`apps.tab.${tab}`)}</Tab>)}
+        {shown.map((tab) => <Tab key={tab} value={tab}>{t(`apps.tab.${tab}`)}</Tab>)}
       </TabList>
       <Routes>
         <Route index element={<Overview app={a} ws={ws} />} />
         <Route path="runs" element={runs.isPending ? <SkeletonRows rows={4} label={t('app.loading')} /> : runs.error ? <ErrorState error={runs.error} /> : <RunList runs={runs.data?.items ?? []} ws={ws} />} />
         <Route path="sessions" element={<Sessions app={a} ws={ws} />} />
+        <Route path="triggers" element={hasTriggers(a) ? <TriggersTab app={a} canBuild={canBuild} /> : <Navigate to=".." replace />} />
+        <Route path="channels" element={a.kind === 'channel' ? <ChannelsTab app={a} canRead={canBuild} canManage={atLeast(workspace.role, 'admin')} /> : <Navigate to=".." replace />} />
         <Route path="access" element={<AccessTab app={a} canManage={canBuild} />} />
         <Route path="settings" element={<Settings app={a} ws={ws} canBuild={canBuild} />} />
       </Routes>
       {settingLive && <SetLiveDialog app={a} onClose={() => setSettingLive(false)} />}
+      {running && <RunAppDialog app={a} onClose={() => setRunning(false)} />}
+      <ConfirmDialog open={deleting} title={t('apps.delete.title', { name: a.name })} confirmLabel={t('apps.delete.action')} danger onClose={() => setDeleting(false)} onConfirm={remove}>
+        <Text>{t('apps.delete.body')}</Text>
+        <Text>{t('apps.delete.runsStay')}</Text>
+      </ConfirmDialog>
       <ConfirmDialog open={disabling} title={t('apps.disableTitle', { name: a.name })} confirmLabel={t('apps.disable')} danger onClose={() => setDisabling(false)} onConfirm={toggle}>
         <Text>{t('apps.disableBody')}</Text>
       </ConfirmDialog>

@@ -219,6 +219,8 @@ type Resolver = (request: Request, params: Record<string, string>, url: URL, rou
 /** The mock's accounts: this password signs in; mfa@ then asks for a second factor; throttled@ is held back. */
 export const mockPassword = 'correct horse battery';
 export const mockCode = '123456';
+/** The one-time code that sets up the first administrator; unconfirmed@ has not confirmed its address; a token "expired" is refused. */
+export const mockBootstrapCode = 'ABCD-1234';
 
 function me(): Row {
   const row = db.list('me')[0]!;
@@ -240,12 +242,15 @@ const identity: Partial<Record<`${Method} ${string}`, Resolver>> = {
     });
     return HttpResponse.json(me());
   },
-  'GET /api/v1/auth/options': () => HttpResponse.json({ tenancy: 'multi', password: true, passkeys: true, providers: [{ id: 'entra', name: 'Contoso Entra ID' }] }),
+  'GET /api/v1/auth/options': () => HttpResponse.json({
+    tenancy: 'multi', password: true, passkeys: true, providers: [{ id: 'entra', name: 'Contoso Entra ID' }], registration: 'open',
+  }),
   'POST /api/v1/auth/sign-in': async (request) => {
     const { email, password } = await body(request) as { email?: string; password?: string };
     if (email === 'throttled@example.test') return problem('studio.rate_limited', 'Too many attempts.', 429);
     if (password !== mockPassword) return problem('studio.auth.sign_in_failed', 'The email or password is not right.');
     if (email === 'mfa@example.test') return HttpResponse.json({ mfaRequired: true, methods: ['totp', 'passkey', 'recovery'] });
+    if (email === 'unconfirmed@example.test') return problem('studio.auth.email_unconfirmed', 'Confirm your email address first.', 403);
     return HttpResponse.json(me());
   },
   'POST /api/v1/auth/mfa': async (request) => {
@@ -260,6 +265,59 @@ const identity: Partial<Record<`${Method} ${string}`, Resolver>> = {
   }),
   'POST /api/v1/auth/passkey': () => HttpResponse.json(me()),
   'POST /api/v1/auth/forgot-password': () => HttpResponse.json({ sent: true }, { status: 202 }),
+  'POST /api/v1/auth/bootstrap': async (request) => {
+    const sent = await body(request) as { code?: string; email?: string; password?: string; displayName?: string };
+    if (sent.code !== mockBootstrapCode) return problem('studio.auth.bootstrap_code_invalid', 'The bootstrap code is wrong.', 401);
+    if ((sent.password ?? '').length < 12) {
+      return problem('studio.validation', 'Use at least 12 characters.', 422, { errors: [{ field: 'password', code: 'invalid', message: 'Use at least 12 characters.' }] });
+    }
+    return new Response(null, { status: 201, headers: { Location: '/api/v1/me' } });
+  },
+  'POST /api/v1/auth/register': async (request) => {
+    const sent = await body(request) as { email?: string; password?: string; displayName?: string };
+    if (!(sent.displayName ?? '').trim()) {
+      return problem('studio.validation', 'Enter a name.', 422, { errors: [{ field: 'displayName', code: 'invalid', message: 'Enter a name of 1 to 200 characters.' }] });
+    }
+    return new Response(null, { status: 202 });
+  },
+  'POST /api/v1/auth/email/confirm': async (request) => {
+    const { token } = await body(request) as { token?: string };
+    return token && token !== 'expired' ? new Response(null, { status: 204 }) : problem('studio.auth.token_invalid', 'The link is not valid any more.', 422);
+  },
+  'POST /api/v1/auth/email/resend': () => new Response(null, { status: 202 }),
+  'POST /api/v1/auth/password/reset': async (request) => {
+    const { token, newPassword } = await body(request) as { token?: string; newPassword?: string };
+    if (!token || token === 'expired') return problem('studio.auth.token_invalid', 'The link is not valid any more.', 422);
+    if ((newPassword ?? '').length < 12) {
+      return problem('studio.validation', 'Use at least 12 characters.', 422, { errors: [{ field: 'newPassword', code: 'invalid', message: 'Use at least 12 characters.' }] });
+    }
+    return new Response(null, { status: 204 });
+  },
+  'POST /api/v1/invitations:accept': async (request) => {
+    const { token } = await body(request) as { token?: string };
+    if (!token || token === 'expired') return problem('studio.invitation.invalid', 'This invitation has expired, was revoked or was already used.', 422);
+    if (token === 'elsewhere') return problem('studio.auth.forbidden', 'This invitation was sent to another address.', 403);
+    const row = db.list('me')[0]!;
+    const joined = { id: 'wsp_research', slug: 'research', name: 'Research', role: 'builder' };
+    if (!(row.workspaces as { slug: string }[]).some((w) => w.slug === joined.slug)) {
+      db.update('me', row.id, { workspaces: [...(row.workspaces as unknown[]), joined] });
+      db.insert('workspaces', { id: joined.id, slug: joined.slug, name: joined.name, state: 'active', role: joined.role });
+    }
+    return HttpResponse.json({ ...joined, state: 'active' });
+  },
+  'POST /api/v1/me/password': async (request) => {
+    const { currentPassword, newPassword } = await body(request) as { currentPassword?: string; newPassword?: string };
+    if (currentPassword !== mockPassword) {
+      return problem('studio.user.password_mismatch', 'The current password is wrong.', 422, { errors: [{ field: 'currentPassword', code: 'invalid', message: 'The current password is wrong.' }] });
+    }
+    if ((newPassword ?? '').length < 12) {
+      return problem('studio.validation', 'Use at least 12 characters.', 422, { errors: [{ field: 'newPassword', code: 'invalid', message: 'Use at least 12 characters.' }] });
+    }
+    return new Response(null, { status: 204 });
+  },
+  'POST /api/v1/me/mfa/recovery-codes': () => (mfaOf().enrolled
+    ? HttpResponse.json({ codes: ['zyxw-vuts', 'rqpo-nmlk', 'jihg-fedc', 'baz9-y8x7', 'w6v5-u4t3', 's2r1-q0po', 'nmlk-jihg', 'fedc-baz9', 'y8x7-w6v5', 'u4t3-s2r1'] })
+    : problem('studio.mfa.not_enrolled', 'There is no second factor.', 409)),
   'POST /api/v1/auth/sign-out': () => new Response(null, { status: 204 }),
   'GET /api/v1/me/mfa': () => HttpResponse.json(mfaOf()),
   'GET /api/v1/me/sessions': () => HttpResponse.json({ items: db.list('userSessions') }),
@@ -536,6 +594,7 @@ const solutionRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
     db.update('designs', row.id, { document: version.document ?? emptyDocument(String(row.kind)), draftRevision: revision, documentHash, updatedAt });
     return HttpResponse.json({ revision, documentHash, updatedAt });
   },
+  ...designManagementRoutes(),
   'PUT /api/v1/workspaces/{workspace}/apps/{app}/live': async (request, p) => {
     const app = db.find('apps', p.app!, p.workspace);
     if (!app) return problem('studio.not_found', 'No such app.');
@@ -554,11 +613,371 @@ const solutionRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
   },
 };
 
+/** A design's management beyond its draft (design 12, sections 6.3, 6.4, 6.10 and 6.12): the difference of two versions, the draft's history
+ *  and its events, a flow's export as a Prism AI Workflow document, the workspace's own templates of the gallery, and a new context binding. */
+function designManagementRoutes(): Partial<Record<`${Method} ${string}`, Resolver>> {
+  type Doc = { nodes?: { id: string; type?: string; name?: string; config?: Record<string, unknown> }[]; edges?: { from: string; to: string; port?: string }[] };
+  const versionDoc = (design: Row, number: string) => db.list('versions').find((v) => v.design === design.id && String(v.number) === number)?.document as Doc | undefined;
+  const edgeId = (e: { from: string; to: string; port?: string }) => `${e.from}:${e.port ?? 'default'}->${e.to}`;
+  return {
+    'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}/diff': (_r, p, url) => {
+      const row = db.find('designs', p.design!, p.workspace);
+      const against = url.searchParams.get('against') ?? 'draft';
+      const from = row ? versionDoc(row, p.number!) : undefined;
+      const to = !row ? undefined : against === 'draft' ? row.document as Doc : versionDoc(row, against);
+      if (!from || !to) return problem('studio.not_found', 'The design has no such version.');
+      const before = new Map((from.nodes ?? []).map((n) => [n.id, n]));
+      const after = new Map((to.nodes ?? []).map((n) => [n.id, n]));
+      const nodes = [
+        ...[...after.keys()].filter((id) => !before.has(id)).map((id) => ({ id, change: 'added', within: '', patch: [] })),
+        ...[...before.keys()].filter((id) => !after.has(id)).map((id) => ({ id, change: 'removed', within: '', patch: [] })),
+        ...[...after.entries()].filter(([id]) => before.has(id)).flatMap(([id, n]) => {
+          const old = before.get(id)!;
+          const keys = [...new Set([...Object.keys(old.config ?? {}), ...Object.keys(n.config ?? {})])].filter((k) => JSON.stringify(old.config?.[k]) !== JSON.stringify(n.config?.[k]));
+          if (keys.length === 0 && old.name === n.name && old.type === n.type) return [];
+          return [{ id, change: 'changed', within: '', ...(old.name !== n.name ? { renamedFrom: old.name ?? null } : {}), ...(old.type !== n.type ? { typeFrom: old.type ?? null } : {}),
+            patch: keys.map((k) => ({ op: 'replace', path: `/${k}`, value: n.config?.[k] })) }];
+        }),
+      ];
+      const fromEdges = new Set((from.edges ?? []).map(edgeId));
+      const toEdges = new Set((to.edges ?? []).map(edgeId));
+      const edges = [...[...toEdges].filter((e) => !fromEdges.has(e)).map((id) => ({ id, change: 'added', within: '', patch: [] })),
+        ...[...fromEdges].filter((e) => !toEdges.has(e)).map((id) => ({ id, change: 'removed', within: '', patch: [] }))];
+      return HttpResponse.json({ nodes, edges });
+    },
+    'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history': (_r, p) => {
+      const row = db.find('designs', p.design!, p.workspace);
+      if (!row) return problem('studio.not_found', 'No such design.');
+      const items = db.list('draftHistory').filter((h) => h.design === row.id).sort((a, b) => Number(b.revision) - Number(a.revision))
+        .map((h) => ({ revision: h.revision, documentHash: h.documentHash, updatedAt: h.savedAt, updatedBy: h.savedBy }));
+      return HttpResponse.json({ items });
+    },
+    'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/events': () => openStreamResponse(),
+    'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:export-workflow': async (request, p) => {
+      const row = db.find('designs', p.design!, p.workspace);
+      if (!row) return problem('studio.not_found', 'No such design.');
+      const { version } = await body(request) as { version?: number };
+      const document = version === undefined ? row.document as Doc : versionDoc(row, String(version));
+      if (!document) return problem('studio.not_found', 'The design has no such version.');
+      const written = version === undefined ? `0.0.0-draft.${String(row.documentHash)}` : `${version}.0.0`;
+      // The mock's rule: a code step is what the format lacks, and only a flow is a workflow.
+      const blockers = row.kind !== 'flow' ? [{ node: null, reason: 'Only a flow is written as a Prism AI Workflow document.' }]
+        : (document.nodes ?? []).filter((n) => n.type === 'code').map((n) => ({ node: n.id, reason: 'Prism AI Workflow has no step that runs code.' }));
+      if (blockers.length > 0) return HttpResponse.json({ exportable: false, version: written, blockers });
+      return HttpResponse.json({ exportable: true, version: written, blockers: [], fileName: `${String(row.slug)}.workflow.json`,
+        document: { format: 'prism.workflow/1.0', name: row.slug, version: written, steps: (document.nodes ?? []).map((n) => ({ id: n.id, type: n.type })) } });
+    },
+    'POST /api/v1/workspaces/{workspace}/gallery': async (request) => {
+      const { blob, category } = await body(request) as { blob?: string; category?: string };
+      let parsed: { solution?: { name?: string; description?: string }; designs?: Row[] } = {};
+      try {
+        parsed = JSON.parse(decodeURIComponent(escape(atob(blob ?? '')))) as typeof parsed;
+      } catch {
+        return problem('studio.design.unreadable', 'A template is the package of one solution with at least one design.', 422);
+      }
+      const entry = parsed.designs?.[0];
+      if (!parsed.solution?.name || !entry) return problem('studio.design.unreadable', 'A template is the package of one solution with at least one design.', 422);
+      const id = slugOf(parsed.solution.name);
+      if (db.find('gallery', id)) return invalid('id', `The gallery has a template '${id}' already.`);
+      const template = db.insert('gallery', { id, name: parsed.solution.name, kind: entry.kind, description: parsed.solution.description ?? '', document: entry.document ?? emptyDocument(String(entry.kind)), category: category ?? 'general', source: 'workspace' });
+      return HttpResponse.json(template, { status: 201 });
+    },
+    'DELETE /api/v1/workspaces/{workspace}/gallery/{template}': (_r, p) => {
+      const template = db.find('gallery', p.template!);
+      if (!template) return problem('studio.not_found', `There is no template '${p.template}'.`);
+      if (template.source !== 'workspace') return problem('studio.auth.forbidden', `The template '${p.template}' is the deployment's: only the workspace's own templates are removed here.`);
+      db.remove('gallery', template.id);
+      return new Response(null, { status: 204 });
+    },
+    'POST /api/v1/workspaces/{workspace}/context-bindings': async (request, p) => {
+      const sent = await body(request) as { id?: string; name?: string; mode?: string; url?: string; credentialSecret?: string };
+      if (!sent.id || !/^[a-z][a-z0-9-]{0,62}$/.test(sent.id)) return invalid('id', "A binding's id is a lower-case letter, then lower-case letters, digits and hyphens, at most 63 characters.");
+      if (!sent.name || sent.name.length > 100) return invalid('name', 'A binding has a name of 1 to 100 characters.');
+      if (sent.mode !== 'http' && sent.mode !== 'inprocess') return invalid('mode', "A binding's mode is http or inprocess.");
+      if (sent.mode === 'http') {
+        if (!/^https?:\/\/[^/?#@]+(\/[^?#]*)?$/.test(sent.url ?? '')) return invalid('url', 'A binding over HTTP has an absolute http or https address, with no user, query or fragment.');
+        // The mock operator's list: addresses under .internal.
+        if (!new URL(sent.url!).hostname.endsWith('.internal')) {
+          return problem('studio.auth.forbidden', "The address is not on the operator's list of Prism-RAG addresses.", 403, { errors: [{ field: 'url', code: 'not_allowed', message: "The address is not on the operator's list of Prism-RAG addresses." }] });
+        }
+      }
+      if (db.find('context-bindings', sent.id, p.workspace)) return problem('studio.catalogue.in_use', `The workspace has a context binding '${sent.id}' already.`, 409);
+      const { workspace: _w, ...view } = db.insert('context-bindings', {
+        id: sent.id, workspace: p.workspace, name: sent.name, mode: sent.mode, state: 'unknown',
+        ...(sent.mode === 'http' ? { url: sent.url, ...(sent.credentialSecret ? { credentialSecret: sent.credentialSecret } : {}) } : {}),
+      });
+      return HttpResponse.json(view, { status: 201 });
+    },
+  };
+}
+
+/** A tool's page, the tool credentials and an MCP server's registration (design 12, section 6.9): the rows' own fields stay out of the answers,
+ *  a credential's value and a header's value are never kept, and a live version (the rows' `liveVersions`) keeps a tool or a server. */
+const toolView = ({ workspace: _w, liveVersions: _l, ...view }: Row) => view;
+const invalid = (field: string, message: string) => problem('studio.validation', message, 400, { errors: [{ field, code: 'invalid', message }] });
+const credentialView = (row: Row, workspace?: string) => {
+  const { workspace: _w, id: _i, ...view } = row;
+  return { ...view, usedBy: db.list('tools', workspace).filter((t) => t.credential === row.name).map((t) => String(t.slug)).sort() };
+};
+const hasSecret = (name: string, workspace?: string) => db.find('tool-credentials', name, workspace) !== undefined || db.find('secrets', name, workspace) !== undefined;
+
+function mcpHeaders(slug: string, sent: { headers?: Record<string, string> | null; headerValues?: Record<string, string> | null }, workspace?: string): Record<string, string> | Response {
+  const headers: Record<string, string> = {};
+  for (const [header, secret] of Object.entries(sent.headers ?? {})) {
+    if (!hasSecret(secret, workspace) && !secret.startsWith(`mcp-${slug.replace(/_/g, '-')}-`)) return invalid(`headers.${header}`, `A header names a secret or tool credential of the workspace, never a value: there is none called '${secret}'.`);
+    headers[header] = secret;
+  }
+  for (const header of Object.keys(sent.headerValues ?? {})) headers[header] = `mcp-${slug.replace(/_/g, '-')}-${header.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  return headers;
+}
+
+const catalogueToolRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'PUT /api/v1/workspaces/{workspace}/tools/{slug}': async (request, p) => {
+    const tool = db.find('tools', p.slug!, p.workspace);
+    if (!tool) return problem('studio.not_found', 'There is no such tool.');
+    if (tool.builtin) return invalid('source', 'A built-in tool is not edited: switch it off instead.');
+    const sent = await body(request) as { name?: string; description?: string; risk?: string; credential?: string | null; inputSchema?: unknown; sharing?: string; timeoutSeconds?: number; request?: { method?: string; url?: string; credentialPlacement?: string } };
+    if (sent.credential && !hasSecret(sent.credential, p.workspace)) return invalid('credential', `The workspace has no credential or secret called '${sent.credential}'.`);
+    const risk = sent.risk ?? String(tool.risk);
+    const settings = { ...(tool.settings as Record<string, unknown> | undefined), ...(sent.request?.url ? { method: sent.request.method, url: sent.request.url } : {}), ...(sent.request?.credentialPlacement ? { credentialPlacement: sent.request.credentialPlacement } : {}) };
+    const updated = db.update('tools', tool.id, {
+      name: sent.name ?? tool.name, description: sent.description ?? tool.description, risk, waitsForApproval: risk !== 'ReadOnly', credential: sent.credential ?? undefined,
+      inputSchema: sent.inputSchema ?? tool.inputSchema, sharing: sent.sharing ?? 'workspace', settings, registrationHash: `th-${Date.now().toString(36)}`, updatedAt: new Date().toISOString(),
+      descriptor: { name: String(tool.slug).replace(/-/g, '_'), description: sent.description ?? tool.description, risk, timeoutSeconds: sent.timeoutSeconds ?? 60, maxResultBytes: 65536 },
+      ...(sent.request?.url ? { request: { method: sent.request.method ?? 'GET', url: sent.request.url } } : {}),
+    })!;
+    return HttpResponse.json(toolView(updated));
+  },
+  'DELETE /api/v1/workspaces/{workspace}/tools/{slug}': (_r, p) => {
+    const tool = db.find('tools', p.slug!, p.workspace);
+    if (!tool) return problem('studio.not_found', 'There is no such tool.');
+    if (tool.builtin) return invalid('slug', 'A built-in tool is not deleted: switch it off instead.');
+    const live = (tool.liveVersions as string[] | undefined) ?? [];
+    if (live.length > 0) return problem('studio.catalogue.in_use', `Live versions use the tool '${p.slug}': ${live.join(', ')}.`, 409, { details: { tool: p.slug, versions: live.join(',') } });
+    db.remove('tools', tool.id);
+    return new Response(null, { status: 204 });
+  },
+  'POST /api/v1/workspaces/{workspace}/tools/{slug}:enable': (_r, p) => {
+    const tool = db.find('tools', p.slug!, p.workspace);
+    return tool ? HttpResponse.json(toolView(db.update('tools', tool.id, { enabled: true })!)) : problem('studio.not_found', 'There is no such tool.');
+  },
+  'POST /api/v1/workspaces/{workspace}/tools/{slug}:disable': (_r, p) => {
+    const tool = db.find('tools', p.slug!, p.workspace);
+    return tool ? HttpResponse.json(toolView(db.update('tools', tool.id, { enabled: false })!)) : problem('studio.not_found', 'There is no such tool.');
+  },
+  'GET /api/v1/workspaces/{workspace}/tool-credentials': (_r, p) => HttpResponse.json({ items: db.list('tool-credentials', p.workspace).map((c) => credentialView(c, p.workspace)) }),
+  'PUT /api/v1/workspaces/{workspace}/tool-credentials/{name}': async (request, p) => {
+    const sent = await body(request) as { kind?: string; value?: string; publicFields?: Record<string, string> };
+    if (!/^[a-z][a-z0-9-]{0,62}$/.test(p.name!)) return invalid('name', 'A credential\'s name is lower-case letters, digits and hyphens, starting with a letter, at most 63 characters.');
+    if (!['bearer', 'header', 'query', 'basic', 'oauth2'].includes(sent.kind ?? '')) return invalid('kind', 'A credential\'s kind is one of bearer, header, query, basic, oauth2.');
+    const found = db.find('tool-credentials', p.name!, p.workspace);
+    if (!found && !sent.value && !db.find('secrets', p.name!, p.workspace)) return invalid('value', `A new credential has a value, unless a secret called '${p.name}' holds it already.`);
+    const now = new Date().toISOString();
+    // The value is not kept by the mock: a credential is never read back.
+    const row = found
+      ? db.update('tool-credentials', found.id, { kind: sent.kind, publicFields: sent.publicFields ?? {}, updatedAt: now })!
+      : db.insert('tool-credentials', { id: p.name!, workspace: p.workspace, name: p.name, kind: sent.kind, publicFields: sent.publicFields ?? {}, createdBy: 'Dana Ilić', createdAt: now });
+    return HttpResponse.json(credentialView(row, p.workspace));
+  },
+  'DELETE /api/v1/workspaces/{workspace}/tool-credentials/{name}': (_r, p) => {
+    const found = db.find('tool-credentials', p.name!, p.workspace);
+    if (!found) return problem('studio.not_found', 'There is no such credential.');
+    const { usedBy } = credentialView(found, p.workspace);
+    if (usedBy.length > 0) return problem('studio.catalogue.in_use', `Tools read the credential '${p.name}': ${usedBy.join(', ')}.`, 409, { details: { credential: p.name, tools: usedBy.join(',') } });
+    db.remove('tool-credentials', found.id);
+    return new Response(null, { status: 204 });
+  },
+  'POST /api/v1/workspaces/{workspace}/tool-credentials/{name}:test': async (request, p) => {
+    const found = db.find('tool-credentials', p.name!, p.workspace);
+    if (!found) return problem('studio.not_found', 'There is no such credential.');
+    const { tool } = await body(request) as { tool?: string };
+    const chosen = tool ?? credentialView(found, p.workspace).usedBy[0];
+    if (!chosen) return invalid('tool', `No tool reads the credential '${p.name}': name a tool to try it with.`);
+    return found.kind === 'basic'
+      ? HttpResponse.json({ outcome: 'failed', status: 401, result: 'The service answered 401 Unauthorized.', durationMs: 61 })
+      : HttpResponse.json({ outcome: 'succeeded', status: 200, result: JSON.stringify({ tool: chosen }), durationMs: 92 });
+  },
+  'POST /api/v1/workspaces/{workspace}/mcp-servers': async (request, p) => {
+    const sent = await body(request) as { slug?: string; name?: string; url?: string; headers?: Record<string, string>; headerValues?: Record<string, string>; defaultRisk?: string; toolRisks?: Record<string, string>; allowedTools?: string[] | null };
+    const slug = sent.slug ?? String(sent.name ?? '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    if (!/^[a-z][a-z0-9_]{0,31}$/.test(slug)) return invalid('slug', 'A slug is a lower-case letter, then lower-case letters, digits and single underscores, at most 32 characters, not ending with an underscore.');
+    if (!/^https?:\/\//.test(sent.url ?? '')) return invalid('url', 'An MCP server is reached over Streamable HTTP at an absolute http or https address without credentials in it, at most 2,000 characters.');
+    if (db.find('mcp-servers', slug, p.workspace)) return problem('studio.validation', `The workspace has an MCP server called '${slug}'.`, 409, { errors: [{ field: 'slug', code: 'taken', message: `The workspace has an MCP server called '${slug}'.` }] });
+    const headers = mcpHeaders(slug, sent, p.workspace);
+    if (headers instanceof Response) return headers;
+    const now = new Date().toISOString();
+    const row = db.insert('mcp-servers', {
+      workspace: p.workspace, slug, name: sent.name?.trim() || slug, url: sent.url, enabled: true, defaultRisk: sent.defaultRisk ?? 'StateChanging', headers,
+      toolRisks: sent.toolRisks ?? {}, allowedTools: sent.allowedTools ?? null, tools: [], createdBy: 'Dana Ilić', createdAt: now, updatedAt: now, liveVersions: [],
+    });
+    return HttpResponse.json(toolView(row), { status: 201 });
+  },
+  'PUT /api/v1/workspaces/{workspace}/mcp-servers/{server}': async (request, p) => {
+    const server = db.find('mcp-servers', p.server!, p.workspace);
+    if (!server) return problem('studio.not_found', 'There is no such MCP server.');
+    const sent = await body(request) as { name?: string; url?: string; headers?: Record<string, string>; headerValues?: Record<string, string>; defaultRisk?: string; toolRisks?: Record<string, string>; allowedTools?: string[] | null };
+    if (!/^https?:\/\//.test(sent.url ?? '')) return invalid('url', 'An MCP server is reached over Streamable HTTP at an absolute http or https address without credentials in it, at most 2,000 characters.');
+    const headers = mcpHeaders(String(server.slug), sent, p.workspace);
+    if (headers instanceof Response) return headers;
+    const updated = db.update('mcp-servers', server.id, {
+      name: sent.name?.trim() || server.slug, url: sent.url, headers, defaultRisk: sent.defaultRisk ?? 'StateChanging', toolRisks: sent.toolRisks ?? {},
+      allowedTools: sent.allowedTools ?? null, updatedAt: new Date().toISOString(),
+    })!;
+    return HttpResponse.json(toolView(updated));
+  },
+  'DELETE /api/v1/workspaces/{workspace}/mcp-servers/{server}': (_r, p) => {
+    const server = db.find('mcp-servers', p.server!, p.workspace);
+    if (!server) return problem('studio.not_found', 'There is no such MCP server.');
+    const live = (server.liveVersions as string[] | undefined) ?? [];
+    if (live.length > 0) return problem('studio.catalogue.in_use', `Live versions use the MCP server '${p.server}': ${live.join(', ')}.`, 409, { details: { mcpServer: p.server, versions: live.join(',') } });
+    db.remove('mcp-servers', server.id);
+    return new Response(null, { status: 204 });
+  },
+  'POST /api/v1/workspaces/{workspace}/mcp-servers/{server}:enable': (_r, p) => {
+    const server = db.find('mcp-servers', p.server!, p.workspace);
+    return server ? HttpResponse.json(toolView(db.update('mcp-servers', server.id, { enabled: true })!)) : problem('studio.not_found', 'There is no such MCP server.');
+  },
+  'POST /api/v1/workspaces/{workspace}/mcp-servers/{server}:disable': (_r, p) => {
+    const server = db.find('mcp-servers', p.server!, p.workspace);
+    return server ? HttpResponse.json(toolView(db.update('mcp-servers', server.id, { enabled: false })!)) : problem('studio.not_found', 'There is no such MCP server.');
+  },
+};
+
+// Skills (a skill's page: a version, a file, a difference, a saved edit, the deletes) and the workspace's own quota cap (design 12, section 6.9).
+type SkillContents = Record<string, string>;
+const skillMediaTypes: Readonly<Record<string, string>> = { md: 'text/markdown', txt: 'text/plain', py: 'text/x-python', js: 'text/javascript', json: 'application/json', yaml: 'application/yaml', yml: 'application/yaml', sh: 'text/x-shellscript' };
+const skillMediaType = (path: string) => skillMediaTypes[path.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream';
+const skillRole = (path: string) => (path === 'SKILL.md' ? 'skill' : path.startsWith('scripts/') ? 'script' : 'resource');
+const skillVersionsOf = (skill: string) => db.list('skillVersions').filter((v) => v.skill === skill).sort((a, b) => Number(b.number) - Number(a.number));
+const skillContentsOf = (row: Row | undefined): SkillContents => ({ ...((row?.contents as SkillContents | undefined) ?? {}) });
+function skillVersionView(row: Row): Record<string, unknown> {
+  const { skill: _s, id: _i, contents: _c, pinnedBy: _p, ...view } = row;
+  const entries = Object.entries(skillContentsOf(row)).map(([path, text]) => ({ path, role: skillRole(path), sizeBytes: text.length, mediaType: skillMediaType(path), blobHash: `b${text.length}-${path}` }));
+  return { ...view, frontMatter: view.frontMatter ?? { name: 'skill', description: '' }, entries, sizeBytes: entries.reduce((n, e) => n + e.sizeBytes, 0) };
+}
+function skillDiff(before: SkillContents, after: SkillContents) {
+  return {
+    added: Object.keys(after).filter((p) => !(p in before)).sort(), removed: Object.keys(before).filter((p) => !(p in after)).sort(),
+    changed: Object.keys(after).filter((p) => p in before && before[p] !== after[p]).sort(),
+  };
+}
+const skillView = ({ workspace: _w, ...view }: Row) => view;
+const skillPins = (versions: Row[]) => versions.flatMap((v) => (v.pinnedBy as string[] | undefined) ?? []);
+const skillInUse = (slug: string, pins: string[]) =>
+  problem('studio.catalogue.in_use', `The skill '${slug}' is pinned by ${pins.join(', ')}.`, 409, { details: { kind: 'skill', name: slug, versions: pins.join(',') } });
+
+const quotaKinds = ['tokensPerDay', 'tokensPerMonth', 'costPerDay', 'costPerMonth'] as const;
+function quotasView(row: Row): Record<string, unknown> {
+  const operator = row.operator as Record<string, number | null>;
+  const cap = (row.cap as Record<string, number | null> | null) ?? null;
+  const used: Record<string, number> = { tokensPerDay: 640_000, tokensPerMonth: 9_200_000, costPerDay: 6.1, costPerMonth: 182.4 };
+  const lines = quotaKinds.flatMap((k) => {
+    const given = operator[k] ?? null;
+    const own = cap?.[k] ?? null;
+    const limit = given === null ? own : own === null ? given : Math.min(given, own);
+    return limit === null ? [] : [{ name: k[0]!.toUpperCase() + k.slice(1), limit, used: used[k], unit: k.startsWith('cost') ? String(row.currency) : 'tokens', operator: given, workspace: own }];
+  });
+  return { operator, workspace: cap, lines, currency: row.currency, version: row.version };
+}
+
+const catalogueLibraryRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'GET /api/v1/workspaces/{workspace}/skills/{skill}': (_r, p) => {
+    const skill = db.find('skills', p.skill!, p.workspace);
+    return skill ? HttpResponse.json(skillView(skill)) : problem('studio.not_found', 'There is no such skill.');
+  },
+  'DELETE /api/v1/workspaces/{workspace}/skills/{skill}': (_r, p) => {
+    const skill = db.find('skills', p.skill!, p.workspace);
+    if (!skill) return problem('studio.not_found', 'There is no such skill.');
+    const versions = skillVersionsOf(skill.id);
+    const pins = skillPins(versions);
+    if (pins.length > 0) return skillInUse(p.skill!, pins);
+    for (const v of versions) db.remove('skillVersions', v.id);
+    db.remove('skills', skill.id);
+    return new Response(null, { status: 204 });
+  },
+  'GET /api/v1/workspaces/{workspace}/skills/{skill}/versions/{number}': (_r, p) => {
+    const skill = db.find('skills', p.skill!, p.workspace);
+    const version = skill ? skillVersionsOf(skill.id).find((v) => String(v.number) === p.number) : undefined;
+    return version ? HttpResponse.json(skillVersionView(version)) : problem('studio.not_found', 'There is no such version.');
+  },
+  'DELETE /api/v1/workspaces/{workspace}/skills/{skill}/versions/{number}': (_r, p) => {
+    const skill = db.find('skills', p.skill!, p.workspace);
+    if (!skill) return problem('studio.not_found', 'There is no such skill.');
+    const version = skillVersionsOf(skill.id).find((v) => String(v.number) === p.number);
+    if (!version) return problem('studio.not_found', 'There is no such version.');
+    const pins = skillPins([version]);
+    if (pins.length > 0) return skillInUse(p.skill!, pins);
+    db.remove('skillVersions', version.id);
+    const [latest] = skillVersionsOf(skill.id);
+    if (latest) db.update('skills', skill.id, { latestVersion: latest.number, files: latest.files, version: latest.version });
+    else db.remove('skills', skill.id);
+    return new Response(null, { status: 204 });
+  },
+  'GET /api/v1/workspaces/{workspace}/skills/{skill}/diff': (_r, p, url) => {
+    const skill = db.find('skills', p.skill!, p.workspace);
+    const versions = skill ? skillVersionsOf(skill.id) : [];
+    const from = versions.find((v) => String(v.number) === url.searchParams.get('from'));
+    const to = versions.find((v) => String(v.number) === url.searchParams.get('to'));
+    return from && to ? HttpResponse.json(skillDiff(skillContentsOf(from), skillContentsOf(to))) : problem('studio.not_found', 'There is no such version.');
+  },
+  'POST /api/v1/workspaces/{workspace}/skills/{skill}/versions': async (request, p) => {
+    const skill = db.find('skills', p.skill!, p.workspace);
+    if (!skill) return problem('studio.not_found', 'There is no such skill.');
+    const sent = await body(request) as { basedOn?: number; files?: { path?: string; text?: string; remove?: boolean }[] };
+    if (sent.basedOn === undefined || !sent.files?.length) return invalid('files', 'Give the version the edit started from and the files it changed.');
+    const versions = skillVersionsOf(skill.id);
+    const base = versions.find((v) => Number(v.number) === Number(sent.basedOn));
+    if (!base) return problem('studio.not_found', 'There is no such version.');
+    const contents = skillContentsOf(base);
+    for (const f of sent.files) {
+      if (!f.path) return invalid('files', 'Each file has a path.');
+      if (f.remove) delete contents[f.path];
+      else contents[f.path] = f.text ?? '';
+    }
+    if (!('SKILL.md' in contents)) return invalid('files', 'A skill has a SKILL.md at its root.');
+    const same = versions.find((v) => JSON.stringify(Object.entries(skillContentsOf(v)).sort()) === JSON.stringify(Object.entries(contents).sort()));
+    if (same) return HttpResponse.json(skillView(skill));
+    const latest = versions[0]!;
+    const number = Number(latest.number) + 1;
+    const files = Object.keys(contents).sort();
+    db.insert('skillVersions', {
+      skill: skill.id, number, version: `sk-${String(skill.slug)}-${number}`, createdAt: new Date().toISOString(), createdBy: 'Dana Ilić', files,
+      changes: skillDiff(skillContentsOf(latest), contents), frontMatter: base.frontMatter, contents,
+    });
+    const updated = db.update('skills', skill.id, { latestVersion: number, files, version: `sk-${String(skill.slug)}-${number}`, updatedAt: new Date().toISOString() })!;
+    return HttpResponse.json(skillView(updated), { status: 201 });
+  },
+  'GET /api/v1/workspaces/{workspace}/models/quotas': (_r, p) => {
+    const row = db.find('modelQuotas', p.workspace!);
+    return row ? HttpResponse.json(quotasView(row)) : problem('studio.not_found', 'There are no quotas.');
+  },
+  'PUT /api/v1/workspaces/{workspace}/models/quotas': async (request, p) => {
+    const row = db.find('modelQuotas', p.workspace!);
+    if (!row) return problem('studio.not_found', 'There are no quotas.');
+    const sent = await body(request) as Record<string, number | null | undefined>;
+    const negative = quotaKinds.filter((k) => typeof sent[k] === 'number' && sent[k]! < 0);
+    if (negative.length > 0) return problem('studio.validation', 'A quota is 0 or more; 0 refuses every call.', 400, { errors: negative.map((k) => ({ field: k, code: 'invalid', message: 'A quota is 0 or more.' })) });
+    const operator = row.operator as Record<string, number | null>;
+    const above = quotaKinds.filter((k) => typeof sent[k] === 'number' && operator[k] != null && sent[k]! > operator[k]!);
+    if (above.length > 0) {
+      return problem('studio.policy.exceeds_deployment', `The workspace's quotas cannot be above the operator's: ${above.map((k) => `${k} allows ${operator[k]}, not ${sent[k]}`).join('; ')}.`, 400, {
+        errors: above.map((k) => ({ field: k, code: 'exceeds_deployment', message: `The operator allows ${operator[k]}.` })),
+        details: { rule: `quotas.${above[0]!}`, allowed: String(operator[above[0]!]), asked: String(sent[above[0]!]) },
+      });
+    }
+    const cap = Object.fromEntries(quotaKinds.filter((k) => typeof sent[k] === 'number').map((k) => [k, sent[k]]));
+    const updated = db.update('modelQuotas', row.id, { cap: Object.keys(cap).length > 0 ? cap : null, version: Number(row.version) + 1 })!;
+    return HttpResponse.json(quotasView(updated));
+  },
+};
+
 /** Routes whose answers have their own form. */
 const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   ...identity,
   ...workspaceRoutes,
   ...solutionRoutes,
+  ...catalogueToolRoutes,
+  ...catalogueLibraryRoutes,
   'GET /api/v1/workspaces': (_r, _p, url) => page(db.list('workspaces'), url),
   'GET /api/v1/workspaces/{workspace}': (_r, p) => {
     const row = db.find('workspaces', p.workspace!);
@@ -708,7 +1127,7 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const done = Math.min(3, Number(operation.done ?? 0) + 1);
     db.update('operations', operation.id, { done });
     return HttpResponse.json(done >= 3
-      ? { id: operation.id, state: 'succeeded', progress: 1, result: { link: `/api/v1/workspaces/${String(p.workspace)}/exports/${operation.id}.jsonl` } }
+      ? { id: operation.id, state: 'succeeded', progress: 1, result: { link: `/api/v1/workspaces/${String(p.workspace)}/exports/${operation.id}.jsonl`, sizeBytes: 2048, expiresAt: new Date(Date.now() + 86_400_000).toISOString() } }
       : { id: operation.id, state: 'running', progress: done / 3 });
   },
   'POST /api/v1/workspaces/{workspace}/audit:verify': (_r, p) => HttpResponse.json({ valid: true, checked: db.list('audit', p.workspace).length }),
@@ -757,7 +1176,7 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     db.update('adminWorkspaces', p.workspace!, { state: 'deleting' });
     return HttpResponse.json({ id: `op_${p.workspace}`, state: 'running' }, { status: 202 });
   },
-  'GET /api/v1/admin/policy': () => HttpResponse.json({ tools: { maxRisk: 'Destructive' }, limitCeiling: { maxSteps: 50, maxCost: 5 }, sandbox: { allowed: true, minimumIsolation: 'process' }, captureContent: true }),
+  'GET /api/v1/admin/policy': () => HttpResponse.json({ tools: { maxRisk: 'Destructive' }, limitCeiling: { maxSteps: 50, maxCost: 5 }, sandbox: { allowed: true, minimumIsolation: 'SharedKernel' }, captureContent: true }),
   'GET /api/v1/admin/usage': (_r, _p, url) => page(db.list('adminWorkspaces').map((w) => ({ id: w.id, key: w.slug, label: w.name, cost: (w.usage as { cost?: string } | undefined)?.cost ?? null, inputTokens: 0, outputTokens: 0, calls: 0, unpricedCalls: w.usage ? 0 : 12 })), url),
   'GET /api/v1/workspaces/{workspace}/retention': (_r, p) => {
     const { id: _i, workspace: _w, ...r } = db.find('retention', p.workspace!) ?? { id: '', workspace: '', runsDays: null, sessionsDays: null, transcriptsDays: null };
@@ -804,7 +1223,7 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const name = String(sent.name ?? sent.operation ?? 'tool');
     const { workspace: _w, ...tool } = db.insert('tools', {
       workspace: p.workspace, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, risk: sent.risk ?? 'StateChanging', source: sent.request ? 'http' : 'openapi',
-      waitsForApproval: (sent.risk ?? 'StateChanging') !== 'ReadOnly', ...(sent.request ? { request: sent.request } : {}),
+      waitsForApproval: (sent.risk ?? 'StateChanging') !== 'ReadOnly', enabled: true, builtin: false, ...(sent.request ? { request: sent.request } : {}),
     });
     return HttpResponse.json(tool, { status: 201 });
   },
@@ -835,7 +1254,7 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   },
   'GET /api/v1/workspaces/{workspace}/skills/{skill}/versions': (_r, p, url) => {
     const skill = db.find('skills', p.skill!, p.workspace);
-    return page(db.list('skillVersions').filter((v) => v.skill === skill?.id).map(({ skill: _s, id: _i, ...v }) => ({ ...v, id: String(v.number) })), url);
+    return page(skillVersionsOf(String(skill?.id)).map(({ skill: _s, id: _i, contents: _c, pinnedBy: _p, ...v }) => ({ ...v, id: String(v.number) })), url);
   },
   'GET /api/v1/workspaces/{workspace}/runs/{run}/trace': (_r, p) => {
     const trace = db.list('traces').find((tr) => tr.runId === p.run);
@@ -879,11 +1298,16 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
   'POST /api/v1/public/apps/{token}/messages': () => runStream('Hello from the embedded chat.'),
   'GET /api/v1/workspaces/{workspace}/system/health': () => HttpResponse.json({
     status: 'healthy',
+    checkedAt: new Date().toISOString(),
     components: [
-      { name: 'Prism-Agents', status: 'healthy', reachable: true, version: '3.4.1', supported: true },
-      { name: 'Prism AI Workflow', status: 'healthy', reachable: true, version: '2.1.0', supported: true },
-      { name: 'Prism Gateway', status: 'healthy', reachable: true, version: '1.9.2', supported: true },
-      { name: 'Prism-RAG', status: 'healthy', reachable: true, version: '5.0.3', supported: true },
+      { name: 'prism-agents', status: 'healthy', reachable: true, version: '3.4.1', supported: true, required: true, affects: [] },
+      { name: 'prism-workflow', status: 'healthy', reachable: true, version: '2.1.0', supported: true, required: true, affects: [] },
+      { name: 'prism-gateway', status: 'healthy', reachable: true, version: '1.9.2', supported: true, required: true, affects: [] },
+      { name: 'prism-rag', status: 'healthy', reachable: true, version: '5.0.3', supported: true, required: false, affects: [] },
+    ],
+    checks: [
+      { name: 'provisioning', status: 'healthy', summary: 'Every workspace is provisioned in every component.' },
+      { name: 'audit-outbox', status: 'healthy', summary: 'No audit records are waiting to be written.', value: 0 },
     ],
   }),
 };
@@ -991,18 +1415,48 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
   },
   { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/sandboxes'), resolve: (params) => HttpResponse.json(db.list('sandboxes', params.workspace).map(({ workspace: _w, ...x }) => x)) },
   {
+    // Saved within the policy in force, as SandboxProfileService.PutAsync: a profile outside it is refused, each rule on its field.
     method: 'PUT', ...compile('/api/v1/workspaces/{workspace}/sandboxes/{slug}'),
     resolve: async (params, _url, request) => {
-      const sent = await body(request) as { allowedDestinations?: string[] };
+      const sent = await body(request) as { isolation?: string; limits?: Record<string, number | string | null>; allowedDestinations?: string[]; idleLimitSeconds?: number };
+      const levels = ['SharedKernel', 'UserSpaceKernel', 'VirtualMachine'];
+      if (!levels.includes(sent.isolation ?? '')) return invalid('isolation', `A profile's isolation is one of ${levels.join(', ')}.`);
+      const effective = policyView(db.find('policies', params.workspace!)!).effective as { sandboxAllowed?: boolean; minimumIsolation?: string; widestLimits?: Record<string, number | string | null> };
+      const seconds = (v: unknown) => (typeof v === 'string' ? v.split(':').reduce((n, part) => n * 60 + Number(part), 0) : typeof v === 'number' ? v : null);
+      const outside: string[] = [];
+      if (effective.sandboxAllowed === false) outside.push('sandbox.allowed is false: the workspace uses no sandbox');
+      if (levels.indexOf(sent.isolation!) < levels.indexOf(effective.minimumIsolation ?? '')) outside.push(`sandbox.minimumIsolation is ${effective.minimumIsolation}, above ${sent.isolation}`);
+      for (const name of ['processors', 'memoryBytes', 'wallClock', 'outputBytes']) {
+        const allowed = name === 'wallClock' ? seconds(effective.widestLimits?.[name]) : (effective.widestLimits?.[name] as number | null | undefined) ?? null;
+        const asked = name === 'wallClock' ? seconds(sent.limits?.[name]) : (sent.limits?.[name] as number | null | undefined) ?? null;
+        if (allowed !== null && (asked === null || asked > allowed)) outside.push(`sandbox.widestLimits.${name} is ${allowed}, below ${asked ?? 'no limit'}`);
+      }
+      if (outside.length > 0) {
+        return problem('studio.catalogue.outside_policy', `The profile is outside the workspace's policy: ${outside.join('; ')}.`, 422, { errors: outside.map((o) => ({ field: o.split(' ')[0], code: 'outside_policy', message: o })) });
+      }
       const found = db.list('sandboxes', params.workspace).find((x) => x.slug === params.slug);
-      const outside = (sent.allowedDestinations ?? []).length > 0;
-      const changes = { ...sent, withinPolicy: !outside, outsideRules: outside ? ['No outbound network from sandboxes'] : [] };
-      const row = found ? db.update('sandboxes', found.id, changes)! : db.insert('sandboxes', { workspace: params.workspace, slug: params.slug, isolation: 'container', limits: {}, allowedDestinations: [], idleLimitSeconds: 300, registrationHash: 'h', ...changes });
+      const changes = { isolation: sent.isolation, limits: sent.limits ?? {}, allowedDestinations: sent.allowedDestinations ?? [], idleLimitSeconds: sent.idleLimitSeconds ?? 300, registrationHash: `h-${Date.now().toString(36)}`, withinPolicy: true, outsideRules: [] };
+      const row = found ? db.update('sandboxes', found.id, changes)! : db.insert('sandboxes', { workspace: params.workspace, slug: params.slug, ...changes });
       const { workspace: _w, ...view } = row;
       return HttpResponse.json(view);
     },
   },
-  { method: 'POST', ...compile('/api/v1/workspaces/{workspace}/sandboxes/{slug}:probe'), resolve: () => HttpResponse.json({ isolation: 'container', healthy: true }) },
+  {
+    method: 'DELETE', ...compile('/api/v1/workspaces/{workspace}/sandboxes/{slug}'),
+    resolve: (params) => {
+      const found = db.list('sandboxes', params.workspace).find((x) => x.slug === params.slug);
+      if (!found) return problem('studio.not_found', 'There is no such profile.');
+      db.remove('sandboxes', found.id);
+      return new Response(null, { status: 204 });
+    },
+  },
+  {
+    method: 'POST', ...compile('/api/v1/workspaces/{workspace}/sandboxes/{slug}:probe'),
+    resolve: (params) => {
+      const found = db.list('sandboxes', params.workspace).find((x) => x.slug === params.slug);
+      return found ? HttpResponse.json({ isolation: found.isolation, healthy: true }) : problem('studio.not_found', 'There is no such profile.');
+    },
+  },
   {
     method: 'POST', ...compile('/api/v1/workspaces/{workspace}/sandboxes/{slug}:run'),
     resolve: async (_params, _url, request) => {
@@ -1202,13 +1656,22 @@ for (const served of servedByT6_6) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
-// T8.2 serves tools, the OpenAPI import, a tool's test and the tool credentials; the mock keeps answering them in mock mode.
+// T8.2 serves tools, a tool's page (read, change, switch, delete), the OpenAPI import, a tool's test and the tool credentials; the mock keeps
+// answering them in mock mode.
 const servedByT8_2 = [
   'GET /api/v1/workspaces/{workspace}/tools',
   'POST /api/v1/workspaces/{workspace}/tools',
   'POST /api/v1/workspaces/{workspace}/tools:from-openapi',
   'POST /api/v1/workspaces/{workspace}/tools/{slug}:test',
+  'GET /api/v1/workspaces/{workspace}/tools/{slug}',
+  'PUT /api/v1/workspaces/{workspace}/tools/{slug}',
+  'DELETE /api/v1/workspaces/{workspace}/tools/{slug}',
+  'POST /api/v1/workspaces/{workspace}/tools/{slug}:enable',
+  'POST /api/v1/workspaces/{workspace}/tools/{slug}:disable',
   'GET /api/v1/workspaces/{workspace}/tool-credentials',
+  'PUT /api/v1/workspaces/{workspace}/tool-credentials/{name}',
+  'DELETE /api/v1/workspaces/{workspace}/tool-credentials/{name}',
+  'POST /api/v1/workspaces/{workspace}/tool-credentials/{name}:test',
 ] as const;
 for (const served of servedByT8_2) {
   const [method, path] = served.split(' ') as [Method, string];
@@ -1222,6 +1685,12 @@ const servedByT8_4 = [
   'GET /api/v1/workspaces/{workspace}/skills',
   'POST /api/v1/workspaces/{workspace}/skills:import',
   'GET /api/v1/workspaces/{workspace}/skills/{skill}/versions',
+  'GET /api/v1/workspaces/{workspace}/skills/{skill}',
+  'DELETE /api/v1/workspaces/{workspace}/skills/{skill}',
+  'POST /api/v1/workspaces/{workspace}/skills/{skill}/versions',
+  'GET /api/v1/workspaces/{workspace}/skills/{skill}/versions/{number}',
+  'DELETE /api/v1/workspaces/{workspace}/skills/{skill}/versions/{number}',
+  'GET /api/v1/workspaces/{workspace}/skills/{skill}/diff',
 ] as const;
 for (const served of servedByT8_4) {
   const [method, path] = served.split(' ') as [Method, string];
@@ -1229,13 +1698,29 @@ for (const served of servedByT8_4) {
   const route = { method, path, servedBy: 'T8.4' } as unknown as PendingRoute;
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
+// A file of a skill's version: its path is a catch-all ({**path}), slashes and all, answered with its media type.
+doubles.push({
+  method: 'GET', pattern: /^\/api\/v1\/workspaces\/([^/]+)\/skills\/([^/]+)\/versions\/(\d+)\/files\/(.+)$/, names: ['workspace', 'skill', 'number', 'path'],
+  resolve: (params) => {
+    const skill = db.find('skills', params.skill!, params.workspace);
+    const version = skill ? skillVersionsOf(skill.id).find((v) => String(v.number) === params.number) : undefined;
+    const text = version ? skillContentsOf(version)[params.path!] : undefined;
+    return text === undefined ? problem('studio.not_found', 'The version has no such file.') : new Response(text, { headers: { 'Content-Type': skillMediaType(params.path!) } });
+  },
+});
 
-// T8.3 serves the MCP servers, their refresh and the acceptance of their tools; the mock keeps answering them in mock mode.
+// T8.3 serves the MCP servers, their registration (read, change, switch, delete), their refresh and the acceptance of their tools; the mock keeps
+// answering them in mock mode.
 const servedByT8_3 = [
   'GET /api/v1/workspaces/{workspace}/mcp-servers',
   'POST /api/v1/workspaces/{workspace}/mcp-servers',
   'POST /api/v1/workspaces/{workspace}/mcp-servers/{server}:refresh',
   'POST /api/v1/workspaces/{workspace}/mcp-servers/{server}:accept-tools',
+  'GET /api/v1/workspaces/{workspace}/mcp-servers/{server}',
+  'PUT /api/v1/workspaces/{workspace}/mcp-servers/{server}',
+  'DELETE /api/v1/workspaces/{workspace}/mcp-servers/{server}',
+  'POST /api/v1/workspaces/{workspace}/mcp-servers/{server}:enable',
+  'POST /api/v1/workspaces/{workspace}/mcp-servers/{server}:disable',
 ] as const;
 for (const served of servedByT8_3) {
   const [method, path] = served.split(' ') as [Method, string];
@@ -1315,6 +1800,406 @@ for (const served of servedByT9_6) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// An app's triggers and channels, a run started from its page, and a chat session renamed, pinned or deleted (T9.1, T9.4, T9.6): served by
+// Studio; the mock answers them in mock mode with the server's rules of kind and its field errors. Put first, so that they answer before the
+// shapes of the lists above.
+const withoutOwner = ({ workspace: _w, app: _a, ...rest }: Row) => rest;
+const fieldError = (field: string, message: string, status = 400) => problem('studio.validation', message, status, { errors: [{ field, code: 'invalid', message }] });
+const appOf = (p: Record<string, string>) => db.find('apps', p.app!, p.workspace);
+const nextDue = () => new Date(Date.now() + 3_600_000).toISOString();
+const appRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/schedules': (_r, p, url) => {
+    const app = appOf(p);
+    return app ? page(db.list('schedules').filter((s) => s.app === app.id).map(withoutOwner), url) : problem('studio.not_found', 'No such app.');
+  },
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/schedules': async (request, p) => {
+    const app = appOf(p);
+    if (!app) return problem('studio.not_found', 'No such app.');
+    if (app.kind !== 'schedule') return fieldError('app', 'Only an app of kind schedule has schedules.');
+    const sent = await body(request) as { cron?: string; timeZone?: string; input?: { text?: string; fields?: unknown }; onMissed?: string; enabled?: boolean };
+    if ((sent.cron ?? '').trim().split(/\s+/).length !== 5) return fieldError('cron', 'Give five cron fields, such as 0 9 * * 1-5.');
+    const now = new Date().toISOString();
+    const enabled = sent.enabled ?? true;
+    const row = db.insert('schedules', {
+      app: app.id, workspace: p.workspace, cron: sent.cron!.trim(), timeZone: sent.timeZone?.trim() || 'UTC', input: { text: sent.input?.text ?? '', fields: sent.input?.fields ?? {} },
+      onMissed: sent.onMissed ?? 'run_once', enabled, nextDueAt: enabled ? nextDue() : null, consecutiveFailures: 0, createdAt: now, updatedAt: now,
+    });
+    return HttpResponse.json(withoutOwner(row), { status: 201 });
+  },
+  'PATCH /api/v1/workspaces/{workspace}/apps/{app}/schedules/{schedule}': async (request, p) => {
+    const row = db.find('schedules', p.schedule!);
+    if (!row) return problem('studio.not_found', 'The app has no such schedule.');
+    const sent = await body(request) as { cron?: string; timeZone?: string; input?: { text?: string; fields?: unknown }; onMissed?: string; enabled?: boolean };
+    if (sent.cron !== undefined && sent.cron.trim().split(/\s+/).length !== 5) return fieldError('cron', 'Give five cron fields, such as 0 9 * * 1-5.');
+    const enabled = sent.enabled ?? Boolean(row.enabled);
+    const changed = db.update('schedules', row.id, {
+      ...(sent.cron !== undefined ? { cron: sent.cron.trim() } : {}), ...(sent.timeZone !== undefined ? { timeZone: sent.timeZone.trim() || 'UTC' } : {}),
+      ...(sent.input ? { input: { text: sent.input.text ?? '', fields: sent.input.fields ?? {} } } : {}), ...(sent.onMissed ? { onMissed: sent.onMissed } : {}),
+      enabled, nextDueAt: enabled ? nextDue() : null, ...(enabled && !row.enabled ? { consecutiveFailures: 0 } : {}), updatedAt: new Date().toISOString(),
+    })!;
+    return HttpResponse.json(withoutOwner(changed));
+  },
+  'DELETE /api/v1/workspaces/{workspace}/apps/{app}/schedules/{schedule}': (_r, p) =>
+    (db.remove('schedules', p.schedule!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'The app has no such schedule.')),
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/webhook': (_r, p) => {
+    const app = appOf(p);
+    const hook = app ? db.find('webhooks', app.id) : undefined;
+    return hook ? HttpResponse.json(withoutOwner(hook)) : problem('studio.not_found', 'The app has no webhook.');
+  },
+  'PUT /api/v1/workspaces/{workspace}/apps/{app}/webhook': async (request, p) => {
+    const app = appOf(p);
+    if (!app) return problem('studio.not_found', 'No such app.');
+    if (app.kind !== 'webhook') return fieldError('app', 'Only an app of kind webhook has a webhook.');
+    const sent = await body(request) as Record<string, unknown>;
+    const current = db.find('webhooks', app.id);
+    const security = String(sent.security ?? current?.security ?? 'hmac');
+    if (current && sent.security !== undefined && sent.security !== current.security) return fieldError('security', 'A webhook\'s kind of security is fixed when it is made.');
+    const addresses = (sent.allowedAddresses as string[] | undefined) ?? (current?.allowedAddresses as string[] | undefined) ?? [];
+    if (security === 'none' && addresses.length === 0) return fieldError('allowedAddresses', 'A webhook of the kind none takes calls only from the addresses it names.');
+    if (security === 'basic' && !String(sent.username ?? current?.username ?? '').trim()) return fieldError('username', 'The kind basic needs a user name.');
+    const now = new Date().toISOString();
+    const settings = {
+      methods: sent.methods ?? current?.methods ?? ['POST'], allowedAddresses: addresses, enabled: sent.enabled ?? current?.enabled ?? true,
+      respond: sent.respond ?? current?.respond ?? 'accepted', replayWindowSeconds: sent.replayWindowSeconds ?? current?.replayWindowSeconds ?? 300,
+      resultTimeoutSeconds: sent.resultTimeoutSeconds ?? current?.resultTimeoutSeconds ?? 30,
+      ...(sent.header !== undefined ? { header: sent.header } : {}), ...(sent.username !== undefined ? { username: sent.username } : {}),
+      ...(sent.issuer !== undefined ? { issuer: sent.issuer } : {}), ...(sent.audience !== undefined ? { audience: sent.audience } : {}), updatedAt: now,
+    };
+    if (current) return HttpResponse.json({ webhook: withoutOwner(db.update('webhooks', current.id, settings)!) });
+    const prefix = Math.random().toString(36).slice(2, 14).padEnd(12, '0');
+    const made = db.insert('webhooks', { id: app.id, workspace: p.workspace, url: `/api/v1/hooks/apps/${prefix}…`, tokenPrefix: prefix, security, ...settings, createdAt: now, rotatedAt: now });
+    return HttpResponse.json({ webhook: withoutOwner(made), url: `/api/v1/hooks/apps/${prefix}${Math.random().toString(36).slice(2)}`, ...(security === 'none' ? {} : { secret: `whs_${Math.random().toString(36).slice(2)}` }) }, { status: 201 });
+  },
+  'DELETE /api/v1/workspaces/{workspace}/apps/{app}/webhook': (_r, p) => {
+    const app = appOf(p);
+    return app && db.remove('webhooks', app.id) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'The app has no webhook.');
+  },
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/webhook:rotate': async (request, p) => {
+    const app = appOf(p);
+    const hook = app ? db.find('webhooks', app.id) : undefined;
+    if (!hook) return problem('studio.not_found', 'The app has no webhook.');
+    if (hook.security === 'none') return fieldError('security', 'A webhook of the kind none has no secret to rotate.');
+    const { overlapSeconds = 86_400 } = await body(request) as { overlapSeconds?: number };
+    const now = Date.now();
+    const rotated = db.update('webhooks', hook.id, { rotatedAt: new Date(now).toISOString(), previousSecretExpiresAt: overlapSeconds > 0 ? new Date(now + overlapSeconds * 1000).toISOString() : null })!;
+    return HttpResponse.json({ webhook: withoutOwner(rotated), secret: `whs_${Math.random().toString(36).slice(2)}` });
+  },
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/webhook/calls': (_r, p, url) => {
+    const app = appOf(p);
+    return app ? page(db.list('webhookCalls').filter((c) => c.app === app.id).map(withoutOwner), url) : problem('studio.not_found', 'No such app.');
+  },
+  'GET /api/v1/workspaces/{workspace}/apps/{app}/event': (_r, p) => {
+    const app = appOf(p);
+    return app ? HttpResponse.json({ topic: (app.eventTopic as string | undefined) ?? null }) : problem('studio.not_found', 'No such app.');
+  },
+  'PUT /api/v1/workspaces/{workspace}/apps/{app}/event': async (request, p) => {
+    const app = appOf(p);
+    if (!app) return problem('studio.not_found', 'No such app.');
+    const topic = String((await body(request) as { topic?: string }).topic ?? '').trim();
+    if (topic && !/^(\*|#|[A-Za-z0-9_-]+)(\.(\*|#|[A-Za-z0-9_-]+))*$/.test(topic)) return fieldError('topic', 'A topic is dot-separated segments of letters, digits, hyphens and underscores, or * and #.');
+    if (topic && (app.design as { kind?: string }).kind !== 'flow') return fieldError('topic', 'Only an app of a flow starts on an event.');
+    db.update('apps', app.id, { eventTopic: topic || undefined });
+    return HttpResponse.json({ topic: topic || null });
+  },
+  'GET /api/v1/workspaces/{workspace}/channel-platforms': () => HttpResponse.json(db.list('channelPlatforms')),
+  'GET /api/v1/workspaces/{workspace}/channels': (_r, p, url) => page(db.list('channels', p.workspace), url),
+  'POST /api/v1/workspaces/{workspace}/channels': async (request, p) => {
+    const sent = await body(request) as { name?: string; platform?: string; app?: string; settings?: Record<string, unknown>; groupMode?: string; identity?: string };
+    const platform = db.find('channelPlatforms', String(sent.platform ?? ''));
+    if (!platform) return problem('studio.channel.platform_unknown', `No platform '${String(sent.platform)}' is installed.`, 422);
+    if (!sent.name?.trim()) return fieldError('name', 'A channel is named in 1 to 100 characters.');
+    if (db.list('channels', p.workspace).some((c) => c.name === sent.name!.trim())) return problem('studio.channel.name_taken', `The workspace has a channel called '${sent.name}'.`, 409, { errors: [{ field: 'name', code: 'taken', message: 'The name is taken.' }] });
+    const secrets = Object.entries((platform.configSchema as { properties?: Record<string, { format?: string }> }).properties ?? {}).filter(([, s]) => s.format === 'secret').map(([n]) => n);
+    const settings = Object.fromEntries(Object.entries(sent.settings ?? {}).filter(([k]) => !secrets.includes(k)));
+    const now = new Date().toISOString();
+    const id = crypto.randomUUID();
+    const row = db.insert('channels', {
+      id, workspace: p.workspace, name: sent.name.trim(), platform: platform.id, app: sent.app, settings, enabled: false, groupMode: sent.groupMode ?? 'mention', identity: sent.identity ?? 'visitor',
+      secretSettings: secrets.filter((s) => typeof sent.settings?.[s] === 'string' && sent.settings[s] !== ''), webhookPath: `/api/v1/hooks/channels/${id}`,
+      runtime: { state: 'idle', updatedAt: now }, createdAt: now, updatedAt: now,
+    });
+    const { workspace: _w, ...view } = row;
+    return HttpResponse.json(view, { status: 201 });
+  },
+  'PUT /api/v1/workspaces/{workspace}/channels/{channel}': async (request, p) => {
+    const row = db.find('channels', p.channel!, p.workspace);
+    if (!row) return problem('studio.not_found', 'There is no such channel.');
+    const sent = await body(request) as { name?: string; settings?: Record<string, unknown>; groupMode?: string; identity?: string };
+    if (!sent.name?.trim()) return fieldError('name', 'A channel is named in 1 to 100 characters.');
+    const platform = db.find('channelPlatforms', String(row.platform))!;
+    const secrets = Object.entries((platform.configSchema as { properties?: Record<string, { format?: string }> }).properties ?? {}).filter(([, s]) => s.format === 'secret').map(([n]) => n);
+    const given = secrets.filter((s) => typeof sent.settings?.[s] === 'string' && sent.settings[s] !== '');
+    const { workspace: _w, ...view } = db.update('channels', row.id, {
+      name: sent.name.trim(), settings: Object.fromEntries(Object.entries(sent.settings ?? {}).filter(([k]) => !secrets.includes(k))), groupMode: sent.groupMode ?? row.groupMode,
+      identity: sent.identity ?? row.identity, secretSettings: [...new Set([...(row.secretSettings as string[]), ...given])].sort(), updatedAt: new Date().toISOString(),
+    })!;
+    return HttpResponse.json(view);
+  },
+  'GET /api/v1/workspaces/{workspace}/channels/{channel}': (_r, p) => {
+    const row = db.find('channels', p.channel!, p.workspace);
+    if (!row) return problem('studio.not_found', 'There is no such channel.');
+    const { workspace: _w, ...view } = row;
+    return HttpResponse.json(view);
+  },
+  'DELETE /api/v1/workspaces/{workspace}/channels/{channel}': (_r, p) =>
+    (db.remove('channels', p.channel!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'There is no such channel.')),
+  'POST /api/v1/workspaces/{workspace}/channels/{channel}:enable': (_r, p) => {
+    const row = db.find('channels', p.channel!, p.workspace);
+    if (!row) return problem('studio.not_found', 'There is no such channel.');
+    const platform = db.find('channelPlatforms', String(row.platform));
+    const required = ((platform?.configSchema as { required?: string[] } | undefined)?.required ?? []);
+    const missing = required.filter((r) => !(row.secretSettings as string[]).includes(r) && !(r in (row.settings as Record<string, unknown>)));
+    if (missing.length > 0) {
+      return problem('studio.channel.refused', 'The platform refused the channel\'s settings.', 422, { errors: missing.map((m) => ({ field: `settings.${m}`, code: 'refused', message: `${m} is missing.` })) });
+    }
+    const now = new Date().toISOString();
+    const { workspace: _w, ...view } = db.update('channels', row.id, { enabled: true, runtime: { state: 'connected', updatedAt: now, connectedAt: now }, updatedAt: now })!;
+    return HttpResponse.json(view);
+  },
+  'POST /api/v1/workspaces/{workspace}/channels/{channel}:disable': (_r, p) => {
+    const row = db.find('channels', p.channel!, p.workspace);
+    if (!row) return problem('studio.not_found', 'There is no such channel.');
+    const now = new Date().toISOString();
+    const { workspace: _w, ...view } = db.update('channels', row.id, { enabled: false, runtime: { state: 'idle', updatedAt: now }, updatedAt: now })!;
+    return HttpResponse.json(view);
+  },
+  'POST /api/v1/workspaces/{workspace}/apps/{app}/runs': async (request, p) => {
+    const app = appOf(p);
+    if (!app) return problem('studio.not_found', 'No such app.');
+    if (!app.enabled) return problem('studio.app.disabled', `The app '${String(app.slug)}' is disabled.`, 409);
+    const sent = await body(request) as { input?: { text?: string } };
+    if (!sent.input?.text) return fieldError('input.text', 'The run needs input.text.');
+    return runStream(`Done: ${sent.input.text}`, 0, { design: (app.design as { slug?: string }).slug, version: app.liveVersion, mode: 'live' });
+  },
+  'PATCH /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}': async (request, p) => {
+    const row = db.find('sessions', p.session!, p.workspace);
+    if (!row) return problem('studio.not_found', 'No such session.');
+    const sent = await body(request) as { title?: string; pinned?: boolean };
+    const { workspace: _w, app: _a, ...view } = db.update('sessions', row.id, {
+      ...(typeof sent.title === 'string' ? { title: sent.title } : {}), ...(typeof sent.pinned === 'boolean' ? { pinned: sent.pinned } : {}),
+    })!;
+    return HttpResponse.json(view);
+  },
+  'DELETE /api/v1/workspaces/{workspace}/apps/{app}/sessions/{session}': (_r, p) =>
+    (db.remove('sessions', p.session!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'No such session.')),
+  'GET /api/v1/workspaces/{workspace}/webhook-subscriptions': (_r, p, url) => page(db.list('webhookSubscriptions', p.workspace), url),
+  'POST /api/v1/workspaces/{workspace}/webhook-subscriptions': async (request, p) => {
+    const sent = await body(request) as { url?: string; events?: string[]; description?: string; enabled?: boolean };
+    if (!/^https:\/\//.test(sent.url ?? '')) return fieldError('url', 'The address is an https address.');
+    if (!sent.events?.length) return fieldError('events', 'Choose at least one event.');
+    const now = new Date().toISOString();
+    const { workspace: _w, ...view } = db.insert('webhookSubscriptions', { id: crypto.randomUUID(), workspace: p.workspace, url: sent.url, events: sent.events, description: sent.description || null, enabled: sent.enabled ?? true, createdAt: now, updatedAt: now });
+    return HttpResponse.json({ ...view, secret: `whsec_${Math.random().toString(36).slice(2)}` }, { status: 201 });
+  },
+  'PATCH /api/v1/workspaces/{workspace}/webhook-subscriptions/{id}': async (request, p) => {
+    const row = db.find('webhookSubscriptions', p.id!, p.workspace);
+    if (!row) return problem('studio.not_found', 'No such outbound webhook.');
+    const sent = await body(request) as Record<string, unknown>;
+    if (sent.url !== undefined && !/^https:\/\//.test(String(sent.url))) return fieldError('url', 'The address is an https address.');
+    const { workspace: _w, ...view } = db.update('webhookSubscriptions', row.id, { ...sent, updatedAt: new Date().toISOString() })!;
+    return HttpResponse.json(view);
+  },
+  'DELETE /api/v1/workspaces/{workspace}/webhook-subscriptions/{id}': (_r, p) =>
+    (db.remove('webhookSubscriptions', p.id!) ? new Response(null, { status: 204 }) : problem('studio.not_found', 'No such outbound webhook.')),
+  'POST /api/v1/workspaces/{workspace}/webhook-subscriptions/{id}:rotate': async (request, p) => {
+    const row = db.find('webhookSubscriptions', p.id!, p.workspace);
+    if (!row) return problem('studio.not_found', 'No such outbound webhook.');
+    const { overlapSeconds = 86_400 } = await body(request) as { overlapSeconds?: number };
+    const { workspace: _w, ...view } = db.update('webhookSubscriptions', row.id, { previousSecretExpiresAt: overlapSeconds > 0 ? new Date(Date.now() + overlapSeconds * 1000).toISOString() : null })!;
+    return HttpResponse.json({ ...view, secret: `whsec_${Math.random().toString(36).slice(2)}` });
+  },
+  'GET /api/v1/workspaces/{workspace}/webhook-subscriptions/{id}/deliveries': (_r, p, url) =>
+    page(db.list('webhookDeliveries').filter((d) => d.subscription === p.id).map(({ subscription: _s, ...d }) => d), url),
+};
+for (const [served, resolver] of Object.entries(appRoutes).reverse()) {
+  if (resolver === undefined) continue;
+  const [method, path] = served.split(' ') as [Method, string];
+  const route = { method, path, servedBy: 'T9.4' } as unknown as PendingRoute;
+  doubles.unshift({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
+// Evaluation sets set up, their cases, a run saved as a case and an evaluation run cancelled (T11.5); the deployment's components and an audit
+// export's file (T11.4): served by Studio; the mock answers them in mock mode with the server's rules and field errors. Put first, so that they
+// answer before the shapes of the evaluation routes above.
+const evaluationFieldError = (field: string, message: string) => problem('studio.validation', message, 400, { errors: [{ field, code: 'invalid', message }] });
+const evaluationInvalid = (message: string) => problem('studio.evaluation.invalid', message, 400, { errors: [{ field: 'cases', code: 'invalid', message }] });
+const evaluationGraders = ['coherence', 'fluency', 'relevance'];
+const evaluationExpectKeys = ['status', 'endReason', 'tools', 'output', 'citations', 'maxCost', 'maxSteps', 'maxTokens'];
+const evaluationSetOf = (p: Record<string, string>) => db.list('evaluationSets', p.workspace).find((s) => s.slug === p.set || s.id === p.set);
+const evaluationCasesOf = (set: Row) => db.list('evaluationCases').filter((c) => c.set === set.id);
+const evaluationSetView = ({ workspace: _w, ...s }: Row) => ({ graders: [], minPassRate: 1, createdAt: new Date().toISOString(), ...s, cases: evaluationCasesOf(s as Row).length });
+const evaluationCaseView = ({ set: _s, ...c }: Row) => c;
+/** A case in the component's form checked as the server checks it: what is wrong, in its words, or nothing. */
+function evaluationCaseProblem(c: unknown, where: string): string | undefined {
+  if (c === null || typeof c !== 'object' || Array.isArray(c)) return `${where}: a case is a JSON object.`;
+  const given = c as Record<string, unknown>;
+  const unknown = Object.keys(given).find((k) => !['id', 'input', 'history', 'tags', 'expect'].includes(k));
+  if (unknown) return `${where}: '${unknown}' is not a key here; the keys are id, input, history, tags, expect.`;
+  if (typeof given.id !== 'string' || given.id === '') return `${where}: a case has an 'id'.`;
+  if (typeof given.input !== 'string') return `${where} ('${given.id}'): a case has an 'input', what the user says.`;
+  const expect = given.expect as Record<string, unknown> | undefined;
+  const wrong = expect && Object.keys(expect).find((k) => !evaluationExpectKeys.includes(k));
+  if (wrong) return `${where} ('${given.id}') expect: '${wrong}' is not a key here; the keys are ${evaluationExpectKeys.join(', ')}.`;
+  return undefined;
+}
+function addEvaluationCases(set: Row, cases: Record<string, unknown>[], replace: boolean, sourceRun?: string): Row[] | Response {
+  const kept = replace ? [] : evaluationCasesOf(set);
+  const taken = cases.find((c, i) => kept.some((k) => k.key === c.id) || cases.findIndex((x) => x.id === c.id) !== i);
+  if (taken) return problem('studio.evaluation.case_exists', `The set has a case '${String(taken.id)}' already.`, 409);
+  if (replace) for (const old of evaluationCasesOf(set)) db.remove('evaluationCases', old.id);
+  const added = cases.map((c) => db.insert('evaluationCases', {
+    set: set.id, key: c.id, input: c.input, history: c.history ?? [], tags: c.tags ?? [], ...(c.expect ? { expect: c.expect } : {}), enabled: true, ...(sourceRun ? { sourceRun } : {}),
+  }));
+  db.update('evaluationSets', set.id, { cases: evaluationCasesOf(set).length });
+  return added;
+}
+const evaluationRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets': (_r, p, url) => page(db.list('evaluationSets', p.workspace).map(evaluationSetView), url),
+  'POST /api/v1/workspaces/{workspace}/evaluation-sets': async (request, p) => {
+    const sent = await body(request) as { name?: string; slug?: string; solution?: string; design?: string; minPassRate?: number; graders?: string[] };
+    const name = sent.name?.trim() ?? '';
+    if (name.length === 0 || name.length > 200) return evaluationFieldError('name', "name is the set's name, of 1 to 200 characters.");
+    if (!sent.solution || !sent.design) return evaluationFieldError('design', 'design is the design the set evaluates: solution with design, or design as solution/design.');
+    const slug = sent.slug?.trim() ?? name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(slug) || slug.length > 60) return evaluationFieldError('slug', 'slug is lower-case letters, digits and single hyphens, beginning with a letter, of at most 60 characters.');
+    if (sent.minPassRate !== undefined && (sent.minPassRate < 0 || sent.minPassRate > 1)) return evaluationFieldError('minPassRate', 'minPassRate is the share of cases a run must pass, from 0 to 1.');
+    const unknown = (sent.graders ?? []).find((g) => !evaluationGraders.includes(g));
+    if (unknown) return evaluationFieldError('graders', `'${unknown}' is not a grader; the graders are ${evaluationGraders.join(', ')}.`);
+    const solution = db.find('solutions', sent.solution, p.workspace);
+    const design = solution && db.list('designs', p.workspace).find((d) => d.slug === sent.design && d.solution === solution.id);
+    if (!solution || !design) return problem('studio.not_found', 'There is no such design.');
+    if (db.list('evaluationSets', p.workspace).some((s) => s.slug === slug)) return problem('studio.evaluation.set_exists', `The workspace has an evaluation set '${slug}' already.`, 409);
+    const row = db.insert('evaluationSets', {
+      workspace: p.workspace, slug, name, design: design.slug, designId: design.id, solution: solution.slug, cases: 0, graders: sent.graders ?? [], minPassRate: sent.minPassRate ?? 1,
+      createdAt: new Date().toISOString(),
+    });
+    return HttpResponse.json(evaluationSetView(row), { status: 201 });
+  },
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}': (_r, p) => {
+    const set = evaluationSetOf(p);
+    return set ? HttpResponse.json(evaluationSetView(set)) : problem('studio.not_found', 'There is no such evaluation set.');
+  },
+  'PATCH /api/v1/workspaces/{workspace}/evaluation-sets/{set}': async (request, p) => {
+    const set = evaluationSetOf(p);
+    if (!set) return problem('studio.not_found', 'There is no such evaluation set.');
+    const sent = await body(request) as { name?: string; minPassRate?: number; graders?: string[] };
+    if (sent.name !== undefined && (sent.name.trim().length === 0 || sent.name.trim().length > 200)) return evaluationFieldError('name', "name is the set's name, of 1 to 200 characters.");
+    if (sent.minPassRate !== undefined && (sent.minPassRate < 0 || sent.minPassRate > 1)) return evaluationFieldError('minPassRate', 'minPassRate is the share of cases a run must pass, from 0 to 1.');
+    const unknown = (sent.graders ?? []).find((g) => !evaluationGraders.includes(g));
+    if (unknown) return evaluationFieldError('graders', `'${unknown}' is not a grader; the graders are ${evaluationGraders.join(', ')}.`);
+    const changed = db.update('evaluationSets', set.id, {
+      ...(sent.name !== undefined ? { name: sent.name.trim() } : {}), ...(sent.minPassRate !== undefined ? { minPassRate: sent.minPassRate } : {}), ...(sent.graders ? { graders: sent.graders } : {}),
+    })!;
+    return HttpResponse.json(evaluationSetView(changed));
+  },
+  'DELETE /api/v1/workspaces/{workspace}/evaluation-sets/{set}': (_r, p) => {
+    const set = evaluationSetOf(p);
+    if (!set) return problem('studio.not_found', 'There is no such evaluation set.');
+    const gates = (set.gates as string[] | undefined) ?? [];
+    if (gates.length > 0) {
+      return problem('studio.evaluation.set_in_use', `The set gates the live version of ${gates.join(', ')}: take it out of their gates first.`, 409, { details: { apps: gates.join(',') } });
+    }
+    for (const c of evaluationCasesOf(set)) db.remove('evaluationCases', c.id);
+    for (const r of db.list('evaluationRuns').filter((x) => x.set === set.id)) db.remove('evaluationRuns', r.id);
+    db.remove('evaluationSets', set.id);
+    return new Response(null, { status: 204 });
+  },
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases': (_r, p, url) => {
+    const set = evaluationSetOf(p);
+    return set ? page(evaluationCasesOf(set).map(evaluationCaseView), url) : problem('studio.not_found', 'There is no such evaluation set.');
+  },
+  'POST /api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases': async (request, p) => {
+    const set = evaluationSetOf(p);
+    if (!set) return problem('studio.not_found', 'There is no such evaluation set.');
+    const sent = await body(request);
+    const wrong = evaluationCaseProblem(sent, 'the case');
+    if (wrong) return evaluationInvalid(wrong);
+    const added = addEvaluationCases(set, [sent], false);
+    return added instanceof Response ? added : HttpResponse.json(evaluationCaseView(added[0]!), { status: 201 });
+  },
+  'DELETE /api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases/{key}': (_r, p) => {
+    const set = evaluationSetOf(p);
+    const found = set && evaluationCasesOf(set).find((c) => c.key === p.key);
+    if (!set || !found) return problem('studio.not_found', 'The set has no such case.');
+    db.remove('evaluationCases', found.id);
+    db.update('evaluationSets', set.id, { cases: evaluationCasesOf(set).length });
+    return new Response(null, { status: 204 });
+  },
+  'POST /api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases:import': async (request, p) => {
+    const set = evaluationSetOf(p);
+    if (!set) return problem('studio.not_found', 'There is no such evaluation set.');
+    const { text, replace } = await body(request) as { text?: string; replace?: boolean };
+    if (!text) return evaluationFieldError('text', 'text is the text of a .json or .jsonl file of cases, of at most 10 MB.');
+    let cases: unknown[];
+    try {
+      const whole: unknown = JSON.parse(text);
+      cases = Array.isArray(whole) ? whole : ((whole as { cases?: unknown[] }).cases ?? [whole]);
+    } catch {
+      try {
+        cases = text.split(/\r?\n/).filter((l) => l.trim() !== '').map((l) => JSON.parse(l) as unknown);
+      } catch {
+        return evaluationInvalid('The file is neither a JSON set nor JSON Lines of cases.');
+      }
+    }
+    for (const [i, c] of cases.entries()) {
+      const wrong = evaluationCaseProblem(c, `line ${i + 1}`);
+      if (wrong) return evaluationInvalid(wrong);
+    }
+    const added = addEvaluationCases(set, cases as Record<string, unknown>[], replace === true);
+    return added instanceof Response ? added : HttpResponse.json({ imported: added.length, cases: evaluationCasesOf(set).length });
+  },
+  'GET /api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases:export': (_r, p, url) => {
+    const set = evaluationSetOf(p);
+    if (!set) return problem('studio.not_found', 'There is no such evaluation set.');
+    const cases = evaluationCasesOf(set).map(({ key, input, history, tags, expect }) => ({ id: key, input, ...(Array.isArray(history) && history.length ? { history } : {}), ...(Array.isArray(tags) && tags.length ? { tags } : {}), ...(expect ? { expect } : {}) }));
+    const json = url.searchParams.get('format') === 'json';
+    const text = json ? JSON.stringify({ name: set.name, graders: set.graders ?? [], cases }, null, 2) : cases.map((c) => JSON.stringify(c)).join('\n');
+    return new Response(text, { headers: { 'Content-Type': json ? 'application/json' : 'application/x-ndjson', 'Content-Disposition': `attachment; filename=${String(set.slug)}.${json ? 'json' : 'jsonl'}` } });
+  },
+  'POST /api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases:from-run': async (request, p) => {
+    const sent = await body(request) as { run?: string; key?: string; input?: string; expect?: Record<string, unknown>; tags?: string[] };
+    if (!sent.run) return evaluationFieldError('run', 'run is the run to make a case of.');
+    const set = evaluationSetOf(p);
+    if (!set) return problem('studio.not_found', 'There is no such evaluation set.');
+    const run = db.find('runs', sent.run, p.workspace);
+    if (!run) return problem('studio.not_found', 'There is no such run.');
+    if ((run.design as { slug?: string } | undefined)?.slug !== set.design) return evaluationFieldError('run', "The run is of another design than the set's.");
+    const input = sent.input ?? (run.input as string | undefined);
+    if (!input) return evaluationFieldError('input', "Studio does not keep this run's input: give it as input.");
+    const expect = sent.expect ?? { status: run.status === 'failed' ? 'Failed' : 'Completed' };
+    const wrong = evaluationCaseProblem({ id: sent.key ?? `run-${sent.run}`, input, expect }, 'the case');
+    if (wrong) return evaluationInvalid(wrong);
+    const added = addEvaluationCases(set, [{ id: sent.key?.trim() || `run-${sent.run}`, input, tags: sent.tags ?? [], expect }], false, sent.run);
+    return added instanceof Response ? added : HttpResponse.json(evaluationCaseView(added[0]!), { status: 201 });
+  },
+  'POST /api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}:cancel': (_r, p) => {
+    const run = db.find('evaluationRuns', p.run!);
+    if (!run) return problem('studio.not_found', 'No such run.');
+    if (run.state === 'running' || run.state === 'queued') db.update('evaluationRuns', run.id, { state: 'cancelled', result: 'Cancelled.' });
+    const { set: _s, reads: _r2, ...view } = db.find('evaluationRuns', p.run!)!;
+    return HttpResponse.json(view, { status: 202 });
+  },
+  'GET /api/v1/workspaces/{workspace}/system/components': () => HttpResponse.json({ items: [
+    { id: 'prism-agents', name: 'Prism-Agents', available: true, reachable: true, supported: true, version: '3.4.1' },
+    { id: 'prism-workflow', name: 'Prism AI Workflow', available: true, reachable: true, supported: true, version: '2.1.0' },
+    { id: 'prism-gateway', name: 'Prism Gateway', available: true, reachable: true, supported: true, version: '1.9.2' },
+    { id: 'prism-rag', name: 'Prism-RAG', available: true, reachable: true, supported: true, version: '5.0.3' },
+  ] }),
+  'GET /api/v1/workspaces/{workspace}/exports/{file}': (_r, p) => {
+    const id = p.file!.endsWith('.jsonl') ? p.file!.slice(0, -6) : '';
+    const operation = id ? db.find('operations', id, p.workspace) : undefined;
+    if (!operation || Number(operation.done ?? 0) < 3) return problem('studio.not_found', 'There is no such export, or it has expired.');
+    const text = db.list('audit', p.workspace).map(({ workspace: _w, ...a }) => JSON.stringify(a)).join('\n');
+    return new Response(text, { headers: { 'Content-Type': 'application/x-ndjson', 'Content-Disposition': `attachment; filename=audit-${String(p.workspace)}-${id}.jsonl` } });
+  },
+};
+for (const [served, resolver] of Object.entries(evaluationRoutes).reverse()) {
+  if (resolver === undefined) continue;
+  const [method, path] = served.split(' ') as [Method, string];
+  const route = { method, path, servedBy: path.includes('evaluation-sets') ? 'T11.5' : 'T11.4' } as unknown as PendingRoute;
+  doubles.unshift({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T11.6 serves the retention; the mock keeps answering it in mock mode, from its seeded row.
 const servedByT11_6 = ['GET /api/v1/workspaces/{workspace}/retention', 'PUT /api/v1/workspaces/{workspace}/retention'] as const;
 for (const served of servedByT11_6) {
@@ -1379,6 +2264,21 @@ for (const served of servedByT12_2) {
   doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// The draft's events (T5.6), a flow's export as a workflow document (T12.1) and the workspace's own templates (T12.2); the mock keeps answering
+// them in mock mode: an open stream that sends nothing, its own small document, and templates from its own small package.
+const servedForDesignManagement = [
+  ['GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/events', 'T5.6'],
+  ['POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:export-workflow', 'T12.1'],
+  ['POST /api/v1/workspaces/{workspace}/gallery', 'T12.2'],
+  ['DELETE /api/v1/workspaces/{workspace}/gallery/{template}', 'T12.2'],
+] as const;
+for (const [served, servedBy] of servedForDesignManagement) {
+  const [method, path] = served.split(' ') as [Method, string];
+  const resolver = special[served] ?? generic;
+  const route = { method, path, servedBy } as unknown as PendingRoute;
+  doubles.push({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T11.2 serves the inbox's stream; the mock keeps answering it in mock mode with an open stream that sends nothing.
 const servedByT11_2 = ['GET /api/v1/workspaces/{workspace}/inbox/events'] as const;
 for (const served of servedByT11_2) {
@@ -1434,6 +2334,8 @@ const servedByT8_1 = [
   'GET /api/v1/workspaces/{workspace}/models/routes',
   'POST /api/v1/workspaces/{workspace}/models/connections/{name}:check',
   'POST /api/v1/workspaces/{workspace}/playground/completions',
+  'GET /api/v1/workspaces/{workspace}/models/quotas',
+  'PUT /api/v1/workspaces/{workspace}/models/quotas',
 ] as const;
 for (const served of servedByT8_1) {
   const [method, path] = served.split(' ') as [Method, string];

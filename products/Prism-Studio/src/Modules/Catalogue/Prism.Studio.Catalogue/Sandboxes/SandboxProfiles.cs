@@ -371,8 +371,9 @@ public sealed class SandboxEndpoints : IEndpointModule
             .WithName("PutSandboxProfile").WithSummary("Saves a sandbox profile, which must be within the workspace's policy.")
             .Produces<SandboxProfileView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         sandboxes.MapDelete("/{slug}", async (SandboxProfileService service, string slug, CancellationToken ct) =>
-                await service.DeleteAsync(slug, ct) is { IsSuccess: true } ? Results.NoContent() : StudioErrors.Create(StudioErrors.NotFound, "There is no such profile.").ToProblem())
-            .WithName("DeleteSandboxProfile").WithSummary("Deletes a sandbox profile.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+                await service.DeleteAsync(slug, ct) is { IsSuccess: false } failed ? failed.Error!.ToProblem() : Results.NoContent())
+            .WithName("DeleteSandboxProfile").WithSummary("Deletes a sandbox profile.").Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound);
         sandboxes.MapPost("/{slug}:probe", async (SandboxProfileService service, string slug, CancellationToken ct) => (await service.ProbeAsync(slug, ct)).ToHttpResult())
             .WithName("ProbeSandboxProfile").WithSummary("The isolation the provider gives, against the profile's.")
             .Produces<SandboxProbeResult>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status501NotImplemented);

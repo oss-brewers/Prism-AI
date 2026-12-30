@@ -69,13 +69,25 @@ internal static class AuthEndpoints
         me.MapDelete("/sessions/{session}", EndSessionAsync).WithName("EndSession").Produces(StatusCodes.Status204NoContent).Audited("auth.sign_out", "session", "session");
     }
 
-    private static IResult OptionsAsync(HttpContext context, ExternalLoginService external, Microsoft.Extensions.Configuration.IConfiguration configuration)
+    private static async Task<IResult> OptionsAsync(HttpContext context, ExternalLoginService external, Microsoft.Extensions.Configuration.IConfiguration configuration,
+        IdentityModuleOptions options, IdentityDbContext users)
     {
         // An anonymous visitor gets a forgery token too, for the sign-in that follows.
         Forgery.Issue(context);
         var single = string.Equals(configuration["Prism:Studio:Tenancy:Mode"], "Single", StringComparison.OrdinalIgnoreCase);
+        var registration = options.Registration switch
+        {
+            RegistrationMode.Open => "open",
+            RegistrationMode.InvitationOnly => "invitation",
+            _ => "closed",
+        };
+        var bootstrap = !await users.Users.AnyAsync(context.RequestAborted).ConfigureAwait(false);
         return Results.Ok(new AuthOptionsResponse(single ? "single" : "multi", Password: true, Passkeys: true,
-            [.. external.Providers().Select(provider => new AuthProvider(provider.Id, provider.DisplayName))]));
+            [.. external.Providers().Select(provider => new AuthProvider(provider.Id, provider.DisplayName))])
+        {
+            Registration = registration,
+            Bootstrap = bootstrap,
+        });
     }
 
     private static async Task<IResult> ForgotPasswordAsync(ForgotPasswordRequest request, HttpContext context, IDispatcher dispatcher)

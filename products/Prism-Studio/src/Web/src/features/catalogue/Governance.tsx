@@ -1,19 +1,18 @@
-// Guardrails, sandboxes and secrets (design 12, section 6.9; STU-CAT-8, STU-CAT-9, STU-CAT-11, STU-AGT-9). A guardrail: its type, stage,
-// settings from the type's schema, what a finding does, and "Required of every agent" for an administrator. A sandbox profile: isolation,
-// limits and destinations, within the policy or outside it with the rule, and a try pane that runs code where the deployment has the
-// capability. Secrets: names, kinds and when set; Set and Replace write a value that is never shown; Delete names what uses the secret.
+// Guardrails and secrets (design 12, section 6.9; STU-CAT-8, STU-CAT-11). A guardrail: its type, stage, settings from the type's schema,
+// what a finding does, and "Required of every agent" for an administrator. Secrets: names, kinds and when set; Set and Replace write a value
+// that is never shown; Delete names what uses the secret. Sandbox profiles are in SandboxProfiles.tsx.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AddRegular, DeleteRegular, EditRegular, PlayRegular } from '@fluentui/react-icons';
+import { AddRegular, DeleteRegular, EditRegular } from '@fluentui/react-icons';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
 import { isApiError } from '@/api/problems';
-import { formatBytes, formatRelative } from '@/lib/format';
+import { formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { SchemaFields } from '@/forms/SchemaFields';
 import { ConfirmDialog, FormDialog } from '@/ui/Dialogs';
-import { Badge, Button, Caption1, Card, Field, Input, makeStyles, MessageBar, MessageBarBody, Select, Subtitle2, Switch, Text, Textarea, tokens, Tooltip } from '@/ui/primitives';
+import { Badge, Button, Caption1, Field, Input, makeStyles, MessageBar, MessageBarBody, Select, Switch, Text, tokens, Tooltip } from '@/ui/primitives';
 import { EmptyState, ErrorState, SkeletonRows } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
 
@@ -87,66 +86,6 @@ export function Guardrails() {
           </>
         )}
       </FormDialog>
-    </div>
-  );
-}
-
-function TryPane({ ws, slug }: { ws: string; slug: string }) {
-  const { t } = useTranslation();
-  const styles = useStyles();
-  const [code, setCode] = useState('print("hello")');
-  const [language, setLanguage] = useState('python');
-  const run = useMutation({
-    mutationFn: async () => (await api.POST('/api/v1/workspaces/{workspace}/sandboxes/{slug}:run', { params: { path: { workspace: ws, slug } }, body: { language, code } })).data!,
-  });
-  return (
-    <section className={styles.card} aria-label={t('catalogue.sandboxes.try')}>
-      <Text weight="semibold">{t('catalogue.sandboxes.try')}</Text>
-      <Field label={t('catalogue.sandboxes.language')}><Select value={language} onChange={(_, d) => setLanguage(d.value)}>{(["python", "javascript"] as const).map((l) => <option key={l} value={l}>{t(`catalogue.sandboxes.lang.${l}`)}</option>)}</Select></Field>
-      <Field label={t('catalogue.sandboxes.code')}><Textarea value={code} onChange={(_, d) => setCode(d.value)} rows={4} style={{ fontFamily: 'monospace' }} /></Field>
-      <span><Button icon={<PlayRegular />} disabled={run.isPending} onClick={() => run.mutate()}>{t('catalogue.sandboxes.run')}</Button></span>
-      {run.data && (
-        <>
-          <Caption1>{t('catalogue.sandboxes.exit', { code: String(run.data.exitCode), time: run.data.duration ?? '' })}{run.data.timedOut ? ` · ${t('catalogue.sandboxes.timedOut')}` : ''}</Caption1>
-          <pre className={styles.pre} aria-label={t('catalogue.sandboxes.output')}>{run.data.standardOutput}{run.data.standardError}</pre>
-        </>
-      )}
-      {run.error && <ErrorState error={run.error} compact />}
-    </section>
-  );
-}
-
-export function Sandboxes() {
-  const { t } = useTranslation();
-  const styles = useStyles();
-  const workspace = useRequiredWorkspace();
-  const ws = workspace.slug;
-  const profiles = useQuery({ queryKey: key(ws, 'sandboxes', 'list'), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/sandboxes', { signal, params: { path: { workspace: ws } } })).data! });
-  // The try pane needs a runtime in process: the deployment says so by its sandbox capability.
-  const capabilities = useQuery({ queryKey: key(ws, 'catalog', 'capabilities'), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/catalog/capabilities', { signal, params: { path: { workspace: ws } } })).data! });
-  if (profiles.isPending) return <SkeletonRows rows={2} label={t('app.loading')} />;
-  if (profiles.error) return <ErrorState error={profiles.error} />;
-  if ((profiles.data ?? []).length === 0) return <EmptyState title={t('catalogue.sandboxes.none')} compact />;
-  return (
-    <div className={styles.grid}>
-      {profiles.data!.map((p) => (
-        <Card key={p.slug} className={styles.card} role="region" aria-label={p.slug}>
-          <div className={styles.head}>
-            <Subtitle2 as="h2">{p.slug}</Subtitle2>
-            {p.withinPolicy === false ? <Badge appearance="tint" color="danger">{t('catalogue.sandboxes.outside')}</Badge> : <Badge appearance="tint" color="success">{t('catalogue.sandboxes.within')}</Badge>}
-          </div>
-          {p.withinPolicy === false && (p.outsideRules ?? []).length > 0 && (
-            <MessageBar intent="warning"><MessageBarBody>{t('problem.outsidePolicy', { rule: (p.outsideRules ?? []).join('; ') })}</MessageBarBody></MessageBar>
-          )}
-          <Caption1>{t('catalogue.sandboxes.isolation', { isolation: p.isolation })}</Caption1>
-          <Caption1>{t('catalogue.sandboxes.limits', {
-            processors: String(p.limits?.processors ?? '—'), memory: p.limits?.memoryBytes ? formatBytes(Number(p.limits.memoryBytes)) : '—',
-            time: String(p.limits?.wallClock ?? '—'),
-          })}</Caption1>
-          <Caption1>{p.allowedDestinations.length > 0 ? t('catalogue.sandboxes.destinations', { list: p.allowedDestinations.join(', ') }) : t('catalogue.sandboxes.noNetwork')}</Caption1>
-          {capabilities.data?.sandbox === true && p.withinPolicy !== false && <TryPane ws={ws} slug={p.slug} />}
-        </Card>
-      ))}
     </div>
   );
 }

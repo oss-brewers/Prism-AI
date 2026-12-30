@@ -1,27 +1,32 @@
 // A design opens its canvas (design 12, sections 6.3 and 6.4). The page loads the draft, the kind's node catalogue, the workspace's
 // capabilities and the kind's templates; it takes the draft's lock on open, renews it every minute and gives it back on leaving; a draft
-// another person holds opens read-only with their name. The editor saves itself through PUT …/draft, and tests, compares versions and
-// publishes through the design's service.
+// another person holds opens read-only with their name, follows their saves, and takes the lock when they give it back. The editor saves
+// itself through PUT …/draft, and tests, compares versions and publishes through the design's service. The design is renamed in place;
+// its actions export a flow as a Prism AI Workflow document and delete it.
+import { ArrowExportRegular, DeleteRegular } from '@fluentui/react-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
-import { useDesigns, useGallery, useModels, useSolution } from '@/api/hooks/solutions';
+import { useApps, useDesigns, useGallery, useModels, useSolution } from '@/api/hooks/solutions';
 import { isApiError } from '@/api/problems';
 import { asDesign } from '@/api/designs';
 import { fromServer } from '@/canvas/catalogue';
 import { CanvasEditor } from '@/canvas/CanvasEditor';
 import type { CanvasDocument } from '@/canvas/document';
+import type { Design } from '@/api/pending';
 import { designService } from '@/canvas/services';
 import { usePreferences } from '@/lib/preferences';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { DesignKindLabel } from '@/ui/DesignKind';
+import { InlineEdit } from '@/ui/InlineEdit';
 import { Page, PageHeader } from '@/ui/Page';
 import { makeStyles } from '@/ui/primitives';
-import { StatusBadge } from '@/ui/StatusBadge';
+import { StatusBadge, type Status } from '@/ui/StatusBadge';
 import { ErrorState, SkeletonBlock, useDelayed } from '@/ui/States';
+import { DeleteDesignDialog, designNameProblem, ExportWorkflowDialog, useRenameDesign } from './DesignDialogs';
 
 export const lockRenewMs = 60_000;
 
@@ -29,9 +34,10 @@ const useStyles = makeStyles({
   root: { display: 'grid', gridTemplateRows: '1fr', height: '100%', minHeight: 0 },
 });
 
-/** The draft's lock: mine, or held by someone else (by name). */
-function useLock(workspace: string, solution: string, design: string, enabled: boolean): string | undefined {
+/** The draft's lock: mine, or held by someone else (by name); `retake` asks for it again, when its holder gave it back. */
+function useLock(workspace: string, solution: string, design: string, enabled: boolean): { heldBy: string | undefined; retake: () => void } {
   const [heldBy, setHeldBy] = useState<string | undefined>(undefined);
+  const taking = useRef<(() => Promise<void>) | null>(null);
   useEffect(() => {
     if (!enabled) return undefined;
     const path = { workspace, solution, design };
@@ -44,18 +50,47 @@ function useLock(workspace: string, solution: string, design: string, enabled: b
         if (live && isApiError(error, 'studio.design.locked')) setHeldBy(String(error.problem.details?.holder ?? error.problem.extensions?.holder ?? ''));
       }
     };
+    taking.current = take;
     void take();
     const timer = setInterval(() => void take(), lockRenewMs);
     const release = () => void api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock', { params: { path } }).catch(() => undefined);
     window.addEventListener('pagehide', release);
     return () => {
       live = false;
+      taking.current = null;
       clearInterval(timer);
       window.removeEventListener('pagehide', release);
       release();
     };
   }, [design, enabled, solution, workspace]);
-  return heldBy;
+  const retake = useCallback(() => void taking.current?.(), []);
+  return { heldBy, retake };
+}
+
+/** The canvas's header: the name, renamed in place by a builder; the kind and the save state; and the design's actions. */
+function DesignHeader({ workspace, solution, design, canBuild, crumbs, status, label }: {
+  workspace: string; solution: string; design: Design; canBuild: boolean; crumbs: { label: string; to: string }[]; status: Status; label: string;
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const rename = useRenameDesign(workspace, solution);
+  const apps = useApps(workspace);
+  const [dialog, setDialog] = useState<'export' | 'delete' | null>(null);
+  const problem = (v: string) => { const p = designNameProblem(v); return p ? t(p) : undefined; };
+  return (
+    <>
+      <PageHeader breadcrumbs={crumbs} documentTitle={design.name}
+        title={canBuild ? <InlineEdit value={design.name} label={t('solution.designName')} validate={problem} onSave={(v) => rename(design.slug, v)} /> : design.name}
+        state={<><DesignKindLabel kind={design.kind} /><StatusBadge status={status} label={label} /></>}
+        more={[
+          ...(design.kind === 'flow' ? [{ id: 'export-workflow', label: t('solution.workflowExport.action'), icon: <ArrowExportRegular />, onSelect: () => setDialog('export') }] : []),
+          ...(canBuild ? [{ id: 'delete', label: t('solution.designActions.delete'), icon: <DeleteRegular />, danger: true, onSelect: () => setDialog('delete') }] : []),
+        ]} />
+      <ExportWorkflowDialog workspace={workspace} solution={solution} design={dialog === 'export' ? design : null} onClose={() => setDialog(null)} />
+      <DeleteDesignDialog workspace={workspace} solution={solution} design={dialog === 'delete' ? design : null} apps={apps.data?.items ?? []} onClose={() => setDialog(null)}
+        onDeleted={() => void navigate(`/w/${workspace}/solutions/${solution}`)} />
+    </>
+  );
 }
 
 export default function DesignPage() {
@@ -88,7 +123,7 @@ export default function DesignPage() {
   const gallery = useGallery(ws, kind);
   const models = useModels(ws);
   const service = useMemo(() => designService(ws, solution, design), [ws, solution, design]);
-  const heldBy = useLock(ws, solution, design, canBuild && draft.data !== undefined);
+  const { heldBy, retake } = useLock(ws, solution, design, canBuild && draft.data !== undefined);
   const capabilityMap = catalogue.data?.capabilities;
   const capabilities = useMemo(() => Object.entries(capabilityMap ?? {}).filter(([, v]) => v === true).map(([k]) => k), [capabilityMap]);
   const siblingItems = siblings.data?.items;
@@ -120,6 +155,7 @@ export default function DesignPage() {
         viewOnly={!canBuild}
         service={service}
         activeVersion={item.data.activeVersion}
+        onUnlocked={retake}
         models={models.data?.items}
         onPublished={() => {
           void client.invalidateQueries({ queryKey: key(ws, 'designs') });
@@ -133,8 +169,7 @@ export default function DesignPage() {
           return { documentHash: saved.documentHash, revision: Number(saved.revision) };
         }}
         header={({ status, label }) => (
-          <PageHeader title={item.data.name} breadcrumbs={crumbs}
-            state={<><DesignKindLabel kind={item.data.kind} /><StatusBadge status={status} label={label} /></>} />
+          <DesignHeader workspace={ws} solution={solution} design={item.data} canBuild={canBuild} crumbs={crumbs} status={status} label={label} />
         )}
       />
     </div>

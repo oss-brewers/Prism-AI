@@ -1,25 +1,25 @@
 // Tools and MCP servers (design 12, section 6.9; STU-CAT-4 to STU-CAT-6): the tools with their risk and whether a call waits for approval
-// under the policy; a tool's page with its descriptor and Test; Import from OpenAPI by dropping or choosing a description, or by its address,
-// with the operations to pick; a tool made from one HTTP request with placeholders. An MCP server's tools with their risks; Refresh; a
-// changed list shown as a difference to Accept.
+// under the policy, each linking to its page (ToolPage); Import from OpenAPI by dropping or choosing a description, or by its address, with the
+// operations to pick; a tool made from one HTTP request with placeholders; the tool credentials below the list (ToolCredentials). An MCP
+// server's tools with their risks; Refresh; a changed list shown as a difference to Accept; Register a server, and each server's page
+// (McpServerPage) for its registration.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowSyncRegular, CheckmarkRegular, PlayRegular } from '@fluentui/react-icons';
+import { AddRegular, ArrowSyncRegular, CheckmarkRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink, useParams } from 'react-router';
+import { Link as RouterLink } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
 import { asMcpServer, type McpServer } from '@/api/mcp';
-import { asTool, asToolTest, type Risk, type ToolEntry } from '@/api/tools';
-import { formatDuration } from '@/lib/format';
+import { asTool, type Risk } from '@/api/tools';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
-import { SchemaFields } from '@/forms/SchemaFields';
-import { CodeBlock } from '@/ui/CodeBlock';
 import { FormDialog } from '@/ui/Dialogs';
 import { DropZone } from '@/ui/DropZone';
-import { Badge, Button, Caption1, Card, Checkbox, Field, Input, makeStyles, Select, Subtitle2, Text, tokens } from '@/ui/primitives';
+import { Badge, Button, Caption1, Card, Checkbox, Field, Input, makeStyles, MessageBar, MessageBarBody, Select, Subtitle2, Text, tokens } from '@/ui/primitives';
 import { EmptyState, ErrorState, SkeletonRows } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { RegisterMcpServer } from './McpServerPage';
+import { ToolCredentials } from './ToolCredentials';
 
 const useStyles = makeStyles({
   list: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingVerticalS },
@@ -145,6 +145,7 @@ export function ToolsList() {
                 {tool.description && <Caption1 block className={styles.muted}>{tool.description}</Caption1>}
               </span>
               <span className={styles.row}>
+                {!tool.enabled && <Badge appearance="tint" color="subtle">{t('catalogue.tools.off')}</Badge>}
                 <RiskBadge risk={tool.risk} />
                 <Caption1>{tool.waitsForApproval ? t('catalogue.tools.waits') : t('catalogue.tools.runsAtOnce')}</Caption1>
               </span>
@@ -154,42 +155,7 @@ export function ToolsList() {
       )}
       {dialog === 'import' && <ImportDialog open onClose={() => setDialog(null)} />}
       {dialog === 'request' && <RequestDialog open onClose={() => setDialog(null)} />}
-    </div>
-  );
-}
-
-export function ToolPage() {
-  const { t } = useTranslation();
-  const styles = useStyles();
-  const { tool: slug = '' } = useParams();
-  const ws = useRequiredWorkspace().slug;
-  const tools = useQuery({
-    queryKey: key(ws, 'tools', 'list'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/tools', { signal, params: { path: { workspace: ws } } })).data!.items.map(asTool),
-  });
-  const [args, setArgs] = useState<Record<string, unknown>>({});
-  const test = useMutation({
-    mutationFn: async () => asToolTest((await api.POST('/api/v1/workspaces/{workspace}/tools/{slug}:test', { params: { path: { workspace: ws, slug } }, body: { arguments: args } })).data!),
-  });
-  if (tools.isPending) return <SkeletonRows rows={3} label={t('app.loading')} />;
-  const tool: ToolEntry | undefined = tools.data?.find((x) => x.slug === slug);
-  if (!tool) return <ErrorState error={tools.error ?? new Error('not found')} />;
-  return (
-    <div className={styles.grid}>
-      <Card className={styles.card}>
-        <Subtitle2 as="h2">{tool.name}</Subtitle2>
-        {tool.description && <Text>{tool.description}</Text>}
-        <div className={styles.row}><RiskBadge risk={tool.risk} /><Caption1>{tool.waitsForApproval ? t('catalogue.tools.waitsBecause', { rule: tool.approvalRule ?? '' }) : t('catalogue.tools.runsAtOnce')}</Caption1></div>
-        {tool.request && <CodeBlock code={`${tool.request.method} ${tool.request.url}`} language="http" />}
-        {tool.inputSchema && <><Caption1>{t('catalogue.tools.descriptor')}</Caption1><CodeBlock code={JSON.stringify(tool.inputSchema, null, 2)} language="json" /></>}
-      </Card>
-      <Card className={styles.card} role="region" aria-label={t('catalogue.tools.test')}>
-        <Subtitle2 as="h2">{t('catalogue.tools.test')}</Subtitle2>
-        <SchemaFields schema={tool.inputSchema} value={args} onChange={setArgs} />
-        <span><Button icon={<PlayRegular />} disabled={test.isPending} onClick={() => test.mutate()}>{t('catalogue.tools.runTest')}</Button></span>
-        {test.data && <><Caption1>{t('catalogue.tools.result', { status: test.data.succeeded ? 'ok' : `failed${test.data.status ? ` (${test.data.status})` : ''}`, time: formatDuration(test.data.durationMs) })}</Caption1><CodeBlock code={test.data.result} language="json" /></>}
-        {test.error && <ErrorState error={test.error} compact />}
-      </Card>
+      <ToolCredentials />
     </div>
   );
 }
@@ -202,6 +168,7 @@ export function McpServers() {
   const workspace = useRequiredWorkspace();
   const ws = workspace.slug;
   const canChange = atLeast(workspace.role, 'admin');
+  const [registering, setRegistering] = useState(false);
   const servers = useQuery({
     queryKey: key(ws, 'mcp-servers', 'list'),
     queryFn: async ({ signal }) => ({ items: (await api.GET('/api/v1/workspaces/{workspace}/mcp-servers', { signal, params: { path: { workspace: ws } } })).data!.items.map(asMcpServer) }),
@@ -222,31 +189,46 @@ export function McpServers() {
   if (servers.isPending) return <SkeletonRows rows={3} label={t('app.loading')} />;
   if (servers.error) return <ErrorState error={servers.error} onRetry={() => void servers.refetch()} />;
   const items = servers.data?.items ?? [];
-  if (items.length === 0) return <EmptyState title={t('catalogue.mcp.none')} compact />;
+  const register = canChange ? <Button icon={<AddRegular />} onClick={() => setRegistering(true)}>{t('catalogue.mcp.register')}</Button> : undefined;
   return (
-    <div className={styles.grid}>
-      {items.map((server) => (
-        <Card key={server.id} className={styles.card} role="region" aria-label={server.name}>
-          <div className={styles.item}>
-            <span><Subtitle2 as="h2">{server.name}</Subtitle2><Caption1 block className={styles.muted}>{server.url}</Caption1></span>
-            {canChange && <Button icon={<ArrowSyncRegular />} disabled={refresh.isPending} onClick={() => refresh.mutate(server.slug)}>{t('catalogue.mcp.refresh')}</Button>}
+    <div>
+      {items.length === 0 ? <EmptyState title={t('catalogue.mcp.none')} body={t('catalogue.mcp.noneBody')} action={register} compact /> : (
+        <>
+          {register && <div className={styles.toolbar}>{register}</div>}
+          <div className={styles.grid}>
+            {items.map((server) => (
+              <Card key={server.id} className={styles.card} role="region" aria-label={server.name}>
+                <div className={styles.item}>
+                  <span>
+                    <RouterLink to={`/w/${ws}/catalogue/mcp/${server.slug}`}><Subtitle2 as="h2">{server.name}</Subtitle2></RouterLink>
+                    <Caption1 block className={styles.muted}>{server.url}</Caption1>
+                  </span>
+                  <span className={styles.row}>
+                    {!server.enabled && <Badge appearance="tint" color="subtle">{t('catalogue.tools.off')}</Badge>}
+                    {canChange && <Button icon={<ArrowSyncRegular />} disabled={refresh.isPending} onClick={() => refresh.mutate(server.slug)}>{t('catalogue.mcp.refresh')}</Button>}
+                  </span>
+                </div>
+                {server.refreshError && <MessageBar intent="error"><MessageBarBody>{t('catalogue.mcp.refreshFailed', { reason: server.refreshError })}</MessageBarBody></MessageBar>}
+                <ul className={styles.list} aria-label={t('catalogue.mcp.toolsOf', { name: server.name })}>
+                  {server.tools.map((x) => <li key={x.name} className={styles.item}><Text>{x.name}</Text><RiskBadge risk={x.risk} /></li>)}
+                </ul>
+                {server.pending && (
+                  <section aria-label={t('catalogue.mcp.difference')} className={styles.card}>
+                    <Text weight="semibold">{t('catalogue.mcp.difference')}</Text>
+                    <ul className={styles.list}>
+                      {server.pending.added.map((x) => <li key={`a${x.name}`} className={styles.item}><Text>{t('catalogue.mcp.added', { name: x.name })}</Text><RiskBadge risk={x.risk} /></li>)}
+                      {server.pending.changed.map((x) => <li key={`c${x.name}`} className={styles.item}><Text>{t('catalogue.mcp.changed', { name: x.name })}</Text><RiskBadge risk={x.risk} /></li>)}
+                      {server.pending.removed.map((n) => <li key={`r${n}`}><Text>{t('catalogue.mcp.removed', { name: n })}</Text></li>)}
+                    </ul>
+                    {canChange && <span><Button appearance="primary" icon={<CheckmarkRegular />} disabled={accept.isPending} onClick={() => accept.mutate(server)}>{t('catalogue.mcp.accept')}</Button></span>}
+                  </section>
+                )}
+              </Card>
+            ))}
           </div>
-          <ul className={styles.list} aria-label={t('catalogue.mcp.toolsOf', { name: server.name })}>
-            {server.tools.map((x) => <li key={x.name} className={styles.item}><Text>{x.name}</Text><RiskBadge risk={x.risk} /></li>)}
-          </ul>
-          {server.pending && (
-            <section aria-label={t('catalogue.mcp.difference')} className={styles.card}>
-              <Text weight="semibold">{t('catalogue.mcp.difference')}</Text>
-              <ul className={styles.list}>
-                {server.pending.added.map((x) => <li key={`a${x.name}`} className={styles.item}><Text>{t('catalogue.mcp.added', { name: x.name })}</Text><RiskBadge risk={x.risk} /></li>)}
-                {server.pending.changed.map((x) => <li key={`c${x.name}`} className={styles.item}><Text>{t('catalogue.mcp.changed', { name: x.name })}</Text><RiskBadge risk={x.risk} /></li>)}
-                {server.pending.removed.map((n) => <li key={`r${n}`}><Text>{t('catalogue.mcp.removed', { name: n })}</Text></li>)}
-              </ul>
-              {canChange && <span><Button appearance="primary" icon={<CheckmarkRegular />} disabled={accept.isPending} onClick={() => accept.mutate(server)}>{t('catalogue.mcp.accept')}</Button></span>}
-            </section>
-          )}
-        </Card>
-      ))}
+        </>
+      )}
+      {registering && <RegisterMcpServer onClose={() => setRegistering(false)} />}
     </div>
   );
 }

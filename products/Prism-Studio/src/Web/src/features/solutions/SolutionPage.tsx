@@ -1,7 +1,8 @@
 // A solution (design 12, section 6.3; STU-SOL-2, STU-SOL-8): its designs grouped by kind with their state (draft, published version n, live in
-// n apps), its apps, its releases and its settings. New design of a kind; Publish several, a release; Export; Delete, confirmed by name.
+// n apps), its apps, its releases and its settings. New design of a kind; Publish several, a release; Export; Save as a template of the
+// workspace's gallery (an administrator); Delete, confirmed by name. Each design renamed, exported as a workflow document (a flow) or deleted.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AddRegular, ArrowExportRegular, CloudArrowUpRegular, DeleteRegular } from '@fluentui/react-icons';
+import { AddRegular, ArrowExportRegular, BookAddRegular, CloudArrowUpRegular, DeleteRegular, RenameRegular } from '@fluentui/react-icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -15,11 +16,14 @@ import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { DesignKindLabel, kindVisuals } from '@/ui/DesignKind';
 import { FormDialog, TypeToConfirmDialog } from '@/ui/Dialogs';
 import { InlineEdit } from '@/ui/InlineEdit';
+import { ActionMenu } from '@/ui/Menus';
 import { Page } from '@/ui/Page';
 import { Badge, Button, Card, Checkbox, Field, Input, makeStyles, Radio, RadioGroup, Subtitle1, Subtitle2, Tab, TabList, Text, Textarea, tokens } from '@/ui/primitives';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, ErrorState, SkeletonBlock, SkeletonRows, useDelayed } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { DeleteDesignDialog, ExportWorkflowDialog, RenameDesignDialog } from './DesignDialogs';
+import { SaveAsTemplateDialog } from './SaveAsTemplate';
 
 const kinds: readonly DesignKind[] = ['agent', 'team', 'flow', 'context'];
 
@@ -166,11 +170,14 @@ export default function SolutionPage() {
   const workspace = useRequiredWorkspace();
   const ws = workspace.slug;
   const canBuild = atLeast(workspace.role, 'builder');
+  // The workspace's own templates are the catalogue's: an administrator's or the owner's to add.
+  const canManage = atLeast(workspace.role, 'admin');
   const solution = useSolution(ws, slug);
   const designs = useDesigns(ws, slug);
   const apps = useApps(ws);
   const addRecent = usePreferences((s) => s.addRecent);
-  const [dialog, setDialog] = useState<'design' | 'release' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'design' | 'release' | 'delete' | 'template' | null>(null);
+  const [acting, setActing] = useState<{ design: Design; action: 'rename' | 'export' | 'delete' } | null>(null);
   const [designKind, setDesignKind] = useState<DesignKind>('agent');
   const tab = (params.get('tab') ?? 'designs') as TabId;
   const skeleton = useDelayed(solution.isPending);
@@ -214,6 +221,7 @@ export default function SolutionPage() {
         secondary: all.length > 0 ? <Button icon={<CloudArrowUpRegular />} onClick={() => setDialog('release')}>{t('solution.publishSeveral')}</Button> : undefined,
         more: [
           { id: 'export', label: t('solution.export'), icon: <ArrowExportRegular />, onSelect: () => exporting.mutate() },
+          ...(canManage && all.length > 0 ? [{ id: 'template', label: t('solution.saveTemplate.action'), icon: <BookAddRegular />, onSelect: () => setDialog('template') }] : []),
           { id: 'delete', label: t('solution.delete'), icon: <DeleteRegular />, danger: true, onSelect: () => setDialog('delete') },
         ],
       } : {})}>
@@ -241,6 +249,11 @@ export default function SolutionPage() {
                       <Text size={200} className={styles.muted}>{t('solution.designChanged', { when: formatRelative(d.updatedAt), name: d.updatedBy.name })}</Text>
                     </span>
                     <DesignState design={d} apps={appList} />
+                    <ActionMenu label={t('solution.designActions.menu', { name: d.name })} actions={[
+                      ...(canBuild ? [{ id: 'rename', label: t('solution.designActions.rename'), icon: <RenameRegular />, onSelect: () => setActing({ design: d, action: 'rename' }) }] : []),
+                      ...(d.kind === 'flow' ? [{ id: 'export-workflow', label: t('solution.workflowExport.action'), icon: <ArrowExportRegular />, onSelect: () => setActing({ design: d, action: 'export' }) }] : []),
+                      ...(canBuild ? [{ id: 'delete', label: t('solution.designActions.delete'), icon: <DeleteRegular />, danger: true, onSelect: () => setActing({ design: d, action: 'delete' }) }] : []),
+                    ]} />
                   </li>
                 ))}
               </ul>
@@ -288,6 +301,10 @@ export default function SolutionPage() {
 
       <NewDesignDialog key={designKind} workspace={ws} solution={slug} open={dialog === 'design'} initialKind={designKind} onClose={() => setDialog(null)} />
       <ReleaseDialog workspace={ws} solution={slug} designs={all} open={dialog === 'release'} onClose={() => setDialog(null)} />
+      <RenameDesignDialog key={acting?.action === 'rename' ? acting.design.id : 'rename'} workspace={ws} solution={slug} design={acting?.action === 'rename' ? acting.design : null} onClose={() => setActing(null)} />
+      <ExportWorkflowDialog workspace={ws} solution={slug} design={acting?.action === 'export' ? acting.design : null} onClose={() => setActing(null)} />
+      <DeleteDesignDialog workspace={ws} solution={slug} design={acting?.action === 'delete' ? acting.design : null} apps={appList} onClose={() => setActing(null)} />
+      {canManage && <SaveAsTemplateDialog workspace={ws} solution={solution.data} open={dialog === 'template'} onClose={() => setDialog(null)} />}
       <TypeToConfirmDialog open={dialog === 'delete'} expected={solution.data.slug} title={t('solution.deleteTitle', { name: solution.data.name })} confirmLabel={t('solution.delete')}
         onClose={() => setDialog(null)}
         onConfirm={async () => {

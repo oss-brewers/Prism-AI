@@ -11,6 +11,12 @@ import type { CanvasDocument } from './document';
 
 /** An activation's answer (T10.4): what it did, or, unconfirmed, the documents each dataset would ingest again. */
 export type Activation = components['schemas']['ActivationView'];
+/** What changed from a version to another (T6.5): nodes and connections by id, each added, removed or changed. */
+export type VersionDifference = components['schemas']['VersionDiffView'];
+/** A save of the draft as its history keeps it: a save a minute, for 30 days. */
+export type DraftSave = components['schemas']['DraftHistoryView'];
+/** A context layer's question through its draft's retrieval templates (T10.3), one trial for each template tried. */
+export type RetrievalTrials = components['schemas']['RetrievalTrialsView'];
 
 export interface DesignService {
   /** The request that streams a test run of the saved draft (L09, section 4). */
@@ -35,6 +41,16 @@ export interface DesignService {
   activate(version: number, reapply?: 'new-documents' | 'all-documents', confirm?: boolean): Promise<Activation>;
   /** A draft of instructions from what the builder wants and what is written so far, with the agent's model (POST /prompts:draft). */
   draft(body: { goal: string; text: string; model?: string }): Promise<string>;
+  /** What changed from a version to another version (the server's difference). */
+  diff(number: number, against: number): Promise<VersionDifference>;
+  /** The draft's saves, newest first. */
+  history(): Promise<DraftSave[]>;
+  /** The request that streams the draft's saves and locks, for a canvas open read-only. */
+  draftEvents(): Request;
+  /** The draft as the server holds it now. */
+  currentDraft(): Promise<{ document: CanvasDocument; documentHash: string }>;
+  /** A context layer's question through its saved draft's retrieval template, or two side by side. */
+  tryRetrieval(body: { question: string; node?: string; compare?: string }): Promise<RetrievalTrials>;
 }
 
 function streamRequest(path: string, body: unknown): () => Request {
@@ -77,6 +93,16 @@ export function designService(workspace: string, solution: string, design: strin
       params: { path }, body: { version, ...(reapply ? { reapply } : {}), ...(confirm ? { confirm } : {}) },
     })).data!,
     draft: async (body) => (await api.POST('/api/v1/workspaces/{workspace}/prompts:draft', { params: { path: { workspace } }, body })).data!.text,
+    diff: async (number, against) => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}/diff', {
+      params: { path: { ...path, number }, query: { against: String(against) } },
+    })).data!,
+    history: async () => (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history', { params: { path, query: { limit: 50 } } })).data!.items,
+    draftEvents: () => buildRequest(`${base}/draft/events`, { headers: { Accept: 'text/event-stream' } }),
+    currentDraft: async () => {
+      const current = (await api.GET('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft', { params: { path } })).data!;
+      return { document: current.document as unknown as CanvasDocument, documentHash: current.documentHash };
+    },
+    tryRetrieval: async (body) => (await api.POST('/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:try-retrieval', { params: { path }, body })).data!,
   };
 }
 

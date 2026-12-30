@@ -11,7 +11,7 @@ describe('Apps', () => {
     const { container } = renderApp('/w/default/apps');
     const grid = await screen.findByRole('list', { name: 'Apps' });
     const cards = within(grid).getAllByRole('listitem');
-    expect(cards).toHaveLength(3);
+    expect(cards).toHaveLength(5);
     const chat = cards.find((c) => c.textContent?.includes('Support chat'))!;
     expect(chat).toHaveTextContent('Live: version 8');
     expect(within(chat).getByRole('link', { name: 'Chat with Support chat' })).toHaveAttribute('href', '/w/default/apps/support-chat/chat');
@@ -21,12 +21,21 @@ describe('Apps', () => {
     await expectAccessible(container);
   });
 
-  it('offers only the kinds the server makes: a flow is served by an app of one of them', async () => {
+  it('offers the kinds the server makes, each with the designs it serves: a flow is served by an app of one of them', async () => {
     const { user } = renderApp('/w/default/apps');
     await user.click(await screen.findByRole('button', { name: 'New app' }));
     const dialog = await screen.findByRole('dialog', { name: 'New app' });
-    const kinds = within(within(dialog).getByRole('combobox', { name: /^Kind/ })).getAllByRole('option').map((o) => o.textContent);
-    expect(kinds).toEqual(['Chat', 'API', 'Search']);
+    const kind = within(dialog).getByRole('combobox', { name: /^Kind/ });
+    expect(within(kind).getAllByRole('option').map((o) => o.textContent)).toEqual(['Chat', 'API', 'Schedule', 'Webhook', 'Channel', 'Search']);
+    const design = within(dialog).getByRole('combobox', { name: /^Design/ });
+    await waitFor(() => expect(within(design).getAllByRole('option').length).toBeGreaterThan(2));
+    // A schedule runs an agent or a flow, never a team or a context layer.
+    await user.selectOptions(kind, 'schedule');
+    const offered = within(design).getAllByRole('option').map((o) => o.textContent);
+    expect(offered).toContain('Invoice flow');
+    expect(offered).not.toContain('Service desk team');
+    expect(offered).not.toContain('Policies');
+    expect(dialog).toHaveTextContent('Runs an agent or a flow at set times.');
   });
 
   it('makes a new app from a design and opens it', async () => {

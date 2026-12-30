@@ -54,3 +54,113 @@ export function asToolTest(t: Schemas['ToolTestView']): ToolTest {
     ...(t.status !== null && t.status !== undefined ? { status: Number(t.status) } : {}),
   };
 }
+
+/** Where a tool's credential goes in its request (the http source's `credentialPlacement`): a bearer token, basic authentication, or a header
+ *  or query parameter by name. */
+export type CredentialPlacement = { kind: 'bearer' | 'basic' } | { kind: 'header' | 'query'; name: string };
+
+export function parsePlacement(text: unknown): CredentialPlacement {
+  if (typeof text !== 'string' || text === '' || text === 'bearer') return { kind: 'bearer' };
+  if (text === 'basic') return { kind: 'basic' };
+  const [kind, ...rest] = text.split(':');
+  return kind === 'header' || kind === 'query' ? { kind, name: rest.join(':') } : { kind: 'bearer' };
+}
+
+export function placementText(p: CredentialPlacement): string {
+  return p.kind === 'header' || p.kind === 'query' ? `${p.kind}:${p.name}` : p.kind;
+}
+
+/** A tool as its page has it: the list's entry with its source settings, where it came from and its descriptor's limits, so that a change sends
+ *  the whole registration back (a PUT replaces it). */
+export interface ToolDetail extends ToolEntry {
+  sharing: string;
+  settings: Record<string, unknown>;
+  origin?: { kind: string; document: string; operation: string };
+  credentialKind?: string;
+  modelName: string;
+  timeoutSeconds: number;
+  maxResultBytes: number;
+  updatedAt?: string;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+export function asToolDetail(t: Schemas['ToolView']): ToolDetail {
+  // A row the mock made, or an older host, may leave the descriptor out: the defaults are the server's.
+  const descriptor = t.descriptor as Schemas['ToolDescriptorPlan'] | undefined;
+  const sharing = t.sharing as string | undefined;
+  return {
+    ...asTool(t), sharing: sharing ?? 'workspace', settings: isRecord(t.settings) ? t.settings : {},
+    modelName: descriptor?.name ?? t.slug.replace(/-/g, '_'),
+    timeoutSeconds: Number(descriptor?.timeoutSeconds ?? 60), maxResultBytes: Number(descriptor?.maxResultBytes ?? 65536),
+    ...(t.origin ? { origin: { kind: t.origin.kind, document: t.origin.document, operation: t.origin.operation } } : {}),
+    ...(t.credentialKind ? { credentialKind: t.credentialKind } : {}),
+    ...(t.updatedAt ? { updatedAt: t.updatedAt } : {}),
+  };
+}
+
+/** What a tool's page changes; the rest of the registration is sent back as it was. */
+export interface ToolChange {
+  name: string;
+  description: string;
+  risk: Risk | string;
+  /** An http tool's own request; an imported tool's request comes from its description. */
+  request?: { method: string; url: string };
+  credential: string;
+  placement: CredentialPlacement;
+  timeoutSeconds: number;
+  inputSchema: Record<string, unknown>;
+  sharing: string;
+}
+
+/** The body of `PUT /tools/{slug}`: the registration whole, from the tool as read and the page's changes. An imported tool names its description
+ *  and operation again; an http tool its request with the parts the page does not show; another source its settings. */
+export function toolBody(tool: ToolDetail, change: ToolChange): Schemas['ToolBody'] {
+  const { testArguments, ...settings } = tool.settings;
+  const placement = change.credential ? placementText(change.placement) : undefined;
+  const common: Schemas['ToolBody'] = {
+    name: change.name.trim(), description: change.description, risk: change.risk, modelName: tool.modelName, timeoutSeconds: change.timeoutSeconds,
+    maxResultBytes: tool.maxResultBytes, inputSchema: change.inputSchema, credential: change.credential || null, sharing: change.sharing,
+    ...(isRecord(testArguments) ? { testArguments } : {}),
+  };
+  if (tool.origin?.kind === 'openapi') {
+    return { ...common, source: 'openapi', document: tool.origin.document, operation: tool.origin.operation, ...(placement ? { request: { credentialPlacement: placement } } : {}) };
+  }
+  if (tool.source === 'http') {
+    const text = (name: string) => { const v = settings[name]; return typeof v === 'string' ? v : undefined; };
+    const map = (name: string) => { const v = settings[name]; return isRecord(v) ? v as Record<string, string> : undefined; };
+    const query = map('query');
+    const headers = map('headers') ?? tool.request?.headers;
+    const responsePath = text('responsePath');
+    return {
+      ...common,
+      request: {
+        method: change.request?.method ?? text('method') ?? tool.request?.method ?? 'GET', url: change.request?.url ?? text('url') ?? tool.request?.url ?? '',
+        ...(query ? { query } : {}), ...(headers ? { headers } : {}), ...(settings.body !== undefined ? { body: settings.body } : {}),
+        ...(responsePath ? { responsePath } : {}), ...(placement ? { credentialPlacement: placement } : {}),
+      },
+    };
+  }
+  return { ...common, source: tool.source, settings, ...(tool.credentialKind ? { credentialKind: tool.credentialKind } : {}) };
+}
+
+/** A tool credential (T8.2): a name, a kind and the parts that are not secret; its value is in the secret store and never read back. */
+export interface ToolCredential {
+  name: string;
+  kind: string;
+  publicFields: Record<string, string>;
+  createdBy: string;
+  createdAt: string;
+  updatedAt?: string;
+  /** The tools that read it when a design names none. */
+  usedBy: string[];
+}
+
+export const credentialKinds = ['bearer', 'header', 'query', 'basic', 'oauth2'] as const;
+
+export function asToolCredential(c: Schemas['ToolCredentialView']): ToolCredential {
+  return {
+    name: c.name, kind: c.kind, publicFields: { ...c.publicFields }, createdBy: c.createdBy, createdAt: c.createdAt, usedBy: [...(c.usedBy ?? [])],
+    ...(c.updatedAt ? { updatedAt: c.updatedAt } : {}),
+  };
+}

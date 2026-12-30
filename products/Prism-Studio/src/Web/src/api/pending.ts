@@ -54,6 +54,12 @@ export interface AuthOptions {
   password: boolean;
   passkeys: boolean;
   providers: { id: string; name: string }[];
+  /** Who may register an account themselves (Prism:Studio:Identity:Registration). Studio does not send it yet: absent, sign-in offers no
+   *  sign-up, and the sign-up page and an invitation still work, the host refusing what its setting does not allow. */
+  registration?: 'closed' | 'open' | 'invitation';
+  /** Whether the first administrator can still be set up (no account exists yet). Studio does not send it yet: absent, sign-in links to
+   *  the set-up page, which says so when it is too late. */
+  bootstrap?: boolean;
 }
 
 /** A password accepted, with the second factor still to give: the session can reach only the second-factor routes. */

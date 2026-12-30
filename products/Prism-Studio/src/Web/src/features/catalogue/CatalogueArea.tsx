@@ -6,10 +6,14 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useRequiredWorkspace } from '@/lib/session';
 import { Page } from '@/ui/Page';
 import { makeStyles, Tab, TabList, tokens } from '@/ui/primitives';
-import { Guardrails, Sandboxes, Secrets } from './Governance';
+import { Guardrails, Secrets } from './Governance';
 import { Prompts, Skills } from './Library';
 import { ModelSettingsPage, Playground } from './Models';
-import { McpServers, ToolPage, ToolsList } from './Tools';
+import { McpServerPage } from './McpServerPage';
+import { Sandboxes } from './SandboxProfiles';
+import { SkillPage } from './SkillPage';
+import { ToolPage } from './ToolPage';
+import { McpServers, ToolsList } from './Tools';
 
 const useStyles = makeStyles({ tabs: { marginBlockEnd: tokens.spacingVerticalL } });
 
@@ -36,7 +40,9 @@ export default function CatalogueArea() {
         <Route path="tools" element={<ToolsList />} />
         <Route path="tools/:tool" element={<ToolPage />} />
         <Route path="mcp" element={<McpServers />} />
+        <Route path="mcp/:server" element={<McpServerPage />} />
         <Route path="skills" element={<Skills />} />
+        <Route path="skills/:skill" element={<SkillPage />} />
         <Route path="guardrails" element={<Guardrails />} />
         <Route path="sandboxes" element={<Sandboxes />} />
         <Route path="prompts" element={<Prompts />} />

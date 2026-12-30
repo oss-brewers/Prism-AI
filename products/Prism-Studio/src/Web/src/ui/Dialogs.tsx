@@ -4,7 +4,7 @@
 import {
   Button, Checkbox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Input, makeStyles, Text, tokens,
 } from '@fluentui/react-components';
-import { CopyRegular } from '@fluentui/react-icons';
+import { ArrowDownloadRegular, CopyRegular } from '@fluentui/react-icons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from './States';
@@ -186,9 +186,21 @@ export interface OneTimeSecretDialogProps {
   /** The value, shown once. It lives in this dialog's props alone; the caller drops it on close. */
   value: string;
   onClose: () => void;
+  /** Offers Download beside Copy: the file's name and its text (recovery codes one to a line, say). */
+  download?: { fileName: string; text: string };
 }
 
-export function OneTimeSecretDialog({ open, title, value, onClose }: OneTimeSecretDialogProps) {
+/** Saves a text as a file of the browser's downloads. */
+function saveText(fileName: string, text: string) {
+  if (typeof URL.createObjectURL !== 'function') return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+export function OneTimeSecretDialog({ open, title, value, onClose, download }: OneTimeSecretDialogProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const [copied, setCopied] = useState(false);
@@ -215,6 +227,9 @@ export function OneTimeSecretDialog({ open, title, value, onClose }: OneTimeSecr
               }}>
                 {copied ? t('common.copied') : t('common.copy')}
               </Button>
+              {download !== undefined && (
+                <Button icon={<ArrowDownloadRegular />} onClick={() => saveText(download.fileName, download.text)}>{t('dialog.secret.download')}</Button>
+              )}
             </div>
             <Checkbox checked={acknowledged} onChange={(_, d) => setAcknowledged(d.checked === true)} label={t('dialog.secret.acknowledge')} />
           </DialogContent>

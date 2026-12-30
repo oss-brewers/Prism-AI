@@ -1,6 +1,7 @@
 // Models (design 12, section 6.9; STU-CAT-1 to STU-CAT-3): connections with Check and a credential that is written and never read back,
 // a new connection added to the draft with its API key (moved into the new row's own credential field, then saved with the rest),
-// defaults by kind, routes whose fallbacks are reordered by drag, quotas with their use, and prices read-only. The settings' version guards
+// defaults by kind, routes whose fallbacks are reordered by drag, quotas with their use and, for an administrator, the workspace's own cap
+// within the operator's (ModelQuotas.tsx, saved on its own), and prices read-only. The settings' version guards
 // a concurrent edit: a stale one is refused as "changed elsewhere". The playground sends one prompt to up to four models side by side, each
 // streaming with its tokens, cost and time; one failing leaves the others.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,6 +22,7 @@ import { Button, Caption1, Card, Checkbox, Field, Input, makeStyles, ProgressBar
 import { SortableList } from '@/ui/SortableList';
 import { ErrorState, SkeletonBlock } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { QuotaEditor } from './ModelQuotas';
 
 const useStyles = makeStyles({
   grid: { display: 'grid', gap: tokens.spacingHorizontalL, gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', alignItems: 'start' },
@@ -46,6 +48,18 @@ const keyed: ReadonlySet<string> = new Set<string>(['openai', 'anthropic']);
 const connectionName = /^[a-z][a-z0-9-]{0,47}$/;
 
 interface NewConnection { name: string; provider: Provider; endpoint: string; allowInsecureTransport: boolean }
+
+// The providers' own addresses (Prism Gateway's defaults). One typed in is dropped: the connection then uses the provider's address without
+// naming one, since a deployment without an endpoint guard refuses every address a workspace names, even the provider's own.
+const providerAddresses: Readonly<Record<string, readonly string[]>> = {
+  openai: ['https://api.openai.com', 'https://api.openai.com/v1'],
+  anthropic: ['https://api.anthropic.com', 'https://api.anthropic.com/v1'],
+};
+
+export function isProviderAddress(provider: string, address: string): boolean {
+  const bare = address.trim().replace(/\/+$/, '').toLowerCase();
+  return (providerAddresses[provider] ?? []).includes(bare);
+}
 
 function isWebAddress(text: string): boolean {
   try {
@@ -88,7 +102,7 @@ function AddConnection({ taken, onAdd }: { taken: readonly string[]; onAdd: (con
     setTried(true);
     setKeyMissing(missing);
     if (nameError || endpointError || missing) return;
-    onAdd({ name: chosen, provider, endpoint: address, allowInsecureTransport: isPlain && plain }, credential);
+    onAdd({ name: chosen, provider, endpoint: isProviderAddress(provider, address) ? '' : address, allowInsecureTransport: isPlain && plain }, credential);
     close();
   };
 
@@ -272,6 +286,7 @@ export function ModelSettingsPage() {
               <ProgressBar value={Math.min(1, q.used / q.limit)} max={1} color={q.used / q.limit > 0.9 ? 'error' : 'brand'} aria-label={q.name} />
             </div>
           ))}
+          {canChange && <QuotaEditor ws={ws} />}
           <Subtitle2 as="h2">{t('catalogue.models.prices')}</Subtitle2>
           <table className={styles.table} aria-label={t('catalogue.models.prices')}>
             <thead><tr><th>{t('catalogue.models.model')}</th><th>{t('catalogue.models.typicalCall')}</th></tr></thead>

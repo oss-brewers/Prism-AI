@@ -267,7 +267,8 @@
     "secret": {
       "once": "Copy it now. You will not see it again.",
       "value": "Value",
-      "acknowledge": "I have copied it"
+      "acknowledge": "I have copied it",
+      "download": "Download"
     }
   },
   "inlineEdit": {
@@ -342,6 +343,7 @@
   "banner": {
     "degraded": "Some parts of Studio aren't working: {{components}}",
     "degradedBody": "Work that needs them may fail until they recover.",
+    "seeHealth": "See what's affected",
     "offline": "You're offline",
     "offlineBody": "Changes are kept on this device and saved when you're back.",
     "workspace": {

@@ -209,6 +209,7 @@ public sealed class SandboxProfileTests(PostgreSqlFixture postgres)
         using (CatalogueRig.As(WorkspaceRole.Builder))
         {
             (await rig.Sandboxes.PutAsync("p", new SandboxProfileBody { Isolation = "VirtualMachine" }, Ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden);
+            (await rig.Sandboxes.DeleteAsync("p", Ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden, "the route answers this refusal, not 'no such profile'");
         }
 
         using var _ = CatalogueRig.As(WorkspaceRole.Admin);

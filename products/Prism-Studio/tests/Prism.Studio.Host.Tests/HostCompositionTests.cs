@@ -140,6 +140,14 @@ public sealed class HostCompositionComponentTests(PostgreSqlFixture postgres)
         host.Services.GetRequiredService<Prism.Gateway.IModelGateway>().Should().NotBeNull();
         host.Services.GetRequiredService<Prism.Agents.IAgentRunner>().Should().NotBeNull();
 
+        // A workspace's own address: on the public internet over https only (a provider's own, an Azure resource), never this host or its network.
+        var guard = host.Services.GetRequiredService<Prism.Gateway.Hosting.IEndpointGuard>();
+        guard.Should().BeOfType<Prism.Gateway.Security.PublicEndpointGuard>();
+        guard.CheckAddress("acme", new Uri("https://api.anthropic.com/"), IPAddress.Parse("160.79.104.10")).Allowed.Should().BeTrue();
+        guard.CheckAddress("acme", new Uri("https://models.internal/"), IPAddress.Parse("10.0.0.5")).Allowed.Should().BeFalse();
+        guard.CheckAddress("acme", new Uri("https://localhost/"), IPAddress.Loopback).Allowed.Should().BeFalse();
+        (await guard.CheckEndpointAsync("acme", new Uri("http://api.anthropic.com/"), TestContext.Current.CancellationToken)).Allowed.Should().BeFalse("plain http is refused");
+
         var client = host.GetTestClient();
         var ready = await client.GetAsync(new Uri("/health/ready", UriKind.Relative), TestContext.Current.CancellationToken);
         var body = await ready.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);

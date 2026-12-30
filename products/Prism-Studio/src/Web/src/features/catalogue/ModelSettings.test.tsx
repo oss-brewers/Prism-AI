@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/mocks/db';
 import { renderApp } from '@/test/render';
+import { isProviderAddress } from './Models';
 import { server } from '@/test/server';
 
 async function open() {
@@ -75,6 +76,24 @@ describe('ModelSettings', () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]!.connections.map((c) => c.name)).toEqual(['openai', 'local', 'anthropic']);
     expect(sent[0]!.connections[2]).toEqual({ name: 'anthropic', provider: 'anthropic', endpoint: '', credential: 'sk-ant-secret', allowInsecureTransport: false });
+  });
+
+  it('drops the provider\'s own address, so the connection names none', async () => {
+    const sent: { connections: { name: string; endpoint: string }[] }[] = [];
+    server.use(http.put(/\/models\/settings$/, async ({ request }) => { sent.push(await request.json() as typeof sent[number]); return HttpResponse.json({ ...db.find('modelSettings', 'default'), version: 4 }); }));
+    expect(isProviderAddress('anthropic', 'https://API.anthropic.com/')).toBe(true);
+    expect(isProviderAddress('openai', 'https://api.openai.com/v1/')).toBe(true);
+    expect(isProviderAddress('openai', 'https://models.example.com/v1')).toBe(false);
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'Add a connection' }));
+    const form = screen.getByRole('group', { name: 'New connection' });
+    await user.selectOptions(within(form).getByRole('combobox', { name: 'Provider' }), 'anthropic');
+    await user.type(within(form).getByRole('textbox', { name: 'Endpoint' }), 'https://api.anthropic.com/');
+    await user.type(within(form).getByLabelText('API key'), 'sk-ant-secret');
+    await user.click(within(form).getByRole('button', { name: 'Add the connection' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]!.connections.find((c) => c.name === 'anthropic')!.endpoint).toBe('');
   });
 
   it('asks for the API key of a provider that needs one, and none of Ollama', async () => {

@@ -33,7 +33,8 @@ const useStyles = makeStyles({
 });
 
 export const risks = ['ReadOnly', 'StateChanging', 'Destructive'] as const;
-export const isolations = ['process', 'container', 'vm'] as const;
+// The server's levels, weakest first (Policies.cs, SandboxIsolation.All).
+export const isolations = ['SharedKernel', 'UserSpaceKernel', 'VirtualMachine'] as const;
 const limitNames = ['maxSteps', 'maxTokens', 'maxCost', 'maxDepth', 'maxAgents'] as const;
 type LimitName = (typeof limitNames)[number];
 

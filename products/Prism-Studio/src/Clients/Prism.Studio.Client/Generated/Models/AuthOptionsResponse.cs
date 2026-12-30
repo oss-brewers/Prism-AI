@@ -14,6 +14,8 @@ namespace Prism.Studio.Client.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>The bootstrap property</summary>
+        public bool? Bootstrap { get; set; }
         /// <summary>The passkeys property</summary>
         public bool? Passkeys { get; set; }
         /// <summary>The password property</summary>
@@ -25,6 +27,14 @@ namespace Prism.Studio.Client.Generated.Models
 #nullable restore
 #else
         public List<global::Prism.Studio.Client.Generated.Models.AuthProvider> Providers { get; set; }
+#endif
+        /// <summary>The registration property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Registration { get; set; }
+#nullable restore
+#else
+        public string Registration { get; set; }
 #endif
         /// <summary>The tenancy property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -59,9 +69,11 @@ namespace Prism.Studio.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "bootstrap", n => { Bootstrap = n.GetBoolValue(); } },
                 { "passkeys", n => { Passkeys = n.GetBoolValue(); } },
                 { "password", n => { Password = n.GetBoolValue(); } },
                 { "providers", n => { Providers = n.GetCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.AuthProvider>(global::Prism.Studio.Client.Generated.Models.AuthProvider.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "registration", n => { Registration = n.GetStringValue(); } },
                 { "tenancy", n => { Tenancy = n.GetStringValue(); } },
             };
         }
@@ -72,9 +84,11 @@ namespace Prism.Studio.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteBoolValue("bootstrap", Bootstrap);
             writer.WriteBoolValue("passkeys", Passkeys);
             writer.WriteBoolValue("password", Password);
             writer.WriteCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.AuthProvider>("providers", Providers);
+            writer.WriteStringValue("registration", Registration);
             writer.WriteStringValue("tenancy", Tenancy);
             writer.WriteAdditionalData(AdditionalData);
         }

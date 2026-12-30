@@ -1,10 +1,12 @@
 // Skills and prompts (design 12, section 6.9; STU-CAT-7, STU-CAT-10): a skill imported by dropping or choosing its folder's archive, its
-// files as a tree, and its versions with what each changed; a prompt's versions with their difference, its variables, and Draft and Improve,
+// files as a tree, and its versions with what each changed (its own page, SkillPage.tsx, shows a file, a difference, and the deletes); a
+// prompt's versions, each read with its findings and taken back into the text, with their difference, its variables, and Draft and Improve,
 // which show a suggestion to accept, edit or discard: nothing is saved until a version is saved.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DocumentRegular, FolderRegular, SparkleRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link as RouterLink } from 'react-router';
 import { api, upload } from '@/api/client';
 import { key } from '@/api/keys';
 import type { components } from '@/api/schema.gen';
@@ -25,6 +27,7 @@ const useStyles = makeStyles({
   muted: { color: tokens.colorNeutralForeground3 },
   added: { backgroundColor: tokens.colorPaletteGreenBackground1 },
   removed: { backgroundColor: tokens.colorPaletteRedBackground1, textDecorationLine: 'line-through' },
+  text: { margin: 0, padding: tokens.spacingHorizontalS, fontFamily: tokens.fontFamilyMonospace, fontSize: tokens.fontSizeBase200, whiteSpace: 'pre-wrap', backgroundColor: tokens.colorNeutralBackground3, borderRadius: tokens.borderRadiusMedium },
   diff: { margin: 0, padding: tokens.spacingHorizontalS, fontFamily: tokens.fontFamilyMonospace, fontSize: tokens.fontSizeBase200, listStyleType: 'none', display: 'grid', gap: '1px' },
 });
 
@@ -73,7 +76,7 @@ function SkillCard({ skill, ws }: { skill: Skill; ws: string }) {
   });
   return (
     <Card className={styles.card} role="region" aria-label={skill.name}>
-      <Subtitle2 as="h2">{skill.name}</Subtitle2>
+      <Subtitle2 as="h2"><RouterLink to={`/w/${ws}/catalogue/skills/${encodeURIComponent(skill.slug)}`}>{skill.name}</RouterLink></Subtitle2>
       <Caption1>{t('catalogue.skills.version', { version: skill.latestVersion })}</Caption1>
       <Tree nodes={treeOf(skill.files)} label={t('catalogue.skills.files', { name: skill.name })} />
       <Text weight="semibold">{t('catalogue.skills.versions')}</Text>
@@ -168,6 +171,14 @@ function PromptCard({ prompt, ws, canChange }: { prompt: { slug: string; name: s
     mutationFn: async () => (await api.POST('/api/v1/workspaces/{workspace}/prompts/{slug}/versions', { params: { path: { workspace: ws, slug: prompt.slug } }, body: { text, variables: variablesOf(text) } })).data!,
     onSuccess: (v) => { void client.invalidateQueries({ queryKey: key(ws, 'prompts') }); notify.success(t('catalogue.prompts.saved', { version: v.number })); },
   });
+  // The latest version until another is picked.
+  const [picked, setPicked] = useState<string | null>(null);
+  const shown = picked ?? String(latest);
+  const version = useQuery({
+    queryKey: key(ws, 'prompts', prompt.slug, 'version', shown),
+    enabled: latest > 0,
+    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/prompts/{slug}/versions/{number}', { signal, params: { path: { workspace: ws, slug: prompt.slug, number: Number(shown) } } })).data!,
+  });
   const variables = variablesOf(text);
   return (
     <Card className={styles.card} role="region" aria-label={prompt.name}>
@@ -196,6 +207,30 @@ function PromptCard({ prompt, ws, canChange }: { prompt: { slug: string; name: s
           {assist.error && <ErrorState error={assist.error} compact />}
           <span><Button appearance="primary" disabled={saveVersion.isPending || text === (prompt.latest?.text ?? '')} onClick={() => saveVersion.mutate()}>{t('catalogue.prompts.saveVersion')}</Button></span>
         </>
+      )}
+      {latest > 0 && (
+        <section aria-label={t('catalogue.prompts.versions')} className={styles.card}>
+          <div className={styles.row}>
+            <Text weight="semibold" className={styles.grow}>{t('catalogue.prompts.versions')}</Text>
+            <Select aria-label={t('catalogue.prompts.showVersion')} value={shown} onChange={(_, d) => setPicked(d.value)}>
+              {Array.from({ length: latest }, (_, i) => latest - i).map((n) => <option key={n} value={n}>{t('catalogue.prompts.versionN', { version: n })}</option>)}
+            </Select>
+          </div>
+          {version.isPending ? <SkeletonRows rows={2} label={t('app.loading')} /> : version.error ? <ErrorState error={version.error} compact onRetry={() => void version.refetch()} /> : (
+            <>
+              <Caption1 className={styles.muted}>{t('catalogue.prompts.versionBy', { version: version.data.number, name: version.data.createdBy, when: formatRelative(version.data.createdAt) })}</Caption1>
+              <pre className={styles.text} aria-label={t('catalogue.prompts.textOf', { version: version.data.number })}>{version.data.text}</pre>
+              {(version.data.findings ?? []).length > 0 && (
+                <ul className={styles.list} aria-label={t('catalogue.prompts.findings')}>
+                  {(version.data.findings ?? []).map((f, i) => (
+                    <li key={i}><Caption1>{f.code === 'prompt.variable_unused' ? t('catalogue.prompts.finding.unused', { variable: f.arguments?.variable ?? '' }) : f.code === 'prompt.variable_undeclared' ? t('catalogue.prompts.finding.undeclared', { variable: f.arguments?.variable ?? '' }) : f.code}</Caption1></li>
+                  ))}
+                </ul>
+              )}
+              {canChange && version.data.text !== text && <span><Button size="small" onClick={() => setText(version.data.text)}>{t('catalogue.prompts.useText')}</Button></span>}
+            </>
+          )}
+        </section>
       )}
       {latest > 1 && (
         <section aria-label={t('catalogue.prompts.difference')}>

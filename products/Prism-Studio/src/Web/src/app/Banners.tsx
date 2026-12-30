@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link as RouterLink, useLocation } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
 import { SessionExpiry } from './SessionExpiry';
@@ -14,6 +15,7 @@ const Banner = lazy(() => import('@/ui/Banner'));
 
 function HealthBanner({ workspace }: { workspace: string }) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const [dismissed, setDismissed] = useState<string | null>(null);
   const health = useQuery({
     queryKey: key(workspace, 'system', 'health'),
@@ -26,9 +28,12 @@ function HealthBanner({ workspace }: { workspace: string }) {
   const affected = data.components.filter((c) => c.status !== 'healthy').map((c) => c.name);
   const signature = `${data.status}:${affected.join(',')}`;
   if (dismissed === signature) return null;
+  // The health page says what each degraded component affects; the banner links to it unless it is already open.
+  const healthPage = `/w/${workspace}/operate/health`;
   return (
     <Banner intent={data.status === 'unhealthy' ? 'error' : 'warning'} title={t('banner.degraded', { components: affected.join(', ') })}
-      body={t('banner.degradedBody')} onDismiss={() => setDismissed(signature)} dismissLabel={t('common.dismiss')} />
+      body={t('banner.degradedBody')} onDismiss={() => setDismissed(signature)} dismissLabel={t('common.dismiss')}
+      action={pathname.startsWith(healthPage) ? undefined : <RouterLink to={healthPage}>{t('banner.seeHealth')}</RouterLink>} />
   );
 }
 

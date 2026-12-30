@@ -8,7 +8,7 @@ import { Link as RouterLink, Route, Routes, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { areaKey } from '@/api/keys';
 import { useAllDesigns, useApps, useSolutions } from '@/api/hooks/solutions';
-import type { App } from '@/api/pending';
+import type { App, DesignKind } from '@/api/pending';
 import { formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { DesignKindLabel } from '@/ui/DesignKind';
@@ -19,9 +19,20 @@ import { StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, ErrorState, SkeletonRows, useDelayed } from '@/ui/States';
 import { AppPage } from './AppPage';
 
-// The kinds the dialog makes. A flow is an app of one of these kinds (the server has no kind flow); a schedule, a webhook and a channel are
-// set up on an app's own page.
-export const appKinds: readonly App['kind'][] = ['chat', 'api', 'search'];
+// The kinds the dialog makes (the server's AppKind; a2a and agui are reserved). A flow is an app of one of these kinds (the server has no kind
+// flow). An app of kind schedule, webhook or channel has its schedules, its webhook or its channels set up on its own page.
+export const appKinds: readonly App['kind'][] = ['chat', 'api', 'schedule', 'webhook', 'channel', 'search'];
+
+/** The kinds of design each kind of app serves (the server's AppKinds.Serves; design 06, section 1). */
+export function serves(kind: App['kind'], design: DesignKind): boolean {
+  switch (kind) {
+    case 'chat': return design === 'agent' || design === 'team' || design === 'flow';
+    case 'api': return true;
+    case 'schedule': case 'webhook': case 'channel': return design === 'agent' || design === 'flow';
+    case 'search': return design === 'context';
+    default: return false;
+  }
+}
 
 const useStyles = makeStyles({
   cards: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingHorizontalM, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' },
@@ -60,15 +71,15 @@ function NewAppDialog({ open, onClose }: { open: boolean; onClose: () => void })
       <Field label={t('apps.new.name')} required {...(nameError ? { validationMessage: nameError, validationState: 'error' as const } : {})}>
         <Input value={name} onChange={(_, d) => { setName(d.value); setNameError(undefined); }} />
       </Field>
-      <Field label={t('apps.new.kind')}>
-        <Select value={kind} onChange={(_, d) => setKind(d.value as App['kind'])}>
+      <Field label={t('apps.new.kind')} hint={t(`apps.new.kindHint.${kind}`)}>
+        <Select value={kind} onChange={(_, d) => { const next = d.value as App['kind']; setKind(next); if (!designs.some((x) => x.slug === design && serves(next, x.kind))) setDesign(''); }}>
           {appKinds.map((k) => <option key={k} value={k}>{t(`apps.kind.${k}`)}</option>)}
         </Select>
       </Field>
       <Field label={t('apps.new.design')} hint={t('apps.new.designHint')}>
         <Select value={design} onChange={(_, d) => setDesign(d.value)}>
           <option value="">{t('apps.new.chooseDesign')}</option>
-          {designs.map((d) => <option key={d.id} value={d.slug}>{d.name}</option>)}
+          {designs.filter((d) => serves(kind, d.kind)).map((d) => <option key={d.id} value={d.slug}>{d.name}</option>)}
         </Select>
       </Field>
     </FormDialog>

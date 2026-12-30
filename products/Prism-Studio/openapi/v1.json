@@ -19514,6 +19514,18 @@
             "items": {
               "$ref": "#/components/schemas/AuthProvider"
             }
+          },
+          "registration": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bootstrap": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

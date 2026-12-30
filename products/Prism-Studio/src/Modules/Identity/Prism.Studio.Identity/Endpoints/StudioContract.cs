@@ -97,7 +97,16 @@ internal sealed record PasskeyOptionsRequest(string? Email = null);
 internal sealed record ForgotPasswordRequest(string Email);
 
 /// <summary>How this deployment signs people in (design 12, section 6.1).</summary>
-internal sealed record AuthOptionsResponse(string Tenancy, bool Password, bool Passkeys, IReadOnlyList<AuthProvider> Providers);
+internal sealed record AuthOptionsResponse(string Tenancy, bool Password, bool Passkeys, IReadOnlyList<AuthProvider> Providers)
+{
+    /// <summary>Who may register themselves: <c>closed</c>, <c>open</c> or <c>invitation</c> (<c>Prism:Studio:Identity:Registration</c>). Added
+    /// after 1.0.0, so a property the description does not require.</summary>
+    public string? Registration { get; init; }
+
+    /// <summary>Whether the first administrator can still be set up with the host's one-time code: no account exists yet, as the bootstrap route
+    /// itself would tell anyone who tried. Added after 1.0.0.</summary>
+    public bool? Bootstrap { get; init; }
+}
 
 /// <summary>An identity provider offered for sign-in.</summary>
 internal sealed record AuthProvider(string Id, string Name);
