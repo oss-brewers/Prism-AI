@@ -277,7 +277,7 @@ trap {
 switch ($Target) {
     'feeds' { Invoke-Step 'feeds' { & (Join-Path $PSScriptRoot 'build/feeds.ps1') } }
     'restore' {
-        $source = ([xml](Get-Content (Join-Path $PSScriptRoot 'Directory.Build.props') -Raw)).Project.PropertyGroup.PrismComponentsSource | Where-Object { $_ } | Select-Object -First 1
+        $source = [string](([xml](Get-Content (Join-Path $PSScriptRoot 'Directory.Build.props') -Raw)).SelectSingleNode('/Project/PropertyGroup/PrismComponentsSource')?.InnerText)
         if ($source -eq 'local' -and -not (Test-Path build/feeds/agents)) { throw 'build/feeds is empty: run ./build.ps1 feeds first.' }
         Invoke-Step 'restore' { dotnet restore $solution --nologo -v q }
     }

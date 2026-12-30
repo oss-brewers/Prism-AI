@@ -241,7 +241,8 @@ switch ($Target) {
         # WP-6.5: the image of the reference host, from this folder (its .dockerignore keeps the context to sources). ReferenceHostImageTests use it
         # when PRISM_GATEWAY_HOST_IMAGE names it, and otherwise build their own (prism-gateway:test).
         # The labels carry the version of Directory.Build.props and the commit; deploy/publish-image.ps1 tags and pushes the same build.
-        $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+        # By XPath: most property groups have no Version, and enumerating the property over them throws under a caller's strict mode (the suite's deploy.ps1).
+        $version = [string](([xml](Get-Content Directory.Build.props -Raw)).SelectSingleNode('/Project/PropertyGroup/Version')?.InnerText)
         $revision = (git rev-parse HEAD 2>$null) ?? 'unknown'
         Invoke-Step 'image' {
             docker build --pull -f src/Prism.Gateway.Host/Dockerfile -t prism-gateway:dev `

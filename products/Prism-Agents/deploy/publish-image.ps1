@@ -44,7 +44,8 @@ function Invoke-Native([string] $What, [scriptblock] $Body) {
 }
 
 if (-not $Version) {
-    $Version = ([xml](Get-Content (Join-Path $root 'Directory.Build.props') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+    # By XPath: most property groups have no Version, and enumerating the property over them throws under a caller's strict mode.
+    $Version = [string](([xml](Get-Content (Join-Path $root 'Directory.Build.props') -Raw)).SelectSingleNode('/Project/PropertyGroup/Version')?.InnerText)
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "'$Version' is not a version such as 1.0.0 or 1.0.0-alpha.1." }
 foreach ($package in 'PrismAI.Gateway.*.nupkg', 'PrismAI.Workflow.*.nupkg') {
