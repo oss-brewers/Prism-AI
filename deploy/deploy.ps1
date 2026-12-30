@@ -186,6 +186,16 @@ $Selected = @(if ($Products -contains 'all') { $Order } else { $Order | Where-Ob
 # Prism-RAG beside a minimal Studio runs inside Studio's own project (its context overlay, on Studio's database). Otherwise it is its own
 # deployment, and a standard Studio deployed with it reaches it over HTTP and is the issuer of the tokens it accepts.
 $RagMode = if ('rag' -notin $Selected) { 'none' } elseif ('studio' -in $Selected -and $StudioProfile -eq 'minimal') { 'overlay' } else { 'standalone' }
+# A minimal Studio that was started with Prism-RAG inside its project keeps it when Studio is named without it: otherwise bringing Studio up
+# again by itself would recreate it with the context layer switched off, while Prism-RAG keeps running beside it unused.
+if ($RagMode -eq 'none' -and 'studio' -in $Selected -and $StudioProfile -eq 'minimal' -and $Verb -in 'up', 'status') {
+    $ragInStudio = @(docker ps --all --quiet --filter 'label=com.docker.compose.service=prism-rag' --filter 'label=com.docker.compose.project=prism-studio' 2>$null).Count -gt 0
+    if ($ragInStudio) {
+        Write-Host "Prism-RAG runs inside Studio's project: keeping it (name -Products studio,rag to say so; down -Products studio,rag removes it)." -ForegroundColor DarkGray
+        $RagMode = 'overlay'
+        $Selected = @($Order | Where-Object { $_ -in $Selected -or $_ -eq 'rag' })
+    }
+}
 $StudioWithRag = 'studio' -in $Selected -and $RagMode -ne 'none'
 
 # The images, by product: the names the products' own builds tag on this machine, or the names they publish under.
