@@ -61,7 +61,7 @@ This page is the repository-level technical wiki. It documents the implementatio
 | Infrastructure adapters | `src/Prism.Workflows.Stores.SqlServer`, `src/Prism.Workflows.Cache.Redis` and `src/Prism.Workflows.Messaging.RabbitMQ`. Each implements the framework's contracts over one technology and depends on nothing but the framework and its own client |
 | Store contract | `src/Prism.Workflows.Testing`: one runnable contract per store interface, with no test-framework dependency, so any provider can prove its stores |
 | Service host | `src/Prism.Workflows.Service` — control-plane UI, the SQLite audit-record store, and startup wiring that selects the adapters |
-| Packages | `PrismAI.Workflow` and `PrismAI.Workflow.Testing` on nuget.org |
+| Packages | `PrismAI.Workflow` and `PrismAI.Workflow.Testing`, made for nuget.org. Not released yet: until the first release they are built from this repository (see [NuGet package](#nuget-package)) |
 | Container | Multi-stage .NET 11 image listening on port 8080 |
 | Image publishing | GitHub Actions publishes `ghcr.io/oss-brewers/prism-workflow` |
 
@@ -2134,6 +2134,8 @@ The options distinguish instance, checkpoint, event, and audit retention. With i
 
 ## NuGet package
 
+**Status: pre-release.** `PrismAI.Workflow` 1.0.0 is built and not released. What has been published is its predecessor, Prism Flowline, up to version 1.1.1, under the package IDs `OssBrewers.Prism.Flowline.*`. Until the first release, pack the packages from this repository, as the end of this section shows, and name the output folder as a package source. The rest of this section describes the packages as a release publishes them.
+
 The framework library ships as `PrismAI.Workflow` on nuget.org, and the store-contract kit as `PrismAI.Workflow.Testing` beside it. The package ids carry the organisation prefix because nuget.org reserves the `Prism.` prefix for the Prism Library's owners. The assemblies and namespaces are `Prism.Workflows` and `Prism.Workflows.Testing`. Neither needs a feed or a credential to restore. The deployable host (`Prism.Workflows.Service`) and the infrastructure adapters are deliberately not packaged. The host is a reference implementation of how to wire concrete infrastructure and host the control-plane UI.
 
 ```bash
@@ -2152,7 +2154,7 @@ Packaging is declared in each project file. The root `Directory.Build.props` set
 
 A prerelease for integration work is a prerelease tag (`v1.1.0-beta.1`). The push uses `--skip-duplicate`, so re-running a tag is harmless.
 
-The repository's own `nuget.config` clears every other source and lists nuget.org only, so a clean clone restores with no credential.
+The repository's own `nuget.config` clears every other source and lists nuget.org and, until Prism Gateway is published, the folder that holds Prism Gateway's packages (`build/gateway-feed.ps1` fills it). A clean clone restores with no credential.
 
 To verify a package locally before publishing:
 

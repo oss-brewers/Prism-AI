@@ -1,5 +1,7 @@
 # Phase 7 — Adoption and release
 
+> **Revised 2026-12-30:** nothing of the suite is released, and Prism-RAG's change into the context layer was decided before any release. WP-7.2 was carried out in Prism-RAG before any release and in one step, and the frozen kits of WP-7.6 are those of the tag `prism-rag-platform-fixed-point` ([STATUS.md](STATUS.md), sections 2 and 4).
+
 **Goal.** Version 1.0: the three Prism products reach models through the gateway and through nothing else; the budgets hold on the reference deployment; every release criterion of [section 10 of the requirements](../product/requirements/system-requirements.md) is checked by a script or by a signed record; and the packages and their evidence are produced by the pipeline.
 
 **Milestone.** M7 — Version 1.0.
@@ -83,6 +85,8 @@ Until Prism-Agents has code, release criterion 4 of the requirements is met by `
 **Coverage:** n/a in the gateway beyond the suite · **Verify:** `test-conformance`; Prism-RAG's pipeline
 
 **Done when:** Prism-RAG's suites pass on the gateway path. Removing the old path is Prism-RAG's own release, and is not a criterion of the gateway's version 1.0.
+
+*Revised 2026-12-30:* "after its release 1.0" and "Two releases" no longer apply. Prism-RAG did this work before any release, as phase C2 of its context-layer plan (three work packages, done): it has `GatewayModelResolver`, the adapters for the gateway's host interfaces with its secret store as `ISecretProvider`, and the gateway's PostgreSQL stores; both paths existed behind a setting only while that work was under way, and the old path is removed. It has no `WorkspaceConnectionSource`: its Models module and its tables are gone, and connections are kept in the gateway's stores. `ConnectionSourceConformance` is in the gateway's conformance package. The prerequisite `RAG-1.0` keeps its name in the line above and is no longer a release to wait for.
 
 ---
 
@@ -189,6 +193,8 @@ Until Prism-Agents has code, release criterion 4 of the requirements is met by `
 **Coverage:** n/a · **Verify:** `test-parity`
 
 **Done when:** release criterion 5 of the requirements holds.
+
+*Revised 2026-12-30:* "frozen at the commit of its release 1.0" reads: frozen at the commit of the tag `prism-rag-platform-fixed-point`. No release is made of that code, so parity is proved once, against the tag. The work package is not started; it waits for WP-0.7.
 
 ---
 

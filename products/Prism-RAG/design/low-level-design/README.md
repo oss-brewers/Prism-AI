@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. The code in `products/Prism-RAG` is the platform as built; these documents specify the context layer it becomes |
+| Status | Draft 0.1. A proposal to the owner. The code in `products/Prism-RAG` is the platform as built; these documents specify the context layer it becomes. **On 2026-12-30:** the owner decided the change before any release (the request of 2026-12-26 to build it), and it is built: all 58 work packages of the [plan](../implementation/STATUS.md) are done. Nothing is released; the first release of Prism-RAG will be the context layer, and the platform as first built is kept, unreleased, under the tag `prism-rag-platform-fixed-point` |
 | Date | 2026-12-24 |
 | Implements | [Design](../design/README.md) documents 01 to 11, which satisfy the [system requirements](../product/requirements/system-requirements.md) |
 | Rests on | The source of Prism-RAG as read on 2026-12-24: the ports of `PrismRag.Abstractions`, the modules' contracts, the entity configurations and migrations; and the contracts of Prism Gateway. Nothing was built or run |

@@ -26,7 +26,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Prism AI Suite",
-    "description": "Five .NET components built on Microsoft Agent Framework and Microsoft.Extensions.AI for accountable, self-hosted AI.",
+    "description": "Five .NET components built on Microsoft Agent Framework and Microsoft.Extensions.AI for accountable, self-hosted AI. Pre-release: nothing is released yet.",
     "url": "https://github.com/oss-brewers/Prism-AI",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Cross-platform",
@@ -97,7 +97,7 @@
         <div>
           <div class="prism-hero__eyebrow">
             <span class="prism-hero__dot"></span>
-            <span id="hero-eyebrow-text">Self-Hosted &middot; Accountable AI &middot; Built on Microsoft Agent Framework</span>
+            <span id="hero-eyebrow-text">Pre-release &middot; Self-Hosted &middot; Accountable AI &middot; Built on Microsoft Agent Framework</span>
           </div>
           <h1 class="prism-hero__title">
             <span class="prism-gradient-text">Accountable AI Suite</span><br>
@@ -109,6 +109,7 @@
             Build without code in <strong>Prism Studio</strong>, govern execution in <strong>Prism Agents</strong>,
             survive restarts with <strong>Prism Workflow</strong>, cite sources with <strong>Prism RAG</strong>,
             and meter every token through <strong>Prism Gateway</strong> &mdash; with only PostgreSQL and a model endpoint required.
+            Nothing is released yet: the suite and its five components are built in the repository, and version 1.0.0 is the version being prepared.
           </p>
           <div class="prism-hero__actions">
             <a class="prism-btn prism-btn--primary" href="#ecosystem" data-ga-event="cta_click" data-ga-label="hero_explore">Explore Components</a>
@@ -279,7 +280,7 @@ dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj<
           <span class="prism-section__kicker">Developer Experience</span>
           <h2 class="prism-section__title">Expressive .NET APIs &amp; Declarative Flows</h2>
           <p class="prism-section__desc">
-            Use each component standalone as NuGet packages or compose the entire suite with Microsoft.Extensions.AI and PostgreSQL.
+            Use each component on its own or compose the entire suite with Microsoft.Extensions.AI and PostgreSQL. No package is published yet: build from the sources.
           </p>
         </div>
 
@@ -308,6 +309,7 @@ dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj<
           <h2 class="prism-section__title">Five Components, One Unified Repository</h2>
           <p class="prism-section__desc">
             Adopt a single building block or deploy the full suite. Every component is Apache-2.0 licensed.
+            Pre-release: all five are built on .NET 11, and none is released yet (30 December 2026).
           </p>
         </div>
 
@@ -320,7 +322,7 @@ dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj<
             <h3>Prism Studio</h3>
             <p>No-code canvas for agents, teams, flows, and context layers. Publishes immutable versions to chat, APIs, webhooks, schedules, and channels.</p>
             <div class="prism-component__meta">
-              <span>.NET 11 &middot; 5/87 WPs done</span>
+              <span>.NET 11 &middot; built, not released</span>
               <span><a href="architecture.html#design-studio">Design</a> &middot; <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Studio" target="_blank" rel="noopener noreferrer" data-ga-event="outbound_github" data-ga-label="comp_studio">Source &nearr;</a></span>
             </div>
           </article>
@@ -333,7 +335,7 @@ dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj<
             <h3>Prism Agents</h3>
             <p>Governed agent runtime with loop controls, budgets, MCP &amp; tool policy, code sandbox, guardrails, tool-call approvals, and evaluation kit.</p>
             <div class="prism-component__meta">
-              <span>.NET 11 &middot; 65/98 WPs done</span>
+              <span>.NET 11 &middot; built, not released</span>
               <span><a href="architecture.html#design-agents">Design</a> &middot; <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Agents" target="_blank" rel="noopener noreferrer" data-ga-event="outbound_github" data-ga-label="comp_agents">Source &nearr;</a></span>
             </div>
           </article>
@@ -346,7 +348,7 @@ dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj<
             <h3>Prism Workflow</h3>
             <p>Durable execution engine with leases, checkpoints, quorum approval gates, deadlines, segregation of duties, event triggers, and operator console.</p>
             <div class="prism-component__meta">
-              <span>.NET 11 &middot; 1.0.0 built</span>
+              <span>.NET 11 &middot; built, not released</span>
               <span><a href="architecture.html#design-workflow">Design</a> &middot; <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Workflow" target="_blank" rel="noopener noreferrer" data-ga-event="outbound_github" data-ga-label="comp_workflow">Source &nearr;</a></span>
             </div>
           </article>
@@ -357,9 +359,9 @@ dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj<
               <span class="prism-component__pkg">PrismAI.RAG.*</span>
             </div>
             <h3>Prism RAG</h3>
-            <p>Knowledge backend with connectors, document intelligence, compiled knowledge, hybrid/graph/corrective/agentic retrieval, cited answers, and memory.</p>
+            <p>The suite's context layer: a knowledge backend with connectors, document intelligence, compiled knowledge, hybrid/graph/corrective/agentic retrieval, cited answers, and memory.</p>
             <div class="prism-component__meta">
-              <span>.NET 10 + Node 22 &middot; REST &amp; MCP</span>
+              <span>.NET 11 &middot; built, not released</span>
               <span><a href="architecture.html#design-rag">Design</a> &middot; <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-RAG" target="_blank" rel="noopener noreferrer" data-ga-event="outbound_github" data-ga-label="comp_rag">Source &nearr;</a></span>
             </div>
           </article>
@@ -372,7 +374,7 @@ dotnet run --project src/Prism.Workflows.Service/Prism.Workflows.Service.csproj<
             <h3>Prism Gateway</h3>
             <p>Unified OpenAI-shaped model gateway with provider connections, tenant credentials, capability checks, retry/fallback, rate limits, and cost ledger.</p>
             <div class="prism-component__meta">
-              <span>.NET 11 &middot; 1.0.0-alpha.1</span>
+              <span>.NET 11 &middot; built, not released</span>
               <span><a href="architecture.html#design-gateway">Design</a> &middot; <a href="https://github.com/oss-brewers/Prism-AI/tree/master/products/Prism-Gateway" target="_blank" rel="noopener noreferrer" data-ga-event="outbound_github" data-ga-label="comp_gateway">Source &nearr;</a></span>
             </div>
           </article>

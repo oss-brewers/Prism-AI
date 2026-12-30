@@ -10,6 +10,8 @@ This record says, for each part that the design extracts from Prism-RAG, which P
 
 **Not a released Prism-RAG 1.0.** The plan gates WP-0.8 on `RAG-1.0`. The owner decided on 2026-12-23 to run it now against Prism-RAG's current code, to record each part's verdict, to unblock the work packages that wait on WP-0.8, and to re-check each extracted part against the frozen kits when Prism-RAG 1.0 ships ([STATUS.md](STATUS.md), section 4; the re-check is part of WP-9.5, section 9 below).
 
+*Revised 2026-12-30:* no Prism-RAG 1.0 is released as the platform this record lifts from. Before anything was released, the owner decided that Prism-RAG is the suite's context layer; most of the parts named here have since left Prism-RAG's code. The source stays what it was: the code at `dfcd05ab`, whose `src` and `tests` trees are kept unchanged under the tag `prism-rag-platform-fixed-point` (section 9).
+
 **Method.** The spike solution is [`Prism-Agents/build/spikes/extraction`](../../../products/Prism-Agents/build/spikes/extraction/README.md), not shipped and not part of `Prism.Agents.slnx`. Each part is a project of its own, built with the solution's settings (`net11.0`, warnings as errors, the analyzers' recommended level), that references only `Prism.Agents.Abstractions` (the types of WP-0.3) and the packages the part itself needs: this is exit criterion 5's "empty solution". Each project was built alone, and the solution builds with zero warnings. Beside each part is a test project holding the tests the part passed in Prism-RAG, copied, with only the namespaces changed except where a line had to change; every such line, in code and tests, carries a comment that starts `Spike:`. The plan's `ExtractionParityTests` is these five test projects.
 
 **Verdicts.**
@@ -174,6 +176,14 @@ When Prism-RAG 1.0 is released, and as part of WP-9.5:
 
 *WP-9.5, 2026-12-24:* run against Prism-RAG's current code, these steps find nothing to do: `git diff aa0e3ad7 HEAD -- Prism-RAG/` is empty and the tree has no change in `Prism-RAG/`, so every file named here is as it was lifted, and every kit passes on the shipped code ([the parity record](records/wp-9.5-prism-rag-parity.md), sections 1 and 8). The steps stay open for the release of Prism-RAG 1.0, with `openapi/v1.json` added to the files diffed (the client contract of WP-5.5).
 
+*Revised 2026-12-30:* the release these steps wait for is not made. Prism-RAG's change into the context layer was decided before any release, and the platform as first built is kept under the tag `prism-rag-platform-fixed-point` (commit `3c02b3e1`), not released. The steps are closed against that tag:
+
+1. The repository's layout changed on 2026-12-24, so the comparison is of trees: `git rev-parse dfcd05ab:Prism-RAG/Prism-RAG/src` and `git rev-parse prism-rag-platform-fixed-point:products/Prism-RAG/Prism-RAG/src` give the same tree (`a2ded3f3`), and so do the two `tests` folders (`e59a6b51`) and the two `openapi` folders (`3db06065`). `aa0e3ad7` and `f69bdd81` have the same Prism-RAG tree as `dfcd05ab`. No source or test file named in sections 2 to 6 differs between the extraction and the tag.
+2. Nothing is lifted again, and no kit is run again for this: the kits are those of 2026-12-24.
+3. No verdict changes.
+
+What stays open is not a step of this record: the client contract of WP-5.5 was read from the description of Prism-RAG as first built, and is read again against the description of the context layer, which Prism-RAG's first release will carry ([the parity record](records/wp-9.5-prism-rag-parity.md), section 9).
+
 ## 10. How this record differs from the plan
 
 | The plan (WP-0.8) said | What was done |
@@ -186,4 +196,4 @@ When Prism-RAG 1.0 is released, and as part of WP-9.5:
 
 ## 11. The final record (WP-9.5)
 
-WP-9.5 ran each part's Prism-RAG kit on the shipped code, case by case, and ported what the shipped tests lacked into `…ExtractionParityTests` classes in the test projects that see each part's internals ([records/wp-9.5-prism-rag-parity.md](records/wp-9.5-prism-rag-parity.md)). Every part passes its kit, with the deliberate differences that record lists against the decision or the design section that asked for each. It adds three parts extracted after this record (the knowledge formatter, WP-5.6; the memory provider, WP-5.8, a rewrite; the compaction selector, phase 5) and the client contract of WP-5.5, which matches Prism-RAG's `openapi/v1.json`. It found and fixed one parity defect (the knowledge formatter's escaping had been narrowed; the same rule was applied to context blocks) and keeps the gap list. The re-check at Prism-RAG 1.0 (section 9) and the adoption trial (PLT-13) stay open.
+WP-9.5 ran each part's Prism-RAG kit on the shipped code, case by case, and ported what the shipped tests lacked into `…ExtractionParityTests` classes in the test projects that see each part's internals ([records/wp-9.5-prism-rag-parity.md](records/wp-9.5-prism-rag-parity.md)). Every part passes its kit, with the deliberate differences that record lists against the decision or the design section that asked for each. It adds three parts extracted after this record (the knowledge formatter, WP-5.6; the memory provider, WP-5.8, a rewrite; the compaction selector, phase 5) and the client contract of WP-5.5, which matches Prism-RAG's `openapi/v1.json`. It found and fixed one parity defect (the knowledge formatter's escaping had been narrowed; the same rule was applied to context blocks) and keeps the gap list. The re-check at Prism-RAG 1.0 (section 9) and the adoption trial (PLT-13) stay open. *Revised 2026-12-30:* the re-check is closed against the tag `prism-rag-platform-fixed-point` (section 9), and the adoption trial cannot be made as planned, since Prism-RAG's agent runtime was removed and not replaced ([the parity record](records/wp-9.5-prism-rag-parity.md), section 9). The review of this record (PLT-11) stays open.

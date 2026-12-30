@@ -36,9 +36,11 @@ sections = [
      "of the deployment. Architecture, section 8.5."),
     ("order", "prism-suite-plan-order.svg", "Order of work",
      "The simplification plan's order, for four components",
-     "Prism AI Workflow and Prism Gateway are built, and Prism-Agents is built on both against Prism-RAG's current "
-     "code. Prism-RAG 1.0 ships as built first; its next release adopts the other three and deletes the duplicates. "
-     "Simplification plan, section 9; it has not yet been revised for Prism AI Studio."),
+     "Prism AI Workflow and Prism Gateway are built, and Prism-Agents is built on both, from Prism-RAG's code as it "
+     "stood. The plan had Prism-RAG 1.0 ship as built first. Before anything was released, the owner decided that "
+     "Prism-RAG is the context layer: the platform as built is a tag and not a release, the change is made and the "
+     "duplicates are deleted. Nothing is released. Simplification plan, section 9, revised 30 December 2026; it has "
+     "not been revised for Prism AI Studio."),
 ]
 
 
@@ -85,7 +87,7 @@ alone = [
             "knowledge, retrieval as hybrid, graph, corrective or agentic strategies, cited answers and memory, behind "
             "a REST API, an MCP server and a .NET client.",
      "Documents and data sources, and the application that asks.",
-     "An API and workers with Prism Gateway in process, and no screen. Today it is still the platform it was built as."),
+     "An API and workers with Prism Gateway in process, and no screen."),
     ("GW", "Model access for any .NET code: providers and connections, a tenant's own credentials, a catalogue with "
            "capability checks, retry, fallback and rate limits, usage and cost for every call, quotas and a ledger.",
      "Provider credentials.",
@@ -181,10 +183,13 @@ action or run to its causes and the version that ran. <a href="#request">Follow 
 <p class="lead">The seams are named and the contract is shared, so a second component is designed to join the first
 without a migration: the same tenant id, the same database with a schema of its own, the same telemetry names.</p>
 <ol class="paths">{paths_html}</ol>
-<p class="note">This is the target, and on 25 December 2026 nothing of it is released. Prism Gateway is built as
-1.0.0-alpha.1; Prism AI Workflow has made the suite's changes for its release 1.0.0; Prism-Agents is built and in review;
-Prism-RAG is still the platform it was built as, and its change into the context layer waits for the owner's decisions;
-Prism AI Studio has begun.</p>
+<p class="note">This is the target, and on 30 December 2026 nothing of it is released: not the suite, and not any of
+its five components. Version 1.0.0 in the sources and the repository's tag v1.0.0 name the version being prepared, and
+neither is a release. All five are built on .NET 11. Prism AI Studio's plan is done; Prism-Agents and Prism Gateway are
+built, with work packages still in review; Prism AI Workflow has made the suite's changes for its release 1.0.0.
+Prism-RAG was first built as a whole platform; before anything was released, the owner decided that it is the suite's
+context layer, and the code has been changed accordingly. The platform as first built is kept under a tag and was
+never released.</p>
 </section>"""
 
 NAV = [("overview", "Overview"), ("suite", "The suite"), ("alone", "Alone or together"), ("start", "Where to start"),
@@ -266,7 +271,7 @@ footer span{{color:var(--accent);font-weight:600}}
 <main>
 {chr(10).join(body)}
 </main>
-<footer><div>From <i>Prism AI Suite: Strategic Product Architecture</i>, draft 0.5, 25 December 2026, and <i>Prism AI Suite: Simplification Plan</i>, draft 0.4. <span>Eleven suite-level decisions are taken, and four questions are open.</span></div></footer>
+<footer><div>From <i>Prism AI Suite: Strategic Product Architecture</i>, draft 0.5, and <i>Prism AI Suite: Simplification Plan</i>, draft 0.4, both as revised on 30 December 2026. <span>Sixteen suite-level decisions are recorded, and one question is open.</span></div></footer>
 </body>
 </html>
 '''

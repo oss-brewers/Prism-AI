@@ -1,6 +1,6 @@
 # Threat-model review
 
-**Level:** Advanced · **Status:** The platform's review of 2026-12-07 (WP-9.10), re-read against the context layer on 2026-12-28 (C7.5). A security review of what is new in the context layer (templates, skills and their uploads, function invocation, the answer route, token and key handling) is part of release 1.0, work package C7.6. The one finding of the re-reading, F20, is fixed (C7.4)
+**Level:** Advanced · **Status:** The platform's review of 2026-12-07 (WP-9.10), re-read against the context layer on 2026-12-28 (C7.5). A security review of what is new in the context layer (templates, skills and their uploads, function invocation, the answer route, token and key handling) is part of release 1.0 (work package C7.6) and is not attested yet: the release check refuses on it, and the owner accepted it on 2026-12-29 as an open item. Nothing is released. The one finding of the re-reading, F20, is fixed (C7.4)
 
 ## In short
 

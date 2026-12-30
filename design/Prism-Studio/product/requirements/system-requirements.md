@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. Decisions S1 and S2 are the owner's; the others are positions this document proposes (section 2) |
+| Status | Draft 0.1. A proposal to the owner. Decisions S1 and S2 are the owner's; the others are positions this document proposes (section 2). **On 2026-12-30:** the owner confirmed S3 to S10 on 2026-12-28 (section 2), and the product is built in `products/Prism-Studio`: 96 work packages, all done ([status](../../implementation/STATUS.md)). Its milestone *Release* is not reached, and nothing is released |
 | Date | 2026-12-24 |
 | Scope | Version 1.0 of the product |
 | Companions | [Architecture](../../architecture/prism-studio-architecture.md); [design](../../design/README.md); [changes to Prism-RAG](../../../design-changes/prism-rag-changes.md), draft 0.3, which this product receives code from |

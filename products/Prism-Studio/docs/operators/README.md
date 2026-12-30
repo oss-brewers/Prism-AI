@@ -19,7 +19,7 @@ For whoever installs and runs a deployment of Prism AI Studio: the images, the t
 
 ## What runs
 
-Two images, built by `./build.ps1 images`:
+Two images, built by `./build.ps1 images`. Nothing of Prism AI Studio is released yet, so a deployment runs the images built from the source:
 
 | Image | Holds | Runs |
 |---|---|---|
@@ -105,7 +105,7 @@ Credentials are never sent over plain HTTP outside development: `Prism:Studio:Se
 
 ## The first operator
 
-The first start of a deployment with no account writes a one-time bootstrap code to the log. The first operator creates their account with it, in the web client or at `POST /api/v1/auth/bootstrap`; afterwards the code is refused (`studio.auth.bootstrap_unavailable`). `Prism:Studio:Identity:BootstrapCode` fixes the code for an automated install.
+The first start of a deployment with no account writes a one-time bootstrap code to the log. The first operator creates their account with it, in the web client (the page `/setup`) or at `POST /api/v1/auth/bootstrap`; afterwards the code is refused (`studio.auth.bootstrap_unavailable`). `Prism:Studio:Identity:BootstrapCode` fixes the code for an automated install.
 
 **Single mode** (`Prism:Studio:Tenancy:Mode` = `Single`) serves one workspace with no sign-in, for evaluation on one machine. Anyone who reaches the port is the workspace's owner, so the host refuses the mode on an address other than loopback until `Prism:Studio:Tenancy:AllowSingleOutsideLoopback` confirms it; a container listens on every interface, so the Minimal profile sets it from `PRISM_STUDIO_SINGLE_OUTSIDE_LOOPBACK`.
 

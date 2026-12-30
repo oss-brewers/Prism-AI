@@ -1,6 +1,6 @@
 # System overview
 
-**Level:** Intermediate → Advanced · **Status:** Built (phases C0 to C6, and C7.1 to C7.5: the single schema baseline, the index schema on every provider, the deployment assets and the requirement suites); release 1.0 (C7.6) waits on the owner
+**Level:** Intermediate → Advanced · **Status:** Built (phases C0 to C7, among them the single schema baseline, the index schema on every provider, the deployment assets and the requirement suites); not released: release 1.0 is prepared, and the release itself waits on the owner
 
 ## In short
 

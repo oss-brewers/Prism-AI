@@ -53,3 +53,10 @@ There is no suite-level `deploy/` folder in the repository today, and the reposi
 | D3 | Each component's own reference deployment (Prism-Agents' and Prism Gateway's reference hosts, Prism AI Workflow's image, Prism-RAG's Compose files) stays, described as the way to run that component alone; the suite's documents stop calling them suite assets | The architecture's section 1.2: each component on its own |
 | D4 | Prism-RAG's Compose files and manifests, which SU-3 meant to build on, stay Prism-RAG's for a deployment of Prism-RAG alone; Studio's context overlay runs Prism-RAG's own images | No second suite profile on Prism-RAG's side |
 | D5 | The images `ghcr.io/oss-brewers/prism-studio` and `prism-studio-migrator` at 1.0.0 are published with the release, so that "start the profile's assets" (architecture, section 7.2, *Install*) needs nothing built | Release criterion 3 |
+
+## Since this record (2026-12-30)
+
+The owner stated on 2026-12-30 that nothing is released: not the suite, and not any of its five components. "Studio's release 1.0" and "release
+1.0.0" in the proposals above name the release being prepared; version 1.0.0 in the sources and the tag `v1.0.0` are not a release. Proposal A3's
+wording is overtaken: Studio's 96 work packages are all done and its milestone *Release* is not reached. Section 3 says the repository has no
+suite-level `deploy/` folder; it has one since ([`deploy/README.md`](../../../../deploy/README.md)), so D1 to D4 are to be read against it.

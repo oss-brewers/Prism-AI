@@ -79,6 +79,8 @@ Status is one of two. **Accepted** records a decision that the owner has taken. 
 
 **Consequences.** The spike of the simplification plan becomes the first step of Prism Gateway. Prism-RAG runs two gateways for one release while it moves over.
 
+*Revised 2026-12-30 (decision G8, as revised):* nothing of the suite is released, and Prism-RAG's change into the context layer was decided before any release. The release that the alternative *Extract before Prism-RAG 1.0 ships* would have put at risk is not made, and the source of the extraction is Prism-RAG's code before that change, kept under the tag `prism-rag-platform-fixed-point`. The second consequence did not come about: Prism-RAG moved to Prism Gateway and removed its own gateway before any release (its work packages C2.1 to C2.3), so no release of it runs two. The spike itself, work package 0.7, is not started.
+
 ## ADR-006 — The tenant is a string in every request
 
 **Context.** Prism-RAG's gateway reads the workspace from a static scope. Each product has its own type for the tenant. A scope that is ambient is the kind of thing that is forgotten once.

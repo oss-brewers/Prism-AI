@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.2. Revised 2026-12-24 for model access through Prism Gateway (decision D14), the packages as built, and the approval shape the probe confirmed. It takes positions that the owner has not yet confirmed; section 14 lists them |
-| Date | 2026-12-24 |
+| Status | Draft 0.2. Revised 2026-12-24 for model access through Prism Gateway (decision D14), the packages as built, and the approval shape the probe confirmed. Revised 2026-12-30 for decision D12 as revised (Prism-RAG's change into the context layer was decided before any release, so the extraction's source is its code before that change) and for the state of the build (sections 1, 2, 10, 13 and 14). It takes positions that the owner has not yet confirmed; section 14 lists them |
+| Date | 2026-12-30 |
 | Covers | Version 1.0 of Prism-Agents |
 | Satisfies | [System requirements](../product/requirements/system-requirements.md), draft 0.9 |
 | Parent | [Prism AI suite: strategic product architecture](../../architecture/prism-suite-architecture.md) |
@@ -23,7 +23,7 @@ Five ideas carry the architecture.
 | Durability is borrowed | A run host keeps a run alive, behind a port. In process, for development and tests, nothing is durable. In production each run is a Prism AI Workflow instance, and an approval of a tool call is a Prism AI Workflow approval |
 | Nothing a model reads or writes is trusted | Retrieved text and tool results are data and never instructions. Code a model wrote runs only in a sandbox. Every call passes policy, and what happened is in an audit trail that can be verified |
 
-A deployment needs PostgreSQL and a model endpoint, and nothing else. Version 1.0 is not written from nothing: it is extracted from the agent runtime that Prism-RAG already has. Reading that code for this design showed that about half of what Prism-Agents needs exists there, and that the rest is new (section 13). On 2026-12-24 it is built: of 96 work packages, 11 are done and 83 in review, and nothing is released ([implementation status](../implementation/STATUS.md)).
+A deployment needs PostgreSQL and a model endpoint, and nothing else. Version 1.0 is not written from nothing: it is extracted from the agent runtime that Prism-RAG was first built with. That runtime has since left Prism-RAG, which is the suite's context layer by a decision taken before any release; its code is kept under the tag `prism-rag-platform-fixed-point`. Reading that code for this design showed that about half of what Prism-Agents needs exists there, and that the rest is new (section 13). On 2026-12-30 it is built on .NET 11, with version 1.0.0 in the source: of 98 work packages, 65 are done and 33 in review, and nothing is released ([implementation status](../implementation/STATUS.md)).
 
 ## 2. Drivers
 
@@ -63,7 +63,7 @@ The numbers are the requirements' own proposals, to be confirmed against a proto
 | The core depends on no provider SDK, database driver, web framework, Prism-RAG package or Prism AI Workflow package. Of Prism Gateway it references the abstractions only | EXT-2; GWY-1 to GWY-10 |
 | No model client is made in Prism-Agents: every model is obtained from Prism Gateway | Decision D14 |
 | No durable run engine of its own | Decision D11 |
-| Version 1.0 starts from Prism-RAG's runtime code, after Prism-RAG 1.0 has shipped | Decision D12 |
+| Version 1.0 starts from Prism-RAG's runtime code as it stood before Prism-RAG's change into the context layer, kept under the tag `prism-rag-platform-fixed-point`. The first condition, "after Prism-RAG 1.0 has shipped", no longer applies: no Prism-RAG 1.0 is released as that platform | Decision D12, revised 2026-12-30 |
 | Apache License 2.0, and only permissively licensed mandatory dependencies | Decision D4; NFR-LIC-2 |
 | The names of the suite contract for telemetry and configuration | Decision D13 |
 | Dependencies between the components point down only | The suite architecture, principle 2 |
@@ -255,17 +255,17 @@ Text that a model reads is the threat that cuts across all of these: a document,
 
 ## 10. Technology stack
 
-Versions are pinned in one file of the build, and are changed there and nowhere else. The table was written from Prism-RAG's runtime on 2026-12-22, which is the code that version 1.0 starts from; the rows that changed since are those the build pins on 2026-12-24.
+Versions are pinned in one file of the build, and are changed there and nowhere else. The table was written from Prism-RAG's runtime on 2026-12-22, which is the code that version 1.0 starts from; the rows that changed since are those the build pins on 2026-12-24, and on 2026-12-30 for model access and knowledge.
 
 | Concern | Choice | Version | Notes |
 |---|---|---|---|
 | Platform | .NET, C# | .NET 11, the suite's version; SDK 11.0.100 | Tested on .NET 11, on Windows, Linux and macOS (NFR-MNT-3, revised 2026-12-23) |
 | Agent loop, workflows | `Microsoft.Agents.AI`, `.Abstractions`, `.Workflows` | 1.29 or later | Decision D9. The framework probe pins the surface and the behaviours the design relies on |
 | Model and tool interfaces | `Microsoft.Extensions.AI`, `.Abstractions` | 11.0.1 | |
-| Model access | `PrismAI.Gateway.Abstractions` in the core; `PrismAI.Gateway` and its provider packages named by the host | 1.0.0-alpha.1, not yet released | Decision D14. The provider SDKs are in Prism Gateway's provider packages, not in Prism-Agents |
+| Model access | `PrismAI.Gateway.Abstractions` in the core; `PrismAI.Gateway` and its provider packages named by the host | 1.0.0 (1.0.0-alpha.1 until 2026-12-29), not yet released | Decision D14. The provider SDKs are in Prism Gateway's provider packages, not in Prism-Agents |
 | Model Context Protocol | `ModelContextProtocol` | 2.4.1 | In `PrismAI.Agents.Mcp` only |
 | Durable run host | `PrismAI.Workflow`, with its PostgreSQL stores and messaging | 1.0.0, not yet released | In `PrismAI.Agents.PrismWorkflow` only. On Agent Framework 1.29.0 and .NET 11 |
-| Knowledge | `PrismAI.RAG.Client` | 0.1.0, packed from Prism-RAG's current code | In `PrismAI.Agents.PrismRag` only |
+| Knowledge | `PrismAI.RAG.Client` | 1.0.0 (0.1.0 until 2026-12-29), packed from Prism-RAG's current code, the context layer; not yet released | In `PrismAI.Agents.PrismRag` only |
 | Agent-to-Agent protocol | `A2A`, `A2A.AspNetCore` | 1.0.0-preview4 | In `PrismAI.Agents.Protocols.A2A` only, a preview package |
 | Database | PostgreSQL, through `Npgsql` | Every major version in community support; Npgsql 11.0.0 | No extension is required. No object-relational mapper |
 | Container engine | Any engine with the Docker Engine API, through `Docker.DotNet.Enhanced` | 4.3.3 | Runtimes: the engine's default, gVisor, Kata Containers |
@@ -328,6 +328,8 @@ Version 1.0 is extracted from Prism-RAG's agent runtime (decision D12). The code
 
 Prism-RAG's model gateway, its decorators, its three provider clients, its resolver and its retry did not move here: they went to Prism Gateway, which also took prices and cost (decision D14). The order followed the suite's simplification plan, which draft 0.4 revised for Prism Gateway. Prism AI Workflow gained its PostgreSQL stores and messaging, approvals raised from inside a node and erasure, and moved to Agent Framework 1.29 (its FL-1 to FL-13). Prism Gateway was built as 1.0.0-alpha.1. A probe ran an agent with an approved tool on Prism AI Workflow. Prism-Agents was then built on both, against Prism-RAG's current code by the owner's decision of 2026-12-23, without waiting for Prism-RAG's release 1.0. Each extracted part first passes the kit it passed in Prism-RAG, and is checked again when that release is made. [01](../design/01-solution-structure-and-conventions.md), section 11 has the full account.
 
+*Revised 2026-12-30:* that release is not made. Before anything was released, the owner decided that Prism-RAG is the suite's context layer; its agent runtime, sandbox, run host and model gateway are gone from it, and it obtains its models through Prism Gateway. The code the extraction ran against is kept under the tag `prism-rag-platform-fixed-point`, whose `src` and `tests` trees are the ones the extraction read, so the check "when that release is made" has nothing further to compare against: the check of 2026-12-24 against that code stands ([the parity record](../implementation/records/wp-9.5-prism-rag-parity.md), section 9). Prism Gateway and Prism-Agents carry version 1.0.0 in the source since 2026-12-29, and neither is released.
+
 ## 14. Risks and open points
 
 ### 14.1 Risks
@@ -336,7 +338,7 @@ Prism-RAG's model gateway, its decorators, its three provider clients, its resol
 |---|---|---|
 | Edge cases of durable approvals in Prism AI Workflow | A port request raised again by a replayed superstep gets a new identity, so an answer given in that window lands on the stale request; and a resumed port approval that never finished was seen about once in 4,000 runs under load | Recorded for Prism AI Workflow (`PW-REQ-REPLAY`, `PW-FL4`). The host answers the newest request and closes the older one, marked in the code |
 | Prism AI Workflow differs from the suite in two places | Its row-level security uses its own session settings, and a source that cannot serve a run's version during a rolling upgrade uses up the run's attempts | Recorded for Prism AI Workflow (`PW-TENANCY`, `PW-ELSEWHERE`). Isolation holds under its own settings; an interim store keeps the attempt count, marked in the code |
-| Prism Gateway is a prerelease | Prism-Agents is built against 1.0.0-alpha.1, and a model descriptor does not yet say which tools a provider runs itself | Prism Gateway releases first on the suite's train. A host registers the hosted-tool support in the meantime (`GW-HOSTED`) |
+| Prism Gateway is not released | Prism-Agents is built against its packages from the local feed (1.0.0-alpha.1 until 2026-12-29, 1.0.0 since), and a model descriptor does not yet say which tools a provider runs itself | Prism Gateway releases first on the suite's train. A host registers the hosted-tool support in the meantime (`GW-HOSTED`) |
 | The extraction is about half new work | The requirements expect that most of the code exists | Section 13 says what is new. The sizing should be revisited before the work is planned |
 | Agent Framework moves every ten days | The design relies on specific members and on behaviours of the framework's loop | The probe pins each and fails the build. It also runs Prism AI Workflow's cases, which fail when a lifecycle hook its adapter reaches by reflection is renamed |
 | One experimental part of the framework is used | The compaction strategies are in a stable package and marked experimental | They are behind one adapter file, and no experimental type is in a public signature |
@@ -368,5 +370,5 @@ The design is written as if each stands, so that it can be reviewed as a whole. 
 - The Prism AI suite: [strategic product architecture](../../architecture/prism-suite-architecture.md) and [simplification plan](../../design-changes/prism-suite-simplification-plan.md), both draft 0.4.
 - Prism Gateway: its [architecture](../../Prism-Gateway/architecture/prism-gateway-architecture.md) and [README](../../../products/Prism-Gateway/README.md).
 - Prism AI Workflow: its [README](../../../products/Prism-Workflow/README.md), [wiki](../../../products/Prism-Workflow/docs/wiki.md) and [changelog](../../../products/Prism-Workflow/CHANGELOG.md), and its source at commit `1a52965` and, for FL-1 to FL-13, at `c8cb9602`.
-- Prism-RAG: its [design documents](../../../products/Prism-RAG/docs/design/README.md), in particular the [AI runtime](../../../products/Prism-RAG/docs/design/04-ai-runtime-agent-framework.md), and the source of its agent runtime.
+- Prism-RAG as it was first built: its design documents (`products/Prism-RAG/docs/design/README.md`), in particular the AI runtime (`products/Prism-RAG/docs/design/04-ai-runtime-agent-framework.md`), and the source of its agent runtime. *Revised 2026-12-30:* these documents and that source are no longer in the tree. They are kept under the tag `prism-rag-platform-fixed-point`; Prism-RAG's design is now that of the context layer ([`products/Prism-RAG/design`](../../../products/Prism-RAG/design/README.md)).
 - Microsoft Agent Framework for .NET and `Microsoft.Extensions.AI`, examined at versions 1.28.0 and 11.0.1.

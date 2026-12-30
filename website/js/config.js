@@ -16,8 +16,8 @@ window.PRISM_SITE_CONFIG = {
   },
   announcement: {
     enabled: true,
-    badge: "Monorepo Live",
-    text: "All 5 Prism AI Suite components are now unified at oss-brewers/Prism-AI — Apache-2.0 licensed on .NET 11 & MAF.",
+    badge: "Pre-release",
+    text: "Nothing is released yet. All 5 Prism AI Suite components are built in one repository, oss-brewers/Prism-AI — Apache-2.0 licensed, on .NET 11.",
     linkText: "Explore Repository",
     linkUrl: "https://github.com/oss-brewers/Prism-AI"
   },

@@ -83,6 +83,8 @@ arrow(lx + 240, ly + 22, lx + 282, ly + 22, "target"); text(lx + 292, ly + 26, "
 SX, SY, SW, SH = 250, 100, 1180, 1022
 add(f'<rect x="{SX}" y="{SY}" width="{SW}" height="{SH}" rx="16" fill="#FAFAFB" stroke="#D1D5DB" stroke-dasharray="6 4"/>')
 text(SX + 18, SY + 22, "PRISM AI SUITE", 11, FAINT, "700", extra='letter-spacing="1.2"')
+text(SX + SW - 18, SY + 22, "STATE ON 30 DECEMBER 2026  ·  BUILT, NOT RELEASED", 11, FAINT, "700", "end",
+     extra='letter-spacing="1.2"')
 
 # ---------------------------------------------------------------- the components
 LX, LW, LH = 330, 660, 180
@@ -115,7 +117,7 @@ box(LX, 135, LW, LH, "Prism AI Studio", "EXPERIENCE AND COMPOSITION", **ST,
     job="Let people build, publish and operate AI solutions without writing code.",
     rows=[["Visual canvas", "Agents, teams and flows", "Context layers", "Catalogue"],
           ["Apps: chat, API, channels", "Workspaces and identity", "Publication", "One console"]],
-    foot="Design, apps and runtime pack  ·  Apache-2.0  ·  begun: 5 of 87 work packages done  ·  PrismAI.Studio.*")
+    foot="Design, apps and runtime pack  ·  Apache-2.0  ·  built: 96 of 96 work packages done  ·  PrismAI.Studio.*")
 box(LX, 395, LW, LH, "Prism-Agents", "AGENTS", **AG,
     job="Decide what an agent may do, and record what it did.",
     rows=[["Limits, budgets, loop control", "Tools and MCP", "Code sandbox", "Guardrails"],
@@ -128,12 +130,12 @@ box(LX, 655, HW, LH, "Prism AI Workflow", "RUNS", **WF,
 box(RX, 655, HW, LH, "Prism-RAG", "CONTEXT  ·  OPTIONAL", **RG,
     job="Know what the content says, and where.",
     rows=[["Connectors, ingestion", "Templates"], ["Retrieval strategies", "Answers"], ["Compiled knowledge", "Memory"]],
-    foot="As built a platform; becomes this backend", csize=11.5, ch=22, gap=27)
+    foot="Built as the context layer  ·  PrismAI.RAG.*", csize=11.5, ch=22, gap=27)
 box(LX, 915, LW, LH, "Prism Gateway", "MODEL ACCESS", **GW,
     job="Reach any model under one set of rules, and account for every call.",
     rows=[["Providers and connections", "Catalogue and routes", "Retry and fallback", "Rate limits"],
           ["Usage, cost and ledger", "Quotas per tenant", "OpenAI-shaped host", "Console and CLI"]],
-    foot="Libraries, optional host, console  ·  Apache-2.0  ·  1.0.0-alpha.1: 45 of 62 work packages done  ·  PrismAI.Gateway.*")
+    foot="Libraries, optional host, console  ·  Apache-2.0  ·  built: 45 of 62 work packages done, 13 in review  ·  PrismAI.Gateway.*")
 
 
 def rotated(cx, cy, label, color=INK, bg="#FAFAFB"):
@@ -162,7 +164,7 @@ arrow(RX + 22, 576, RX + 22, 653, "loose");  short(RX + 30, 606, "S2", "knowledg
 arrow(RX + 170, 576, RX + 170, 653, "target"); short(RX + 178, 606, "S15", "agentic retrieval", "host interfaces", True)
 # gap 3 (835..915): the two halves to Prism Gateway
 arrow(400, 836, 400, 913, "tight");  short(410, 868, "S9", "model node", "IModelGateway")
-arrow(RX + 60, 836, RX + 60, 913, "target"); short(RX + 70, 868, "S10", "every model", "IModelGateway, with its change", True)
+arrow(RX + 60, 836, RX + 60, 913, "tight");  short(RX + 70, 868, "S10", "every model", "IModelGateway")
 # S5: Prism AI Workflow to Prism-RAG, across the middle gap
 MX = (LX + HW + RX) / 2
 arrow(LX + HW + 1, 700, RX - 2, 700, "loose")

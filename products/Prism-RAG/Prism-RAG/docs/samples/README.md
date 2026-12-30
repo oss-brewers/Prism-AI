@@ -12,6 +12,8 @@ Make the key with the tenant's first key ([quick start](../quickstart.md), step 
 | [`typescript/quickstart.ts`](typescript/quickstart.ts) | `@prismrag/client` (npm), Node.js 22.18 or later | `npm install @prismrag/client`, then `node quickstart.ts <dataset-id> <file>` |
 | [`python/quickstart.py`](python/quickstart.py) | `prismrag-client` (PyPI), Python 3.9 or later | `pip install prismrag-client`, then `python quickstart.py <dataset-id> <file>` |
 
+Nothing is released yet, so build the client packages from the source before running a sample: `./build.ps1 pack` for the .NET and npm packages and `./build.ps1 python-client` for the Python wheel ([Client libraries](../guide/apis-sdks-and-cli.md#client-libraries)). The package names in the table are those a release publishes them under.
+
 ```sh
 export PRISM_RAG_URL=http://localhost:8080
 export PRISM_RAG_API_KEY=<your-api-key>

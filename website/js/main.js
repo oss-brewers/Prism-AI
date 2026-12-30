@@ -26,7 +26,7 @@
       "./build.ps1 build && ./build.ps1 test-unit"
     ].join("\n"),
     rag: [
-      "# Requires .NET SDK 10.0.400, Node.js 22+, PowerShell 7",
+      "# Requires .NET SDK 11.0.100, Node.js 22+, PowerShell 7",
       "cd Prism-AI/products/Prism-RAG/Prism-RAG",
       "./build.ps1 restore",
       "./build.ps1 verify && ./build.ps1 test-unit"

@@ -85,7 +85,7 @@ A test project may reference Microsoft Agent Framework (1.29.0, the suite's pin)
 | `Prism.Gateway.Conformance.Tests` | Conformance | Every suite on the in-memory implementations and the scripted provider; the kit's self-tests |
 | `Prism.Gateway.ArchitectureTests` | Unit | Reflection over the built assemblies, and inspection of the sources |
 | `Prism.Gateway.Probe` | Unit | References `Microsoft.Extensions.AI` and nothing of the gateway |
-| `Prism.Gateway.ParityTests` | Unit, Conformance | The kits and tests of Prism-RAG, frozen at the commit of its release 1.0 |
+| `Prism.Gateway.ParityTests` | Unit, Conformance | The kits and tests of Prism-RAG, frozen at the commit of its release 1.0. *Revised 2026-12-30:* at the commit of the tag `prism-rag-platform-fixed-point`, since no release is made of that code. The project does not exist yet (work package 0.7) |
 | `Prism.Gateway.IntegrationTests` | Integration, Conformance | PostgreSQL, a scripted HTTP endpoint, Ollama, through Testcontainers |
 | `Prism.Gateway.SecurityTests` | Security | Isolation, capture of secrets and content, the endpoint guard, transport |
 | `Prism.Gateway.Benchmarks` | Perf | BenchmarkDotNet and the load driver |

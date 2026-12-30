@@ -7,6 +7,8 @@ The model access layer of the Prism AI suite: one library through which Prism-Ag
 - **Accounting:** usage and cost for each call, quotas, and a ledger.
 - **Tenancy and management:** tenant isolation, authorised and audited management operations.
 
+**Status: pre-release.** Prism Gateway is built on .NET 11 and not released. The source carries version 1.0.0, which names the version being prepared, not a release. Until the first release, its packages are built from this folder: `./build.ps1 pack-local` packs them into `build/local-feed`, from where the other components of the suite take them.
+
 The documentation for users and operators is in [docs](docs/index.md), and the security policy in [SECURITY.md](SECURITY.md). The specification is in [requirements](../../design/Prism-Gateway/product/requirements/system-requirements.md), [architecture](../../design/Prism-Gateway/architecture/prism-gateway-architecture.md) and [design](../../design/Prism-Gateway/design/README.md). The plan, and where each work package stands, is in [implementation](../../design/Prism-Gateway/implementation/README.md) and [implementation/STATUS.md](../../design/Prism-Gateway/implementation/STATUS.md).
 
 ## Quick start

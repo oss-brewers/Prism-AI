@@ -6,7 +6,7 @@
 
 **Effort.** 9.5 engineer-weeks in 8 work packages.
 
-**Entry criteria.** Work packages 1.5, 2.3, 2.6 and 3.8 are complete. `RAG-1.0` has arrived, or a build of Prism-RAG with its retrieval and memory routes and its .NET client is available to the integration tier. Until then, work packages 5.5 to 5.8 are built against the recorded contract of [design 07](../design/07-context-memory-and-knowledge.md), section 6, served by a stub.
+**Entry criteria.** Work packages 1.5, 2.3, 2.6 and 3.8 are complete. `RAG-1.0` has arrived, or a build of Prism-RAG with its retrieval and memory routes and its .NET client is available to the integration tier. Until then, work packages 5.5 to 5.8 are built against the recorded contract of [design 07](../design/07-context-memory-and-knowledge.md), section 6, served by a stub. *Revised 2026-12-30:* `RAG-1.0` now names Prism-RAG's first release, which will be the context layer; no Prism-RAG is released as the platform it was first built as ([STATUS](STATUS.md), section 2).
 
 **Exit criteria.**
 
@@ -176,7 +176,7 @@ Extraction: starts from Prism-RAG's `KnowledgeFormatter`, which formats passages
 
 **Done when:** a tenant can be connected to its Prism-RAG by a setting; every call carries the identity the design requires; the contract files are committed with their source version.
 
-*Revised 2026-12-24 (WP-5.5):* as built, against Prism-RAG's current code and its client `PrismAI.RAG.Client` 0.1.0 from `build/local-feed` (`build.ps1 rag-feed`), to be re-checked at `RAG-1.0` (WP-9.5); the package references the core for `UsePrismRag` on `AgentBuilder`; the contract tests run against an in-process fake that applies the committed contract, not WireMock; a client is made per call over the outbound guard and never shared; the tenant's key is used only for a run with no user, as design 07 §6.3 says; `PrismRagLiveTests` is not built ([STATUS](STATUS.md), sections 2 and 4).
+*Revised 2026-12-24 (WP-5.5):* as built, against Prism-RAG's current code and its client `PrismAI.RAG.Client` 0.1.0 from `build/local-feed` (`build.ps1 rag-feed`), to be re-checked at `RAG-1.0` (WP-9.5); the package references the core for `UsePrismRag` on `AgentBuilder`; the contract tests run against an in-process fake that applies the committed contract, not WireMock; a client is made per call over the outbound guard and never shared; the tenant's key is used only for a run with no user, as design 07 §6.3 says; `PrismRagLiveTests` is not built ([STATUS](STATUS.md), sections 2 and 4). *Revised 2026-12-30:* the client is `PrismAI.RAG.Client` 1.0.0 since 2026-12-29, packed from the context layer's code. The committed contract is still the one read on 2026-12-24 from the description of Prism-RAG as first built, with its routes under `/api/v1`; the context layer's description serves its routes under `/rag/v1`. Reading the contract again against it is open (WP-9.5; [STATUS](STATUS.md), section 2, `RAG-1.0`).
 
 ---
 

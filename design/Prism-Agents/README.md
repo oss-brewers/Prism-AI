@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Built and in review. Requirements draft 0.10; 98 work packages, of which 65 are done and 33 in review ([status](implementation/STATUS.md)). Release candidate `1.0.0-rc.1` can be tagged for evaluation; 1.0 waits on the items in the [release check](implementation/records/wp-9.7-release-check.md) |
-| Date | 2026-12-24 |
+| Status | Built on .NET 11 and in review, with version 1.0.0 in the source; not released. Requirements draft 0.11; 98 work packages, of which 65 are done and 33 in review ([status](implementation/STATUS.md)). The release check of 2026-12-24 found that a candidate `1.0.0-rc.1` could be tagged for evaluation; 1.0 waits on the items in the [release check](implementation/records/wp-9.7-release-check.md) |
+| Date | 2026-12-30 |
 
 Prism-Agents is the agent runtime of the Prism AI suite: a set of .NET libraries that a host application uses to define agents, run them under governance, and keep them safe and durable. It builds on Microsoft Agent Framework and sits above Prism Gateway, which gives it every model (decision D14).
 
@@ -18,7 +18,7 @@ It is libraries, not a service. The host authenticates its callers; Prism-Agents
 | [Traceability matrix](implementation/11-traceability-matrix.md) | Which work packages and tests prove each requirement |
 | [Release check](implementation/records/wp-9.7-release-check.md) | The release criteria, which are met, and what 1.0 still waits on |
 | [Records](implementation/records/) | What finished work packages left behind: the probe of Prism AI Workflow, the authorisation matrix, the audit export format, the security review, the parity check with Prism-RAG, local performance |
-| [Extraction record](implementation/extraction-record.md) | The parts taken from Prism-RAG, and how they were checked |
+| [Extraction record](implementation/extraction-record.md) | The parts taken from Prism-RAG as it was first built, before its change into the context layer (that code is kept under the tag `prism-rag-platform-fixed-point`), and how they were checked |
 
 The code is in [`products/Prism-Agents`](../../products/Prism-Agents): the packages in `src/`, the reference host in `hosts/`, the operator console in `src/Prism.Agents.WebUI.Operator`, the Docker Compose deployment in `deploy/`, and the samples in `samples/`. The user and operator documentation is in [`products/Prism-Agents/docs`](../../products/Prism-Agents/docs/README.md), starting with the [quick start](../../products/Prism-Agents/docs/getting-started/quick-start.md).
 

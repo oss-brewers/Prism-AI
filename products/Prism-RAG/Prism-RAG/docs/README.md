@@ -2,7 +2,7 @@
 
 Prism-RAG is the context and knowledge layer of the Prism AI suite: a .NET backend that gets an organisation's content in, understands it under versioned templates that name skills and supporting functions, and serves what it knows as ranked passages, as a graph, as memory, or as an answer that cites its sources. It has an API under `/rag/v1`, an MCP server and clients, and no screen; every model comes from Prism Gateway, and PostgreSQL is the only thing you must provide. It runs on its own, or inside a host of your own as an embeddable server package.
 
-> **Project status.** Prism-RAG was re-scoped from a full knowledge-and-agent platform into the suite's context layer. Phases C0 to C6 of that plan are built, and so is phase C7 up to release 1.0: one schema baseline, the index schema on every search provider, deployment assets and images, the requirement suites (every test tier ran on 2026-12-28) and these documents. Release 1.0 (C7.6) waits on the owner. Assistants, agents, chat, accounts, model management and workflows left for the components that own them now. See [What works today](current-status.md).
+> **Project status.** Prism-RAG was re-scoped from a full knowledge-and-agent platform into the suite's context layer. The re-scope was decided before anything was released, and nothing is released yet. All 58 work packages of that plan are built (2026-12-30), among them one schema baseline, the index schema on every search provider, deployment assets and images, the requirement suites (every test tier ran on 2026-12-28) and these documents. Release 1.0 is prepared: the sources carry version 1.0.0 and the repository has the tag `v1.0.0`, which name the version being prepared; the release itself waits on the owner. Assistants, agents, chat, accounts, model management and workflows left for the components that own them now. See [What works today](current-status.md).
 
 ## Start here
 
@@ -61,7 +61,7 @@ Prism-RAG is the context and knowledge layer of the Prism AI suite: a .NET backe
 Every page starts with two markers:
 
 - **Level** shows who the page is pitched at. *Beginner* material needs no background; *Intermediate* assumes the [core concepts](getting-started/core-concepts.md); *Advanced* assumes .NET or Prism-RAG's internals. Most pages climb from an **In short** section to exact reference detail.
-- **Status** says what is built and what is not yet verified. Phases C0 to C6 and C7.1 to C7.5 are built, and every test tier, those that need PostgreSQL in Docker included, ran on 2026-12-28; only release 1.0 (C7.6) remains. The work packages (C0.1 to C7.6) are recorded in the design set's [status](../../design/implementation/STATUS.md).
+- **Status** says what is built and what is not yet verified. Every work package is built, and every test tier, those that need PostgreSQL in Docker included, ran on 2026-12-28; release 1.0 is prepared (C7.6), and the release itself, publishing the packages and the images, remains. The work packages (C0.1 to C7.6) are recorded in the design set's [status](../../design/implementation/STATUS.md).
 
 ## The design behind these pages
 

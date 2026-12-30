@@ -9,7 +9,7 @@ Prism Gateway is the model access layer of the Prism AI suite. Your code asks `I
 
 ## Install
 
-The packages target .NET 11.
+The packages target .NET 11. Prism Gateway is not released yet: the source carries version 1.0.0, which names the version being prepared. Until the first release, build the packages from the source with `./build.ps1 pack-local` in the gateway's folder, and name its `build/local-feed` folder as a package source. The commands below then find them there.
 
 ```powershell
 dotnet add package PrismAI.Gateway                     # the engine; brings PrismAI.Gateway.Abstractions

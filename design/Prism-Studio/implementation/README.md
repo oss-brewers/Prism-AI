@@ -4,7 +4,7 @@
 
 This folder is the executable plan for building Prism AI Studio. It turns the [requirements](../product/requirements/system-requirements.md), the [architecture](../architecture/prism-studio-architecture.md), the [design](../design/README.md) and the [low-level technical design](../low-level-design/README.md) into work packages that an engineer, or a coding agent, can take one at a time without taking a design decision. Where the plan and the design disagree, the design holds, and the disagreement is logged in [STATUS.md](STATUS.md) and corrected.
 
-It contains no product source code. The code is to live in `products/Prism-Studio`, which does not exist yet. Nothing of this plan has started.
+It contains no product source code. The code is in `products/Prism-Studio`. When the plan was written (2026-12-24) that folder did not exist and nothing had started; on 2026-12-30 all 96 work packages are done, the milestone *Release* is not reached, and nothing is released: version 1.0.0 in the sources and the repository's tag `v1.0.0` name the version being prepared ([STATUS.md](STATUS.md)).
 
 Studio's first version has two origins, and the plan is built around that fact.
 

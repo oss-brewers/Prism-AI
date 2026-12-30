@@ -1,6 +1,6 @@
 # Deploying Prism-RAG
 
-**Level:** Beginner → Advanced · **Status:** Available — the images, the Docker Compose profiles and the Kubernetes assets, built from the source; the images are `prism-rag`, `prism-rag-parser`, `prism-rag-migrator` and `prism-rag-cli` (C7.3); publishing them to a registry arrives with release 1.0 (C7.6)
+**Level:** Beginner → Advanced · **Status:** Available — the images, the Docker Compose profiles and the Kubernetes assets, built from the source; the images are `prism-rag`, `prism-rag-parser`, `prism-rag-migrator` and `prism-rag-cli` (C7.3); publishing them to a registry arrives with release 1.0, which is not made yet
 
 ## In short
 

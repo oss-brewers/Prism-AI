@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | Draft 0.3. Rewritten. Draft 0.2 kept Prism-RAG as the knowledge and experience layer and replaced its engine room. This draft makes Prism-RAG the context and knowledge layer only: a backend. Everything else leaves it, to Prism Gateway, Prism-Agents, Prism AI Workflow and the new product Prism AI Studio. A proposal to the owner: section 9 lists what the owner has to decide, and the first decision reverses a rule of the simplification plan |
-| Date | 2026-12-24 |
-| Parent | [Simplification plan](prism-suite-simplification-plan.md), section 5; [suite architecture](../architecture/prism-suite-architecture.md). Both still describe draft 0.2 of this document and four components (section 8) |
+| Status | Draft 0.3. Rewritten. Draft 0.2 kept Prism-RAG as the knowledge and experience layer and replaced its engine room. This draft makes Prism-RAG the context and knowledge layer only: a backend. Everything else leaves it, to Prism Gateway, Prism-Agents, Prism AI Workflow and the new product Prism AI Studio. A proposal to the owner: section 9 lists what the owner has to decide, and the first decision reverses a rule of the simplification plan. *Revised 2026-12-30:* no longer a proposal. Before anything was released, the owner decided that Prism-RAG is the suite's context layer, that its experience belongs to Prism AI Studio, and that its first release is the context layer (section 9). The change is made in the code: all 58 work packages of Prism-RAG's [plan](../../products/Prism-RAG/design/implementation/README.md) are done ([status](../../products/Prism-RAG/design/implementation/STATUS.md)), and nothing is released. The text is kept as it was proposed on 2026-12-24, with notes dated 2026-12-30 where the state or a decision has changed |
+| Date | 2026-12-24; revised 2026-12-30 |
+| Parent | [Simplification plan](prism-suite-simplification-plan.md), section 5; [suite architecture](../architecture/prism-suite-architecture.md). On 2026-12-24 both still described draft 0.2 of this document and four components (section 8); the architecture has since been revised for five components and for this document, and the plan carries notes of 2026-12-30 |
 | Design | [Prism-RAG as the context layer](../../products/Prism-RAG/design/README.md): its requirements, architecture, design and low-level technical design, which specify what this document proposes |
 | Companions | [Prism AI Studio: requirements](../Prism-Studio/product/requirements/system-requirements.md), [architecture](../Prism-Studio/architecture/prism-studio-architecture.md) and [design](../Prism-Studio/design/README.md); [changes to Prism AI Workflow](prism-ai-workflow-changes.md) |
 | Affects | The component in the folder `products/Prism-RAG` |
@@ -26,7 +26,9 @@ This document says what leaves, what stays, what is added, how each change is de
 
 ## 2. Where Prism-RAG stands
 
-Prism-RAG is built: 131 work packages, 19 done and 112 in review, on .NET 10 and Microsoft Agent Framework (MAF) 1.28. Nothing is released. It is a modular monolith of twelve modules, a web client, 60 plugin projects and seven hosts.
+*Revised 2026-12-30:* this section describes the platform as it stood on 2026-12-24, which is what this document changes. That platform was never released: it is kept under the tag `prism-rag-platform-fixed-point`. On 2026-12-30 Prism-RAG is the context layer of section 3, on .NET 11, with all 58 work packages of its plan done, and nothing is released.
+
+On 2026-12-24 Prism-RAG was built as a platform: 131 work packages, 19 done and 112 in review, on .NET 10 and Microsoft Agent Framework (MAF) 1.28. Nothing was released. It was a modular monolith of twelve modules, a web client, 60 plugin projects and seven hosts.
 
 | Part | Lines | What it is |
 |---|---|---|
@@ -126,7 +128,7 @@ Twelve modules become nine, of which two are thin and new. The modules Agents, C
 
 | # | Change | Why | Disposition | Size |
 |---|---|---|---|---|
-| RG-1 | **Proposed.** The first release of Prism-RAG is the context layer. The platform as built is tagged, and not released under this name | Nothing is released, so nothing has to be kept compatible. Releasing the platform first would create the two paths, the migrations and the runs in flight that draft 0.2 spent ten work packages on | Revised: reverses rule 1 of the simplification plan (section 9, decision 1) | None |
+| RG-1 | **Decided by the owner** (taken on 2026-12-26, and stated again on 2026-12-30; proposed in this draft). The first release of Prism-RAG is the context layer. The platform as built is tagged, and not released under this name | Nothing is released, so nothing has to be kept compatible. Releasing the platform first would create the two paths, the migrations and the runs in flight that draft 0.2 spent ten work packages on | Revised: reverses rule 1 of the simplification plan (section 9, decision 1), which is withdrawn | None |
 | RG-2 | The names of the suite contract: the configuration root `Prism:Rag:`, the metric and source prefixes, the tenant claim, the trace context on outgoing calls, the package names, and the schema `prism_rag` | A rename after release is a breaking change | Kept; the schema name is added | Small |
 | RG-3 | The agent runtime parts are deleted: the agent factory, tool wrappers, sub-agents, compaction, the MCP connector. Assistants and canvas agents do not run on Prism-Agents inside Prism-RAG: they leave it (RG-17) | One agent runtime in the suite, and none in the context layer | Revised | Small |
 | RG-4 | The sandbox port, both providers, the executor host and the code tool are deleted | One sandbox. A skill's scripts run through a runner the host supplies (RG-20) | Revised | Small |
@@ -141,7 +143,7 @@ Twelve modules become nine, of which two are thin and new. The modules Agents, C
 | RG-13 | Every request runs under the identity it is given: an end user's token, or a key. A user's memory can be deleted in one call | Closes `RAG-USER` and `RAG-FORGET` | Kept; becomes part of RG-18 | Small |
 | RG-14 | The fixed point is a tag of the platform as built, with the conformance kits and test vectors published at that commit | Prism Gateway and Prism-Agents re-check what they extracted against it | Revised: a tag, not a release | Small |
 | RG-15 | Closed. Prism AI Workflow ships its PostgreSQL stores (its FL-1), and the plugin that held copies is deleted with RG-5 | — | Closed | — |
-| RG-16 | Withdrawn. There is no released installation, so no run, approval or audit chain is in flight | — | Withdrawn, unless decision 1 goes the other way | — |
+| RG-16 | Withdrawn. There is no released installation, so no run, approval or audit chain is in flight | — | Withdrawn. Decision 1 is taken, and did not go the other way | — |
 | RG-17 | The experience moves to Prism AI Studio, as code and not as a rewrite: the web client, the canvas and its nodes, the modules Agents, Conversations and Channels, the playground, the OpenAI-compatible routes for assistants and agents, and the administration screens | A knowledge backend has no experience. A product that designs agents needs one | New | Large |
 | RG-18 | An access model in place of an identity module: the tenant and the principal come from the caller, permissions are grants on datasets to principals, and document access lists stay | Prism-RAG has to know who asks. It does not have to know how they signed in | New | Medium |
 | RG-19 | Templates. One declarative, versioned document of four kinds (ingestion, extraction, compilation, retrieval) replaces chunking templates, built-in pipelines, canvas pipelines, compilation template groups and saved retrieval settings | One concept where there were five, and no canvas | New | Large |
@@ -151,7 +153,9 @@ Twelve modules become nine, of which two are thin and new. The modules Agents, C
 | RG-23 | GraphRAG completed: entities as records, entity-centred retrieval, a communities compiler, retrieval over the whole graph | Section 2 | New | Large |
 | RG-24 | Ingestion as a stage runner on the job queue, with the durable stage results it already writes | A linear pipeline of idempotent stages needs a queue and a lease, and not a workflow engine | New | Medium |
 | RG-25 | Corrective retrieval: a grader, a bounded correction, an optional web fallback, and a check of the answer against its sources | Section 2 | New | Medium |
-| RG-26 | **Proposed.** PostgreSQL alone: the MySQL migrations and dialect are removed, and the migrations are squashed to one baseline | The owner decided on 2026-12-23 that PostgreSQL is the SQL backend of the suite. 23,800 lines of generated MySQL migrations serve no shipped host | New | Small |
+| RG-26 | **Proposed.** PostgreSQL alone: the MySQL migrations and dialect are removed, and the migrations are squashed to one baseline. *2026-12-30:* made in the code (Prism-RAG's work packages C0.8 and C7.1). Prism-RAG's [requirements](../../products/Prism-RAG/design/product/requirements/system-requirements.md), draft 0.2, take the owner's request of 2026-12-26 to build the plan as its acceptance | The owner decided on 2026-12-23 that PostgreSQL is the SQL backend of the suite. 23,800 lines of generated MySQL migrations serve no shipped host | New | Small |
+
+*Revised 2026-12-30:* the items above are made in the code, before any release, by the 58 work packages of Prism-RAG's [implementation plan](../../products/Prism-RAG/design/implementation/README.md), all done; its [status](../../products/Prism-RAG/design/implementation/STATUS.md) says where each stands. Nothing is released.
 
 **Stays as it is:** connectors and synchronisation, parsing and the parser host, the chunkers, the enrichers, the compilers, the search and blob store ports with their plugins and kits, index generations, the retrieval pipeline's steps, ranking, citations, evaluation, memory, the plugin model and its conformance kits.
 
@@ -451,6 +455,8 @@ The hosts that remain are the API host, the worker, the migrator and the parser 
 
 This document changes the suite's shape, and the suite documents have not been revised for it. Until they are, they describe draft 0.2.
 
+*Revised 2026-12-30:* the suite architecture was revised for five components on 2026-12-25, in its draft 0.5. On 2026-12-30 it and the simplification plan were revised for the owner's decision, taken before release, that Prism-RAG is the context layer. The simplification plan is still written for four components. The table is kept as the record of what changed.
+
 | In the suite documents | Becomes |
 |---|---|
 | Four components in four layers, with Prism-RAG on top as "knowledge and experience" | Five: Prism AI Studio on top as the experience; Prism-RAG as the context layer, beside Prism AI Workflow and beneath Prism-Agents |
@@ -478,11 +484,17 @@ This document changes the suite's shape, and the suite documents have not been r
 | 8 | Does `POST /answers` belong in the context layer? | Yes. It holds no conversation, and its citations are knowledge-layer logic. Without it a backend for RAG returns passages only |
 | 9 | Is the product still named Prism-RAG? | Yes |
 
+*Revised 2026-12-30:* what is decided.
+
+- **Decision 1 is taken.** The platform as built is not released as Prism-RAG 1.0: it is tagged as the fixed point, `prism-rag-platform-fixed-point`, and the first release of Prism-RAG is the context layer. The owner asked on 2026-12-26 for the plan to be built, which Prism-RAG's records take as this decision ([status](../../products/Prism-RAG/design/implementation/STATUS.md), section 2; [ADR-R13](../../products/Prism-RAG/design/design/10-architecture-decision-records.md)). On 2026-12-30 the owner stated that nothing of the suite is released, and that Prism-RAG's change into the context layer is a decision taken before release. Rule 1 of the simplification plan is withdrawn, and what draft 0.2 designed for a release of the platform does not come back.
+- **Decision 2** was the owner's on 2026-12-24: Prism AI Studio's decision S1.
+- **Decisions 3 to 9** are made in the code as this document assumed, under the decision that Prism-RAG is the context layer. The repository holds no separate record of the owner's word on each of them. Two records touch them: Prism-RAG's requirements, draft 0.2, take the request of 2026-12-26 as acceptance of decision 6, and Prism AI Studio's decision S6, taken by the owner on 2026-12-28, gives accounts, workspaces and roles to Studio (decision 4).
+
 ## 10. Implementation plan
 
 Work packages follow the format of the suite's other plans. Sizes are S (up to 3 days), M (up to 1 week), L (up to 2 weeks), for one engineer who knows the product. Tests are written first. Each package becomes a work package of Prism-RAG's own plan when it is accepted, under its rules.
 
-*Refined since:* the [implementation plan](../../products/Prism-RAG/design/implementation/README.md) carries these packages out against the code as 56 work packages, C0.1 to C7.6, and about 63 engineer-weeks. It differs from this section in one matter of order: the stage runner (K3.1) and the other interfaces the knowledge side needs are introduced before the carve-out (K1), because the Ingestion module uses the canvas in nine files. Where the two differ, the implementation plan holds.
+*Refined since:* the [implementation plan](../../products/Prism-RAG/design/implementation/README.md) carries these packages out against the code as 56 work packages, C0.1 to C7.6, and about 63 engineer-weeks; 58 and 65 since the owner added domain ontologies and RAG profiles on 2026-12-26. On 2026-12-30 all 58 are done. It differs from this section in one matter of order: the stage runner (K3.1) and the other interfaces the knowledge side needs are introduced before the carve-out (K1), because the Ingestion module uses the canvas in nine files. Where the two differ, the implementation plan holds.
 
 | Phase | Content | Work packages | Engineer-weeks | Needs |
 |---|---|---|---|---|
@@ -878,7 +890,7 @@ Each package moves code with its tests into `products/Prism-Studio` and leaves P
 |---|---|
 | The release criteria: the conformance kits, the retrieval quality gates for each strategy, the isolation suite, the API compatibility baseline | — |
 
-**Done when:** Prism-RAG 1.0, the context layer, is published.
+**Done when:** Prism-RAG 1.0, the context layer, is published. *2026-12-30:* not published. The release is prepared (Prism-RAG's work package C7.6); version 1.0.0 in the source and the repository's tag `v1.0.0` name the version being prepared, and neither is a release.
 
 ## 11. Risks
 
@@ -890,5 +902,5 @@ Each package moves code with its tests into `products/Prism-Studio` and leaves P
 | Function calling inside extraction grows into an agent | A request for a function with an effect, or for more rounds | The port's rules and its kit: deterministic, pure, bounded. Anything else is Prism-Agents' |
 | Corrective and global graph retrieval cost more than they return | The evaluation of K5.3 or K5.5 shows no gain | Each is measured against `hybrid` before it ships, and ships off by default |
 | Agentic retrieval depends on another component's release | Prism-Agents' package is late | The toolset ships alone, and the strategy is refused clearly until then |
-| The suite documents contradict this one | A reader finds four components and seam S4 | Section 8 lists every place. The suite architecture and the simplification plan are revised once the owner has decided section 9 |
+| The suite documents contradict this one | A reader finds four components and seam S4 | Section 8 lists every place. The suite architecture and the simplification plan are revised once the owner has decided section 9. *2026-12-30:* revised: the architecture for five components and for the decision, the simplification plan for the decision only |
 | Prism-Agents and Prism Gateway were extracted from code that is now deleted | A parity re-check has nothing to run against | The tag and the published kits of K0.1 |

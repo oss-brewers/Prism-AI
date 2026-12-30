@@ -166,3 +166,12 @@ The tag `v1.0.0`, annotated and local, is on 378ea7eb for the whole suite (the o
 on the release commit). The gaps that remain are those of *What waits, and for whom*; the milestone *Release* stays open in STATUS until each is done or accepted by
 the owner.
 
+## Since this record: nothing is released (2026-12-30)
+
+The owner stated on 2026-12-30 that nothing is released: not the suite, and not any of its five components. Version 1.0.0 in the sources and the
+tag `v1.0.0` name the version being prepared, and neither is a release. The tag was set on 378ea7eb, as written above, and on 2026-12-29 was set
+again two commits later, on caf33ea8 (the Prism Gateway packages that Prism-RAG's lock files pin, committed), where it is pushed; `master` holds
+the same work. Nothing else of this record changes: the gaps of *What waits, and for whom* remain, and the milestone *Release* is not reached.
+
+The Prism-RAG this record names is the context layer. Its change from the platform it was first built as is a decision the owner took before
+any release, and it is made (58 of 58 work packages); the platform is kept, unreleased, under the tag `prism-rag-platform-fixed-point`.

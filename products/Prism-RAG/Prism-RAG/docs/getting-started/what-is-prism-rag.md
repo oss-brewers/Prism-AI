@@ -1,6 +1,6 @@
 # What is Prism-RAG?
 
-**Level:** Beginner · **Status:** Phases C0 to C6 of the context layer are built; phase C7 (one baseline, deployment assets, the requirement suites, these documents and release 1.0) is under way (see [What works today](../current-status.md))
+**Level:** Beginner · **Status:** The context layer is built (phases C0 to C7, 58 work packages); nothing is released, and release 1.0 is prepared (see [What works today](../current-status.md))
 
 ## In short
 

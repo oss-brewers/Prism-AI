@@ -87,7 +87,7 @@ A refused request answers `429` with `Retry-After`, or `413`. The settings are r
 
 ## Client libraries
 
-The release pipeline publishes them for each release tag: `PrismAI.RAG.Client` to NuGet, `@prismrag/client` to npm and `prismrag-client` to PyPI. Until the first release, `./build.ps1 pack` builds the .NET and npm packages into `artifacts/packages`, and `./build.ps1 python-client` the Python wheel. The [quick-start samples](../samples/README.md) show each in under 30 lines.
+The release pipeline publishes them for each release tag: `PrismAI.RAG.Client` to NuGet, `@prismrag/client` to npm and `prismrag-client` to PyPI. Nothing is released yet: until the first release, `./build.ps1 pack` builds the .NET and npm packages into `artifacts/packages`, and `./build.ps1 python-client` the Python wheel. The [quick-start samples](../samples/README.md) show each in under 30 lines.
 
 ### .NET: `PrismAI.RAG.Client`
 
@@ -187,7 +187,7 @@ with prism.ApiClient(configuration) as client:
 
 ## The `prism-rag` command-line tool
 
-Install it as a .NET tool (`dotnet tool install -g PrismAI.RAG.Cli`), or take a self-contained binary from a release; `./build.ps1 pack` makes both into `artifacts/packages`, and `dotnet run --project src/Hosts/PrismRag.Cli --` runs it from the source.
+Once a release publishes it, install it as a .NET tool (`dotnet tool install -g PrismAI.RAG.Cli`), or take a self-contained binary from the release; until then `./build.ps1 pack` makes both into `artifacts/packages`, and `dotnet run --project src/Hosts/PrismRag.Cli --` runs it from the source.
 
 Sign in once with a key or a token read from standard input; the connection is kept as a **profile**:
 

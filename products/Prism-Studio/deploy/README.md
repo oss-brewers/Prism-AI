@@ -18,7 +18,7 @@ Commands run from `products/Prism-Studio`.
 ## The images
 
 `./build.ps1 images` builds both, as `prism-studio/prism-studio:dev` and `prism-studio/prism-studio-migrator:dev`; `-Registry ghcr.io/oss-brewers
--Tag 1.0.0` names a release. It builds the web client, publishes the host and the migrator (Release, deterministic, the commit recorded), writes the
+-Tag 1.0.0` gives them the names a release has. Nothing is released yet, so a deployment runs the images built here. It builds the web client, publishes the host and the migrator (Release, deterministic, the commit recorded), writes the
 licence, the notice and the third-party notices (the .NET packages and the client's npm packages) beside them, sets every file's time to the
 commit's, and builds each image from that folder alone. Both are ASP.NET Core's chiseled image, pinned by digest: no shell, the unprivileged user
 `app` (uid 1654), every file read-only to it, so the containers run on a read-only file system with a tmpfs at `/tmp`. No secret is in a layer.
@@ -45,7 +45,7 @@ docker compose -f deploy/minimal/compose.yaml up -d --wait
 
 PostgreSQL, the migrator, then one container with every role at `PRISM_STUDIO_PUBLIC_URL` (by default `http://localhost:8080`). The first start writes
 a one-time bootstrap code to the log (`docker compose -f deploy/minimal/compose.yaml logs studio`): the first operator creates their account with it
-in the web client or at `POST /api/v1/auth/bootstrap`. `.env` sets `PRISM_STUDIO_ALLOW_PLAIN_HTTP=true` for that `http://localhost` address. Without it, Studio refuses sign-in outside
+in the web client (the page `/setup`) or at `POST /api/v1/auth/bootstrap`. `.env` sets `PRISM_STUDIO_ALLOW_PLAIN_HTTP=true` for that `http://localhost` address. Without it, Studio refuses sign-in outside
 development with `studio.auth.https_required`. Set it to `false` once the deployment is reached over a network with TLS in front. Model providers for the whole deployment go in `minimal/models.env` (from
 `models.env.example`); each workspace may add its own.
 

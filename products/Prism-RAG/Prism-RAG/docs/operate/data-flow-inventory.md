@@ -1,6 +1,6 @@
 # Data-flow inventory
 
-**Level:** Intermediate → Advanced · **Status:** Available — every store and every outbound destination of Prism-RAG by data category, declared in the code (`DataFlowInventory.cs`) and rendered into this page on 2026-12-28 (C7.5). The tests that pin the page to the code (`DataFlowInventoryTests`) are skipped since the platform's documents were retired on 2026-12-26: four of the five pass when run, and the fifth needs the evidence pack's folders, which release 1.0 (C7.6) rebuilds
+**Level:** Intermediate → Advanced · **Status:** Available — every store and every outbound destination of Prism-RAG by data category, declared in the code (`DataFlowInventory.cs`) and rendered into this page on 2026-12-28 (C7.5). The tests that pin the page to the code (`DataFlowInventoryTests`) are skipped since the platform's documents were retired on 2026-12-26: four of the five pass when run, and the fifth needs the evidence pack's folders, which work package C7.6 was to rebuild and which are still open (2026-12-30)
 
 ## In short
 
@@ -88,7 +88,7 @@ their own inventories list them.
 ## How it is checked
 
 - `DataFlowInventoryTests` (`PrismRag.Deployment.Tests`) renders the tables above from the code (the declared half).
-  Skipped until C7.6; run on 2026-12-28, every port, plugin and endpoint key was placed and every section named exists.
+  Still skipped (C7.6 was to restore it); run on 2026-12-28, every port, plugin and endpoint key was placed and every section named exists.
   Prism Gateway's connections are named as a place, as the options catalogue does not list the gateway's keys.
 - `EgressInventoryTests` (`PrismRag.Security.Tests`) records every name the API host resolves and every connection it
   opens while a journey runs through its public surfaces, and fails on any destination that is not configured (the

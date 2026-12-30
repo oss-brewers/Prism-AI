@@ -54,6 +54,8 @@ Status is one of two. **Accepted** records a decision that the owner has taken: 
 
 **Consequences.** The code was read type by type for this design, and about half of what Prism-Agents needs exists: the step journal, the run-host contract, cost, guardrails, risk classes, sandbox sessions and isolation levels, tenancy as a library concept, and the stores are new. The estimate behind D12 should be read with that in mind. The spike of the simplification plan confirms the reading by compiling the gateway in an empty solution.
 
+*Revised 2026-12-30 (decision D12, as revised):* the condition "after Prism-RAG 1.0 has shipped" no longer applies. Before anything was released, the owner decided that Prism-RAG is the suite's context layer, so no Prism-RAG 1.0 is released as the platform this record describes, and the release that the alternative *Extract before Prism-RAG 1.0* would have put at risk is not made. The extraction ran against Prism-RAG's code at commit `dfcd05ab`, by the owner's decision of 2026-12-23 (the [extraction record](../implementation/extraction-record.md)). That code's `src` and `tests` trees are kept unchanged under the tag `prism-rag-platform-fixed-point`. Prism-RAG itself no longer holds the model gateway, the agent runtime, the sandbox or the hash-chained audit log (its work packages C2.3, C3.3, C3.5 and C3.6).
+
 ## ADR-003 — Package, namespace and schema names
 
 **Context.** Prism AI Workflow publishes packages as `PrismAI.Workflow.*` with namespaces `Prism.Workflows.*`. Prism-RAG's client is `PrismAI.RAG.Client`. The suite contract fixes the service name `prism-agents`, metric names under `prism.agents.` and configuration keys under `Prism:Agents:` (decision D13). The requirements name no package.
@@ -155,6 +157,8 @@ Status is one of two. **Accepted** records a decision that the owner has taken: 
 **Alternatives.** *Prism-RAG keeps the definition*: the owner of the sandbox would not own its wire format. *A new protocol*: two executors to operate. *A suite-level document*: a fourth place to version.
 
 **Consequences.** One executor image serves both products. `TCK-EXECUTOR` tests an executor against the published description at both versions. The owner's confirmation is needed, because it commits Prism-RAG to a later change.
+
+*Revised 2026-12-30:* Prism-RAG has no sandbox and no executor any more. Both were deleted in its change into the context layer, which was decided before any release (its work package C3.6), and it takes neither from Prism-Agents. What this record says of Prism-RAG's executor, of Prism-RAG adopting version 1.1, of one executor image serving both products and of committing Prism-RAG to a later change no longer applies. The rest stands: Prism-Agents owns the protocol's definition and its executor.
 
 ## ADR-013 — Files are stored in PostgreSQL by default
 

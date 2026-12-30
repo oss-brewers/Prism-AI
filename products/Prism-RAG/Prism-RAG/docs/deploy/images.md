@@ -1,6 +1,6 @@
 # Images
 
-**Level:** Intermediate → Advanced · **Status:** Available — built locally by `./build.ps1 images` for x64 and arm64 with their bills of materials and scan; publishing them to a registry under one multi-architecture tag, signed, arrives with release 1.0 (C7.6)
+**Level:** Intermediate → Advanced · **Status:** Available — built locally by `./build.ps1 images` for x64 and arm64 with their bills of materials and scan; publishing them to a registry under one multi-architecture tag, signed, arrives with release 1.0, which is not made yet
 
 ## In short
 

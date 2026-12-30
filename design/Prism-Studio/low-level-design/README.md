@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. No code of the product exists in `products/Prism-Studio` |
+| Status | Draft 0.1. A proposal to the owner. No code of the product exists in `products/Prism-Studio`. **On 2026-12-30:** the owner confirmed decisions S1 to S10 of the requirements on 2026-12-28, and the product is built in `products/Prism-Studio`: 96 work packages, all done ([status](../implementation/STATUS.md)). Its milestone *Release* is not reached, and nothing is released |
 | Date | 2026-12-24 |
 | Implements | [Design](../design/README.md) documents 01 to 11, which satisfy the [system requirements](../product/requirements/system-requirements.md) |
 | Rests on | Source read on 2026-12-24: the contracts of Prism-Agents, Prism AI Workflow and Prism Gateway, and the canvas, node and client code of Prism-RAG that moves here. Nothing was built or run |

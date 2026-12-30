@@ -29,7 +29,7 @@ This section is for people who change Prism-RAG itself: its code, its tests, its
 
 ## Where the project stands
 
-The context-layer plan has eight phases. Phases C0 to C6 are done: Prism-RAG builds as nine modules with no agent framework, every model comes from Prism Gateway, templates, skills, functions and ontologies configure ingestion and retrieval, four strategies drive one retrieval pipeline, access is by the identity provider's subjects and groups, and the API is published under `/rag/v1`. Phase C7 (one migration baseline, the index schema on every provider, the deployment assets, the requirement suites, these documents and the release) is under way. `STATUS.md` says where each package stands, and the [phase records](../../../design/implementation/records) which tiers ran at each phase's end.
+The context-layer plan has eight phases, and all are done (2026-12-30): Prism-RAG builds as nine modules with no agent framework, every model comes from Prism Gateway, templates, skills, functions and ontologies configure ingestion and retrieval, four strategies drive one retrieval pipeline, access is by the identity provider's subjects and groups, and the API is published under `/rag/v1`; phase C7 added one migration baseline, the index schema on every provider, the deployment assets, the requirement suites, these documents and the preparation of release 1.0. Nothing is released: the release itself, publishing the packages and the images, waits on the owner. `STATUS.md` says where each package stands, and the [phase records](../../../design/implementation/records) which tiers ran at each phase's end.
 
 ## Pages
 

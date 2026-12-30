@@ -1,6 +1,8 @@
 # Phase 0 — Foundations and proofs
 
 > **Revised 2026-12-23:** WP-0.3 validates the options with one validator over every section ([STATUS.md](STATUS.md), section 4).
+>
+> **Revised 2026-12-30:** WP-0.7 no longer waits for a release of Prism-RAG. Its source and the commit of the frozen kits are those of the tag `prism-rag-platform-fixed-point` ([STATUS.md](STATUS.md), sections 2 and 4).
 
 **Goal.** A solution in which a pull request runs every gate; the contracts that the three products compile against; a testing package that lets a consumer be tested with no model; and two proofs before the work is sized for good: that `Microsoft.Extensions.AI` behaves as the design assumes, and that each part lifts out of Prism-RAG.
 
@@ -229,3 +231,5 @@ Extraction: starts from the scripted chat client, the hash embedding generator a
 **Coverage:** n/a · **Verify:** `test-parity`
 
 **Done when:** exit criterion 4 holds; the extraction record is committed and reviewed; a part whose verdict changed from "moved" to "rewritten" has its work package re-sized in `STATUS.md`, with the reason.
+
+*Revised 2026-12-30:* the prerequisite `RAG-1.0` keeps its name here and no longer means a release. Before anything was released, the owner decided that Prism-RAG is the suite's context layer, so no Prism-RAG 1.0 is released as the platform that held the model gateway. "The commit of Prism-RAG's release 1.0" in the table reads: the commit of the tag `prism-rag-platform-fixed-point`, where the Models module, its provider plugins and the two kits are. Prism-RAG's current code has none of them. The work package is not started.

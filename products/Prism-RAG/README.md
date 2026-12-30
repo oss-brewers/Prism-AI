@@ -6,14 +6,16 @@ It is a backend and nothing more: an API under `/rag/v1`, an MCP server, clients
 
 ## Status
 
-**Re-scoped and being released.** Prism-RAG was built as a full knowledge-and-agent platform and is now the suite's context layer. The plan that made it so has 58 work packages in eight phases, C0 to C7: phases C0 to C6 are done (the fixed point, the seams, models through Prism Gateway, the carve-out of what left, templates with skills and functions, the retrieval strategies and answers, access by identity-provider subjects and groups, and the server package); phase C7 (one baseline, deployment assets, the requirement suites, documents and release 1.0) is under way. The component tests that need PostgreSQL in Docker did not run at the end of C6 and run before the release. [Implementation status](design/implementation/STATUS.md) shows where each package stands and every deviation from the plan.
+**Pre-release (2026-12-30).** Nothing of Prism-RAG has been released, and nothing of the suite. The sources carry version 1.0.0 and the repository has a tag `v1.0.0`; both name the version being prepared, and neither is a release.
+
+Prism-RAG was first built as a full knowledge-and-agent platform, with its own web client, accounts and agents. Before anything was released, the owner decided that it is the suite's context layer and that its experience belongs to Prism AI Studio. The change is made in the code: the plan that made it has 58 work packages in eight phases, C0 to C7, and all 58 are done (the fixed point, the seams, models through Prism Gateway, the carve-out of what left, templates with skills and functions, the retrieval strategies and answers, access by identity-provider subjects and groups, the server package, one baseline, deployment assets, the requirement suites, documents, and the preparation of release 1.0). The first release of Prism-RAG will be the context layer; the release itself, publishing the packages and the images, waits on the owner. [Implementation status](design/implementation/STATUS.md) shows where each package stands, every deviation from the plan and what is still open.
 
 | Folder | Holds | Start with |
 |---|---|---|
 | [`design/`](design/README.md) | The design set: system requirements, architecture, design, low-level design, the implementation plan and its status | [Design set](design/README.md) |
 | [`Prism-RAG/`](Prism-RAG/) | The code: the .NET solution, the clients, the build scripts, the deployment assets and the documentation | [Documentation](Prism-RAG/docs/README.md) |
 
-The platform's own as-built documents (`product/`, `design/`, `implementation/` of the platform) were removed when the design set moved into the product; they remain at the tag `prism-rag-platform-fixed-point`.
+The platform as first built is not released; it is kept under the tag `prism-rag-platform-fixed-point`. Its own as-built documents (`product/`, `design/`, `implementation/` of the platform) were removed when the design set moved into the product, and remain at that tag.
 
 ## What it does
 
@@ -48,7 +50,7 @@ cd Prism-RAG
 ./build.ps1 pack                 # the NuGet packages, the CLI tool and the npm package
 ```
 
-Nothing is published yet, so running Prism-RAG starts with building its images from this source: the [quick start](Prism-RAG/docs/quickstart.md) goes from there to a first cited answer from your own document with `curl`, the .NET client and the TypeScript client. [Run it locally](Prism-RAG/docs/getting-started/run-locally.md) runs the hosts from the source, and [Embedding Prism-RAG in a host](Prism-RAG/docs/guide/embedding-in-a-host.md) carries it inside your own application.
+Nothing is released yet, so running Prism-RAG starts with building its images from this source: the [quick start](Prism-RAG/docs/quickstart.md) goes from there to a first cited answer from your own document with `curl`, the .NET client and the TypeScript client. [Run it locally](Prism-RAG/docs/getting-started/run-locally.md) runs the hosts from the source, and [Embedding Prism-RAG in a host](Prism-RAG/docs/guide/embedding-in-a-host.md) carries it inside your own application.
 
 ## Where to start
 

@@ -6,9 +6,10 @@ API (`openapi/v1.0.0.json`) only grow, and the build fails on a breaking change 
 
 ## [1.0.0] — not yet released
 
-The first release. It is tagged by the owner once `./build.ps1 release-check` reports no gap;
-[the release record](../../design/Prism-Studio/implementation/records/release-1.0.md) lists each release criterion with its evidence and what
-each still waits for.
+The first release, which is being prepared: nothing of Prism AI Studio is released yet. The sources carry this version, and the repository has the
+tag `v1.0.0`, set for the whole suite on 2026-12-29; both name the version being prepared, and neither is a release. `./build.ps1 release-check`
+still reports gaps: [the release record](../../design/Prism-Studio/implementation/records/release-1.0.md) lists each release criterion with its
+evidence and what each still waits for.
 
 ### Added
 
@@ -57,5 +58,5 @@ each still waits for.
 
 ### Known limits
 
-- Built on the pre-releases of Prism Gateway, Prism AI Workflow and Prism-Agents from local feeds; the release takes their releases.
+- Built on Prism Gateway, Prism AI Workflow and Prism-Agents from local feeds, each at 1.0.0 and not released; the release takes their releases.
 - The interim measures Studio takes until a component changes, each with the condition that ends it: [docs/interim-measures.md](docs/interim-measures.md).

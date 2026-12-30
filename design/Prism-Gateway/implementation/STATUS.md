@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Date:** 2026-12-23 · Implementation under way.
+**Date:** 2026-12-30 · Built on .NET 11, with version 1.0.0 in the source since 2026-12-29 (1.0.0-alpha.1 before); nothing is released. Of 62 work packages, 45 are done, 13 in review, 2 in progress and 2 not started. *Revised 2026-12-30:* the prerequisite `RAG-1.0` and what waited on it are brought into line with the owner's decision, taken before any release, that Prism-RAG is the suite's context layer (sections 2, 3 and 4); no work package changed its state.
 
 **Where things are.** The code is in the folder `products/Prism-Gateway` of the Prism-AI monorepo, which is also published on its own as the repository `oss-brewers/Prism-ModelGateway`: `src/` (with the operator console in `src/Prism.Gateway.WebUI`), `tests/`, `samples/`, `build/`, `deploy/` and the user documentation in `docs/`. This plan, the requirements, the architecture, the design and their scripts are in `design/Prism-Gateway` of the monorepo (moved there by the owner on 2026-12-23, first to `docs/Prism-Gateway`, then to `design/Prism-Gateway` with the requirements under `product/requirements`). **Paths** in code type in this plan are relative to `Prism-Gateway`, except those that begin with `product/` (the requirements, in `product/requirements/`), `architecture/`, `design/`, `implementation/` or `tools/`, which are relative to `design/Prism-Gateway`. `.github/workflows/` is at the monorepo's root.
 
@@ -24,9 +24,9 @@ This file says where every work package of the [plan](README.md) stands. A work 
 
 | Name | What it is | State on 2026-12-23 |
 |---|---|---|
-| `RAG-1.0` | Prism-RAG 1.0 released: the code that is extracted, and the two kits frozen at that commit | Built, in review; not released |
-| `AG-P1` | Prism-Agents has reached phase 1 of its own plan, so that there is a consumer to build and test | Specified, not built |
-| `PW-NODE` | A release of Prism AI Workflow whose model node can take its client from a service | Built, not released: the model node takes `IModelGateway` (Prism AI Workflow's FL-6, on 1.0.0-alpha.1 from this folder's `build/local-feed`) |
+| `RAG-1.0` | Prism-RAG 1.0 released: the code that is extracted, and the two kits frozen at that commit | Built, in review; not released. *Updated 2026-12-30:* withdrawn as a release to wait for. Before anything was released, the owner decided that Prism-RAG is the suite's context layer, so no Prism-RAG 1.0 is released as the platform that held the model gateway; that platform is kept under the tag `prism-rag-platform-fixed-point` (`3c02b3e1`), not released. **For the extraction (WP-0.7, WP-7.6):** the code to extract and the commit to freeze the two kits at are the tag's. The Models module and `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED` are in the tag, and Prism-RAG's current code has none of them, so nothing outside is waited for. **For the adoption (WP-7.2):** Prism-RAG has moved to the gateway in its code, before any release (its work packages C2.1 to C2.3, done) |
+| `AG-P1` | Prism-Agents has reached phase 1 of its own plan, so that there is a consumer to build and test | Specified, not built. *Updated 2026-12-30:* reached. Prism-Agents is built on the gateway's packages from its local feed (of the 13 work packages of its phase 1, 12 are done and 1 is in review); not released |
+| `PW-NODE` | A release of Prism AI Workflow whose model node can take its client from a service | Built, not released: the model node takes `IModelGateway` (Prism AI Workflow's FL-6, on 1.0.0-alpha.1 from this folder's `build/local-feed`). *Updated 2026-12-30:* on 1.0.0 from the same feed since 2026-12-29; still not released |
 
 ## 3. Work packages
 
@@ -40,7 +40,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | 0.4 | Architecture rules | S | 0.3 | Done |
 | 0.5 | The probe of Microsoft.Extensions.AI | S | 0.1 | Done |
 | 0.6 | The testing package, first slice | M | 0.3 | Done |
-| 0.7 | Extraction spikes | M | 0.1, RAG-1.0 | Not started — waits for RAG-1.0 |
+| 0.7 | Extraction spikes | M | 0.1, RAG-1.0 | Not started — *Updated 2026-12-30:* it no longer waits for a release of Prism-RAG, which is not made of that code. Its source and the two kits are fixed under the tag `prism-rag-platform-fixed-point` (section 2), so it waits on nothing outside. Before: waits for RAG-1.0 |
 
 ### Phase 1 — Asking for a model
 
@@ -124,7 +124,7 @@ This file says where every work package of the [plan](README.md) stands. A work 
 | WP | Title | Size | Depends on | Status |
 |---|---|---|---|---|
 | 7.1 | Prism-Agents on the gateway | M | 3.1, 0.6, AG-P1 | In review |
-| 7.2 | Prism-RAG's adapter and its source of connections | L | 5.3, RAG-1.0 | In review |
+| 7.2 | Prism-RAG's adapter and its source of connections | L | 5.3, RAG-1.0 | In review — *Updated 2026-12-30:* built in Prism-RAG before any release, in one step and without a source of connections (the open items below) |
 | 7.3 | Prism AI Workflow's model node | S | 3.1, PW-NODE | In review — built in Prism AI Workflow, not released |
 | 7.4 | Performance on the reference deployment | L | 4.3, 6.4 | In review |
 | 7.5 | The conformance, version and platform matrices | M | 2.5, 4.4 | In progress |
@@ -192,6 +192,7 @@ Each entry: the date, the work package, what the plan or the design said, what w
 | 2026-12-23 | 7.7 | T15: a connection without verified TLS is refused | The check also covers an `NpgsqlDataSource` that the host registers, which it skipped |
 | 2026-12-23 | 7.7 | F-2: a host that allows tenant endpoints writes its own guard | `PublicEndpointGuard` ships as a reference guard: `https`, port 443 unless the host names others, no local names, and every resolved address a public unicast address |
 | 2026-12-23 | 0.1 | The plan and the code in one folder | The owner moved `requirements/`, `architecture/`, `design/`, `implementation/` and `tools/` out of `Prism-Gateway`, now to `design/Prism-Gateway` with the requirements under `product/requirements`. `build.ps1` finds them at `../design/Prism-Gateway`, so `status` and `release-check` run in the monorepo and say so elsewhere; the documentation tool finds the code from its own place. Packages take `LICENSE` from beside the build files or one folder up, so that both repositories pack it |
+| 2026-12-30 | 0.7, 7.2, 7.6 | Decision G8 and GW-PLT-9: the extraction starts "after Prism-RAG 1.0 has shipped", from the code "as released in Prism-RAG 1.0", with the two kits frozen at the commit of that release. Plan 08, WP-7.2: Prism-RAG adopts the gateway "under its own plan, after its release 1.0", in two releases, with `WorkspaceConnectionSource` | The owner stated on 2026-12-30 that nothing of the suite is released and that Prism-RAG's change into the context layer is a decision taken before release. No Prism-RAG 1.0 is released as the platform that held the model gateway; it is kept under the tag `prism-rag-platform-fixed-point`, which is now the source of the extraction and the commit of the frozen kits. Prism-RAG moved to the gateway in its code before any release and removed its own gateway (its work packages C2.1 to C2.3): one step, no release with two paths, and no source of connections, since its Models module and its tables are gone and connections are kept in the gateway's stores. No code of the gateway changed and no work package changed its state. Corrected in the requirements (G8, GW-PLT-9, GW-ADP-2, section 12, open questions 1 and 3), the architecture, design 08 and 09 (ADR-005), plan README, 00, 01 (WP-0.7) and 08 (WP-7.2, WP-7.6), each on a "Revised 2026-12-30" line. Not corrected, because they are generated or are scripts: design 11 and plan 09 (unchanged by this), `tools/prism-gateway-plan.py` (its text for `RAG-1.0` and `AG-P1`), `build.ps1 test-parity` (its message still says "waits for RAG-1.0") and the placeholder job `downstream-agents` of the pipeline |
 
 **Open items of the work packages not yet done.**
 
@@ -203,9 +204,9 @@ Each entry: the date, the work package, what the plan or the design said, what w
 | 4.3 | The time budget of design 05 §9 on the reference deployment (WP-7.4). On a developer's machine, p95: quota read 12.6 ms (budget 3), settings read 13.6 (3), flush 25 (15), 31-day sum 21 (20) |
 | 6.8 | The review: a reader who was not on the project follows the quick start and each operations procedure on a clean machine (GW-DX-2) |
 | 6.9 | An operator has not yet administered a tenant with the console in a browser against a deployment; `webui` in the pipeline has not run |
-| 7.1 | The downstream job that builds Prism-Agents against the packages: Prism-Agents has no code yet (`AG-P1`) |
+| 7.1 | The downstream job that builds Prism-Agents against the packages: Prism-Agents has no code yet (`AG-P1`). *Updated 2026-12-30:* Prism-Agents has code and builds against the gateway's packages from its own local feed (`AG-P1`, section 2); the job `downstream-agents` of the pipeline is still the placeholder |
 | 7.3 | Built in Prism AI Workflow on 2026-12-23 (its change log, Unreleased): `ModelClientRuleTests` and the ledger test (`ModelNodeGatewayTests`) pass locally. Prism AI Workflow is not released, and no pipeline of the monorepo builds it yet; a stable release of it waits for a published gateway (NU5104) |
-| 7.2 | The adapter in Prism-RAG (its own plan) |
+| 7.2 | The adapter in Prism-RAG (its own plan). *Updated 2026-12-30:* built there before any release, as phase C2 of its context-layer plan (three work packages, done): `GatewayModelResolver`, the adapters for the gateway's host interfaces, the reranking client as an `IRerankModelProvider`, and the gateway's PostgreSQL stores; its own gateway is removed and the gateway is its only path. Not built, because Prism-RAG's design changed: `WorkspaceConnectionSource`, and a release with both paths. `ConnectionSourceConformance` is in the gateway's conformance package and has no implementation in Prism-RAG to prove. Open: a reviewer confirms "Done when" (Prism-RAG's suites pass on the gateway path) against Prism-RAG's own status, and decides what becomes of the connection-source item |
 | 7.4 | The four budgets pass on a development machine (BenchmarkDotNet, short job); the reference deployment of design 10 §8 has not been provisioned |
 | 7.5 | The matrices are defined in the workflow; none has run |
 | 7.7 | The draft at `build/release/records/security-review-draft.md` walks T1 to T17. Findings F-1 to F-4 and F-6 to F-8 are proposed closed, each with its tests; F-5 (signing, bill of materials and the release vulnerability gate passing) is open. An independent reviewer grades and signs it |

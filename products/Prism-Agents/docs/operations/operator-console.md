@@ -4,7 +4,7 @@ The operator console is a browser application for the people who look after a de
 entirely through [the HTTP interface](http-api.md), with the signed-in person's own credential, so it can do exactly what that person's
 permissions allow and nothing more. It holds no data and adds no sign-in of its own.
 
-> The console is new in 1.0 and this page describes it as first released. Its source and its developer's README are in
+> The console is new in 1.0, which is not released yet, and this page describes it as built for 1.0. Its source and its developer's README are in
 > `src/Prism.Agents.WebUI.Operator`.
 
 ## What it does

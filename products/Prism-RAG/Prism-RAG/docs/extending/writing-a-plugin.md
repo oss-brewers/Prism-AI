@@ -81,7 +81,7 @@ dotnet build Acme.sln
 
 ### Why the template needs a source tree
 
-Without `--sdk-source`, the generated projects reference the packages `PrismAI.RAG.Plugins.Sdk` and `PrismAI.RAG.Conformance` at version `1.0.0`. They are published with the release (C7.6); before then, `./build.ps1 pack` produces them, with `PrismRag.Testing` and the contract packages, into `artifacts/packages`, which `dotnet nuget add source` makes a local feed. Otherwise, use `--sdk-source`.
+Without `--sdk-source`, the generated projects reference the packages `PrismAI.RAG.Plugins.Sdk` and `PrismAI.RAG.Conformance` at version `1.0.0`. They are published with the first release, which is not made yet; before then, `./build.ps1 pack` produces them, with `PrismRag.Testing` and the contract packages, into `artifacts/packages`, which `dotnet nuget add source` makes a local feed. Otherwise, use `--sdk-source`.
 
 ## Step 3 — The entry point and manifest
 

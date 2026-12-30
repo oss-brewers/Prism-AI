@@ -10,6 +10,9 @@ Prism Workflow starts its own version line at 1.0.0. It continues **Prism Flowli
 1.1.1 were published under the package IDs `OssBrewers.Prism.Flowline.*`. Their entries follow Prism Workflow's,
 under the heading Prism Flowline.
 
+Nothing of `PrismAI.Workflow` has been released yet. The source carries version 1.0.0, the version being prepared,
+with the changes of both sections below, *Unreleased* and *1.0.0*.
+
 ## Unreleased
 
 The changes of the suite's plan for Prism AI Workflow (`design/design-changes/prism-ai-workflow-changes.md` in the
@@ -137,8 +140,8 @@ version, so apart from the items under "Changed (breaking)" a host keeps working
 - **Drift monitoring is off** unless `Drift:Enabled` is set (FL-6). The drift middleware and its baseline store are
   frozen: no new feature, and removed in 2.0.0. A deployment that wants a model's behaviour governed uses an agent node of
   Prism-Agents.
-- **The package depends on `PrismAI.Gateway.Abstractions`**, which is a prerelease (1.0.0-alpha.1) until Prism Gateway
-  is published; until then it restores from `../Prism-Gateway/build/local-feed` (`build/gateway-feed.ps1`).
+- **The package depends on `PrismAI.Gateway.Abstractions`** (1.0.0 since 2026-12-29, 1.0.0-alpha.1 before), which is not
+  published; until Prism Gateway is, it restores from `../Prism-Gateway/build/local-feed` (`build/gateway-feed.ps1`).
 
 ### Deprecated
 
@@ -158,8 +161,9 @@ version, so apart from the items under "Changed (breaking)" a host keeps working
 
 ### Not in this release
 
-- **Publishing to nuget.org** waits for a published Prism Gateway: a stable `PrismAI.Workflow` cannot depend on the
-  prerelease `PrismAI.Gateway.Abstractions` (`dotnet pack` warns NU5104).
+- **Publishing to nuget.org** waits for a published Prism Gateway: `PrismAI.Workflow` depends on
+  `PrismAI.Gateway.Abstractions`, which is at 1.0.0 in its source since 2026-12-29 (a prerelease before, which a
+  stable package cannot depend on: `dotnet pack` warns NU5104) and is not published.
 - The tenancy contract does not run on the SQL Server stores, which have no row-level security.
 - The pipeline jobs that run the store contracts on PostgreSQL 15 to 18; `PRISM_POSTGRES_IMAGE` selects the version.
 

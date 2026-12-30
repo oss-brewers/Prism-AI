@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1402 600" width="1402" height="600" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Order of the simplification plan: A, decide and name, comes first; B, Prism AI Workflow, C, Prism Gateway, and D, Prism-RAG 1.0, run side by side; E, Prism-Agents 1.0, needs B and C; F, Prism-RAG's next release, needs D and E; G, suite assets, comes last. Each phase shows its state on 24 December 2026.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1402 600" width="1402" height="600" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif" role="img" aria-label="Order of the simplification plan: A, decide and name, comes first; B, Prism AI Workflow, C, Prism Gateway, and D, Prism-RAG as built, run side by side; E, Prism-Agents 1.0, needs B and C; F, Prism-RAG as the context layer, follows D and E; G, suite assets, comes last. Each phase shows its state on 30 December 2026: nothing is released, D is a tag and not a release, and F was made before any release.">
 <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#374151"/></marker><marker id="arrf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6B7280"/></marker></defs>
 <rect x="0" y="0" width="1402" height="600" rx="18" fill="#FFFFFF" stroke="#E5E7EB"/>
 <text x="36.0" y="46.0" font-size="22" fill="#111827" font-weight="700" text-anchor="start">Order of the work</text>
-<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Seven phases. An arrow means the phase it starts from must finish first. The line at the foot of each box is its state on 24 December 2026.</text>
+<text x="36.0" y="70.0" font-size="13.5" fill="#4B5563" font-weight="normal" text-anchor="start">Seven phases. An arrow means the phase it starts from must finish first. The line at the foot of each box is its state on 30 December 2026.</text>
 <rect x="36" y="250" width="226" height="118" rx="12" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
 <circle cx="62" cy="278" r="13" fill="#4B5563"/>
 <text x="62.0" y="283.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">A</text>
@@ -29,16 +29,16 @@
 <text x="330.0" y="327.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">quotas and a ledger</text>
 <line x1="324" y1="342" x2="526" y2="342" stroke="#0F766E" stroke-opacity="0.35"/>
 <circle cx="336" cy="355" r="4.5" fill="#0F766E" stroke="#0F766E" stroke-width="1.5"/>
-<text x="348.0" y="359.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">built: 1.0.0-alpha.1</text>
+<text x="348.0" y="359.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">built, not released</text>
 <rect x="312" y="396" width="226" height="118" rx="12" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
 <circle cx="338" cy="424" r="13" fill="#6D28D9"/>
 <text x="338.0" y="429.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">D</text>
-<text x="360.0" y="429.0" font-size="14.5" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG 1.0</text>
-<text x="330.0" y="456.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">ships as built, with the</text>
-<text x="330.0" y="473.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">suite's names and contract</text>
+<text x="360.0" y="429.0" font-size="14.5" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG as built</text>
+<text x="330.0" y="456.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">tagged as the fixed point;</text>
+<text x="330.0" y="473.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">no release 1.0 as built</text>
 <line x1="324" y1="488" x2="526" y2="488" stroke="#6D28D9" stroke-opacity="0.35"/>
-<circle cx="336" cy="501" r="4.5" fill="#6D28D9" stroke="#6D28D9" stroke-width="1.5"/>
-<text x="348.0" y="505.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">in review</text>
+<circle cx="336" cy="501" r="4.5" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5"/>
+<text x="348.0" y="505.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">not released: a tag</text>
 <rect x="588" y="177" width="226" height="118" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
 <circle cx="614" cy="205" r="13" fill="#1D4ED8"/>
 <text x="614.0" y="210.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">E</text>
@@ -51,12 +51,12 @@
 <rect x="864" y="250" width="226" height="118" rx="12" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.5"/>
 <circle cx="890" cy="278" r="13" fill="#6D28D9"/>
 <text x="890.0" y="283.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">F</text>
-<text x="912.0" y="283.0" font-size="14.5" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG next release</text>
-<text x="882.0" y="310.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">adopts the other three,</text>
-<text x="882.0" y="327.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">deletes its duplicates</text>
+<text x="912.0" y="283.0" font-size="14.5" fill="#6D28D9" font-weight="700" text-anchor="start">Prism-RAG context layer</text>
+<text x="882.0" y="310.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">made before any release;</text>
+<text x="882.0" y="327.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">its duplicates are deleted</text>
 <line x1="876" y1="342" x2="1078" y2="342" stroke="#6D28D9" stroke-opacity="0.35"/>
-<circle cx="888" cy="355" r="4.5" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.5"/>
-<text x="900.0" y="359.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">not started</text>
+<circle cx="888" cy="355" r="4.5" fill="#6D28D9" stroke="#6D28D9" stroke-width="1.5"/>
+<text x="900.0" y="359.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">built, not released</text>
 <rect x="1140" y="250" width="226" height="118" rx="12" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
 <circle cx="1166" cy="278" r="13" fill="#4B5563"/>
 <text x="1166.0" y="283.0" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">G</text>
@@ -64,8 +64,8 @@
 <text x="1158.0" y="310.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">profiles, dashboards and</text>
 <text x="1158.0" y="327.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">the operator guide</text>
 <line x1="1152" y1="342" x2="1354" y2="342" stroke="#4B5563" stroke-opacity="0.35"/>
-<circle cx="1164" cy="355" r="4.5" fill="#FFFFFF" stroke="#4B5563" stroke-width="1.5"/>
-<text x="1176.0" y="359.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">not started</text>
+<circle cx="1164" cy="355" r="4.5" fill="#4B5563" stroke="#4B5563" stroke-width="1.5"/>
+<text x="1176.0" y="359.0" font-size="12" fill="#111827" font-weight="600" text-anchor="start">built in Studio's plan</text>
 <path d="M263 280 H287.0 V154 H309" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
 <path d="M263 305 H309" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
 <path d="M263 330 H287.0 V456 H309" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
@@ -74,7 +74,8 @@
 <path d="M539 456 H563.0 V335 H861" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
 <path d="M815 237 H839.0 V285 H861" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
 <path d="M1091 305 H1137" fill="none" stroke="#374151" stroke-width="2" marker-end="url(#arr)"/>
-<text x="36.0" y="570.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">B, C and D do not depend on one another. E starts from Prism-RAG's current code, by the owner's decision of 23 December 2026, and is checked again when D is done.</text>
+<text x="36.0" y="558.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">B, C and D do not depend on one another. E started from Prism-RAG's code as it stood, by the owner's decision of 23 December 2026.</text>
+<text x="36.0" y="578.0" font-size="12.5" fill="#4B5563" font-weight="normal" text-anchor="start">Revised 30 December 2026: nothing is released. D is a tag of the platform as built, not a release, and F, Prism-RAG's change into the context layer, was made before any release.</text>
 <rect x="1274.32" y="88" width="16" height="16" rx="4" fill="#F3F4F6" stroke="#4B5563" stroke-width="1.5"/>
 <text x="1296.3" y="100.0" font-size="12" fill="#111827" font-weight="normal" text-anchor="start">whole suite</text>
 <rect x="1144.96" y="88" width="16" height="16" rx="4" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.5"/>

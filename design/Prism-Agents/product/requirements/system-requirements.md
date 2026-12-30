@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| Status | Draft 0.10 |
-| Date | 2026-12-24 |
+| Status | Draft 0.11 |
+| Date | 2026-12-30 |
 | Scope | Version 1.0 of the framework |
 
 ## 1. Purpose
 
 Prism-Agents is an open-source .NET framework for building AI agents: programs in which a language model pursues a goal over several steps by calling tools, reading the results and deciding what to do next.
 
-It is built on Microsoft Agent Framework (MAF), which supplies the agent loop, the model and tool interfaces, workflows and telemetry. Prism-Agents adds what a multi-tenant production service needs on top of MAF: tenant isolation, run limits and budgets, tool, approval and guardrail policy, an audit record, sandboxed code execution, and a connection to Prism-RAG for knowledge and memory. It builds no durable run engine: durable runs and their approvals are hosted on Prism AI Workflow. It builds no model gateway: model access is provided by Prism Gateway, a component that every Prism product uses (sections 7.2 and 7.19). Version 1.0 is not written from nothing: it is extracted from the agent runtime that Prism-RAG already has (decision D12).
+It is built on Microsoft Agent Framework (MAF), which supplies the agent loop, the model and tool interfaces, workflows and telemetry. Prism-Agents adds what a multi-tenant production service needs on top of MAF: tenant isolation, run limits and budgets, tool, approval and guardrail policy, an audit record, sandboxed code execution, and a connection to Prism-RAG for knowledge and memory. It builds no durable run engine: durable runs and their approvals are hosted on Prism AI Workflow. It builds no model gateway: model access is provided by Prism Gateway, a component that every Prism product uses (sections 7.2 and 7.19). Version 1.0 is not written from nothing: it is extracted from the agent runtime that Prism-RAG was first built with (decision D12, as revised on 2026-12-30).
 
 Prism-Agents is one of three Prism products built on .NET and MAF, and the [suite architecture](../../../architecture/prism-suite-architecture.md) says how they fit together. Prism-RAG supplies knowledge (section 7.5). Prism AI Workflow is the durable workflow host, and Prism-Agents runs on it (sections 7.7, 7.9 and 7.18).
 
@@ -33,7 +33,7 @@ These decisions were taken on 2026-12-22. Section 13 lists the questions that ar
 | D9 | The minimum MAF version is 1.29. Prism-RAG moves to 1.29 as well, so both products build on the same MAF version. | PLT-5 |
 | D10 | The product is named Prism-Agents. | Throughout |
 | D11 | Durable runs are hosted on Prism AI Workflow, behind a run-host port. Prism-Agents builds no durable run host of its own, and its approvals are Prism AI Workflow approvals. | Sections 7.7, 7.9 and 7.18 |
-| D12 | Version 1.0 is built by extraction from the agent runtime of Prism-RAG, after Prism-RAG 1.0 has shipped. This document is the acceptance test for the extracted code. | PLT-11 to PLT-13 |
+| D12 | Version 1.0 is built by extraction from the agent runtime of Prism-RAG, after Prism-RAG 1.0 has shipped. This document is the acceptance test for the extracted code. *Revised 2026-12-30:* the condition "after Prism-RAG 1.0 has shipped" no longer applies. Before anything was released, the owner decided that Prism-RAG is the suite's context layer, so no Prism-RAG 1.0 is released as the platform it was first built as. The extraction's source is Prism-RAG's code before that change: the extraction ran against it at commit `dfcd05ab` by the owner's decision of 2026-12-23, and its sources and tests are the ones kept under the tag `prism-rag-platform-fixed-point`. | PLT-11 to PLT-13 |
 | D13 | The names of the Prism AI suite contract are used for telemetry and configuration. Prism-RAG adopts them before its release 1.0, and Prism-Agents from the start. | PLT-10 |
 | D14 | Model access is provided by Prism Gateway, a component of its own that every Prism product uses. Prism-Agents builds no model gateway: it reaches models through Prism Gateway, and adds only what belongs to a run. | Sections 7.2 and 7.19 |
 
@@ -105,9 +105,9 @@ Prism-Agents is a layer on MAF, not a second agent engine. MAF releases a minor 
 | PLT-8 | A probe project compiles and runs against the pinned MAF version, and fails the build when a MAF type or behaviour that Prism-Agents relies on has changed. | Should |
 | PLT-9 | The run controls of Prism-Agents (tenancy, limits, policy and audit) can be applied to an existing MAF agent without rewriting it. | Should |
 | PLT-10 | Prism-Agents uses the names of the Prism AI suite contract: the service name `prism-agents`, the attributes `prism.tenant.id`, `prism.run.id` and `prism.session.id`, metric names that start with `prism.agents.`, and configuration keys under `Prism:Agents:`. | Must |
-| PLT-11 | Version 1.0 starts from the code of Prism-RAG's agent runtime as released in Prism-RAG 1.0: tool governance, the MCP client, the sandbox and the audit chain. The model gateway pipeline of that runtime is extracted into Prism Gateway, and not into Prism-Agents (decision D14). A part is rewritten only when moving it is shown to cost more, and the reason is recorded. Verified by review. | Must |
+| PLT-11 | Version 1.0 starts from the code of Prism-RAG's agent runtime as released in Prism-RAG 1.0: tool governance, the MCP client, the sandbox and the audit chain. The model gateway pipeline of that runtime is extracted into Prism Gateway, and not into Prism-Agents (decision D14). A part is rewritten only when moving it is shown to cost more, and the reason is recorded. Verified by review. *Revised 2026-12-30:* for "as released in Prism-RAG 1.0" read: as it stood before Prism-RAG's change into the context layer, kept under the tag `prism-rag-platform-fixed-point` (decision D12, as revised). | Must |
 | PLT-12 | Each extracted part passes the conformance kit that it passed in Prism-RAG. | Must |
-| PLT-13 | Prism-RAG can run its assistants and canvas agents on Prism-Agents with no change in their behaviour. Verified by Prism-RAG's own test suites. | Should |
+| PLT-13 | Prism-RAG can run its assistants and canvas agents on Prism-Agents with no change in their behaviour. Verified by Prism-RAG's own test suites. *Revised 2026-12-30:* Prism-RAG no longer has assistants or canvas agents. In its change into the context layer, decided before any release, they moved to Prism AI Studio, and its agent runtime, sandbox and run host were removed (its work packages C3.2, C3.3 and C3.6); Prism-RAG references no Prism-Agents package. The requirement has no subject in Prism-RAG any more (open question 7). | Should |
 
 The table below shows where each capability comes from. It was drawn from the MAF documentation current at version 1.29 and the Prism AI Workflow documentation at version 1.1, and is to be confirmed against the pinned versions when design starts. Most of the last column already exists in Prism-RAG's runtime, and is extracted, not written (decision D12).
 
@@ -577,6 +577,7 @@ Version 1.0 is ready when all of these hold:
 | 4 | Which SOC 2 categories beyond Security should the framework support? Availability and Confidentiality are assumed. Privacy is not. | Section 9 |
 | 5 | Who owns the PostgreSQL stores and the PostgreSQL messaging adapter for Prism AI Workflow? Recommended: a package in the Prism AI Workflow repository, which the Prism AI Workflow provider of Prism-RAG also uses. The alternative is the Prism AI Workflow host package of Prism-Agents. | FLW-1, FLW-3, FLW-7; STO-8 |
 | 6 | How do tool-call approvals reach Prism AI Workflow's gates: by a change in Prism AI Workflow, or by running each gated tool call as a gated node? A probe that runs an agent with a gated tool on Prism AI Workflow should settle it before design starts. | HIL-2, HIL-9; FLW-4, FLW-5 |
+| 7 | *Added 2026-12-30.* PLT-13 named Prism-RAG's assistants and canvas agents, which moved to Prism AI Studio before any release. Is PLT-13 withdrawn, or restated for Prism AI Studio, which now holds them? Question 1 is touched in the same way: Prism-RAG no longer has a sandbox or an executor that could adopt the protocol's extension. | PLT-13; SBX-13, SBX-17 |
 
 ## 14. Revision history
 
@@ -592,6 +593,7 @@ Version 1.0 is ready when all of these hold:
 | 0.8 | 2026-12-22 | Decision D14 added: model access is provided by Prism Gateway. Section 7.2 gained a column that names who delivers each requirement. Section 7.19 added: what Prism Gateway must provide (GWY-1 to GWY-10). Reworded: PLT-11, EXT-2, MDL-2, MDL-3, MDL-5, MDL-6, MDL-8 to MDL-10. No identifier was removed. |
 | 0.9 | 2026-12-23 | NFR-MNT-3: the suite's .NET version, .NET 11: the owner's decision. Release criterion 2 follows it. No other requirement changed. |
 | 0.10 | 2026-12-24 | Added: DX-6, an optional operator console over the server package's routes: the owner's request of 2026-12-24. Section 12 says why it is not the end-user chat interface it leaves out. No other requirement changed. |
+| 0.11 | 2026-12-30 | The owner's statement of 2026-12-30: nothing of the suite is released, and Prism-RAG's change into the context layer was decided before any release. Revised, with the first wording kept: decision D12, PLT-11 and PLT-13. Section 1 follows D12. Added: open question 7. No requirement was added, removed or changed in priority. |
 
 ## 15. References
 

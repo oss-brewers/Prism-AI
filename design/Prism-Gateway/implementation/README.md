@@ -86,6 +86,8 @@ Phases 2 and 3 can run side by side after phase 1, and phase 4 beside phase 2. T
 
 Until `RAG-1.0` arrives, phase 0 can proceed without work package 0.7, and the work packages that are extractions can start from a tagged pre-release of Prism-RAG, with parity repeated at its release. The work packages that are new (prices, quotas, tenancy, the stores, management, the server package) do not depend on it at all.
 
+*Revised 2026-12-30:* `RAG-1.0` does not arrive as a release. Prism-RAG's change into the context layer was decided before any release, so no Prism-RAG 1.0 is released as the platform that held the model gateway; that code is kept under the tag `prism-rag-platform-fixed-point`. For work packages 0.7 and 7.6 the code to extract and the commit of the frozen kits are the tag's, and parity is proved once, against it. For work package 7.2, Prism-RAG has moved to the gateway in its code, under its own plan ([STATUS](STATUS.md), section 2).
+
 The gateway's own release does not wait for the other products to finish adopting it. Release criterion 4 of the requirements asks that Prism-Agents builds and passes its suites on the gateway; work package 7.1 says how that criterion is met while Prism-Agents has little code.
 
 ## Indicative effort

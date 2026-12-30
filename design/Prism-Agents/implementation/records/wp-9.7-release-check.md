@@ -4,6 +4,12 @@
 `products/Prism-Agents`), on Windows 11 with Docker 29.5.3 · **Plan:** [phase 9, WP-9.7](../10-phase-9-release.md) ·
 **Design:** [13 §13](../../design/13-test-strategy-and-quality-gates.md) · **Status:** for the owner's sign-off (section 6).
 
+*Revised 2026-12-30:* this record is the check of `1.0.0-rc.1` on 2026-12-24 and is left as written. Three things it says have changed since, and none changes the verdict: nothing is released, and 1.0 cannot be released yet.
+
+- **The pins.** Since 2026-12-29 (`79fcbe0b`) the source carries version 1.0.0, and the pins are Prism Gateway `1.0.0`, Prism AI Workflow `1.0.0` and the Prism-RAG client `1.0.0`, still from `build/local-feed`. Where sections 1 and 2 say `1.0.0-alpha.1` and `0.1.0`, read these. No pin is a pre-release any more; every one is still an unreleased package from the local feed.
+- **`RAG-1.0`.** Prism-RAG's change into the context layer was decided before any release, so no Prism-RAG 1.0 is released as the platform this check knew. In R7 and in sections 3 and 6, `RAG-1.0` now names Prism-RAG's first release, which will be the context layer. The re-check of the extracted parts (row 9.5 of section 3) is closed against the tag `prism-rag-platform-fixed-point`; the contract of the Prism-RAG connection has to be read again against the context layer's description, which has not been done ([the parity record](wp-9.5-prism-rag-parity.md), section 9).
+- **`RAG-TRIAL`.** The adoption trial cannot be made as described: Prism-RAG's agent runtime was removed, not replaced by Prism-Agents (the same section).
+
 ## 1. Verdict
 
 **`1.0.0-rc.1` can be tagged as a release candidate for evaluation. Version 1.0 cannot be released.** Of the fourteen criteria below (the

@@ -66,10 +66,10 @@ The HTTP conventions (base paths, actions, permission names, OpenAPI with a Scal
 | Decision | State |
 |---|---|
 | Five components, with Prism AI Studio above the other four; a solution complete with or without a context layer | Taken by the owner on 2026-12-24 |
-| Prism-RAG is the context layer only; its first release is the context layer, and the platform as built is tagged as the fixed point (`prism-rag-platform-fixed-point`) | The owner asked on 2026-12-26 for the change to be built. The suite architecture, dated a day earlier, still lists Prism-RAG's first release and the rest of its change as open; the Prism-RAG design records the owner's request in ADR-R13 |
+| Prism-RAG is the context layer only; its first release is the context layer, and the platform as built is tagged as the fixed point (`prism-rag-platform-fixed-point`) | Taken by the owner before any release: the owner asked on 2026-12-26 for the change to be built, and it is built (58 of 58 work packages on 2026-12-30). The Prism-RAG design records it in ADR-R13. The suite architecture and the simplification plan were written before the decision and still describe parts of the earlier plan, in which Prism-RAG would first ship as the platform it was built as; where they differ, the decision stands |
 | Prism-RAG needs no workflow host (ADR-R03, replacing the platform's ADR-028 and the suite's earlier decision that Prism-RAG adopts Prism AI Workflow as its host) | Built in phase C3; the change document lists it for the owner's confirmation |
 | Every component targets .NET 11; PostgreSQL is the suite's SQL backend | Taken by the owner on 2026-12-23 |
-| Studio as the suite's identity and its one console | Proposed in Studio's requirements; open |
+| Studio as the suite's identity and its one console | Taken by the owner on 2026-12-28 (decisions S6 and S7 of Studio's requirements) |
 | The simplification plan | Draft 0.4, written for four components and not yet revised for Studio |
 
 ## Related

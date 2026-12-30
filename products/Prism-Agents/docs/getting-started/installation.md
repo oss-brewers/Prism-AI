@@ -23,6 +23,22 @@ dotnet add package Microsoft.Extensions.Hosting
 That is enough for an agent with tools in a console program or a web application, with runs held in memory. [The quick start](quick-start.md)
 is that program, line by line.
 
+### Before the first release
+
+Prism-Agents is not released yet, and neither is Prism Gateway, Prism AI Workflow or Prism-RAG: `dotnet add package` finds these packages
+only in a feed that holds them. Until the first release, build them from this repository into a folder and name that folder as a package
+source. In `products/Prism-Agents`:
+
+```text
+./build.ps1 gateway-feed     # Prism Gateway's packages, from ../Prism-Gateway
+./build.ps1 workflow-feed    # Prism AI Workflow's packages, from ../Prism-Workflow
+./build.ps1 rag-feed         # Prism-RAG's .NET client, from ../Prism-RAG
+./build.ps1 pack-local       # Prism-Agents' own packages
+```
+
+Each fills `build/local-feed` with packages at the version of the source, 1.0.0. The samples in this repository reference Prism-Agents'
+projects directly, so they do not need the last command; they take the other components' packages from `build/local-feed`.
+
 ## The packages of Prism-Agents
 
 | Package | Add it when you want |

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. Nothing in it is decided or built; section 12 lists what the owner has to decide |
-| Date | 2026-12-26 |
+| Status | Draft 0.1. A proposal to the owner. Nothing in it is decided or built; section 12 lists what the owner has to decide. *Revised 2026-12-30:* still a proposal: no decision on section 12 is recorded. Two facts are to be read with it. Nothing of the suite is released, so no released client exists yet, and the aliases of section 6 protect the callers of the routes as built. And Prism-RAG has been changed into the context layer, by the owner's decision taken before release: it took the items AR-1 to AR-5 into its design at the owner's request, its base path `/rag/v1` and its Scalar reference are built, and AR-5 is open ([implementation status](../../products/Prism-RAG/design/implementation/STATUS.md), sections 3, 5 and 6) |
+| Date | 2026-12-26; revised 2026-12-30 |
 | Covers | The HTTP interfaces of Prism AI Studio, Prism-Agents, Prism AI Workflow, Prism-RAG and Prism Gateway, and how their reference documentation is served |
 | Parent | [Suite architecture](../architecture/prism-suite-architecture.md), draft 0.5, sections 4 and 6 |
 | Companions | [Simplification plan](prism-suite-simplification-plan.md); [changes to Prism-RAG](prism-rag-changes.md); [changes to Prism AI Workflow](prism-ai-workflow-changes.md) |
@@ -34,6 +34,8 @@ The plan is 30 items over about 20.5 engineer-weeks (section 10). Nothing breaks
 ## 2. What exists today
 
 The facts below are from the committed OpenAPI descriptions and the route mappings in each component's source on 2026-12-26.
+
+*Revised 2026-12-30:* "Prism-RAG, as built" is the platform as it stood on that day. It was never released, and Prism-RAG has since been changed into the context layer, so its surface is no longer the one counted here: section 3.9 says what left.
 
 ### 2.1 Each component's surface
 
@@ -364,7 +366,7 @@ Within the work of its [change document](prism-rag-changes.md), whose surface sh
 
 | # | Change | Why | Size |
 |---|---|---|---|
-| AR-1 | The base path of the context layer, `/rag/v1` (decision 3). Its first release is breaking regardless | Section 6.1; no collision with Studio's `/api/v1` in one host | S |
+| AR-1 | The base path of the context layer, `/rag/v1` (decision 3). Its first release is breaking regardless. *2026-12-30:* no earlier release exists to break: the platform's API was never released | Section 6.1; no collision with Studio's `/api/v1` in one host | S |
 | AR-2 | Security declared on every operation; a summary on every operation (2 of 450 have one) | Section 6.11 | M |
 | AR-3 | Scalar at `/scalar`, using the package it already pins | Section 9 | S |
 | AR-4 | The catalogue of stages, functions, strategies and skills at `/rag/v1/catalog/*`; the experience's catalogue routes leave | Section 3.7 | S |

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft 0.2. A proposal to the owner, adopted into the [simplification plan](prism-suite-simplification-plan.md), draft 0.4, section 4. Implemented on 2026-12-23, on the assumptions of section 8, FL-6 (phase W7) included, on Prism Gateway 1.0.0-alpha.1 from the gateway's local feed; see `products/Prism-Workflow/CHANGELOG.md`, Unreleased. The removals of W7.3 are scheduled for 2.0.0. The builds target .NET 11 at the owner's instruction. Edge cases found since are in section 7 |
-| Date | 2026-12-24 |
+| Date | 2026-12-24; revised 2026-12-30 (section 1) |
 | Parent | [Simplification plan](prism-suite-simplification-plan.md), section 4; [suite architecture](../architecture/prism-suite-architecture.md) |
 | Companion | [Changes to Prism-RAG](prism-rag-changes.md) |
 | Affects | The component in the folder `products/Prism-Workflow` |
@@ -11,6 +11,8 @@
 ## 1. Purpose
 
 Prism AI Workflow is the durable host that the other components stand on. Prism-Agents runs every durable agent on it, Prism-RAG adopts it as its default workflow host, and Prism Gateway serves its model node. This document says what Prism AI Workflow has to change for that to work, how each change is designed, and in what work packages it is built.
+
+*Revised 2026-12-30:* Prism-RAG does not adopt it. Before anything was released, the owner decided that Prism-RAG is the suite's context layer: it runs no workflow and has no workflow host, and Prism AI Studio's flows run on Prism AI Workflow in its place ([suite architecture](../architecture/prism-suite-architecture.md), section 12.2). The changes of this document stand as built. Nothing of the suite is released: `PrismAI.Workflow` 1.0.0 is built and not released, and Prism Flowline 1.1.1 is the latest published version of its predecessor.
 
 It gathers three sources into one list:
 

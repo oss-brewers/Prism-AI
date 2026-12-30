@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.2. Prism-RAG's design, aligned with the Prism AI suite: the owner moved it into the product on 2026-12-26 and asked for it to be built. The platform's as-built documents were removed; they remain at the tag `prism-rag-platform-fixed-point`. Draft 0.2 adds domain ontologies and RAG profiles |
+| Status | Draft 0.2. Prism-RAG's design, aligned with the Prism AI suite: the owner moved it into the product on 2026-12-26 and asked for it to be built. The platform's as-built documents were removed; they remain at the tag `prism-rag-platform-fixed-point`. Draft 0.2 adds domain ontologies and RAG profiles. **On 2026-12-30:** the design is built, all 58 work packages of the [plan](implementation/STATUS.md) being done, and nothing is released. The change into the context layer is a decision the owner took before any release, so the first release of Prism-RAG will be the context layer; the platform as first built is not released |
 | Date | 2026-12-26 (draft 0.1: 2026-12-24) |
 
 Prism-RAG is the context and knowledge layer of the Prism AI suite: the backend on which RAG, GraphRAG, agentic RAG and corrective RAG are built. It gets an organisation's content in, understands it under templates that name skills and supporting functions, and serves what it knows as passages, as a graph, as memory, or as a cited answer.

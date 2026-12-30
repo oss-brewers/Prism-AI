@@ -4,6 +4,10 @@
 as that product documents it, so each product's deploy README stays the reference for its settings. It needs PowerShell 7 and Docker
 with Compose v2. Commands run from the repository's root.
 
+Nothing of the suite is released yet: neither the suite nor any of its products. Version 1.0.0 in the sources, and the tag `1.0.0` on the
+images built here, name the version being prepared. No image has been published, so build the images from the sources with `images`, as
+below.
+
 ```powershell
 ./deploy/deploy.ps1 init      # deploy/suite.env, the database's secrets, and each product's secrets and settings (kept if they exist)
 ./deploy/deploy.ps1 images    # every product's images from the source at this commit, tagged 1.0.0
@@ -77,18 +81,18 @@ then a standalone Prism-RAG, then Studio. `down` goes in the reverse order.
 
   A workspace binds a context layer to `http://host.docker.internal:8081`.
 
-In both, Prism-RAG reads Studio's keys at the address it reached Studio at. That needs Studio built after 1.0.0: in 1.0.0, Studio's
-discovery document names its keys at its public address, which another container cannot reach.
+In both, Prism-RAG reads Studio's keys at the address it reached Studio at. That needs Studio built from a commit after the tag `v1.0.0`:
+at that tag, Studio's discovery document names its keys at its public address, which another container cannot reach.
 
 ## Images
 
 | `-Images` | The images |
 |---|---|
 | `local` (default) | Those `images` builds on this machine: `prism-studio/prism-studio`, `ghcr.io/oss-brewers/prism-rag` (Prism-RAG's own build uses that name locally), `prism-gateway`, `prism-agents/host`, `prism-workflow`. `up` refuses to start when one is missing |
-| `published` | The products' published names under `PRISM_REGISTRY`: `prism-studio`, `prism-rag`, `prism-modelgateway`, `prism-agents-host`, `prism-workflow` |
+| `published` | The names the products' images are to be published under, in the registry `PRISM_REGISTRY`: `prism-studio`, `prism-rag`, `prism-modelgateway`, `prism-agents-host`, `prism-workflow`. Nothing is released, so no registry holds these images yet: the option is for a registry that does, after a release or for your own builds pushed under these names |
 
-Every image is tagged with the suite's version (`PRISM_SUITE_VERSION`, or `-Version`). Prism AI Workflow publishes no migrator, so
-`images -Products workflow` builds the suite's migrator (`deploy/workflow/migrator`) even with `-Images published`.
+Every image is tagged with the suite's version (`PRISM_SUITE_VERSION`, or `-Version`). Prism AI Workflow has no migrator image of its
+own, so `images -Products workflow` builds the suite's migrator (`deploy/workflow/migrator`) even with `-Images published`.
 
 When `images` builds Prism-Agents' images, it uses the Gateway and Workflow packages already in Prism-Agents' local feed. It does not run
 that product's `gateway-feed` or `workflow-feed`: those remove the packages from the global NuGet cache, which breaks every locked restore

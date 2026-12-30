@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner |
+| Status | Draft 0.1. A proposal to the owner. **On 2026-12-30:** the owner confirmed decisions S1 to S10 of the requirements on 2026-12-28, and the product is built in `products/Prism-Studio`: 96 work packages, all done ([status](../implementation/STATUS.md)). Its milestone *Release* is not reached, and nothing is released |
 | Date | 2026-12-24 |
 | Satisfies | [System requirements](../product/requirements/system-requirements.md), draft 0.1 |
 | Detail | [Design documents](../design/README.md) 01 to 11 |

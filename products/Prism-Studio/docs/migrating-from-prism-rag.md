@@ -2,6 +2,8 @@
 
 For anyone who ran Prism-RAG's pre-release with its canvas, its agents, its assistants and its channels. Those parts now live in Prism AI Studio; Prism-RAG keeps what it is for, the context layer: datasets, ingestion, retrieval and memories. This page says where each part went and what to do with what you built.
 
+Nothing was released from that platform: the owner decided before any release that Prism-RAG is the suite's context layer and that its experience belongs to Studio. So there is no released installation to migrate, and this page is for those who ran the platform from its source, which is kept under the tag `prism-rag-platform-fixed-point`.
+
 ## Where each part went
 
 | In Prism-RAG's pre-release | In Studio |

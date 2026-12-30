@@ -103,3 +103,5 @@ T12.1 and T12.3 can start as soon as their dependencies are met, beside T10 and 
 | Tests | `ReleaseCheckTests`: the target fails for each kind of gap, one at a time: a failing tier, a missing record, an open deviation, an uncovered requirement, a pre-release dependency · the whole pipeline on the release candidate · the rehearsal's checklist |
 | Verify | `release-check`; every target of document 00, section 4 |
 | Done when | Milestone *Release* holds, and version 1.0.0 is tagged |
+
+*On 2026-12-30: T12.7 built what the row above lists, and STATUS marks it done for that. The milestone *Release* is not reached and nothing is released. The repository's tag `v1.0.0`, set for the whole suite by the owner's decision of 2026-12-29, and version 1.0.0 in the sources name the version being prepared; what the release waits for is in [records/release-1.0.md](records/release-1.0.md).*

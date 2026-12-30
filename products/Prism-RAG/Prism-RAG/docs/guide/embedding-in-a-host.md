@@ -1,6 +1,6 @@
 # Embedding Prism-RAG in a host
 
-**Level:** Advanced · **Status:** Built (C6.6: the server project `src/Server/PrismRag.Server`). Its package `PrismAI.RAG.Server` and the engine's packages it depends on are packable since C7.3 and are published with release 1.0 (C7.6); until then a host references the project
+**Level:** Advanced · **Status:** Built (C6.6: the server project `src/Server/PrismRag.Server`). Its package `PrismAI.RAG.Server` and the engine's packages it depends on are packable since C7.3 and are published with release 1.0, which is not made yet; until then a host references the project
 
 ## In short
 

@@ -1,6 +1,6 @@
 # Quick start: Prism-RAG as a backend
 
-**Level:** Beginner · **Status:** Available — the Minimal profile and every call below; the end-to-end run of this page is part of the release check of C7.6 · **Time:** about 20 minutes
+**Level:** Beginner · **Status:** Available — the Minimal profile and every call below; the end-to-end run of this page is part of the release check; nothing is released yet, so the images are built from the source · **Time:** about 20 minutes
 
 ## In short
 
@@ -18,7 +18,7 @@ Prism-RAG has no screen. Everything here is an HTTP call, and the same calls are
 | Tool | Why |
 |---|---|
 | Docker Desktop or Docker Engine with Compose v2, running | The containers |
-| The source of Prism-RAG and the .NET 11 SDK | To build the images, until they are published, and to run the command-line tool `prism-rag` |
+| The source of Prism-RAG and the .NET 11 SDK | To build the images, until a release publishes them, and to run the command-line tool `prism-rag` |
 | A model endpoint with a chat model and an embedding model | Ollama on your machine is the simplest; any OpenAI-compatible endpoint (vLLM, LM Studio) or a cloud provider works through Prism Gateway |
 
 ## 1. Build the images
@@ -29,7 +29,7 @@ From the `products/Prism-RAG/Prism-RAG` folder of the source:
 ./build.ps1 images
 ```
 
-This builds the images of a release into your local Docker, tagged with the version of the source, both under their own names and as `ghcr.io/oss-brewers/<image>:<version>`, the names the Compose files run ([Images](deploy/images.md)). The Minimal profile runs two of them: `prism-rag`, which runs the API and every background role, and `prism-rag-migrator`, which applies the schema.
+This builds the four images into your local Docker, tagged with the version of the source, both under their own names and as `ghcr.io/oss-brewers/<image>:<version>`, the names the Compose files run ([Images](deploy/images.md)). The Minimal profile runs two of them: `prism-rag`, which runs the API and every background role, and `prism-rag-migrator`, which applies the schema.
 
 ## 2. Create the secrets and the settings
 

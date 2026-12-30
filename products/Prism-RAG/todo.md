@@ -2,6 +2,8 @@
 
 Everything that waits on the product owner or on a person, as of 2026-12-13. R1, R2 and R3 ship together as release 1.0 (owner decision of 2026-12-11); the section *Release 1.0* of STATUS.md lists every criterion and precondition of that release, and the items below that it waits on. Each item says what is asked, why, and what happens until it is answered. [`implementation/STATUS.md`](design/implementation/STATUS.md) has the full record of each work package named here.
 
+> **Note of 2026-12-30.** This list is the platform's, as of 2026-12-13, and is kept as a record. The release it speaks of, the platform as release 1.0, was not made: before anything was released, the owner decided that Prism-RAG is the suite's context layer and that its experience belongs to Prism AI Studio. The platform as built is kept, unreleased, under the tag `prism-rag-platform-fixed-point`, where the status section and the work packages (`WP-…`) named here remain. What is open now is in section 6 of the context layer's [status](design/implementation/STATUS.md).
+
 ## Decisions to make
 
 | # | Question | Context | Until it is answered |

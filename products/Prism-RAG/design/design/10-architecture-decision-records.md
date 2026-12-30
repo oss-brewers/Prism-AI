@@ -2,7 +2,7 @@
 
 The decisions that make Prism-RAG a context layer, with what was rejected. Identifiers start with `ADR-R`, so that they cannot be mistaken for the platform's own records (`ADR-001` to `ADR-028`, in its decision records (`docs/design/09-architecture-decision-records.md` of the platform, at the tag `prism-rag-platform-fixed-point`)), which stay in force except where a record here says it replaces one.
 
-All are proposed to the owner with draft 0.1, except where a record says the owner decided.
+All are proposed to the owner with draft 0.1, except where a record says the owner decided. *On 2026-12-30: the records are built, all 58 work packages of the [plan](../implementation/STATUS.md) being done, and nothing is released.*
 
 ## ADR-R01 — Knowledge only
 
@@ -138,7 +138,7 @@ All are proposed to the owner with draft 0.1, except where a record says the own
 
 **Rejected.** *Release the platform, then reshape it.* It would create exactly the obligations that the reshaping then has to honour for a release cycle.
 
-**Needs.** The owner's decision: it reverses a rule the owner set. *Taken on 2026-12-26: the owner asked for this plan to be built, removing what is not the context layer.*
+**Needs.** The owner's decision: it reverses a rule the owner set. *Taken on 2026-12-26: the owner asked for this plan to be built, removing what is not the context layer.* *On 2026-12-30 the owner stated it as a decision taken before release: nothing has been released, the change is made in the code, the platform as built is kept under the tag `prism-rag-platform-fixed-point`, and the first release of Prism-RAG will be the context layer. The version 1.0.0 in the sources and the tag `v1.0.0` name the version being prepared.*
 
 ## ADR-R14 — Ontologies and profiles are template kinds
 

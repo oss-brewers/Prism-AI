@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Built, version `1.0.0-alpha.1`; not yet released. Requirements draft 0.1; 62 work packages, of which 45 are done, 13 in review, 2 in progress and 2 not started ([status](implementation/STATUS.md)) |
-| Date | 2026-12-24 |
+| Status | Built on .NET 11, with version `1.0.0` in the source (`1.0.0-alpha.1` until 2026-12-29); not released. Requirements draft 0.1; 62 work packages, of which 45 are done, 13 in review, 2 in progress and 2 not started ([status](implementation/STATUS.md)) |
+| Date | 2026-12-30 |
 
 Prism Gateway is the model access layer of the Prism AI suite. Every product of the suite, Prism-Agents, Prism AI Workflow, Prism-RAG and Prism AI Studio, reaches its models through it. It is a set of .NET libraries on `Microsoft.Extensions.AI` (packages `PrismAI.Gateway.*`, configuration `Prism:Gateway:`, schema `prism_gateway`), with a reference host that serves an OpenAI-compatible API and management routes.
 

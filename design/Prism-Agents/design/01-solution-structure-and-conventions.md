@@ -266,6 +266,8 @@ The framework releases a minor version about every ten days. The probe, the supp
 
 Version 1.0 is built by extraction from the agent runtime of Prism-RAG (decision D12), from its current code by the owner's decision of 2026-12-23, with each part checked again when Prism-RAG 1.0 ships. The requirements name four parts to start from: tool governance, the MCP client, the sandbox and the audit chain. The fifth part of that runtime, the model gateway pipeline, is extracted into Prism Gateway and not here (PLT-11; decision D14).
 
+*Revised 2026-12-30 (decision D12, as revised):* no check "when Prism-RAG 1.0 ships" follows, because no Prism-RAG 1.0 is released as the platform this section read. Before anything was released, the owner decided that Prism-RAG is the suite's context layer, and the runtime described here has left it. The code this section read is kept under the tag `prism-rag-platform-fixed-point`: its `src` and `tests` trees are the ones the extraction ran against (the [extraction record](../implementation/extraction-record.md), section 9). The table below says what existed in Prism-RAG then, not what Prism-RAG holds now.
+
 Prism-RAG's code was read for this design, type by type. The reading confirms the decision and corrects one assumption. The requirements expect that most of what Prism-Agents adds already exists in that runtime. About half does.
 
 | Concern | What exists in Prism-RAG | Verdict | Specified in |
@@ -281,7 +283,7 @@ Prism-RAG's code was read for this design, type by type. The reading confirms th
 | Test doubles and kits | The scripted model, cassettes, the conformance base classes, four kits | Move, except the scripted model and the model kit, which go to Prism Gateway | [13](13-test-strategy-and-quality-gates.md) |
 | The framework probe | 25 tests with no reference to Prism-RAG | Moves as it is | [04](04-agent-runtime.md), section 12 |
 | Prism AI Workflow's stores on PostgreSQL | Seven of the twelve, inside Prism-RAG's host plugin, with no dependency on the platform | Move to the Prism AI Workflow repository, as the base of FLW-1 | [08](08-run-hosting-and-human-in-the-loop.md), section 5 |
-| Protocol adapters | Agent-to-Agent, AG-UI, declarative conversion | Move after 1.0, with Prism-RAG's adoption of Prism-Agents | [04](04-agent-runtime.md), section 10.5 |
+| Protocol adapters | Agent-to-Agent, AG-UI, declarative conversion | Move after 1.0, with Prism-RAG's adoption of Prism-Agents. *Revised 2026-12-30:* there is no such adoption to move them with: Prism-RAG deleted its own adapters in its change into the context layer (its work package C0.6) and references no Prism-Agents package. Prism-Agents' Agent-to-Agent package is its own preview, work package 7.5 | [04](04-agent-runtime.md), section 10.5 |
 
 | Not in Prism-RAG, and therefore new | Specified in |
 |---|---|

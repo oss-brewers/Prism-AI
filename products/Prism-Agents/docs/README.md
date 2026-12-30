@@ -4,6 +4,10 @@ Prism-Agents is a .NET library for building agents that run safely in production
 approvals and guardrails, tenants kept apart, a sandbox for code a model wrote, an audit trail, and every model call through Prism Gateway.
 It runs inside your application as a library; a database and the optional server package make it a service.
 
+> **Status: pre-release.** Prism-Agents is built and not released. The source carries version 1.0.0, which names the version being prepared;
+> no package and no image of it is published yet. These pages describe 1.0 as built. Until the first release, the packages are built from
+> this repository ([installation](getting-started/installation.md#before-the-first-release)).
+
 New here? Read [the quick start](getting-started/quick-start.md), then [the concepts](getting-started/concepts.md).
 
 ## Getting started

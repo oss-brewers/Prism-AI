@@ -8,6 +8,8 @@ It contains no product source code. It is written so that an engineer, or a codi
 
 Work started on 2026-12-26, when the owner asked for every work package to be built without interruption: [STATUS.md](STATUS.md) says where each stands. That request is taken as the owner's decision 1 of the [change document](../../../../design/design-changes/prism-rag-changes.md), section 9, which C0.2 needed.
 
+On 2026-12-30 all 58 work packages are done and nothing is released. The owner stated that day that the change into the context layer is a decision taken before release: the first release of Prism-RAG will be the context layer, and the version 1.0.0 in the sources and the tag `v1.0.0` name the version being prepared. The release itself, publishing the packages and the images, waits on the owner ([STATUS.md](STATUS.md), the row of C7.6 and section 6).
+
 ## Documents
 
 | # | Document | Content |

@@ -67,9 +67,9 @@ The solution `products/Prism-RAG/Prism-RAG/PrismRag.slnx`, as read on 2026-12-24
 
 | Name | What it is | Needed by | State on 2026-12-24 |
 |---|---|---|---|
-| The owner's decision 1 | That the platform as built is tagged and not released as Prism-RAG 1.0 (change document, section 9) | C0.2 | Open |
+| The owner's decision 1 | That the platform as built is tagged and not released as Prism-RAG 1.0 (change document, section 9) | C0.2 | Open; taken on 2026-12-26, when the owner asked for the plan to be built, and stated by the owner on 2026-12-30 as a decision taken before release |
 | `GW` | Prism Gateway's packages (`PrismAI.Gateway.Abstractions`, the engine, the PostgreSQL store, `PrismAI.Gateway.Testing`) restorable from a local feed, as Prism AI Workflow and Prism-Agents restore them | C0.6 (versions), C2.1 | Built; 1.0.0 since 2026-12-29 (79fcbe0b), before that 1.0.0-alpha.1; a local feed exists at `products/Prism-Gateway/build/local-feed` |
-| `STU-T0` | A solution in `products/Prism-Studio` with empty receiving projects that build (Prism AI Studio's phase T0) | C3.1 | Not started |
+| `STU-T0` | A solution in `products/Prism-Studio` with empty receiving projects that build (Prism AI Studio's phase T0) | C3.1 | Not started; holds since 2026-12-25 (Studio's T0.5, 20e534a9) |
 | `AG-RAG` | Prism-Agents' connection package implements `IAgenticRetriever` and `ISkillScriptRunner` | Acceptance of C5.7 in a host with Prism-Agents. The package itself needs only the interfaces | Not started |
 
 No work package waits for a release of another component. `GW` is a local feed; `STU-T0` is a folder that builds; `AG-RAG` gates one acceptance test.

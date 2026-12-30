@@ -6,7 +6,7 @@
 
 **Effort.** 8.5 engineer-weeks in 7 work packages.
 
-**Entry criteria.** Phases 0 to 8 are complete, except work package 7.5. Prism Gateway, Prism-RAG and Prism AI Workflow have released the versions that the prerequisites `GW-1.0`, `RAG-1.0`, `PW-1.29`, `PW-PG` and `PW-ERASE` name, and `Directory.Packages.props` pins them from the public feed and no longer from the local one.
+**Entry criteria.** Phases 0 to 8 are complete, except work package 7.5. Prism Gateway, Prism-RAG and Prism AI Workflow have released the versions that the prerequisites `GW-1.0`, `RAG-1.0`, `PW-1.29`, `PW-PG` and `PW-ERASE` name, and `Directory.Packages.props` pins them from the public feed and no longer from the local one. *Revised 2026-12-30:* `RAG-1.0` now names Prism-RAG's first release, which will be the context layer: Prism-RAG's change into it was decided before any release, and no Prism-RAG 1.0 is released as the platform it was first built as. On this date none of the three components is released, and each is pinned at 1.0.0 from the local feed ([STATUS](STATUS.md), section 2).
 
 **Exit criteria.**
 
@@ -163,9 +163,9 @@
 |---|---|
 | `ExtractionParityTests` | For each extracted part, the kit it passed in Prism-RAG, run on the shipped Prism-Agents code: the tool kit, the sandbox kit and its escape set, the outbound guard's tests, the audit chain's tests. The model kit is run by Prism Gateway on its own extraction, and its result is linked here |
 | The extraction record, final | For each part: what moved, what was rewritten and why, and the behaviours that differ on purpose with the requirement or the decision that asked for the difference |
-| The adoption trial | A branch of Prism-RAG in which its agent runtime is replaced by Prism-Agents and Prism Gateway: Prism-RAG's own test suites are run on it (PLT-13). The trial is evidence, not a merge: adopting it is Prism-RAG's decision |
+| The adoption trial | A branch of Prism-RAG in which its agent runtime is replaced by Prism-Agents and Prism Gateway: Prism-RAG's own test suites are run on it (PLT-13). The trial is evidence, not a merge: adopting it is Prism-RAG's decision. *Revised 2026-12-30:* the trial cannot be made as described. Prism-RAG's agent runtime was removed in its change into the context layer, decided before any release, and not replaced by Prism-Agents; its model access did move to Prism Gateway. What becomes of PLT-13 is open question 7 of the requirements |
 | The gap list | What Prism-RAG's runtime does that Prism-Agents does not, each with a disposition: delivered, deliberately left out, or proposed |
-| The re-check at `RAG-1.0` | *Revised 2026-12-23 (STATUS.md, section 4):* WP-0.8 ran against Prism-RAG's code at `dfcd05ab` (Prism-RAG last changed at `aa0e3ad7`), not a released 1.0. When Prism-RAG 1.0 is released, each source and test file the extraction record names is compared with the release; a part whose files changed is lifted again and its kit run as it stands at the release; the record gains the release's commit, the files that changed and any changed verdict, and a verdict that becomes "rewrite" re-checks its work package's size ([extraction record](extraction-record.md), section 9) |
+| The re-check at `RAG-1.0` | *Revised 2026-12-23 (STATUS.md, section 4):* WP-0.8 ran against Prism-RAG's code at `dfcd05ab` (Prism-RAG last changed at `aa0e3ad7`), not a released 1.0. When Prism-RAG 1.0 is released, each source and test file the extraction record names is compared with the release; a part whose files changed is lifted again and its kit run as it stands at the release; the record gains the release's commit, the files that changed and any changed verdict, and a verdict that becomes "rewrite" re-checks its work package's size ([extraction record](extraction-record.md), section 9). *Revised 2026-12-30:* Prism-RAG 1.0 is not released as the platform the parts were lifted from, so there is no release to compare with. The comparison is closed against the code kept under the tag `prism-rag-platform-fixed-point`, whose `src` and `tests` trees are those of `dfcd05ab`: no file the record names differs. What stays open is the contract of the Prism-RAG connection (WP-5.5), which is read again against the description of the context layer ([the parity record](records/wp-9.5-prism-rag-parity.md), section 9) |
 
 **Tests** — `tests/Prism.Agents.IntegrationTests`, the trial branch
 
@@ -179,6 +179,8 @@
 **Done when:** every extracted part passes its original kit; the extraction record is reviewed (PLT-11); the gap list has no item without a disposition; the re-check at `RAG-1.0` is recorded.
 
 *Revised 2026-12-24 (WP-9.5; STATUS.md, section 4):* `ExtractionParityTests` is one `…ExtractionParityTests` class per part in the test project that sees its internal types (`Prism.Agents.Tests/Parity`, `Prism.Agents.PrismRag.Tests`, `Prism.Agents.Mcp.Tests`, `Prism.Agents.Sandbox.Remote.Tests`), with the cases the work packages had already lifted left where they are; the parity record, with the final record's case-by-case table and the gap list, is `records/wp-9.5-prism-rag-parity.md`. The adoption trial is the prerequisite `RAG-TRIAL`.
+
+*Revised 2026-12-30 (STATUS.md, sections 2 and 4):* in "Done when", "the re-check at `RAG-1.0` is recorded" reads: the comparison with the code under the tag `prism-rag-platform-fixed-point` is recorded, which it is, and the contract of the Prism-RAG connection has been read again against the description of the context layer, which it has not.
 
 ---
 

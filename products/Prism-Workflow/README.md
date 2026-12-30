@@ -15,19 +15,21 @@ The solution is split in two. `Prism.Workflows` is the reusable, headless framew
 
 ## Install
 
-`PrismAI.Workflow`, the framework library, is published to nuget.org. Its assemblies and namespaces are `Prism.Workflows`. No feed configuration and no credential are needed:
+**Status: pre-release.** `PrismAI.Workflow` 1.0.0 is built on .NET 11 with the changes of the Prism AI suite, and it is not released. What has been published is its predecessor, Prism Flowline, up to version 1.1.1, under the package IDs `OssBrewers.Prism.Flowline.*` (see the [changelog](CHANGELOG.md)). Until the first release of `PrismAI.Workflow`, its packages are built from this repository, as [Before the first release](#before-the-first-release) says. The commands below are those of a release: the publishing workflow sends the packages to nuget.org, and from then on no feed configuration and no credential are needed.
+
+`PrismAI.Workflow` is the framework library. Its assemblies and namespaces are `Prism.Workflows`:
 
 ```bash
 dotnet add package PrismAI.Workflow
 ```
 
-A storage provider's own tests can use the store contracts, published alongside:
+A storage provider's own tests can use the store contracts, a package of their own:
 
 ```bash
 dotnet add package PrismAI.Workflow.Testing
 ```
 
-The infrastructure adapters are published too, one package each, so a host can swap the in-memory defaults for durable, shared infrastructure without building them itself:
+The infrastructure adapters are packages too, one each, so a host can swap the in-memory defaults for durable, shared infrastructure without building them itself:
 
 ```bash
 dotnet add package PrismAI.Workflow.Stores.PostgreSql   # PostgreSQL stores, migrations, row-level security
@@ -45,6 +47,18 @@ All seven packages share one version. With the two PostgreSQL packages, a deploy
 | `Package (Publish to nuget.org)` | `v*` tag or manual dispatch | Tests, then publishes every package and its symbols to nuget.org through trusted publishing |
 
 nuget.org versions are permanent, so nothing is published per commit. A prerelease for integration work is a prerelease tag (`v1.1.0-beta.1`).
+
+### Before the first release
+
+Build the seven packages from this folder, at the version of the source (1.0.0):
+
+```bash
+pwsh ./build/gateway-feed.ps1     # once on a clean clone: Prism Gateway's packages, which the library references
+dotnet build Prism.Workflows.slnx -c Release
+dotnet pack Prism.Workflows.slnx -c Release --no-build -o artifacts
+```
+
+Then name the `artifacts` folder as a package source in the consuming project's `nuget.config`, beside the folder that holds Prism Gateway's packages (`../Prism-Gateway/build/local-feed`), which is not published either.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.2. Draft 0.1 was a proposal to the owner; on 2026-12-26 the owner asked for the plan to be built, which this draft takes as acceptance of decision R9 and of open questions 1, 4 and 5, and added domain ontologies and RAG profiles (sections 7.22 and 7.23). It states the requirements of Prism-RAG as the context and knowledge layer, which the [change document](../../../../../design/design-changes/prism-rag-changes.md), draft 0.3, proposes. Decision R1 is the owner's; the others are positions this document proposes (section 2) |
+| Status | Draft 0.2. Draft 0.1 was a proposal to the owner; on 2026-12-26 the owner asked for the plan to be built, which this draft takes as acceptance of decision R9 and of open questions 1, 4 and 5, and added domain ontologies and RAG profiles (sections 7.22 and 7.23). It states the requirements of Prism-RAG as the context and knowledge layer, which the [change document](../../../../../design/design-changes/prism-rag-changes.md), draft 0.3, proposes. Decision R1 is the owner's; the others are positions this document proposes (section 2). **On 2026-12-30:** the owner decided the change before any release (the request of 2026-12-26 to build it), and it is built: all 58 work packages of the [plan](../../implementation/STATUS.md) are done. Nothing is released; the first release of Prism-RAG will be the context layer, and the platform as first built is kept, unreleased, under the tag `prism-rag-platform-fixed-point` (decision R9); the positions of section 2 are built, with the deviations of the plan's status, section 5 |
 | Date | 2026-12-26 (draft 0.1: 2026-12-24) |
 | Scope | Version 1.0 of the product as a context layer |
 | Companions | [Architecture](../../architecture/prism-rag-architecture.md); [design](../../design/README.md); [low-level technical design](../../low-level-design/README.md) |
@@ -30,7 +30,7 @@ Version 1.0 is not written from nothing. Prism-RAG was built as a platform, and 
 | R6 | Prism-RAG generates a cited answer and stores no conversation | Proposed | RAG-ANS-1, RAG-ANS-7 |
 | R7 | The caller brings its identity: a tenant and a principal. Prism-RAG holds grants and document access lists, and no user | Proposed | Section 7.16 |
 | R8 | What the platform had inside and a host now supplies is a host interface with a default: audit, agentic retrieval, a runner for skill scripts, a directory of principals | Proposed | Section 7.19 |
-| R9 | The first release is the context layer. The platform as built is tagged and not released under this name | Proposed; it reverses rule 1 of the simplification plan | Section 7.20 |
+| R9 | The first release is the context layer. The platform as built is tagged and not released under this name | Proposed; it reverses rule 1 of the simplification plan. Taken by the owner: the request of 2026-12-26 to build the plan, stated on 2026-12-30 as a decision taken before release | Section 7.20 |
 | R10 | PostgreSQL is the only mandatory service. Prism-RAG targets .NET 11, uses the names of the suite contract and is open source under the Apache License 2.0 | Proposed, from the owner's suite decisions of 2026-12-23 | Section 8 |
 
 ## 3. Terms
@@ -526,7 +526,7 @@ Also out of scope: training or fine-tuning of models; a general data pipeline to
 
 | # | Question | This document assumes |
 |---|---|---|
-| 1 | Is the platform as built released as 1.0 before this? | No (R9). The change document, section 9, decision 1 |
+| 1 | Is the platform as built released as 1.0 before this? | No (R9). The change document, section 9, decision 1. Answered by the owner: no (2026-12-26; on 2026-12-30, nothing is released and the first release will be the context layer) |
 | 2 | Does `POST /answers` belong in the context layer? | Yes (R6) |
 | 3 | Are communities and the global graph mode in 1.0? | As Should: they ship if their measure justifies their cost |
 | 4 | Is the tenant column a string, as the suite's other components have it, in place of the workspace's UUID? | Yes: the tenant is the caller's `tenant_id`, opaque |

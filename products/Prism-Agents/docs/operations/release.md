@@ -4,6 +4,10 @@ This page is the procedure for making a release of Prism-Agents: its packages, i
 section 12). A release is built by the pipeline from a tag `agents-v<version>`; the only manual step after the tag is the owner's approval to
 publish. Everything the pipeline runs is a target of `build.ps1`, so each step can be run, and checked, on a developer's machine first.
 
+> **No release has been made** (2026-12-30). The source carries version 1.0.0, and the repository has a tag `v1.0.0` for the whole suite;
+> both name the version being prepared, and neither is a release. This procedure has been run on a developer's machine only, as
+> `1.0.0-rc.1` on 2026-12-24; nothing was published.
+
 ## What a release produces
 
 | Artefact | What | Made by |

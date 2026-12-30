@@ -238,6 +238,8 @@
 
 *Revised 2026-12-23 (STATUS.md, section 4):* run against Prism-RAG's current code in this repository, not a released `RAG-1.0`, by the owner's decision; each extracted part is re-checked against the frozen kits when Prism-RAG 1.0 ships (WP-9.5). The work packages that wait on WP-0.8 (2.6, 3.8, 6.2) no longer wait for `RAG-1.0`. The verdicts are extract, adapt or rewrite. The solution is `build/spikes/extraction`, with one project per part and one test project of its parity tests beside it; a line of a lifted test that had to change beyond its namespace is marked `Spike:` and counted in the [record](extraction-record.md).
 
+*Revised 2026-12-30 (STATUS.md, sections 2 and 4):* no re-check "when Prism-RAG 1.0 ships" follows. Prism-RAG's change into the context layer was decided before any release, so no Prism-RAG 1.0 is released as the platform these spikes lifted from. That code is kept under the tag `prism-rag-platform-fixed-point`, with the `src` and `tests` trees the spikes read.
+
 **Code** — a throw-away solution under `build/spikes/` (not shipped), and `implementation/extraction-record.md`
 
 | Part | What the spike does |

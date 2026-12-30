@@ -3,6 +3,8 @@
 > **Revised 2026-12-23:** section 9 corrected to the versions the built component pins, then to .NET 11 and the 11.0 line of Microsoft.Extensions and ASP.NET Core (the owner's rule that every component of the suite targets .NET 11), and the test tools it does not use removed ([implementation/STATUS.md](../implementation/STATUS.md), section 4).
 >
 > **Revised 2026-12-24:** the state of the component, its operator console, and its consumers as the code shows them: Prism-Agents and Prism AI Workflow use it, and Prism-RAG adopts it after its release 1.0 (sections 1, 2 and 12).
+>
+> **Revised 2026-12-30:** nothing of the suite is released, and Prism-RAG's change into the context layer was decided before any release. Prism-RAG has adopted the gateway in its code and removed its own; the sentence above on "after its release 1.0" no longer holds. The state of the component is brought to this date (the opening paragraph, sections 2 and 12).
 
 | | |
 |---|---|
@@ -12,7 +14,7 @@
 | Requirements | [System requirements](../product/requirements/system-requirements.md), draft 0.1 |
 | Design | [Low-level design](../design/README.md), draft 0.1 |
 
-This document is the system view of Prism Gateway: what it is, where it sits, what it is made of, how a call passes through it, where it keeps data, how it is deployed, and what it is built on. The [low-level design](../design/README.md) specifies each part. Version 1.0 is extracted from the model gateway of Prism-RAG ([design 08](../design/08-extraction-and-adoption.md)). On 2026-12-24 it is built as 1.0.0-alpha.1, with 45 of its 62 work packages done and 13 in review, and it is not released ([implementation status](../implementation/STATUS.md)).
+This document is the system view of Prism Gateway: what it is, where it sits, what it is made of, how a call passes through it, where it keeps data, how it is deployed, and what it is built on. The [low-level design](../design/README.md) specifies each part. Version 1.0 is extracted from the model gateway of Prism-RAG ([design 08](../design/08-extraction-and-adoption.md)). On 2026-12-30 it is built on .NET 11, with version 1.0.0 in the source (1.0.0-alpha.1 until 2026-12-29): of its 62 work packages, 45 are done, 13 in review, 2 in progress and 2 not started, and it is not released ([implementation status](../implementation/STATUS.md)). The extraction's source is Prism-RAG's code as it was first built, kept under the tag `prism-rag-platform-fixed-point`; the two work packages not started are the extraction spikes and the parity check against it.
 
 ## 1. What it is
 
@@ -46,7 +48,7 @@ It is a set of .NET libraries that a product embeds. A deployment gains no new s
 | Neighbour | Relation |
 |---|---|
 | Prism-Agents | Obtains a chat client for each step of a run, with the run, the session, the agent and the step as tags, the run's remaining time as the deadline and the agent's fallback models. It keeps what belongs to a run above the client. Built and in review: its abstractions reference `PrismAI.Gateway.Abstractions` (the suite's seam S8) |
-| Prism-RAG | Obtains chat, embedding and reranking models. Its ingestion uses the background lane. It supplies the provider instances of a workspace through `IConnectionSource`. This is the target, after Prism-RAG's release 1.0 (S10); until then Prism-RAG keeps its own gateway |
+| Prism-RAG | Obtains chat, embedding and reranking models. Its ingestion uses the background lane. Built, not released (the suite's seam S10): since Prism-RAG's change into the context layer, decided before any release, the gateway is its only path to a model and its own gateway is removed (its work packages C2.1 to C2.3). Its `IModelResolver` is a resolver over `IModelGateway`; it adds the gateway's PostgreSQL stores, fills the host interfaces (secret provider, endpoint guard, redactor, authoriser, audit sink) and registers its HTTP reranking client as a rerank provider. It supplies no `IConnectionSource`: connections are the operator's configuration or a tenant's, through the gateway's management |
 | Prism AI Workflow | The model node obtains its client from the gateway, tagged with the instance, the node and the workflow, and reads the call's usage and cost from the response. Its core package references `PrismAI.Gateway.Abstractions` only, and the host adds the engine. Built, not released (its FL-6; the suite's seam S9) |
 | The host | Composes the gateway, and fills its host interfaces: a secret provider, an authoriser, an endpoint guard, a redactor, an audit sink |
 | Providers | Reached over TLS with the credential of the tenant that calls |
@@ -221,7 +223,8 @@ The decision records are in [design 09](../design/09-architecture-decision-recor
 | Extraction meets more coupling than was read | Parts marked as moved are rewritten | A spike for each part, and an extraction record that is reviewed |
 | Rate limits are per process | A tenant can exceed its configured rate by the number of instances | Stated in the documentation; a shared limiter is a later option (open question 5) |
 | Up to two seconds of usage records can be lost in a crash | A quota can be exceeded by what was lost | The bound is configurable; the alternative, a write before each call returns, is open question 4 |
-| Prism-RAG keeps its own gateway until after its release 1.0 | Two copies of model access in the suite until it adopts Prism Gateway | The [suite architecture](../../architecture/prism-suite-architecture.md) and the [simplification plan](../../design-changes/prism-suite-simplification-plan.md), both from draft 0.4, have Prism Gateway as the fourth component and order Prism-RAG's adoption (its RG-10 and RG-11) |
+| Prism-RAG keeps its own gateway until after its release 1.0 | Two copies of model access in the suite until it adopts Prism Gateway | The [suite architecture](../../architecture/prism-suite-architecture.md) and the [simplification plan](../../design-changes/prism-suite-simplification-plan.md), both from draft 0.4, have Prism Gateway as the fourth component and order Prism-RAG's adoption (its RG-10 and RG-11). *Revised 2026-12-30:* the risk is closed in the code. Prism-RAG removed its own gateway before any release (its work package C2.3), so no released Prism-RAG carries a second copy of model access |
+| *Added 2026-12-30.* The extraction was never checked against its source | Work packages 0.7 and 7.6 are not started, so `ExtractionParityTests` does not exist and release criterion 5 is not met | They no longer wait for a release of Prism-RAG: the source and its two kits are fixed under the tag `prism-rag-platform-fixed-point` ([implementation status](../implementation/STATUS.md), section 2) |
 
 The seven open questions are in section 13 of the [requirements](../product/requirements/system-requirements.md). The ones that shape the architecture most are whether the gateway has a release of its own (1), where a tenant's connections live when Prism-RAG is the host (3), and whether the HTTP form is in version 1.0 (6).
 

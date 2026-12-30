@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. It describes Prism-RAG as the context and knowledge layer, which the [change document](../../../../design/design-changes/prism-rag-changes.md), draft 0.3, proposes and the owner has yet to decide |
+| Status | Draft 0.1. A proposal to the owner. It describes Prism-RAG as the context and knowledge layer, which the [change document](../../../../design/design-changes/prism-rag-changes.md), draft 0.3, proposes and the owner has yet to decide. **On 2026-12-30:** the owner decided the change before any release (the request of 2026-12-26 to build it), and it is built: all 58 work packages of the [plan](../implementation/STATUS.md) are done. Nothing is released; the first release of Prism-RAG will be the context layer, and the platform as first built is kept, unreleased, under the tag `prism-rag-platform-fixed-point` |
 | Date | 2026-12-24 |
 | Satisfies | [System requirements](../product/requirements/system-requirements.md), draft 0.1 |
 | Detail | [Design documents](../design/README.md) 01 to 11; [low-level technical design](../low-level-design/README.md) L01 to L11 |

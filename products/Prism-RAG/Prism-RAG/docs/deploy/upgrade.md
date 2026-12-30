@@ -1,6 +1,6 @@
 # Upgrade
 
-**Level:** Intermediate · **Status:** Available — the migration step and the version check, the Compose and Kubernetes procedures, the compatibility policy, the release notes and the upgrade test, which passes rolling 0.1.0 onto itself as a first release does (C7.4). Open: the first release (1.0, C7.6) records the API description the compatibility check compares with
+**Level:** Intermediate · **Status:** Available — the migration step and the version check, the Compose and Kubernetes procedures, the compatibility policy, the release notes and the upgrade test, which passes rolling 0.1.0 onto itself as a first release does (C7.4). Open: nothing is released yet, and the first release (1.0) records the API description the compatibility check compares with
 
 ## In short
 

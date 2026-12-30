@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft 0.1. A proposal to the owner. It designs Prism-RAG as the context and knowledge layer. The code in `products/Prism-RAG` is the platform as built; [document 11](11-traceability-test-strategy-and-plan.md) says what of it stays, what changes and what is new |
+| Status | Draft 0.1. A proposal to the owner. It designs Prism-RAG as the context and knowledge layer. The code in `products/Prism-RAG` is the platform as built; [document 11](11-traceability-test-strategy-and-plan.md) says what of it stays, what changes and what is new. **On 2026-12-30:** the owner decided the change before any release (the request of 2026-12-26 to build it), and it is built: all 58 work packages of the [plan](../implementation/STATUS.md) are done. Nothing is released; the first release of Prism-RAG will be the context layer, and the platform as first built is kept, unreleased, under the tag `prism-rag-platform-fixed-point` |
 | Date | 2026-12-24 |
 | Satisfies | [System requirements](../product/requirements/system-requirements.md), draft 0.1 |
 | System view | [Architecture](../architecture/prism-rag-architecture.md) |

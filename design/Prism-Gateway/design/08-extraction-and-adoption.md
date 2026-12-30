@@ -4,9 +4,13 @@ This document specifies where the code of version 1.0 comes from and what each P
 
 Code blocks are **contract sketches**: normative for names, shapes and semantics, not implementations. Nothing described here has been moved or compiled. The reading of Prism-RAG's code is of its state on 2026-12-22, before its release 1.0, and is repeated against the released code before work starts.
 
+> **Revised 2026-12-30:** nothing of the suite is released, and Prism-RAG's change into the context layer was decided before any release. There is no "released code" of Prism-RAG as the platform this document read: that code is kept under the tag `prism-rag-platform-fixed-point`, and it is the source of the extraction (sections 1, 6, 10 and 12). Prism-RAG has adopted the gateway in its code and removed its own, in one step of its own plan and not in two releases (section 8). Each section keeps its first wording, with a line that says what holds now.
+
 ## 1. The principle
 
 Version 1.0 is built by extraction from Prism-RAG's model gateway, after Prism-RAG 1.0 has shipped (decision G8, GW-PLT-9). A part is moved when it can be moved, and rewritten only when moving it is shown to cost more. Each rewrite has its reason recorded here, and the record is reviewed.
+
+*Revised 2026-12-30:* the condition "after Prism-RAG 1.0 has shipped" no longer applies (decision G8, as revised). No Prism-RAG 1.0 is released as the platform that held this gateway. The source is Prism-RAG's code before its change into the context layer, kept under the tag `prism-rag-platform-fixed-point`: the Models module, its provider plugins and the two kits are there, and Prism-RAG's current code has none of them.
 
 | Term | Meaning |
 |---|---|
@@ -87,7 +91,7 @@ Each extracted part passes the conformance kit that it passed in Prism-RAG (GW-P
 | Step | Rule |
 |---|---|
 | 1 | Before a part is changed, it is moved with its tests, and the tests pass with no edit but namespaces, identifiers and error types |
-| 2 | The provider packages pass `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED` as those kits stand in Prism-RAG at the commit of its release 1.0. The kits are copied at that commit into a folder that is never edited, and run as `ExtractionParityTests` |
+| 2 | The provider packages pass `TCK-MODEL-CHAT` and `TCK-MODEL-EMBED` as those kits stand in Prism-RAG at the commit of its release 1.0. The kits are copied at that commit into a folder that is never edited, and run as `ExtractionParityTests`. *Revised 2026-12-30:* that commit is the one of the tag `prism-rag-platform-fixed-point`, since no release 1.0 of that code is made. The kits have not been copied yet (work package 0.7, not started) |
 | 3 | Only then is a part widened, with new tests for what is added |
 | 4 | A behaviour that differs on purpose is listed in the extraction record with the requirement that asked for it. A test of the kit that it invalidates is changed in the gateway's own copy, never in the frozen one, and the frozen test is marked as superseded with the reason |
 | 5 | The extraction record is a file in the repository: for each part, the source files and their commit, the treatment, what was replaced, and the kit it passed. It is reviewed (GW-PLT-9) and is a release criterion |
@@ -154,6 +158,8 @@ IChatClient stepClient = model.AsBuilder()                   // the consumer's o
 
 Prism-RAG obtains its chat, embedding and reranking models from the gateway. It keeps the provider instances of a workspace, its default models and its playground, and supplies them through `IConnectionSource`. Its own gateway is removed after one release that offers both (GW-ADP-2).
 
+*Revised 2026-12-30:* this section is the design as first written; Prism-RAG did it otherwise, before any release, in its change into the context layer ([its status](../../../products/Prism-RAG/design/implementation/STATUS.md), phase C2, three work packages, done). What its code holds: `GatewayModelResolver` as its `IModelResolver` over `IModelGateway`, with the ambient tenant in place of the workspace; adapters for the gateway's secret provider, endpoint guard, redactor, authoriser and audit sink; its HTTP reranking client registered as an `IRerankModelProvider`; and the gateway's PostgreSQL stores, in the gateway's own schema. It holds no `WorkspaceConnectionSource` and no other `IConnectionSource`: its Models module, with the provider instances, models, defaults and groups of the first table below, is removed, and connections are the operator's configuration or a tenant's, through the gateway's management. The two paths of the second table existed behind a setting only while that work was under way; no release offered both, and the gateway is the only path.
+
 ```csharp
 // the adapter that keeps Prism-RAG's call sites unchanged
 internal sealed class GatewayModelResolver(IModelGateway gateway, IWorkspaceContext workspace) : IModelResolver
@@ -217,6 +223,8 @@ The model node of Prism AI Workflow obtains its client from the gateway. Its own
 | 11 | Prism-RAG adopts it, in two releases | 8 | Section 8 |
 | 12 | Prism AI Workflow adopts it | 6 | Section 9 |
 
+*Revised 2026-12-30:* step 1 is not taken: no Prism-RAG 1.0 is released as the platform, and the code to extract and its kits are fixed under the tag `prism-rag-platform-fixed-point` instead. Steps 2 to 10 were built without waiting for it, except the parity of step 4, which is not started. Step 11 is done in Prism-RAG's code, in one step and before any release (section 8). Step 12 is built in Prism AI Workflow. None of the components is released.
+
 Steps 2 to 4 are the critical path for Prism-Agents, whose plan names a released gateway as a prerequisite of its first phases. A suite release names one version of the gateway, and all three products build and pass against it (GW-ADP-4).
 
 ## 11. What the suite's documents must change
@@ -229,15 +237,15 @@ The suite's documents were written for three products. They are the owner's, and
 | The [simplification plan](../../design-changes/prism-suite-simplification-plan.md) | Its items give the model gateway to Prism-Agents | Done in draft 0.4. FL-6, RG-3 and AG-1 point at Prism Gateway; its section 7 holds the gateway's items MG-1 to MG-6, which summarise the steps of section 10; the order of the work has a phase of its own for the gateway |
 | The suite contract | Names, attributes and error shapes for three products | In part. Section 6 of the suite architecture has `prism-gateway`, `Prism:Gateway:`, `prism_gateway` and the `model.*`, `quota.*` and `gateway.*` codes. The contract as a document of its own, with its conformance kit, is the plan's SU-1, and is not written |
 | Prism-Agents' requirements and design | Revised for decision D14 in its requirements. Several design documents still describe a gateway of its own in places | In part. The requirements (draft 0.9), the architecture (draft 0.2) and [Prism-Agents 05](../../Prism-Agents/design/05-model-gateway.md) are in line, and the code obtains every model from the gateway. Design 01 still lists model provider packages under Prism-Agents' name, and design 03 a model provider port and `TCK-MODEL` of its own |
-| Prism-RAG's design and plan | Describe its own gateway | In part. The [Prism-RAG change document](../../design-changes/prism-rag-changes.md) holds the adoption as RG-10 and RG-11, with the work packages of its phase R1. A decision record and work packages in Prism-RAG's own plan follow its release 1.0, and nothing in Prism-RAG has changed |
+| Prism-RAG's design and plan | Describe its own gateway | In part. The [Prism-RAG change document](../../design-changes/prism-rag-changes.md) holds the adoption as RG-10 and RG-11, with the work packages of its phase R1. A decision record and work packages in Prism-RAG's own plan follow its release 1.0, and nothing in Prism-RAG has changed. *Revised 2026-12-30:* done in the code, before any release. Prism-RAG's design is now that of the context layer (`products/Prism-RAG/design`), its plan holds the adoption as phase C2 (three work packages, done), and its own gateway is removed. The change document is still worded as a proposal |
 | Prism AI Workflow's documents | Describe a model node with its own pricing | Done. The model node obtains its client from the gateway (its FL-6, section 9), and its changelog and wiki describe it; the price table is obsolete and drift monitoring is frozen. Built, not released |
 
 ## 12. Risks
 
 | Risk | Consequence | Mitigation |
 |---|---|---|
-| Prism-RAG's release 1.0 slips | The extraction cannot start from released code | Steps 2 and 3 can start from a tagged pre-release, with parity repeated at the release |
+| Prism-RAG's release 1.0 slips | The extraction cannot start from released code | Steps 2 and 3 can start from a tagged pre-release, with parity repeated at the release. *Revised 2026-12-30:* the risk has gone with the release: none is made of that code, the tag `prism-rag-platform-fixed-point` is the fixed source, and parity is proved once, against it |
 | The internal pipeline types depend on more of Prism-RAG than was read | A part marked as moved has to be rewritten | An extraction spike for each part before the work is sized, with its result in the extraction record |
 | The gateway becomes a release that blocks three products | A defect holds all three | A small public surface, semantic versioning, and the conformance suites as the contract between releases |
-| Two paths in Prism-RAG for a release | Divergent behaviour between them | Both run the same suites in the pipeline, and the old path receives no feature |
+| Two paths in Prism-RAG for a release | Divergent behaviour between them | Both run the same suites in the pipeline, and the old path receives no feature. *Revised 2026-12-30:* closed. No release of Prism-RAG has two paths: the old one was removed before any release (its work package C2.3) |
 | A consumer keeps a private path to a model | Usage is missed and policy is bypassed | The architecture rule in each product (section 7.14 of the requirements) |

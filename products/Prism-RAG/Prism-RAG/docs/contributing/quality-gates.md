@@ -1,6 +1,6 @@
 # Quality gates
 
-**Level:** Beginner → Advanced · **Status:** Available now — analyzers, banned APIs, architecture and target rules, public-API baselines, the OpenAPI and generated-client checks, coverage and changed-line gates, mutation testing, scans, the parity suite, the evaluation gate and the monorepo's pipeline; the release pipeline arrives with C7.6
+**Level:** Beginner → Advanced · **Status:** Available now — analyzers, banned APIs, architecture and target rules, public-API baselines, the OpenAPI and generated-client checks, coverage and changed-line gates, mutation testing, scans, the parity suite, the evaluation gate and the monorepo's pipeline; the release pipeline does not run in the monorepo yet, and nothing is released
 
 ## In short
 
@@ -75,7 +75,7 @@ Projects whose public surface is a contract keep their public members in `Public
 | `web-client-check` | The TypeScript types regenerated from `openapi/v1.json` differ from `src/Clients/prismrag-client-ts/src/schema.d.ts` |
 | The host's own test | The committed description is not the one the host generates |
 
-For an intended API change, `./build.ps1 openapi-check -Update` writes the new description and regenerates both clients; commit all three together, and regenerate [the API reference](../reference/api.md). The description has been guarded since C6.6; `ApiCompatibilityTests` compares it with the last released description once C7.6 records one.
+For an intended API change, `./build.ps1 openapi-check -Update` writes the new description and regenerates both clients; commit all three together, and regenerate [the API reference](../reference/api.md). The description has been guarded since C6.6; `ApiCompatibilityTests` compares it with the last released description once the first release records one under `openapi/released`; nothing is released yet.
 
 ### Coverage
 
@@ -123,7 +123,7 @@ Excluded throughout: test assemblies, fixtures, migrations, generated files, `Pr
 |---|---|---|
 | [`prism-rag.yml`](../../../../../.github/workflows/prism-rag.yml), at the root of the monorepo | Pushes to `master`, `prism-studio/implementation` and `prism-rag/context-layer`; a nightly schedule | The plan check, Prism Gateway's feed, `./build.ps1 ci-pr` and `test-parity` on `ubuntu-latest`; `ci-nightly` on the schedule; uploads the test results |
 
-The workflow files under `products/Prism-RAG/.github/workflows` (`ci.yml`, `nightly.yml`, `weekly.yml`, `mutation.yml`, `performance.yml`, `eval.yml`, `release.yml`) are the platform's, from when it was a repository of its own. GitHub runs only the workflows at the root of the monorepo, so they do not run; the release pipeline is part of C7.6.
+The workflow files under `products/Prism-RAG/.github/workflows` (`ci.yml`, `nightly.yml`, `weekly.yml`, `mutation.yml`, `performance.yml`, `eval.yml`, `release.yml`) are the platform's, from when it was a repository of its own. GitHub runs only the workflows at the root of the monorepo, so they do not run; a release pipeline for the monorepo is an open item for the owner ([status](../../../design/implementation/STATUS.md), section 6).
 
 ## Definition of done
 

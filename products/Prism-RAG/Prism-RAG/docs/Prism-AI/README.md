@@ -1,6 +1,6 @@
 # The Prism AI suite
 
-**Level:** Beginner → Intermediate · **Status:** Target architecture of five components, drawn in the suite's architecture (draft 0.5, 2026-12-25). Nothing of the suite is released yet; Prism-RAG's change into the context layer is built to phase C6, and the other components' states are on [the offering](offering.md)
+**Level:** Beginner → Intermediate · **Status:** Target architecture of five components, drawn in the suite's architecture (draft 0.5, 2026-12-25). On 2026-12-30 nothing of the suite is released; Prism-RAG's change into the context layer, decided before any release, is built (58 of 58 work packages), and the other components' states are on [the offering](offering.md)
 
 ## In short
 

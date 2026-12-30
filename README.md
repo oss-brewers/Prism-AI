@@ -33,7 +33,7 @@ How they depend on one another (dependencies point down, and nothing points up):
 
 The seams between components (`S1` to `S15`), their contracts and their state are in section 4 of the [suite architecture](design/architecture/prism-suite-architecture.md).
 
-Prism-RAG is the context layer in this picture by the pre-release decision described under [Status](#status-pre-release). The suite architecture and the simplification plan were written before that decision and still describe parts of the earlier plan, in which Prism-RAG would first ship as the platform it was built as (section 12.2 of the suite architecture); where they differ from this page, the decision stands.
+Prism-RAG is the context layer in this picture by the pre-release decision described under [Status](#status-pre-release). Section 12.2 of the suite architecture records that decision and the earlier ones it supersedes, in which Prism-RAG would first have shipped as the platform it was built as.
 
 ## Repository Layout
 
@@ -61,8 +61,8 @@ Prism-Suite/
 
 - **[Strategic Product Architecture](design/architecture/prism-suite-architecture.md)** — the five components and their layers, one owner for every concern, the seams (`S1`–`S15`), a request end to end, the suite contract (tenant, run ID, W3C `traceparent`, OpenTelemetry conventions, audit record, outbound guard, configuration), the operating model, deployment profiles (`Minimal`, `Standard`, `Scale`), suite requirements, and the owner's decisions.
 - **[Suite at a Glance](design/architecture/prism-suite-at-a-glance.html)** — the illustrated page of the suite.
-- **[Simplification Plan](design/design-changes/prism-suite-simplification-plan.md)** — the phased plan to remove overlap so that each concern has one owner. It is written for four components and has not yet been revised for Prism AI Studio.
-- **Change documents** — [Prism AI Workflow](design/design-changes/prism-ai-workflow-changes.md) (made) and [Prism-RAG](design/design-changes/prism-rag-changes.md) (decided before release, and made; the document is still worded as a proposal).
+- **[Simplification Plan](design/design-changes/prism-suite-simplification-plan.md)** — the phased plan to remove overlap so that each concern has one owner. It is written for four components and has not been rewritten for Prism AI Studio; its rule that Prism-RAG ships as built first is withdrawn, and its phases carry their state on 2026-12-30.
+- **Change documents** — [Prism AI Workflow](design/design-changes/prism-ai-workflow-changes.md) (made) and [Prism-RAG](design/design-changes/prism-rag-changes.md) (decided before release, and made).
 - **[API surface report](design/design-changes/prism-suite-api-surface.md)** — where the five components' HTTP interfaces overlap, the API conventions proposed for the suite contract, and API documentation with Scalar (proposed).
 - **Each component's design set** — [Prism AI Studio](design/Prism-Studio/README.md), [Prism-Agents](design/Prism-Agents/README.md), [Prism-RAG](products/Prism-RAG/design/README.md), [Prism Gateway](design/Prism-Gateway/README.md).
 

@@ -14,7 +14,7 @@ It is a set of .NET libraries built on `Microsoft.Extensions.AI`, which supplies
 
 Before this document, model access had three homes in the Prism AI suite. Prism-RAG has a model gateway that is built. Prism-Agents specified one, to be extracted from Prism-RAG's. Prism AI Workflow has a model node with pricing of its own. The owner decided on 2026-12-22 that model access is a component of its own, which every Prism product uses (decision G1). The [suite architecture](../../../architecture/prism-suite-architecture.md) names one owner for every concern, and this component is now the owner of model access, usage and cost.
 
-Version 1.0 is not written from nothing. It is extracted from the model gateway that Prism-RAG already has (decision G8).
+Version 1.0 is not written from nothing. It is extracted from the model gateway that Prism-RAG was first built with (decision G8, as revised on 2026-12-30).
 
 ## 2. Decisions
 
@@ -29,7 +29,7 @@ G1 was taken by the owner on 2026-12-22. The others are positions that this docu
 | G5 | Version 1.0 supports Anthropic, OpenAI, endpoints that speak OpenAI's protocol, and Ollama for local models. | Proposed | GW-PRV-1 |
 | G6 | It is multi-tenant by design, with the tenant of the suite contract. | Proposed | Section 7.7 |
 | G7 | The usage and cost of every model call in a deployment are recorded in one ledger, whichever product made the call. PostgreSQL is the default durable store, and nothing else is needed. | Proposed | Sections 7.5, 7.6 and 7.9 |
-| G8 | Version 1.0 is built by extraction from Prism-RAG's model gateway, after Prism-RAG 1.0 has shipped. This document is the acceptance test for the extracted code. | Proposed | GW-PLT-9, GW-PLT-10 |
+| G8 | Version 1.0 is built by extraction from Prism-RAG's model gateway, after Prism-RAG 1.0 has shipped. This document is the acceptance test for the extracted code. *Revised 2026-12-30:* the condition "after Prism-RAG 1.0 has shipped" no longer applies. Before anything was released, the owner decided that Prism-RAG is the suite's context layer, so no Prism-RAG 1.0 is released as the platform that held this gateway, and Prism-RAG's own model gateway has been removed from its code. The source of the extraction is Prism-RAG's code before that change, kept under the tag `prism-rag-platform-fixed-point`. | Proposed | GW-PLT-9, GW-PLT-10 |
 | G9 | The component is open source under the Apache License 2.0, and uses the names of the suite contract. | Proposed | GW-PLT-8; section 8.6 |
 
 ## 3. Terms
@@ -87,7 +87,7 @@ Every requirement is verified by an automated test unless it says otherwise. Num
 | GW-PLT-6 | The gateway integrates with the .NET generic host: services are registered through dependency injection, settings are bound from .NET configuration and validated as options, and logs go through `ILogger`. | Must |
 | GW-PLT-7 | Every operation that performs I/O is asynchronous and accepts a cancellation token. | Must |
 | GW-PLT-8 | The gateway uses the names of the Prism AI suite contract: the service name `prism-gateway`, the attributes `prism.tenant.id`, `prism.run.id` and `prism.session.id`, metric names that start with `prism.gateway.`, and configuration keys under `Prism:Gateway:`. | Must |
-| GW-PLT-9 | Version 1.0 starts from the code of Prism-RAG's model gateway as released in Prism-RAG 1.0: the pipeline's decorators, the provider plugins, usage metering, rate limiting, token counting, the test doubles and the conformance kits. A part is rewritten only when moving it is shown to cost more, and the reason is recorded. Verified by review. | Must |
+| GW-PLT-9 | Version 1.0 starts from the code of Prism-RAG's model gateway as released in Prism-RAG 1.0: the pipeline's decorators, the provider plugins, usage metering, rate limiting, token counting, the test doubles and the conformance kits. A part is rewritten only when moving it is shown to cost more, and the reason is recorded. Verified by review. *Revised 2026-12-30:* for "as released in Prism-RAG 1.0" read: as it stood before Prism-RAG's change into the context layer, kept under the tag `prism-rag-platform-fixed-point` (decision G8, as revised). | Must |
 | GW-PLT-10 | Each extracted part passes the conformance kit that it passed in Prism-RAG. | Must |
 | GW-PLT-11 | A probe project compiles and runs against the pinned version of `Microsoft.Extensions.AI`, and fails the build when a type or a behaviour that the gateway relies on has changed. | Should |
 | GW-PLT-12 | One process can host several Prism products that share the gateway: there is one registration, one set of connections and one ledger. | Must |
@@ -274,7 +274,7 @@ Decision G1 holds only if each product gives up its own path to a model. These a
 | ID | Condition | On |
 |---|---|---|
 | GW-ADP-1 | Prism-Agents obtains every chat client from the gateway. It keeps what belongs to a run: the budget of a run, the record of each response, and the strategy that keeps history within a model's window. It builds no provider package, no retry of a model call and no price table. | Prism-Agents |
-| GW-ADP-2 | Prism-RAG obtains its chat, embedding and reranking models from the gateway. It keeps the provider instances of a workspace, its default models and its playground, and supplies them to the gateway through the interface of GW-PRV-5. Its own gateway is removed after one release that offers both. | Prism-RAG |
+| GW-ADP-2 | Prism-RAG obtains its chat, embedding and reranking models from the gateway. It keeps the provider instances of a workspace, its default models and its playground, and supplies them to the gateway through the interface of GW-PRV-5. Its own gateway is removed after one release that offers both. *Revised 2026-12-30:* this happened in Prism-RAG's code before any release, in another shape (its work packages C2.1 to C2.3, done). Prism-RAG obtains every model from the gateway, and its own gateway is removed. No release offered both paths: both existed behind a setting only while that work was under way. Prism-RAG supplies no source of connections: connections are the operator's configuration or a tenant's through the gateway's management, kept in the gateway's own stores. | Prism-RAG |
 | GW-ADP-3 | The model node of Prism AI Workflow obtains its client from the gateway. Its own pricing is frozen and then removed. | Prism AI Workflow |
 | GW-ADP-4 | A suite release names one version of Prism Gateway, and all three products build and pass against it. | The suite |
 
@@ -368,7 +368,7 @@ Version 1.0 is ready when all of these hold:
 | Product | Change |
 |---|---|
 | Prism-Agents | Its requirements for model providers are delivered by the gateway, and its design keeps only what belongs to a run. Its provider packages, its retry and fallback, its price table and its conformance suite for models are not built. |
-| Prism-RAG | Adopts the gateway when it adopts Prism-Agents, after its release 1.0. Until then it runs on the gateway it has. |
+| Prism-RAG | Adopts the gateway when it adopts Prism-Agents, after its release 1.0. Until then it runs on the gateway it has. *Revised 2026-12-30:* Prism-RAG has adopted the gateway in its code, before any release, as part of its change into the context layer: every model call passes Prism Gateway, and its own model gateway is removed (its work packages C2.1 to C2.3, done). It did not adopt Prism-Agents: its agent runtime was removed, and it references no Prism-Agents package. Prism-RAG is built and not released. |
 | Prism AI Workflow | Its model node takes its client from the gateway. |
 | The suite | The suite architecture names three products and says that it adds no fourth. It has to be revised: Prism Gateway is a fourth component, beneath the other three. |
 
@@ -376,9 +376,9 @@ Version 1.0 is ready when all of these hold:
 
 | # | Question | Requirements affected |
 |---|---|---|
-| 1 | Is the gateway a fourth product of the suite with a release of its own, or a shared component that is released with one of the three? It lives in the suite's one repository, beside the three products, and a release of its own is assumed. | GW-ADP-4 |
+| 1 | Is the gateway a fourth product of the suite with a release of its own, or a shared component that is released with one of the three? It lives in the suite's one repository, beside the three products, and a release of its own is assumed. *Revised 2026-12-30:* the suite now has five components, and by the owner's decision of 2026-12-29 all five are prepared as version 1.0.0 under one tag of the repository, `v1.0.0`. For 1.0 the gateway is therefore prepared with the suite. Nothing is released yet. | GW-ADP-4 |
 | 2 | Is reranking in version 1.0? `Microsoft.Extensions.AI` has no interface for it, so the gateway would define one. | GW-PRV-11 |
-| 3 | Where do a tenant's connections live when Prism-RAG is the host: in Prism-RAG's own tables, supplied through an interface, as assumed, or in the gateway's? | GW-PRV-5, GW-TEN-2 |
+| 3 | Where do a tenant's connections live when Prism-RAG is the host: in Prism-RAG's own tables, supplied through an interface, as assumed, or in the gateway's? *Revised 2026-12-30:* as Prism-RAG is built, in the gateway's: it adds the gateway's PostgreSQL stores and implements no source of connections. | GW-PRV-5, GW-TEN-2 |
 | 4 | Is losing up to two seconds of usage records on a crash acceptable, in return for a call that never waits for the ledger? The alternative is a write for every call before it returns. | GW-USE-5, GW-NFR-REL-3 |
 | 5 | Is a rate limit that is kept for each process enough for 1.0, or must it be shared between instances? | GW-RES-5, GW-NFR-SCL-1 |
 | 6 | Is the HTTP form in version 1.0? | Section 7.12 |
@@ -391,6 +391,7 @@ Version 1.0 is ready when all of these hold:
 | 0.1 | 2026-12-22 | First draft, after the owner's decision that the model gateway leaves Prism-Agents and becomes a component of its own. |
 | 0.1 | 2026-12-23 | GW-SRV-5, the operator console, added as a Could, and section 11 narrowed to match: the owner's decision. |
 | 0.1 | 2026-12-23 | GW-NFR-MNT-3: packages target and are tested on the suite's .NET version (.NET 11), not every version Microsoft supports: the owner's decision. |
+| 0.1 | 2026-12-30 | The owner's statement of 2026-12-30: nothing of the suite is released, and Prism-RAG's change into the context layer was decided before any release. Revised, with the first wording kept: decision G8, GW-PLT-9, GW-ADP-2, the Prism-RAG row of section 12, and open questions 1 and 3. Section 1 follows G8. No requirement was added, removed or changed in priority. |
 
 ## 15. References
 

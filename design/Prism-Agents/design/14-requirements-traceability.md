@@ -396,7 +396,7 @@ Section 13 of the requirements leaves six questions open. The design takes a pos
 
 | # | Question | Position of this design | Where | What settles it |
 |---|---|---|---|---|
-| 1 | Who owns the remote sandbox protocol, and does Prism-RAG adopt the extension? | Prism-Agents owns it, with the sandbox. Version 1.1 adds the missing fields; Prism-RAG's executor stays valid at 1.0 and adopts 1.1 when it takes its sandbox from Prism-Agents | 10 §8; ADR-012 | The owner's confirmation |
+| 1 | Who owns the remote sandbox protocol, and does Prism-RAG adopt the extension? | Prism-Agents owns it, with the sandbox. Version 1.1 adds the missing fields; Prism-RAG's executor stays valid at 1.0 and adopts 1.1 when it takes its sandbox from Prism-Agents. *Revised 2026-12-30:* Prism-RAG has no sandbox or executor any more (its work package C3.6), so only the ownership is left to confirm | 10 §8; ADR-012 | The owner's confirmation |
 | 2 | Which parts of Prism-RAG's context layer are in scope? | Retrieval and memory. Attachments and prompt variables stay in Prism-RAG | 07 §6.11 | The owner's confirmation |
 | 3 | Is one set of tables with row-level security the default? | Yes, with a database per tenant as an option through a connection resolver | 02 §7; 09 §4; ADR-009 | The owner's confirmation |
 | 4 | Which SOC 2 categories beyond Security? | Availability and Confidentiality are supported. Privacy is not a target | 09 §13 | The owner's confirmation |
@@ -472,7 +472,7 @@ The release criteria ask that a Should which slips is recorded with its reason. 
 
 | Requirement | Depends on |
 |---|---|
-| PLT-13 | Prism-RAG running its assistants on Prism-Agents, which the simplification plan places after Prism-Agents 1.0. The requirement can be verified only then |
+| PLT-13 | Prism-RAG running its assistants on Prism-Agents, which the simplification plan places after Prism-Agents 1.0. The requirement can be verified only then. *Revised 2026-12-30:* Prism-RAG no longer has assistants: they moved to Prism AI Studio in its change into the context layer, decided before any release. The requirement has no subject in Prism-RAG (requirements draft 0.11, open question 7) |
 | EXT-4 | Agent Framework's declarative package. It could not be examined at the version this design was verified against, so its fit is not yet known |
 | CTX-9 | Prism-RAG's memory routes, in a released version |
 | HIL-5, HIL-8 | Prism AI Workflow's expiry sweeper and quorum. Escalation is supplied by the host package until finding N2 is closed |

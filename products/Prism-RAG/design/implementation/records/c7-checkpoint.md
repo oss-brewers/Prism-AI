@@ -36,3 +36,7 @@ Phase checks and the design as built: 0b00bdbe, and the commit of this record.
 | Component, integration and E2E tiers, `test-security`, the migrator's database tests (`PreBaselineDatabaseTests`), `TCK-SEARCH` on the container stores, `MinimalProfileTests`, the quick-start sample tests | Docker Desktop does not answer on this machine | As soon as it answers; they are C7.4's |
 | The schema `prism_rag` | Needs the database tiers to check the search path of every connection | With them |
 | C7.6 | The owner's decisions | When the owner says |
+
+## Since this record (2026-12-30)
+
+C7.4 ran with Docker on 2026-12-28 and is done. C7.6 prepared the release: the notices, the scan, the release scripts, the versions at 1.0.0, the merge to `master` and the suite-wide tag `v1.0.0` (caf33ea8). Nothing is released: the owner stated on 2026-12-30 that the version and the tag name the version being prepared, and the release itself, publishing the packages and the images, waits on the owner. [STATUS](../STATUS.md) holds the rows, the deviation of 2026-12-30 and the open items.

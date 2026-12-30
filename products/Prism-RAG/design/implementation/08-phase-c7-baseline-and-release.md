@@ -91,7 +91,7 @@ Deviations: no application host for local orchestration, since the Aspire hostin
 | Verify | `test-load`, `test-scale`, `test-soak`, `test-chaos`, `test-security`, `test-eval`, `coverage-gate`, `mutation`, `test-conformance`, `scan` |
 | Done when | Every quality requirement has a recorded result. One that is not met is fixed, or is brought to the owner with the measured value before the release |
 
-**State: in progress.** Found while writing C7.5 and fixed: the request limits, the rate limits, the `no-store` header and the database's readiness chose requests by `/api` and `/openai` since C6.6, and missed the routes under `/rag/v1`; they now share one list of the API's surfaces (`ApiSurfacesTests`; commit ab1304eb). The suites themselves need Docker, and have not run.
+**State: done (2026-12-28).** Found while writing C7.5 and fixed: the request limits, the rate limits, the `no-store` header and the database's readiness chose requests by `/api` and `/openai` since C6.6, and missed the routes under `/rag/v1`; they now share one list of the API's surfaces (`ApiSurfacesTests`; commit ab1304eb). The suites themselves need Docker; they ran on 2026-12-28, and what they found and fixed is in the row of C7.4 in [STATUS](STATUS.md).
 
 ### C7.5 — Documents
 
@@ -121,4 +121,6 @@ Deviations: the platform's product and design documents are not rewritten: they 
 | Verify | `release-check`, `scan`, `scan-history`, `notices -Check`, `test-release` |
 | Done when | The release criteria of the requirements, section 12, hold, and Prism-RAG 1.0, the context layer, is published |
 
-**State: not started.**
+**As prepared, and what is not done (2026-12-30).** Prepared: the third-party notices regenerated, the scan clean, the build and release scripts on the release criteria, the versions set to 1.0.0 (Prism Gateway's packages included), the work merged to `master`, and the suite-wide tag `v1.0.0` set on caf33ea8. `release-check` runs and refuses on the traceability matrix and the attestations RC-3, RC-6, RC-7 and REVIEW; on 2026-12-29 the owner set the scope of 1.0 and accepted those for 1.1.
+
+Not done: the release itself. The owner stated on 2026-12-30 that nothing is released, neither the suite nor any of its components: the version 1.0.0 in the sources and the tag `v1.0.0` name the version being prepared. So the "Done when" above is not met: Prism-RAG 1.0 is not published, the packages and the images are built from the source, and no released description is recorded under `openapi/released`. STATUS keeps the package as *Done* for what it prepared and lists the release as an open item for the owner ([STATUS](STATUS.md), sections 5 and 6).

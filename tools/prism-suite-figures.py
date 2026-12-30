@@ -272,21 +272,24 @@ def plan_order():
     NW, NH, GAP = 226, 118, 50
     col = lambda c: 36 + c * (NW + GAP)
     SUITE = dict(name="", color="#4B5563", tint="#F3F4F6")
-    nodes = {  # key: (column, top, product, title, detail lines, state on 2026-12-24)
+    nodes = {  # key: (column, top, product, title, detail lines, state on 2026-12-30)
+        # D and F are as revised on 2026-12-30: no Prism-RAG 1.0 ships as built, and its change into the
+        # context layer was made before any release (the owner's decision).
         "A": (0, 250, SUITE, "Decide and name", ["ownership map, suite contract,", "the spike and the probe"], "decided; contract to write"),
         "B": (1, 104, WF, "Prism AI Workflow", ["PostgreSQL, MAF 1.29,", "approvals, erasure, tenancy"], "built, not released"),
-        "C": (1, 250, GW, "Prism Gateway", ["model access, usage, cost,", "quotas and a ledger"], "built: 1.0.0-alpha.1"),
-        "D": (1, 396, RAG, "Prism-RAG 1.0", ["ships as built, with the", "suite's names and contract"], "in review"),
+        "C": (1, 250, GW, "Prism Gateway", ["model access, usage, cost,", "quotas and a ledger"], "built, not released"),
+        "D": (1, 396, RAG, "Prism-RAG as built", ["tagged as the fixed point;", "no release 1.0 as built"], "not released: a tag"),
         "E": (2, 177, AG, "Prism-Agents 1.0", ["by extraction, on Prism AI", "Workflow and Prism Gateway"], "built, in review"),
-        "F": (3, 250, RAG, "Prism-RAG next release", ["adopts the other three,", "deletes its duplicates"], "not started"),
-        "G": (4, 250, SUITE, "Suite assets", ["profiles, dashboards and", "the operator guide"], "not started"),
+        "F": (3, 250, RAG, "Prism-RAG context layer", ["made before any release;", "its duplicates are deleted"], "built, not released"),
+        "G": (4, 250, SUITE, "Suite assets", ["profiles, dashboards and", "the operator guide"], "built in Studio's plan"),
     }
     W, H = col(4) + NW + 36, 600
     s = Svg(W, H, "Order of the simplification plan: A, decide and name, comes first; B, Prism AI Workflow, C, Prism "
-                  "Gateway, and D, Prism-RAG 1.0, run side by side; E, Prism-Agents 1.0, needs B and C; F, Prism-RAG's "
-                  "next release, needs D and E; G, suite assets, comes last. Each phase shows its state on 24 December 2026.")
+                  "Gateway, and D, Prism-RAG as built, run side by side; E, Prism-Agents 1.0, needs B and C; F, Prism-RAG as "
+                  "the context layer, follows D and E; G, suite assets, comes last. Each phase shows its state on "
+                  "30 December 2026: nothing is released, D is a tag and not a release, and F was made before any release.")
     s.title("Order of the work", "Seven phases. An arrow means the phase it starts from must finish first. "
-            "The line at the foot of each box is its state on 24 December 2026.")
+            "The line at the foot of each box is its state on 30 December 2026.")
     for key, (c, y, p, title, detail, state) in nodes.items():
         x = col(c)
         s.add(f'<rect x="{x}" y="{y}" width="{NW}" height="{NH}" rx="12" fill="{p["tint"]}" stroke="{p["color"]}" stroke-width="1.5"/>')
@@ -323,8 +326,10 @@ def plan_order():
     elbow(right("E", 60), left("F", 35))
     elbow(right("F", 55), left("G", 55))
 
-    s.text(36, H - 30, "B, C and D do not depend on one another. E starts from Prism-RAG's current code, by the owner's "
-           "decision of 23 December 2026, and is checked again when D is done.", 12.5, MUTED)
+    s.text(36, H - 42, "B, C and D do not depend on one another. E started from Prism-RAG's code as it stood, by the "
+           "owner's decision of 23 December 2026.", 12.5, MUTED)
+    s.text(36, H - 22, "Revised 30 December 2026: nothing is released. D is a tag of the platform as built, not a "
+           "release, and F, Prism-RAG's change into the context layer, was made before any release.", 12.5, MUTED)
     lx = W - 36
     for p, name in ((SUITE, "whole suite"), (GW, "Prism Gateway"), (AG, "Prism-Agents"), (RAG, "Prism-RAG"),
                     (WF, "Prism AI Workflow")):
