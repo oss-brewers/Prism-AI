@@ -403,14 +403,18 @@ const workspaceRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
 /** One step further on each read, so that a test can follow a creation without waiting. */
 /** The policy as GET /policy answers: the workspace's own, the combination in force, the deployment's bounds and each component's state. */
 function policyView(row: Row): Record<string, unknown> {
-  const policy = row.policy as { tools?: { maxRisk?: string }; limitCeiling?: Record<string, number> };
-  const deployment = row.deployment as { maxRisk: string; limitCeiling: Record<string, number> } & Record<string, unknown>;
+  const policy = row.policy as { tools?: { maxRisk?: string }; limitCeiling?: Record<string, number>; access?: { requireSecondFactor?: boolean } };
+  const deployment = row.deployment as { maxRisk: string; limitCeiling: Record<string, number>; requireSecondFactor?: boolean } & Record<string, unknown>;
   const order = ['ReadOnly', 'StateChanging', 'Destructive'];
   const lower = (a?: string, b?: string) => (a && b ? order[Math.min(order.indexOf(a), order.indexOf(b))] : a ?? b);
   const ceiling = Object.fromEntries(Object.keys({ ...deployment.limitCeiling, ...policy.limitCeiling }).map((k) => [k, Math.min(deployment.limitCeiling[k] ?? Infinity, policy.limitCeiling?.[k] ?? Infinity)]));
   return {
     version: row.version, policy, deployment,
-    effective: { ...deployment, version: row.version, maxRisk: lower(deployment.maxRisk, policy.tools?.maxRisk), limitCeiling: ceiling },
+    // A second factor is asked where the deployment or the workspace asks it (PolicyCombiner).
+    effective: {
+      ...deployment, version: row.version, maxRisk: lower(deployment.maxRisk, policy.tools?.maxRisk), limitCeiling: ceiling,
+      requireSecondFactor: deployment.requireSecondFactor === true || policy.access?.requireSecondFactor === true,
+    },
     projection: row.projection ?? [],
   };
 }
@@ -566,14 +570,52 @@ const solutionRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish': async (request, p) => {
     const row = db.find('designs', p.design!, p.workspace);
     if (!row) return problem('studio.not_found', 'No such design.');
-    const { draftHash, notes } = await body(request) as { draftHash?: string; notes?: string };
+    const { draftHash, notes, setLive } = await body(request) as { draftHash?: string; notes?: string; setLive?: string[] };
     if (draftHash !== row.documentHash) return problem('studio.design.draft_changed', 'Someone saved this draft since you opened it.', 409);
+    // The apps to set live on the version (setLive), each checked before anything is published: the version and every app's switch are one
+    // change, or nothing is.
+    const named = [...new Set((Array.isArray(setLive) ? setLive : []).map((n) => String(n).trim()))];
+    const setLiveField = (message: string, code: string) => problem('studio.validation', message, 400, { errors: [{ field: 'setLive', code, message }] });
+    if (named.length > 50 || named.some((n) => n === '' || n.length > 100)) return setLiveField('setLive names at most 50 apps of the design, each by its identifier or slug.', 'invalid');
+    const apps: Row[] = [];
+    for (const name of named) {
+      const app = db.find('apps', name, p.workspace);
+      if (!app) return problem('studio.not_found', 'There is no such app.', 404, { details: { app: name } });
+      if ((app.design as { id?: string } | undefined)?.id !== row.id) return setLiveField(`The app '${String(app.slug)}' serves another design than the one published.`, 'other_design');
+      if (!apps.includes(app)) apps.push(app);
+    }
     const now = new Date().toISOString();
-    const number = Number(row.latestVersion ?? 0) + 1;
-    db.update('designs', row.id, { latestVersion: number, updatedAt: now });
-    const version = db.insert('versions', { design: row.id, number, documentHash: draftHash, publishedAt: now, publishedBy: person(), document: row.document, ...(notes ? { notes } : {}) });
+    // A draft that equals the latest version makes no new one: the apps named are set live on that version.
+    const latest = db.list('versions').find((v) => v.design === row.id && Number(v.number) === Number(row.latestVersion));
+    const unchanged = latest !== undefined && latest.documentHash === draftHash;
+    const number = unchanged ? Number(latest.number) : Number(row.latestVersion ?? 0) + 1;
+    // An app whose live version evaluation sets gate takes no version that none of their runs has passed; the mock keeps no run by version.
+    const gated = apps.find((a) => Array.isArray(a.evaluationGates) && a.evaluationGates.length > 0);
+    if (gated) {
+      const set = String((gated.evaluationGates as unknown[])[0]);
+      return problem('studio.app.gate_failed', `The evaluation set ${set} has no run against version ${number}.`, 409, { details: { app: String(gated.slug), set, version: String(number), result: 'missing' } });
+    }
+    // A workspace that asks a second person (policy.publishing.secondApprover): the publication waits, and its apps travel with it.
+    const publishing = (db.find('policies', String(p.workspace))?.policy as { publishing?: { secondApprover?: boolean } } | undefined)?.publishing;
+    if (publishing?.secondApprover === true) {
+      return HttpResponse.json({
+        id: crypto.randomUUID(), kind: 'publication', solution: p.solution, design: p.design, requestedBy: person().id, requestedAt: now,
+        request: { draftHash, ...(notes ? { notes } : {}), ...(apps.length > 0 ? { setLive: apps.map((a) => a.slug) } : {}) }, canDecide: false,
+      }, { status: 202 });
+    }
+    const version = unchanged ? latest : db.insert('versions', { design: row.id, number, documentHash: draftHash, publishedAt: now, publishedBy: person(), document: row.document, ...(notes ? { notes } : {}) });
+    if (!unchanged) db.update('designs', row.id, { latestVersion: number, updatedAt: now });
+    const live = [...apps].sort((a, b) => String(a.slug).localeCompare(String(b.slug))).map((a) => {
+      const from = a.liveVersion;
+      db.update('apps', a.id, { liveVersion: number, updatedAt: now });
+      db.insert('liveHistory', { app: a.id, version: number, ...(from !== undefined && from !== null ? { from } : {}), at: now, by: person(), ...(notes ? { reason: notes } : {}) });
+      return { id: a.id, app: a.slug, version: number, ...(from !== undefined && from !== null ? { from } : {}) };
+    });
     const { document: _d, design: _g, workspace: _w, ...view } = version;
-    return HttpResponse.json({ version: view, unchanged: false, entry: { kind: String(row.kind), name: String(row.slug), version: String(number) }, artefacts: [], pins: {}, warnings: [], liveIn: [] }, { status: 201 });
+    return HttpResponse.json({
+      version: view, unchanged, entry: { kind: String(row.kind), name: String(row.slug), version: String(number) }, artefacts: [], pins: {}, warnings: [], liveIn: [],
+      ...(apps.length > 0 ? { live } : {}),
+    }, { status: unchanged ? 200 : 201 });
   },
   'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/versions/{number}': (_r, p) => {
     const row = db.find('designs', p.design!, p.workspace);
@@ -652,6 +694,16 @@ function designManagementRoutes(): Partial<Record<`${Method} ${string}`, Resolve
         .map((h) => ({ revision: h.revision, documentHash: h.documentHash, updatedAt: h.savedAt, updatedBy: h.savedBy }));
       return HttpResponse.json({ items });
     },
+    // One save with its document, as the canvas opens it to compare and restore; a save the history does not keep is not found.
+    'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history/{revision}': (_r, p) => {
+      const row = db.find('designs', p.design!, p.workspace);
+      const save = row ? db.list('draftHistory').find((h) => h.design === row.id && String(h.revision) === p.revision) : undefined;
+      if (!row || !save) return problem('studio.not_found', row ? "The draft's history has no such save." : 'No such design.');
+      return HttpResponse.json({
+        revision: save.revision, documentHash: save.documentHash, updatedAt: save.savedAt, updatedBy: save.savedBy, kind: row.kind,
+        document: save.document ?? emptyDocument(String(row.kind)),
+      });
+    },
     'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/events': () => openStreamResponse(),
     'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:export-workflow': async (request, p) => {
       const row = db.find('designs', p.design!, p.workspace);
@@ -708,6 +760,56 @@ function designManagementRoutes(): Partial<Record<`${Method} ${string}`, Resolve
       });
       return HttpResponse.json(view, { status: 201 });
     },
+    // A binding changed as ContextBindingService.UpdateAsync changes it: what is left out stays, an empty credential takes it away, an
+    // in-process binding takes a name only, and a new address or credential forgets what the last check found.
+    'PATCH /api/v1/workspaces/{workspace}/context-bindings/{binding}': async (request, p) => {
+      const sent = await body(request) as { name?: string | null; url?: string | null; credentialSecret?: string | null };
+      if (sent.name == null && sent.url == null && sent.credentialSecret == null) return invalid('name', 'Send a name, url or credentialSecret.');
+      if (sent.name != null && (sent.name.length === 0 || sent.name.length > 100)) return invalid('name', 'A binding has a name of 1 to 100 characters.');
+      const row = db.find('context-bindings', p.binding!, p.workspace);
+      if (!row) return problem('studio.not_found', `The workspace has no context binding '${p.binding}'.`);
+      const changes: Record<string, unknown> = { ...(sent.name != null ? { name: sent.name } : {}) };
+      if (row.mode === 'inprocess') {
+        if (sent.url != null || sent.credentialSecret) return invalid(sent.url != null ? 'url' : 'credentialSecret', 'An in-process binding has no address and no credential.');
+      } else {
+        if (sent.url != null) {
+          if (!/^https?:\/\/[^/?#@]+(\/[^?#]*)?$/.test(sent.url)) return invalid('url', 'A binding over HTTP has an absolute http or https address, with no user, query or fragment.');
+          if (!new URL(sent.url).hostname.endsWith('.internal')) {
+            return problem('studio.auth.forbidden', "The address is not on the operator's list of Prism-RAG addresses.", 403, { errors: [{ field: 'url', code: 'not_allowed', message: "The address is not on the operator's list of Prism-RAG addresses." }] });
+          }
+          changes.url = sent.url;
+        }
+        if (sent.credentialSecret != null) {
+          if (sent.credentialSecret !== '' && !/^[a-z][a-z0-9-]{0,62}$/.test(sent.credentialSecret)) return invalid('credentialSecret', 'A credential is named by a secret of the workspace, not given as a value.');
+          changes.credentialSecret = sent.credentialSecret === '' ? undefined : sent.credentialSecret;
+        }
+      }
+      const reaches = ('url' in changes && changes.url !== row.url) || ('credentialSecret' in changes && changes.credentialSecret !== row.credentialSecret);
+      // The mock's policy: the bindings the workspace's policy allows, when it names any.
+      const allowed = (db.find('policies', p.workspace!)?.policy as { context?: { allowed?: boolean | null; allowedBindings?: string[] | null } } | undefined)?.context;
+      if (reaches && (allowed?.allowed === false || (allowed?.allowedBindings != null && !allowed.allowedBindings.includes(String(row.id))))) {
+        return problem('studio.catalogue.outside_policy', allowed.allowed === false
+          ? "The workspace's policy does not allow context layers (context.allowed is false)."
+          : `The workspace's policy does not allow the binding '${row.id}' (context.allowedBindings).`, 422);
+      }
+      const { workspace: _w, ...view } = db.update('context-bindings', row.id, { ...changes, ...(reaches ? { state: 'unknown', version: undefined, message: undefined, checkedAt: undefined } : {}) })!;
+      return HttpResponse.json(view);
+    },
+    // Removed unless something uses it (the mock's `contextBindingUsers` rows): the refusal names the drafts, the versions and the apps, each
+    // only when there is one, as ContextBindingService.DeleteAsync does. What the context component holds is not the mock's to erase.
+    'DELETE /api/v1/workspaces/{workspace}/context-bindings/{binding}': (_r, p) => {
+      const row = db.find('context-bindings', p.binding!, p.workspace);
+      if (!row) return problem('studio.not_found', `The workspace has no context binding '${p.binding}'.`);
+      const users = db.find('contextBindingUsers', row.id, p.workspace) as { drafts?: string[]; versions?: string[]; apps?: string[] } | undefined;
+      const lists = ([['drafts', 'the drafts of'], ['versions', 'the versions'], ['apps', 'the apps']] as const).filter(([name]) => (users?.[name] ?? []).length > 0);
+      if (lists.length > 0) {
+        return problem('studio.catalogue.in_use', `The context binding '${row.id}' is in use: ${lists.map(([name, words]) => `${words} ${users![name]!.join(', ')}`).join('; ')}.`, 409, {
+          details: { binding: row.id, ...Object.fromEntries(lists.map(([name]) => [name, users![name]!.join(',')])) },
+        });
+      }
+      db.remove('context-bindings', row.id);
+      return new Response(null, { status: 204 });
+    },
   };
 }
 
@@ -736,8 +838,12 @@ const catalogueToolRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const tool = db.find('tools', p.slug!, p.workspace);
     if (!tool) return problem('studio.not_found', 'There is no such tool.');
     if (tool.builtin) return invalid('source', 'A built-in tool is not edited: switch it off instead.');
-    const sent = await body(request) as { name?: string; description?: string; risk?: string; credential?: string | null; inputSchema?: unknown; sharing?: string; timeoutSeconds?: number; request?: { method?: string; url?: string; credentialPlacement?: string } };
+    const sent = await body(request) as { name?: string; description?: string; risk?: string; credential?: string | null; inputSchema?: unknown; sharing?: string; timeoutSeconds?: number; server?: string | null; request?: { method?: string; url?: string; credentialPlacement?: string } };
     if (sent.credential && !hasSecret(sent.credential, p.workspace)) return invalid('credential', `The workspace has no credential or secret called '${sent.credential}'.`);
+    // An imported tool's server: the one the body names, else the one it was registered with (ToolService's RegisteredServer).
+    const origin = tool.origin as { kind?: string; server?: string } | undefined;
+    if (origin?.kind === 'openapi' && sent.server && !/^https?:\/\/[^\s/]+/.test(sent.server)) return invalid('server', "The description names no absolute http or https server: give the server's address.");
+    const server = origin?.kind === 'openapi' ? (sent.server || origin.server) : undefined;
     const risk = sent.risk ?? String(tool.risk);
     const settings = { ...(tool.settings as Record<string, unknown> | undefined), ...(sent.request?.url ? { method: sent.request.method, url: sent.request.url } : {}), ...(sent.request?.credentialPlacement ? { credentialPlacement: sent.request.credentialPlacement } : {}) };
     const updated = db.update('tools', tool.id, {
@@ -745,6 +851,7 @@ const catalogueToolRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
       inputSchema: sent.inputSchema ?? tool.inputSchema, sharing: sent.sharing ?? 'workspace', settings, registrationHash: `th-${Date.now().toString(36)}`, updatedAt: new Date().toISOString(),
       descriptor: { name: String(tool.slug).replace(/-/g, '_'), description: sent.description ?? tool.description, risk, timeoutSeconds: sent.timeoutSeconds ?? 60, maxResultBytes: 65536 },
       ...(sent.request?.url ? { request: { method: sent.request.method ?? 'GET', url: sent.request.url } } : {}),
+      ...(server ? { origin: { ...origin, server } } : {}),
     })!;
     return HttpResponse.json(toolView(updated));
   },
@@ -1021,6 +1128,10 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const documentHash = `h-${design.slug}-${revision}`;
     const updatedAt = new Date().toISOString();
     db.update('designs', design.id, { document, draftRevision: revision, documentHash, updatedAt });
+    // The history keeps the save that crosses a minute, with its document.
+    if (!db.list('draftHistory').some((h) => h.design === design.id && Date.parse(String(h.savedAt)) > Date.now() - 60_000)) {
+      db.insert('draftHistory', { design: design.id, revision, documentHash, savedAt: updatedAt, savedBy: person(), document });
+    }
     return HttpResponse.json({ revision, documentHash, updatedAt });
   },
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:validate': async (request, p) => {
@@ -1177,7 +1288,7 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
     return HttpResponse.json({ id: `op_${p.workspace}`, state: 'running' }, { status: 202 });
   },
   'GET /api/v1/admin/policy': () => HttpResponse.json({ tools: { maxRisk: 'Destructive' }, limitCeiling: { maxSteps: 50, maxCost: 5 }, sandbox: { allowed: true, minimumIsolation: 'SharedKernel' }, captureContent: true }),
-  'GET /api/v1/admin/usage': (_r, _p, url) => page(db.list('adminWorkspaces').map((w) => ({ id: w.id, key: w.slug, label: w.name, cost: (w.usage as { cost?: string } | undefined)?.cost ?? null, inputTokens: 0, outputTokens: 0, calls: 0, unpricedCalls: w.usage ? 0 : 12 })), url),
+  'GET /api/v1/admin/usage': (_r, _p, url) => page(db.list('adminWorkspaces').map((w) => ({ id: w.id, key: w.slug, label: w.name, currency: 'GBP', cost: (w.usage as { cost?: string } | undefined)?.cost ?? null, inputTokens: w.usage ? 1_200_000 : 30_000, outputTokens: w.usage ? 240_000 : 6_000, calls: w.usage ? 3_400 : 12, unpricedCalls: w.usage ? 0 : 12 })), url),
   'GET /api/v1/workspaces/{workspace}/retention': (_r, p) => {
     const { id: _i, workspace: _w, ...r } = db.find('retention', p.workspace!) ?? { id: '', workspace: '', runsDays: null, sessionsDays: null, transcriptsDays: null };
     return HttpResponse.json(r);
@@ -1316,14 +1427,40 @@ const special: Partial<Record<`${Method} ${string}`, Resolver>> = {
  * Test doubles for routes Studio serves (L10, section 10): what a pending route's mock becomes once its package serves it. They answer in
  * tests and in dev:mock, where there is no host, and never in `npm run dev`, where the host answers.
  */
+/** The refusal of a secret that an app's webhook, an outbound webhook or a channel keeps for itself (CredentialService.Managed). */
+function managedSecret(row: Row, where: string): Response {
+  const manager = row.managedBy as { kind: string; id: string; name?: string };
+  const owner = manager.kind === 'webhook' ? `the webhook of the app '${manager.name ?? manager.id}'` : manager.kind === 'webhook_subscription' ? `the outbound webhook ${manager.id}` : `the channel '${manager.name ?? manager.id}'`;
+  return problem('studio.catalogue.in_use', `The secret '${String(row.name)}' belongs to ${owner}: ${where}.`, 409, { details: { managedBy: manager.kind, id: manager.id } });
+}
+/** The permissions of a key's scope (KeyScopes.Names) and the roles that hold each; a key's maker gives no more than their own role holds. */
+const keyPermissionRoles: Readonly<Record<string, readonly string[]>> = {
+  read: ['viewer', 'builder', 'admin', 'owner'], useApps: ['viewer', 'builder', 'admin', 'owner'], readRuns: ['builder', 'admin', 'owner'], readRunContent: ['builder', 'admin', 'owner'],
+  manageKeys: ['admin', 'owner'], manageCatalogue: ['admin', 'owner'], manageMembers: ['admin', 'owner'], deleteWorkspace: ['owner'],
+};
 const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (params: Record<string, string>, url: URL, request: Request) => Response | Promise<Response> }[] = [
   { method: 'GET', ...compile('/api/v1/workspaces/{workspace}/keys'), resolve: (params) => HttpResponse.json(db.list('keys', params.workspace).map(({ workspace: _w, ...k }) => k)) },
   {
     method: 'POST', ...compile('/api/v1/workspaces/{workspace}/keys'),
     resolve: async (params, _url, request) => {
       const sent = await body(request) as { name?: string; apps?: string[]; permissions?: string[] };
+      // The scope's permissions as CredentialService.CreateKeyAsync reads them: by name, whatever the case, each once, and none the maker's
+      // role does not hold; none named leaves the scope empty, which is the default scope.
+      const role = (db.list('me')[0]!.workspaces as { slug: string; role: string }[]).find((w) => w.slug === params.workspace)?.role ?? '';
+      const permissions: string[] = [];
+      for (const named of sent.permissions ?? []) {
+        const known = Object.keys(keyPermissionRoles).find((k) => k.toLowerCase() === String(named).toLowerCase());
+        if (!known) {
+          const message = `'${named}' is not a permission of a key's scope. The permissions are ${Object.keys(keyPermissionRoles).join(', ')}.`;
+          return problem('studio.validation', message, 400, { errors: [{ field: 'permissions', code: 'invalid', message }] });
+        }
+        if (!keyPermissionRoles[known]!.includes(role)) {
+          return problem('studio.auth.forbidden', `A key's scope holds no more than its maker may do, and the maker's role does not hold ${known}.`, 403, { details: { permission: known } });
+        }
+        if (!permissions.includes(known)) permissions.push(known);
+      }
       const prefix = `psk_${Math.random().toString(36).slice(2, 6)}`;
-      const { workspace: _w, ...credential } = db.insert('keys', { workspace: params.workspace, name: sent.name ?? 'Key', prefix, apps: sent.apps ?? [], permissions: sent.permissions ?? [], createdAt: new Date().toISOString(), createdBy: 'Dana Ilić' });
+      const { workspace: _w, ...credential } = db.insert('keys', { workspace: params.workspace, name: sent.name ?? 'Key', prefix, apps: sent.apps ?? [], permissions, createdAt: new Date().toISOString(), createdBy: 'Dana Ilić' });
       return HttpResponse.json({ value: `${prefix}_${Math.random().toString(36).slice(2, 18)}`, credential }, { status: 201 });
     },
   },
@@ -1382,6 +1519,7 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
       const sent = await body(request) as { value?: string; kind?: string; description?: string };
       const now = new Date().toISOString();
       const found = db.find('secrets', params.name!, params.workspace);
+      if (found?.managedBy) return managedSecret(found, 'its value changes there');
       // The value is not kept by the mock: a secret is never read back.
       const row = found
         ? db.update('secrets', found.id, { version: Number(found.version) + 1, updatedAt: now, ...(sent.kind ? { kind: sent.kind } : {}) })!
@@ -1395,8 +1533,11 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
     resolve: (params) => {
       const found = db.find('secrets', params.name!, params.workspace);
       if (!found) return problem('studio.not_found', 'No such secret.');
+      // As CredentialService.DeleteSecretAsync: a secret a webhook, an outbound webhook or a channel keeps for itself is deleted with it
+      // (the refusal names its kind and identifier); one a tool credential names is refused in a sentence, with no details.
+      if (found.managedBy) return managedSecret(found, 'it is deleted with it');
       const users = (found.usedBy as string[] | undefined) ?? [];
-      if (users.length > 0) return problem('studio.catalogue.in_use', `${users.join(', ')} uses this secret.`, 409, { details: { users: users.join(', ') } });
+      if (users.length > 0) return problem('studio.catalogue.in_use', 'A tool credential names the secret: remove it first.', 409);
       db.remove('secrets', found.id);
       return new Response(null, { status: 204 });
     },
@@ -1436,7 +1577,7 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
       }
       const found = db.list('sandboxes', params.workspace).find((x) => x.slug === params.slug);
       const changes = { isolation: sent.isolation, limits: sent.limits ?? {}, allowedDestinations: sent.allowedDestinations ?? [], idleLimitSeconds: sent.idleLimitSeconds ?? 300, registrationHash: `h-${Date.now().toString(36)}`, withinPolicy: true, outsideRules: [] };
-      const row = found ? db.update('sandboxes', found.id, changes)! : db.insert('sandboxes', { workspace: params.workspace, slug: params.slug, ...changes });
+      const row = found ? db.update('sandboxes', found.id, changes)! : db.insert('sandboxes', { workspace: params.workspace, slug: params.slug, usedBy: [], ...changes });
       const { workspace: _w, ...view } = row;
       return HttpResponse.json(view);
     },
@@ -1446,6 +1587,11 @@ const doubles: { method: Method; pattern: RegExp; names: string[]; resolve: (par
     resolve: (params) => {
       const found = db.list('sandboxes', params.workspace).find((x) => x.slug === params.slug);
       if (!found) return problem('studio.not_found', 'There is no such profile.');
+      // A live version that pins the profile (the row's `usedBy`) keeps it, as SandboxProfileService.DeleteAsync.
+      const live = (found.usedBy as string[] | undefined) ?? [];
+      if (live.length > 0) {
+        return problem('studio.catalogue.in_use', `Live versions use the sandbox profile '${params.slug}': ${live.join(', ')}.`, 409, { details: { sandbox: params.slug, versions: live.join(',') } });
+      }
       db.remove('sandboxes', found.id);
       return new Response(null, { status: 204 });
     },
@@ -1619,6 +1765,7 @@ const servedByT5_6 = [
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock',
   'POST /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:unlock',
   'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history',
+  'GET /api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history/{revision}',
 ] as const;
 for (const served of servedByT5_6) {
   const [method, path] = served.split(' ') as [Method, string];
@@ -1963,6 +2110,22 @@ const appRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const { workspace: _w, ...view } = db.update('channels', row.id, { enabled: false, runtime: { state: 'idle', updatedAt: now }, updatedAt: now })!;
     return HttpResponse.json(view);
   },
+  // An app by itself carries the form its live version declares on its Start node (`input`), which the list and the changes do not: the
+  // node of type begin, its `inputs`, read as the server reads them (a field without a name left out, a type not said taken as text).
+  'GET /api/v1/workspaces/{workspace}/apps/{app}': (_r, p) => {
+    const app = appOf(p);
+    if (!app) return problem('studio.not_found', 'It does not exist, or you may not see it.');
+    const live = app.liveVersion === undefined || app.liveVersion === null ? undefined
+      : db.list('versions').find((v) => v.design === (app.design as { id?: string } | undefined)?.id && Number(v.number) === Number(app.liveVersion));
+    const begin = ((live?.document as { nodes?: { type?: string; config?: Record<string, unknown> }[] } | undefined)?.nodes ?? []).find((n) => n.type === 'begin');
+    const declared = Array.isArray(begin?.config?.inputs) ? begin.config.inputs as Record<string, unknown>[] : [];
+    const fields = declared.filter((f) => typeof f?.name === 'string' && f.name !== '').map((f) => ({
+      name: f.name, type: typeof f.type === 'string' ? f.type : 'text', required: f.required === true,
+      ...(typeof f.label === 'string' ? { label: f.label } : {}), ...(typeof f.description === 'string' ? { description: f.description } : {}),
+      options: Array.isArray(f.options) ? f.options.filter((o) => typeof o === 'string') : [],
+    }));
+    return HttpResponse.json(fields.length === 0 ? app : { ...app, input: { version: Number(app.liveVersion), mode: typeof begin?.config?.mode === 'string' ? begin.config.mode : 'conversational', fields } });
+  },
   'POST /api/v1/workspaces/{workspace}/apps/{app}/runs': async (request, p) => {
     const app = appOf(p);
     if (!app) return problem('studio.not_found', 'No such app.');
@@ -2011,6 +2174,66 @@ const appRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
   'GET /api/v1/workspaces/{workspace}/webhook-subscriptions/{id}/deliveries': (_r, p, url) =>
     page(db.list('webhookDeliveries').filter((d) => d.subscription === p.id).map(({ subscription: _s, ...d }) => d), url),
 };
+// The search of a workspace (L10, section 8; the command palette): the workspace's objects by name, slug or description, exact and prefix
+// matches first, and a run by its whole identifier; refused as the server refuses a text, a kind or a limit it does not take.
+const searchKinds = ['solution', 'design', 'app', 'tool', 'mcp_server', 'skill', 'prompt', 'run'];
+function searchWorkspace(workspace: string, url: URL): Response {
+  const invalid = (field: string, message: string) => problem('studio.validation', message, 400, { errors: [{ field, code: 'invalid', message }] });
+  const text = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+  if (text.length === 0 || text.length > 200) return invalid('q', 'q is the text to search for, of 1 to 200 characters.');
+  const wanted = (url.searchParams.get('kinds') ?? '').split(',').map((k) => k.trim()).filter(Boolean);
+  const unknown = wanted.find((k) => !searchKinds.includes(k));
+  if (unknown) return invalid('kinds', `'${unknown}' is not a kind. The kinds are ${searchKinds.join(', ')}.`);
+  const limit = Number(url.searchParams.get('limit') ?? 20);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) return invalid('limit', 'limit is from 1 to 50.');
+  const offset = Number(url.searchParams.get('cursor') ?? 0);
+  if (!Number.isInteger(offset) || offset < 0) return invalid('cursor', 'cursor is the nextCursor of a page of this search.');
+  // Exact, then a prefix, then a word's prefix, then anywhere: the best of the name, the slug and the description.
+  const rank = (...values: unknown[]) => values.filter((v): v is string => typeof v === 'string' && v !== '').map((v) => v.toLowerCase())
+    .reduce<number | null>((best, v) => {
+      const r = v === text ? 0 : v.startsWith(text) ? 1 : v.split(/[\s\-_./]+/).some((w) => w.startsWith(text)) ? 2 : v.includes(text) ? 3 : null;
+      return r !== null && (best === null || r < best) ? r : best;
+    }, null);
+  const found: { hit: Record<string, unknown>; rank: number; order: number }[] = [];
+  const add = (kind: string, collection: string, view: (row: Row) => Record<string, unknown>) => {
+    if (wanted.length > 0 && !wanted.includes(kind)) return;
+    for (const row of db.list(collection, workspace)) {
+      const r = rank(row.name, row.slug, row.description);
+      if (r === null) continue;
+      found.push({
+        rank: r, order: searchKinds.indexOf(kind),
+        hit: { kind, id: row.id, name: String(row.name ?? row.slug ?? row.id), ...(row.slug ? { slug: row.slug } : {}), ...(row.description ? { description: row.description } : {}), ...(row.updatedAt ? { updatedAt: row.updatedAt } : {}), ...view(row) },
+      });
+    }
+  };
+  const reference = (row: Row | undefined) => (row ? { id: row.id, slug: row.slug, name: row.name } : undefined);
+  add('solution', 'solutions', () => ({}));
+  add('design', 'designs', (d) => ({ type: d.kind, ...(reference(db.find('solutions', String(d.solution), workspace)) ? { solution: reference(db.find('solutions', String(d.solution), workspace)) } : {}) }));
+  add('app', 'apps', (a) => {
+    const design = a.design as { id?: string; slug?: string; solution?: string } | undefined;
+    const solution = design?.solution ? db.find('solutions', design.solution, workspace) : undefined;
+    return { type: a.kind, ...(design ? { design: { id: design.id, slug: design.slug } } : {}), ...(solution ? { solution: reference(solution) } : {}) };
+  });
+  add('tool', 'tools', (t) => ({ ...(t.source ? { type: t.source } : {}) }));
+  add('mcp_server', 'mcp-servers', () => ({}));
+  add('skill', 'skills', () => ({}));
+  add('prompt', 'prompts', () => ({}));
+  if (wanted.length === 0 || wanted.includes('run')) {
+    const run = db.list('runs', workspace).find((r) => r.id.toLowerCase() === text);
+    const app = run?.app as { id?: string; slug?: string } | undefined;
+    if (run) {
+      found.push({
+        rank: 0, order: searchKinds.indexOf('run'),
+        hit: { kind: 'run', id: run.id, name: run.id, type: run.status, ...(app ? { app: { id: app.id, slug: app.slug, name: db.find('apps', String(app.slug ?? app.id), workspace)?.name } } : {}), ...(run.startedAt ? { updatedAt: run.startedAt } : {}) },
+      });
+    }
+  }
+  const ordered = found.sort((a, b) => a.rank - b.rank || a.order - b.order || String(a.hit.name).localeCompare(String(b.hit.name)) || String(a.hit.id).localeCompare(String(b.hit.id))).map((f) => f.hit);
+  const items = ordered.slice(offset, offset + limit);
+  return HttpResponse.json({ items, ...(offset + items.length < ordered.length ? { nextCursor: String(offset + items.length) } : {}) });
+}
+doubles.unshift({ method: 'GET', ...compile('/api/v1/workspaces/{workspace}/search'), resolve: (params, url) => searchWorkspace(params.workspace!, url) });
+
 for (const [served, resolver] of Object.entries(appRoutes).reverse()) {
   if (resolver === undefined) continue;
   const [method, path] = served.split(' ') as [Method, string];
@@ -2117,6 +2340,27 @@ const evaluationRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
     const added = addEvaluationCases(set, [sent], false);
     return added instanceof Response ? added : HttpResponse.json(evaluationCaseView(added[0]!), { status: 201 });
   },
+  // A case put in the place of one the set has, as EvaluationService.ReplaceCaseAsync: the body of adding one with `enabled` beside it; what
+  // is left out of history, tags and expect is cleared; without `id` the case keeps its identifier, and without `enabled` whether it runs.
+  'PUT /api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases/{key}': async (request, p) => {
+    const sent: unknown = await body(request);
+    if (sent === null || typeof sent !== 'object' || Array.isArray(sent)) return evaluationFieldError('id', 'A case is a JSON object: {"id", "input", "history", "tags", "expect", "enabled"}.');
+    const { enabled, ...given } = sent as Record<string, unknown>;
+    if (enabled !== undefined && typeof enabled !== 'boolean') return evaluationFieldError('enabled', 'enabled is true or false: whether a run of the set runs the case.');
+    const set = evaluationSetOf(p);
+    const found = set && evaluationCasesOf(set).find((c) => c.key === p.key);
+    if (!set || !found) return problem('studio.not_found', 'The set has no such case.');
+    const form = { id: found.key, ...given };
+    const wrong = evaluationCaseProblem(form, 'the case');
+    if (wrong) return evaluationInvalid(wrong);
+    if (evaluationCasesOf(set).some((c) => c.id !== found.id && c.key === form.id)) {
+      return problem('studio.evaluation.case_exists', `The set has a case '${String(form.id)}' already.`, 409, { details: { case: String(form.id) } });
+    }
+    const changed = db.update('evaluationCases', found.id, {
+      key: form.id, input: given.input, history: given.history ?? [], tags: given.tags ?? [], expect: given.expect ?? undefined, enabled: enabled ?? found.enabled,
+    })!;
+    return HttpResponse.json(evaluationCaseView(changed));
+  },
   'DELETE /api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases/{key}': (_r, p) => {
     const set = evaluationSetOf(p);
     const found = set && evaluationCasesOf(set).find((c) => c.key === p.key);
@@ -2200,6 +2444,338 @@ for (const [served, resolver] of Object.entries(evaluationRoutes).reverse()) {
   doubles.unshift({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
 }
 
+// A person's notifications (T11.2), grants on resources (T4.3), the workspace's own package (T12.1) and a person's data (T11.6): served by Studio;
+// the mock answers them in mock mode with the server's rules of role and its field errors. Put first, so that they answer before the shapes of
+// the lists above. The caller's role is the one the mock's person holds in the workspace.
+const sharingRole = (workspace?: string) => (db.list('me')[0]!.workspaces as { slug: string; role: string }[]).find((w) => w.slug === workspace)?.role;
+const sharingAdmin = (workspace?: string) => ['admin', 'owner'].includes(sharingRole(workspace) ?? '');
+const sharingRefused = (detail: string) => problem('studio.auth.forbidden', detail);
+const sharingField = (field: string, message: string, code = 'invalid', status = 400) => problem('studio.validation', message, status, { errors: [{ field, code, message }] });
+const grantKinds = ['solution', 'design', 'app', 'tool', 'mcp_server', 'skill', 'prompt', 'sandbox_profile', 'context_binding'];
+type MockGrant = Row & { resource: { kind: string; id: string }; subject: { kind: string; id: string; name: string }; role: string };
+const grantsOf = (workspace?: string) => db.list('grants', workspace) as MockGrant[];
+const grantView = ({ workspace: _w, ...g }: Row) => g;
+/** An administrator or the owner grants on anything; whoever holds Owner on the resource by a grant grants on it. */
+const mayGrant = (workspace: string | undefined, kind?: string, id?: string) => sharingAdmin(workspace) || (sharingRole(workspace) !== undefined && kind !== undefined
+  && grantsOf(workspace).some((g) => g.resource.kind === kind && g.resource.id === id && g.subject.kind === 'user' && g.subject.id === db.list('me')[0]!.id && g.role === 'owner'));
+const notificationPage = (workspace: string | undefined, limit = 50) => {
+  const mine = db.list('notifications', workspace).filter((n) => n.user === db.list('me')[0]!.id).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  return { items: mine.slice(0, Math.min(200, Math.max(1, limit))).map(({ workspace: _w, user: _u, ...n }) => n), unread: mine.filter((n) => !n.readAt && !n.done).length };
+};
+const decodePackage = (blob: string | undefined) => JSON.parse(decodeURIComponent(escape(atob(blob ?? '')))) as {
+  format?: string; solutions?: { slug?: string; name?: string; description?: string; designs?: Row[] }[]; requires?: { models?: string[]; credentials?: string[]; capabilities?: string[] };
+};
+/** A person's request one step further on each read (queued, running, then ended), so that a test follows it without waiting. A subject that
+ *  holds "fail" ends failed, with the part that did not do its share. An export says what it does not hold, as the components' parts do. */
+function privacyView(row: Row): Record<string, unknown> {
+  const reads = Number(row.reads ?? 0);
+  const failing = String(row.subject).includes('fail');
+  const state = reads === 0 ? 'queued' : reads === 1 ? 'running' : failing ? 'failed' : 'succeeded';
+  const ended = reads >= 2;
+  const deleting = row.kind === 'delete';
+  const report = !ended ? [] : [
+    { part: 'workspaces', count: deleting ? Number(row.removed ?? 0) : 2 },
+    { part: 'apps', count: 3 },
+    failing ? { part: 'prism-agents', count: 0, error: 'Prism-Agents did not answer.' } : { part: 'prism-agents', count: deleting ? 1 : 0 },
+    { part: 'prism-rag', count: 0 },
+  ];
+  return {
+    id: row.id, subject: row.subject, kind: row.kind, state, createdAt: row.createdAt, report,
+    export: ended && !deleting ? {
+      workspaces: [{ membership: 'builder', joinedAt: row.createdAt }, { grant: 'solution', resource: 'sol_support', role: 'editor' }], apps: [{ session: 'ses_1', messages: 3 }],
+      'prism-agents': { runs: [], notIncluded: ["Prism-Agents' own sessions and memory of the person are not included: the agent plane reads none of them by person. The transcripts Studio keeps of their conversations are in the part 'apps'."] },
+      'prism-rag': { bindings: [], notIncluded: ["The documents the person uploaded are not included: Prism-RAG lists a dataset's documents without saying them by who uploaded them, and has no export of a person's data."] },
+    } : null,
+    error: ended && failing ? 'Not every part did its share: prism-agents' : null,
+    completedAt: ended ? String(row.completedAt ?? new Date().toISOString()) : null,
+    requestedBy: row.requestedBy ?? `user:${db.list('me')[0]!.id}`,
+  };
+}
+const sharingRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'GET /api/v1/workspaces/{workspace}/notifications': (_r, p, url) => HttpResponse.json(notificationPage(p.workspace, Number(url.searchParams.get('limit') ?? 50))),
+  'POST /api/v1/workspaces/{workspace}/notifications:read': async (request, p) => {
+    const { ids } = await body(request) as { ids?: string[] | null };
+    if (Array.isArray(ids) && ids.length > 200) return sharingField('ids', 'At most 200 notifications are marked read at once.', 'too_many');
+    const now = new Date().toISOString();
+    for (const n of db.list('notifications', p.workspace)) {
+      if (n.user === db.list('me')[0]!.id && !n.readAt && (!Array.isArray(ids) || ids.includes(n.id))) db.update('notifications', n.id, { readAt: now });
+    }
+    return HttpResponse.json(notificationPage(p.workspace));
+  },
+  'GET /api/v1/workspaces/{workspace}/notifications/settings': (_r, p) => HttpResponse.json({ email: db.find('notificationSettings', p.workspace!)?.email !== false }),
+  'PUT /api/v1/workspaces/{workspace}/notifications/settings': async (request, p) => {
+    const { email } = await body(request) as { email?: boolean | null };
+    if (typeof email !== 'boolean') return sharingField('email', 'email is true or false.', 'required');
+    if (db.find('notificationSettings', p.workspace!)) db.update('notificationSettings', p.workspace!, { email });
+    else db.insert('notificationSettings', { id: p.workspace!, workspace: p.workspace, email });
+    return HttpResponse.json({ email });
+  },
+  'GET /api/v1/workspaces/{workspace}/grants': (_r, p, url) => {
+    const kind = url.searchParams.get('resourceKind') || undefined;
+    const id = url.searchParams.get('resourceId') || undefined;
+    const on = kind !== undefined && id !== undefined;
+    if (!mayGrant(p.workspace, on ? kind : undefined, on ? id : undefined)) {
+      return sharingRefused(on ? 'Only an administrator, the owner, or an owner of the resource reads its grants.' : 'Only an administrator or the owner reads every grant.');
+    }
+    return HttpResponse.json({ items: grantsOf(p.workspace).filter((g) => !on || (g.resource.kind === kind && g.resource.id === id)).map(grantView) });
+  },
+  'POST /api/v1/workspaces/{workspace}/grants': async (request, p) => {
+    const sent = await body(request) as { resourceKind?: string; resourceId?: string; subjectKind?: string; subjectId?: string; role?: string };
+    if (!sent.resourceKind || !grantKinds.includes(sent.resourceKind)) return sharingField('resourceKind', `A resource is one of: ${grantKinds.join(', ')}.`);
+    const resourceId = sent.resourceId?.trim() ?? '';
+    if (resourceId === '' || resourceId.length > 200) return sharingField('resourceId', "A resource's id has 1 to 200 characters.");
+    if (!mayGrant(p.workspace, sent.resourceKind, resourceId)) return sharingRefused('Only an administrator, the owner, or an owner of the resource grants on it.');
+    if (sent.subjectKind !== 'user' && sent.subjectKind !== 'group') return sharingField('subjectKind', 'A grant is to a user or a group.');
+    if (!sent.subjectId) return sharingField('subjectId', 'A subject is named by its id.');
+    if (!['reader', 'editor', 'owner'].includes(sent.role ?? '')) return sharingField('role', "A grant's role is reader, editor or owner.");
+    const member = db.list('members', p.workspace).find((m) => (m.person as { id: string }).id === sent.subjectId);
+    const group = db.list('groups', p.workspace).find((g) => g.id === sent.subjectId);
+    if (sent.subjectKind === 'user' && !member) return sharingField('subjectId', 'A grant to a person needs them to be a member of the workspace.', 'not_a_member');
+    if (sent.subjectKind === 'group' && !group) return sharingField('subjectId', 'There is no such directory group.', 'unknown');
+    const name = sent.subjectKind === 'user' ? (member!.person as { name: string }).name : String(group!.name);
+    const held = grantsOf(p.workspace).find((g) => g.resource.kind === sent.resourceKind && g.resource.id === resourceId && g.subject.kind === sent.subjectKind && g.subject.id === sent.subjectId);
+    const changes = { role: sent.role, grantedBy: `user:${db.list('me')[0]!.id}`, grantedAt: new Date().toISOString() };
+    const row = held ? db.update('grants', held.id, changes)! : db.insert('grants', {
+      id: crypto.randomUUID(), workspace: p.workspace, resource: { kind: sent.resourceKind, id: resourceId }, subject: { kind: sent.subjectKind, id: sent.subjectId, name }, ...changes,
+    });
+    return HttpResponse.json(grantView(row), { status: 201 });
+  },
+  'DELETE /api/v1/workspaces/{workspace}/grants/{grant}': (_r, p) => {
+    const row = grantsOf(p.workspace).find((g) => g.id === p.grant);
+    if (!row) return problem('studio.not_found', 'There is no such grant.');
+    if (!mayGrant(p.workspace, row.resource.kind, row.resource.id)) return sharingRefused('Only an administrator, the owner, or an owner of the resource removes a grant on it.');
+    db.remove('grants', row.id);
+    return new Response(null, { status: 204 });
+  },
+  'POST /api/v1/workspaces/{workspace}/package:export': (_r, p) => {
+    if (!sharingAdmin(p.workspace)) return sharingRefused('Only an administrator or the owner exports or imports the whole workspace.');
+    const solutions = db.list('solutions', p.workspace).map((s) => ({
+      slug: s.slug, name: s.name, description: s.description,
+      designs: db.list('designs', p.workspace, { solution: s.id }).map(({ workspace: _w, id: _i, solution: _s, ...d }) => d),
+    }));
+    const requires = { capabilities: [], models: db.list('models', p.workspace).slice(0, 1).map((m) => m.id), credentials: db.list('tool-credentials', p.workspace).map((c) => String(c.name ?? c.id)), contextBindings: [] };
+    const file = JSON.stringify({ format: 'prism-workspace', version: 1, workspace: p.workspace, solutions, requires, settings: { retention: db.find('retention', p.workspace!) } });
+    const blob = btoa(unescape(encodeURIComponent(file)));
+    return HttpResponse.json({
+      id: `op_${Date.now().toString(36)}`, kind: 'workspace-export', state: 'succeeded', progress: 1,
+      result: { fileName: `${String(p.workspace)}.prism-workspace.zip`, contentType: 'application/zip', blob, sizeBytes: file.length, requires },
+    }, { status: 202 });
+  },
+  'POST /api/v1/workspaces/{workspace}/package:import': async (request, p) => {
+    if (!sharingAdmin(p.workspace)) return sharingRefused('Only an administrator or the owner exports or imports the whole workspace.');
+    const sent = await body(request) as { blob?: string; mapping?: { models?: Record<string, string>; credentials?: Record<string, string> } | null };
+    let parsed: ReturnType<typeof decodePackage>;
+    try {
+      parsed = decodePackage(sent.blob);
+    } catch {
+      return problem('studio.design.unreadable', 'The file is not a package this Studio reads.', 422);
+    }
+    if (parsed.format !== 'prism-workspace') return problem('studio.design.unreadable', 'The file is not a package this Studio reads.', 422);
+    const missing = [
+      ...(parsed.requires?.capabilities ?? []).filter((c) => c !== 'context' && c !== 'sandbox').map((c) => ({ field: `capability:${c}`, code: 'missing', message: `the capability '${c}', which this deployment does not offer` })),
+      ...(parsed.requires?.models ?? []).filter((m) => { const to = sent.mapping?.models?.[m] ?? m; return to !== 'default' && !db.find('models', to, p.workspace); })
+        .map((m) => ({ field: `model:${m}`, code: 'unmapped', message: `the model '${m}', which the workspace's models do not resolve` })),
+      ...(parsed.requires?.credentials ?? []).filter((c) => !hasSecret(sent.mapping?.credentials?.[c] ?? c, p.workspace))
+        .map((c) => ({ field: `credential:${c}`, code: 'unmapped', message: `the credential or secret '${c}', which the workspace does not have` })),
+    ];
+    if (missing.length > 0) {
+      return problem('studio.import.unmapped', `The package needs what this workspace does not have: ${missing.map((m) => m.message).join('; ')}. Map each to what the workspace has, or add it, and import again.`, 422,
+        { errors: missing, details: { missing: missing.map((m) => m.field).join(',') } });
+    }
+    const taken = (parsed.solutions ?? []).find((s) => db.find('solutions', String(s.slug), p.workspace));
+    if (taken) return sharingField('solution', `The workspace has a solution '${String(taken.slug)}' already.`, 'taken');
+    const now = new Date().toISOString();
+    const made: string[] = [];
+    const designs: string[] = [];
+    for (const s of parsed.solutions ?? []) {
+      const solution = db.insert('solutions', { workspace: p.workspace, slug: String(s.slug), name: s.name ?? String(s.slug), description: s.description, designs: (s.designs ?? []).length, apps: 0, updatedAt: now, updatedBy: person() });
+      made.push(String(solution.slug));
+      for (const d of s.designs ?? []) {
+        const { id: _id, ...rest } = d;
+        db.insert('designs', {
+          draftRevision: 1, documentHash: `h-import-${Date.now()}`, document: { schemaVersion: '2.0', kind: rest.kind, settings: {}, variables: {}, nodes: [], edges: [], layout: {} },
+          ...rest, workspace: p.workspace, solution: solution.id, updatedAt: now, updatedBy: person(),
+        });
+        designs.push(`${String(solution.slug)}/${String(d.slug)}`);
+      }
+    }
+    const credentials = parsed.requires?.credentials ?? [];
+    return HttpResponse.json({
+      id: `op_${Date.now().toString(36)}`, kind: 'workspace-import', state: 'succeeded', progress: 1,
+      result: { solution: made[0] ?? null, solutions: made, designs, catalogue: { created: [], kept: credentials.map((c) => `credential:${sent.mapping?.credentials?.[c] ?? c}`) } },
+    }, { status: 202 });
+  },
+  'POST /api/v1/workspaces/{workspace}/privacy/requests': async (request, p) => {
+    if (!sharingAdmin(p.workspace)) return sharingRefused("Only an administrator or the owner asks for a person's data.");
+    const sent = await body(request) as { subject?: string | null; kind?: string | null };
+    if (!sent.subject || sent.subject.length > 200 || /\s/.test(sent.subject)) return sharingField('subject', "subject is the person: user:<id>, or a visitor's identifier.");
+    if (sent.kind !== 'export' && sent.kind !== 'delete') return sharingField('kind', 'kind is export or delete.');
+    let removed = 0;
+    if (sent.kind === 'delete' && !sent.subject.includes('fail')) {
+      // The Workspaces module's part: the grants made to the person, and their membership unless they own the workspace.
+      const who = sent.subject.replace(/^user:/, '');
+      for (const g of grantsOf(p.workspace).filter((x) => x.subject.kind === 'user' && x.subject.id === who)) { db.remove('grants', g.id); removed += 1; }
+      for (const m of db.list('members', p.workspace).filter((x) => (x.person as { id: string }).id === who && x.role !== 'owner')) { db.remove('members', m.id); removed += 1; }
+    }
+    const row = db.insert('privacyRequests', { id: crypto.randomUUID(), workspace: p.workspace, subject: sent.subject, kind: sent.kind, reads: 0, removed, createdAt: new Date().toISOString() });
+    return HttpResponse.json(privacyView(row), { status: 202, headers: { Location: `/api/v1/workspaces/${String(p.workspace)}/operations/${row.id}` } });
+  },
+  // The workspace's requests, the newest first, a page at a time, each without what an export holds; reading the list moves no request on.
+  'GET /api/v1/workspaces/{workspace}/privacy/requests': (_r, p, url) => {
+    if (!sharingAdmin(p.workspace)) return sharingRefused("Only an administrator or the owner reads people's requests.");
+    const subject = url.searchParams.get('subject');
+    const cursor = url.searchParams.get('cursor');
+    if (subject !== null && subject.length > 200) return sharingField('subject', "subject is the person: user:<id>, or a visitor's identifier.");
+    const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') ?? 50) || 50));
+    // Newest first; requests of the same instant in the order they were asked, the later first.
+    const rows = db.list('privacyRequests', p.workspace).map((r, i) => ({ r, i })).filter(({ r }) => !subject || r.subject === subject)
+      .sort((a, b) => String(b.r.createdAt).localeCompare(String(a.r.createdAt)) || b.i - a.i).map(({ r }) => r);
+    const from = cursor ? rows.findIndex((r) => r.id === cursor) + 1 : 0;
+    if (cursor && from === 0) return sharingField('cursor', 'The cursor is not one a page of requests gave: start again from the first page.');
+    const page = rows.slice(from, from + limit);
+    return HttpResponse.json({ items: page.map((r) => ({ ...privacyView(r), export: null })), nextCursor: rows.length > from + limit ? page[page.length - 1]!.id : null });
+  },
+  'GET /api/v1/workspaces/{workspace}/privacy/requests/{id}': (_r, p) => {
+    if (!sharingAdmin(p.workspace)) return sharingRefused("Only an administrator or the owner reads a person's requests.");
+    const row = db.list('privacyRequests', p.workspace).find((r) => r.id === p.id);
+    if (!row) return problem('studio.not_found', 'There is no such request.');
+    return HttpResponse.json(privacyView(db.update('privacyRequests', row.id, { reads: Number(row.reads ?? 0) + 1 })!));
+  },
+};
+for (const [served, resolver] of Object.entries(sharingRoutes).reverse()) {
+  if (resolver === undefined) continue;
+  const [method, path] = served.split(' ') as [Method, string];
+  const servedBy = path.includes('notifications') ? 'T11.2' : path.includes('grants') ? 'T4.3' : path.includes('package:') ? 'T12.1' : 'T11.6';
+  const route = { method, path, servedBy } as unknown as PendingRoute;
+  doubles.unshift({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
+// The directory as the operator reads it (T4.3; L08, section 3.2): the groups the identity providers sent, each with the role it holds in a
+// workspace, the provisioning (SCIM) tokens and the SCIM address; every account, and the deployment's health for the operator; and where
+// the launcher script is, with its hash (T9.2). Served by Studio; the mock answers them in mock mode with the server's rules: the
+// operator alone, a name of 1 to 100 characters, an expiry in the future, the secret and the SCIM address answered once, a revoked token kept
+// in the list.
+const directoryOperator = () => db.list('me')[0]!.isOperator === true;
+const directoryRefused = () => problem('studio.auth.forbidden', "Only the deployment's operator may do this.");
+const directoryField = (field: string, message: string) => problem('studio.validation', message, 400, { errors: [{ field, code: 'invalid', message }] });
+const scimSecret = (length: number) => Array.from({ length }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[Math.floor(Math.random() * 56)]).join('');
+// Accounts as the operator reads and changes them (design 12, section 6.13), with the server's rules: the operator alone; an account that is
+// deleted is not there to change; an operator does not disable, reset, demote or delete their own account; the deployment keeps an active
+// operator; an account that alone owns a workspace is not deleted; and what stops an account signing in, or changes what it is, ends its sessions.
+const directoryOwn = (user: Row) => user.id === db.list('me')[0]!.id;
+const directoryOwnAccount = () => problem('studio.user.own_account', 'This is your own account: another operator makes this change.', 409);
+const directoryNoUser = () => problem('studio.user.not_found', 'There is no such account.', 404);
+const directoryLastOperator = (user: Row) => user.isOperator === true && user.state === 'active'
+  && !db.list('adminUsers').some((other) => other.id !== user.id && other.isOperator === true && other.state === 'active');
+const directoryKeepsOperator = () => problem('studio.user.last_platform_admin', 'The deployment must keep an active operator: make another user one first.', 409);
+/** A change of an account that is not deleted, answered with the account as it now is. */
+function directoryChange(id: string | undefined, change: (user: Row) => Response | Record<string, unknown>): Response {
+  if (!directoryOperator()) return directoryRefused();
+  const user = db.list('adminUsers').find((u) => u.id === id && u.state !== 'deleted');
+  if (!user) return directoryNoUser();
+  const changes = change(user);
+  return changes instanceof Response ? changes : HttpResponse.json(db.update('adminUsers', user.id, changes));
+}
+const directoryComponents = [
+  { id: 'prism-agents', name: 'Prism-Agents', version: '3.4.1', required: true },
+  { id: 'prism-workflow', name: 'Prism AI Workflow', version: '2.1.0', required: true },
+  { id: 'prism-gateway', name: 'Prism Gateway', version: '1.9.2', required: true },
+  { id: 'prism-rag', name: 'Prism-RAG', version: '5.0.3', required: false },
+];
+const directoryRoutes: Partial<Record<`${Method} ${string}`, Resolver>> = {
+  'GET /api/v1/admin/users': (_r, _p, url) => {
+    if (!directoryOperator()) return directoryRefused();
+    const state = url.searchParams.get('state') ?? '';
+    if (!['', 'active', 'disabled', 'deleted'].includes(state)) return directoryField('state', 'A state is active, disabled or deleted.');
+    const start = Number(url.searchParams.get('cursor') ?? 0);
+    if (!Number.isInteger(start) || start < 0) return directoryField('cursor', 'cursor is the nextCursor of a page of this list.');
+    const search = (url.searchParams.get('search') ?? '').trim().toLowerCase();
+    const found = db.list('adminUsers')
+      .filter((u) => (state === '' ? u.state !== 'deleted' : u.state === state))
+      .filter((u) => search === '' || String(u.name).toLowerCase().includes(search) || String(u.email).toLowerCase().includes(search))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)) || String(a.email).localeCompare(String(b.email)));
+    const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') ?? 50)));
+    const hasMore = start + limit < found.length;
+    return HttpResponse.json({ items: found.slice(start, start + limit), nextCursor: hasMore ? String(start + limit) : null, total: found.length, hasMore });
+  },
+  'GET /api/v1/admin/users/{user}': (_r, p) => {
+    if (!directoryOperator()) return directoryRefused();
+    const user = db.list('adminUsers').find((u) => u.id === p.user);
+    return user ? HttpResponse.json(user) : directoryNoUser();
+  },
+  'POST /api/v1/admin/users/{user}:disable': (_r, p) => directoryChange(p.user, (user) => {
+    if (directoryOwn(user)) return directoryOwnAccount();
+    if (user.state === 'disabled') return {};
+    return directoryLastOperator(user) ? directoryKeepsOperator() : { state: 'disabled', sessions: 0 };
+  }),
+  'POST /api/v1/admin/users/{user}:enable': (_r, p) => directoryChange(p.user, () => ({ state: 'active' })),
+  'POST /api/v1/admin/users/{user}:reset-mfa': (_r, p) => directoryChange(p.user, (user) => (directoryOwn(user)
+    ? directoryOwnAccount()
+    : { mfa: { enrolled: false, methods: [] }, sessions: 0 })),
+  'POST /api/v1/admin/users/{user}:end-sessions': (_r, p) => directoryChange(p.user, () => ({ sessions: 0 })),
+  'PUT /api/v1/admin/users/{user}/operator': (_r, p) => directoryChange(p.user, (user) => (user.isOperator === true ? {} : { isOperator: true, sessions: 0 })),
+  'DELETE /api/v1/admin/users/{user}/operator': (_r, p) => directoryChange(p.user, (user) => {
+    if (directoryOwn(user)) return directoryOwnAccount();
+    if (user.isOperator !== true) return {};
+    return directoryLastOperator(user) ? directoryKeepsOperator() : { isOperator: false, sessions: 0 };
+  }),
+  'DELETE /api/v1/admin/users/{user}': (_r, p) => {
+    const answer = directoryChange(p.user, (user) => {
+      if (directoryOwn(user)) return directoryOwnAccount();
+      const owned = db.list('adminWorkspaces').filter((w) => (w.owners as string[]).length === 1 && (w.owners as string[])[0] === user.name).map((w) => `"${String(w.name)}"`);
+      if (owned.length > 0) return problem('studio.account.owns_workspaces', `The account is the only owner of ${owned.join(', ')}. Make another member the owner of each, or delete them, first.`, 409);
+      return directoryLastOperator(user) ? directoryKeepsOperator() : { state: 'deleted', sessions: 0 };
+    });
+    return answer.ok ? new Response(null, { status: 204 }) : answer;
+  },
+  // Health for the operator (L10, section 3.3): the components, and the checks of the deployment as a whole; no workspace's own checks.
+  'GET /api/v1/admin/health': () => (directoryOperator()
+    ? HttpResponse.json({
+      status: 'healthy',
+      checkedAt: new Date().toISOString(),
+      components: directoryComponents.map((c) => ({ name: c.id, status: 'healthy', reachable: true, version: c.version, supported: true, required: c.required, affects: [] })),
+      checks: [
+        { name: 'audit-outbox', status: 'healthy', summary: 'No audit records are waiting to be written.', value: 0 },
+        { name: 'artefact-reader', status: 'healthy', summary: 'Published versions can be read.' },
+      ],
+    })
+    : directoryRefused()),
+  'GET /api/v1/admin/components': () => (directoryOperator()
+    ? HttpResponse.json({ items: directoryComponents.map((c) => ({ id: c.id, name: c.name, available: true, reachable: true, supported: true, version: c.version })) })
+    : directoryRefused()),
+  'GET /api/v1/admin/scim': (_r, _p, url) => (directoryOperator() ? HttpResponse.json({ scimBaseUrl: `${url.origin}/api/v1/scim/v2` }) : directoryRefused()),
+  'GET /api/v1/admin/groups': () => (directoryOperator()
+    ? HttpResponse.json([...db.list('directoryGroups')].sort((a, b) => String(a.displayName).localeCompare(String(b.displayName))))
+    : directoryRefused()),
+  'GET /api/v1/admin/scim/tokens': () => (directoryOperator()
+    ? HttpResponse.json([...db.list('scimTokens')].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))))
+    : directoryRefused()),
+  'POST /api/v1/admin/scim/tokens': async (request, _p, url) => {
+    if (!directoryOperator()) return directoryRefused();
+    const sent = await body(request) as { name?: string | null; expiresAt?: string | null };
+    const name = (sent.name ?? '').trim();
+    if (name.length === 0 || name.length > 100) return directoryField('name', 'Enter a name of 1 to 100 characters.');
+    if (sent.expiresAt && !(Date.parse(sent.expiresAt) > Date.now())) return directoryField('expiresAt', 'Choose a time in the future.');
+    const prefix = scimSecret(12);
+    const token = db.insert('scimTokens', { id: crypto.randomUUID(), name, prefix, createdAt: new Date().toISOString(), expiresAt: sent.expiresAt ?? null, lastUsedAt: null, revokedAt: null });
+    return HttpResponse.json({ token, secret: `pst_${prefix}_${scimSecret(43)}`, scimBaseUrl: `${url.origin}/api/v1/scim/v2` }, { status: 201, headers: { Location: `/api/v1/admin/scim/tokens/${token.id}` } });
+  },
+  'DELETE /api/v1/admin/scim/tokens/{tokenId}': (_r, p) => {
+    if (!directoryOperator()) return directoryRefused();
+    const token = db.list('scimTokens').find((t) => t.id === p.tokenId);
+    if (!token) return problem('studio.scim_token.not_found', 'There is no provisioning token with this id.', 404);
+    if (!token.revokedAt) db.update('scimTokens', token.id, { revokedAt: new Date().toISOString() });
+    return new Response(null, { status: 204 });
+  },
+  'GET /api/v1/public/launcher': () => HttpResponse.json({ src: '/api/v1/public/launcher.js', integrity: 'sha384-mockLauncherHashMockLauncherHashMockLauncherHashMockLauncherHash' }),
+};
+for (const [served, resolver] of Object.entries(directoryRoutes).reverse()) {
+  if (resolver === undefined) continue;
+  const [method, path] = served.split(' ') as [Method, string];
+  const route = { method, path, servedBy: path.includes('launcher') ? 'T9.2' : 'T4.3' } as unknown as PendingRoute;
+  doubles.unshift({ method, ...compile(path), resolve: (params, url, request) => resolver(request, params, url, route) });
+}
+
 // T11.6 serves the retention; the mock keeps answering it in mock mode, from its seeded row.
 const servedByT11_6 = ['GET /api/v1/workspaces/{workspace}/retention', 'PUT /api/v1/workspaces/{workspace}/retention'] as const;
 for (const served of servedByT11_6) {
@@ -2236,6 +2812,7 @@ for (const served of servedByT10_4) {
 const servedByT10_1 = [
   'GET /api/v1/workspaces/{workspace}/context-bindings', 'POST /api/v1/workspaces/{workspace}/context-bindings',
   'POST /api/v1/workspaces/{workspace}/context-bindings/{binding}:check',
+  'PATCH /api/v1/workspaces/{workspace}/context-bindings/{binding}', 'DELETE /api/v1/workspaces/{workspace}/context-bindings/{binding}',
 ] as const;
 for (const served of servedByT10_1) {
   const [method, path] = served.split(' ') as [Method, string];
@@ -2471,10 +3048,21 @@ async function forwarded(request: Request, binding: string, path: string, url: U
   return problem('studio.not_found', 'The forwarded route is not on the allow-list.');
 }
 
+/** The refusal of a workspace's routes to a person without a second factor, where the policy in force asks one (WorkspaceRequestMiddleware):
+ *  every route under the workspace, and none of the account's, where one is set up. In the mock a person who has enrolled one has given it. */
+function secondFactorRefusal(path: string): Response | undefined {
+  const workspace = /^\/api\/v1\/workspaces\/([^/:]+)(?:\/|$)/.exec(path)?.[1];
+  const row = workspace === undefined ? undefined : db.find('policies', decodeURIComponent(workspace));
+  if (!row || mfaOf().enrolled || (policyView(row).effective as { requireSecondFactor?: boolean }).requireSecondFactor !== true) return undefined;
+  return problem('studio.workspace.second_factor_required', "The workspace's policy asks for a second factor: set one up in your account, or sign in again with the one you have.", 403);
+}
+
 export function createHandlers(options: MockOptions = {}): HttpHandler[] {
   return [
     http.all('*', async ({ request }) => {
       const url = new URL(request.url);
+      const refused = secondFactorRefusal(url.pathname);
+      if (refused) return refused;
       const context = /^\/api\/v1\/workspaces\/[^/]+\/context\/([^/]+)(\/rag\/v1\/.*)$/.exec(url.pathname);
       if (context) return forwarded(request, decodeURIComponent(context[1]!), context[2]!, url);
       const found = match(request.method, url.pathname);

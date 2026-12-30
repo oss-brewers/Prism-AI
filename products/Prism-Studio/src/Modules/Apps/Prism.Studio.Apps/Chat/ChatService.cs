@@ -61,7 +61,7 @@ public sealed record ChatSessionState(Session Session, string State);
 /// run waits on one question, which answers it.
 /// </summary>
 public sealed class ChatService(IAppStore apps, ISessionStore sessions, IConversationStore conversations, IAttachmentStore attachments, IAppRunner runner,
-    RunComponents components, IAgentPlane agents, TimeProvider time, IPermissionService? permissions = null)
+    RunComponents components, IAgentPlane agents, TimeProvider time, IPermissionService? permissions = null, Infrastructure.Limits.IRateLimiter? limiter = null)
 {
     /// <summary>The longest message.</summary>
     public const int MaximumTextLength = 100_000;
@@ -180,7 +180,7 @@ public sealed class ChatService(IAppStore apps, ISessionStore sessions, IConvers
 
             if (current.BusyRun is { } busy)
             {
-                return await AnswerAsync(found, principal, current, new RunId(busy), turn, ct);
+                return await AnswerAsync(found, caller, principal, current, new RunId(busy), turn, ct);
             }
         }
         else if (settings.Missing(turn.Fields) is { Count: > 0 } missing)
@@ -210,8 +210,14 @@ public sealed class ChatService(IAppStore apps, ISessionStore sessions, IConvers
     }
 
     // A message to a session whose run is parked: the answer to its one question, written into the transcript as the user's message of that run.
-    private async Task<Result<ChatTurnStarted>> AnswerAsync(App app, Principal principal, Session session, RunId run, ChatTurnRequest turn, CancellationToken ct)
+    // It starts no run, so the runner does not admit it: it is admitted here under the limits of a turn that starts one (L08, section 6).
+    private async Task<Result<ChatTurnStarted>> AnswerAsync(App app, Caller caller, Principal principal, Session session, RunId run, ChatTurnRequest turn, CancellationToken ct)
     {
+        if (await AppRunner.AdmitAsync(limiter, app.Id, caller, ct) is { } limited)
+        {
+            return limited;
+        }
+
         var reader = AppRunner.AppPrincipal(app);
         var info = await components.GetRunAsync(reader, run, ct);
         if (info is null || !WaitingStatuses.Contains(info.Status))

@@ -157,7 +157,16 @@ public sealed partial class HttpToolSource(GuardedHttpClientFactory? clients = n
                 : throw new ToolException("The tool's credential cannot be read here.", "http.credential");
         }
 
-        using var request = new HttpRequestMessage(new HttpMethod(settings.Method), Address(settings, values, credential));
+        // The host the call reaches, with its arguments placed, is one the workspace's policy allows (L08, section 4.4): asked where the host
+        // of this process answers over the policy (IFlowHostPolicy), for an agent's tool and a flow's tool node alike, and refused as an
+        // address the outbound guard blocks is.
+        var address = Address(settings, values, credential);
+        if (activation.Services.GetService<Flows.IFlowHostPolicy>() is { } hosts && !await hosts.AllowsAsync(activation.Workspace, address.Host, ct))
+        {
+            throw new ToolException($"The workspace's policy does not allow requests to {address.Host}.", "http.blocked");
+        }
+
+        using var request = new HttpRequestMessage(new HttpMethod(settings.Method), address);
         foreach (var (header, template) in settings.Headers)
         {
             if (Render(template, values) is { } value)

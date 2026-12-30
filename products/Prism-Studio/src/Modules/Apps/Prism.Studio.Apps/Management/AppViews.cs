@@ -49,6 +49,46 @@ public sealed record AppInfoView
 
     /// <summary>The evaluation sets whose latest run against a version must have passed before the version is made live (T11.5).</summary>
     public IReadOnlyList<Guid> EvaluationGates { get; init; } = [];
+
+    /// <summary>The input the live version takes, for a form that starts a run: a flow's Start form. Absent when the app is not live, when its
+    /// design declares no form, and in a list of apps: one app's reading (<c>GET …/apps/{app}</c>) gives it.</summary>
+    public AppInputView? Input { get; init; }
+}
+
+/// <summary>The input an app's live version takes, for a form that starts a run (<c>POST …/apps/{app}/runs</c>): the form its design declares on
+/// its Start node, as the version that is live holds it. Each field is a property of the run's <c>input.fields</c>.</summary>
+public sealed record AppInputView
+{
+    /// <summary>The version the description is of: the app's live version.</summary>
+    public required int Version { get; init; }
+
+    /// <summary>How the Start node takes a run: conversational, task or webhook.</summary>
+    public string Mode { get; init; } = "conversational";
+
+    /// <summary>The fields, in the order the design declares them.</summary>
+    public required IReadOnlyList<AppInputFieldView> Fields { get; init; }
+}
+
+/// <summary>A field of an app's input (design 04, section 5.3): a value of <c>input.fields</c> by its name.</summary>
+public sealed record AppInputFieldView
+{
+    /// <summary>Its name: the property of <c>input.fields</c> that holds its value.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Its type: text, paragraph, dropdown, number, boolean, file or json.</summary>
+    public required string Type { get; init; }
+
+    /// <summary>Whether a run must give it.</summary>
+    public required bool Required { get; init; }
+
+    /// <summary>What the form calls it, when the design says.</summary>
+    public string? Label { get; init; }
+
+    /// <summary>What it is for, when the design says.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>The choices of a dropdown.</summary>
+    public IReadOnlyList<string> Options { get; init; } = [];
 }
 
 /// <summary>The body of <c>POST …/apps</c>.</summary>

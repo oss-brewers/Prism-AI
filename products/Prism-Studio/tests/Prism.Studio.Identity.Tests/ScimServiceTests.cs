@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Kernel.Ids;
 
@@ -193,6 +194,69 @@ public sealed class ScimServiceTests(PostgresFixture server) : IAsyncLifetime
         var id = UserId.Parse(user).Value;
         JsonNode.Parse(payload)!["userId"]!.GetValue<string>().Should().Be(id.ToString("D"), "the person as the workspaces' memberships name them");
         (await _harness.CountAsync($"SELECT count(*) FROM users WHERE id = '{id}' AND status = 'Deleted'")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Users_delete__the_only_owner_of_a_workspace__is_deactivated_and_not_deleted__until_the_workspace_has_another_owner()
+    {
+        // The Workspaces module answers which workspaces a person alone owns; here a stand-in does.
+        var owned = new OwnedWorkspaces();
+        await using var harness = await IdentityHarness.ForDatabaseAsync(_harness.Database,
+            services => services.Replace(ServiceDescriptor.Singleton<Contracts.IAccountWorkspaces>(owned)), ("Prism:Studio:Identity:Registration", "Open"));
+        Task<ScimOutcome> Delete(string user) => harness.WithScopeAsync(services => services.GetRequiredService<ScimUserService>().DeleteAsync(user, Cancellation));
+        var user = await CreateUserAsync("owner@example.com", "Olu");
+        var id = UserId.Parse(user).Value;
+        owned.Alone[id] = ["Acme", "Globex"];
+
+        var refused = await Delete(user);
+
+        refused.Status.Should().Be(409, "a workspace keeps an owner");
+        refused.Body!["detail"]!.GetValue<string>().Should().Contain("\"Acme\", \"Globex\"").And.Contain("deactivated");
+        refused.DeactivatedOwnerOf.Should().Equal("Acme", "Globex");
+        (await _harness.CountAsync($"SELECT count(*) FROM users WHERE id = '{id}' AND status = 'Disabled'")).Should().Be(1, "the person signs in no more, as the directory means");
+        (await UserDeletedEventsAsync()).Should().BeEmpty("nothing was deleted, so no erasure starts");
+
+        // The directory tries again: still refused, and nothing more to deactivate or record.
+        var again = await Delete(user);
+        again.Status.Should().Be(409);
+        again.DeactivatedOwnerOf.Should().BeNull();
+
+        // Another member owns the workspaces now: the directory's next attempt deletes the account.
+        owned.Alone.Clear();
+        (await Delete(user)).Status.Should().Be(204);
+        (await _harness.CountAsync($"SELECT count(*) FROM users WHERE id = '{id}' AND status = 'Deleted'")).Should().Be(1);
+        (await UserDeletedEventsAsync()).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Users_delete__the_last_platform_administrator_who_alone_owns_a_workspace__is_left_as_they_are()
+    {
+        var owned = new OwnedWorkspaces();
+        await using var harness = await IdentityHarness.ForDatabaseAsync(_harness.Database,
+            services => services.Replace(ServiceDescriptor.Singleton<Contracts.IAccountWorkspaces>(owned)), ("Prism:Studio:Identity:Registration", "Open"));
+        var administrator = await RegisterAdministratorAsync("root@example.com");
+        var id = UserId.Parse(administrator).Value;
+        owned.Alone[id] = ["Acme"];
+
+        var refused = await harness.WithScopeAsync(services => services.GetRequiredService<ScimUserService>().DeleteAsync(administrator, Cancellation));
+
+        refused.Status.Should().Be(409);
+        refused.DeactivatedOwnerOf.Should().BeNull();
+        (await _harness.CountAsync($"SELECT count(*) FROM users WHERE id = '{id}' AND status = 'Active'")).Should().Be(1, "the platform keeps an active administrator");
+    }
+
+    private sealed class OwnedWorkspaces : Contracts.IAccountWorkspaces
+    {
+        public Dictionary<Guid, IReadOnlyList<string>> Alone { get; } = [];
+
+        public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<Contracts.UserWorkspace>>> OfAsync(IReadOnlyCollection<Guid> users, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<Contracts.UserWorkspace>>>(new Dictionary<Guid, IReadOnlyList<Contracts.UserWorkspace>>());
+
+        public ValueTask<IReadOnlyList<string>> OwnedAloneAsync(Guid user, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Alone.TryGetValue(user, out var names) ? names : []);
+
+        public ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<Contracts.GroupWorkspaceRole>>> RolesOfGroupsAsync(IReadOnlyCollection<Guid> groups, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<Contracts.GroupWorkspaceRole>>>(new Dictionary<Guid, IReadOnlyList<Contracts.GroupWorkspaceRole>>());
     }
 
     // The outbox's rows of identity.user_deleted, read in the system scope that a row of no workspace needs.

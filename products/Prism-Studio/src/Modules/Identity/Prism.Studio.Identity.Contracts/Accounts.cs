@@ -111,6 +111,17 @@ public sealed record UserDeleted(UserId UserId)
     public static string EventType => "identity.user_deleted";
 }
 
+/// <summary>The accounts that were deleted, for the module that erases a deleted person in their workspaces (T11.6): when that erasure is done, the
+/// account's row gives up what it still holds of the person.</summary>
+public interface IDeletedAccounts
+{
+    /// <summary>Removes the personal data of a deleted account from its row, as the erasure of the person completes: the address, so that it can
+    /// register again, the name, the password, the second factors, the sign-ins with an identity provider, the provisioning link, the group
+    /// memberships and the sessions. The identifier stays, as the audit trail and what remains in shared workspaces name it. False when the
+    /// account is not deleted, or was erased before.</summary>
+    ValueTask<bool> EraseAsync(Guid user, CancellationToken cancellationToken);
+}
+
 /// <summary>The stable codes of the identity module's errors.</summary>
 public static class IdentityErrorCodes
 {
@@ -170,6 +181,10 @@ public static class IdentityErrorCodes
 
     /// <summary>The change would leave the platform without an active platform administrator (FR-ADM-001).</summary>
     public const string LastPlatformAdmin = "studio.user.last_platform_admin";
+
+    /// <summary>An operator asked to disable or delete their own account, to remove its second factors, or to stop being an operator: another
+    /// operator does that.</summary>
+    public const string OwnAccount = "studio.user.own_account";
 
     /// <summary>The password is right and the account has a second factor: give it at <c>/api/v1/auth/second-factor</c> (FR-ID-005).</summary>
     public const string SecondFactorRequired = "studio.auth.mfa_required";

@@ -42,6 +42,9 @@ public static partial class StudioServer
         });
         services.TryAddSingleton<RunRoutes>();
         services.TryAddSingleton<RunListRoutes>();
+
+        // A run by its identifier, in the search of a workspace (L10, section 8).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IWorkspaceSearchSource, RunSearchSource>());
         services.AddEndpointModule<RunEndpoints>();
         services.AddEndpointModule<DraftRunEndpoints>();
         Apps.Management.AppManagementServiceCollectionExtensions.AddPrismStudioAppManagement(services);

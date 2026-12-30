@@ -1,5 +1,6 @@
-// An app's access (design 12, section 6.5): the keys that may call it and its embed tokens with the origins that may frame it. A new key or
-// token is shown once, in its dialog alone, and dropped when the dialog closes (L10, section 12); Revoke asks first.
+// An app's access (design 12, section 6.5): the people and groups that hold a role on it (L08, section 3.2), the keys that may call it and
+// its embed tokens with the origins that may frame it. A new key or token is shown once, in its dialog alone, and dropped when the dialog
+// closes (L10, section 12); Revoke asks first.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AddRegular, DeleteRegular, KeyRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
@@ -7,11 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
 import type { App } from '@/api/pending';
+import { SharePanel } from '@/forms/SharePanel';
 import { formatRelative } from '@/lib/format';
 import { useRequiredWorkspace } from '@/lib/session';
 import { ConfirmDialog, FormDialog, OneTimeSecretDialog } from '@/ui/Dialogs';
 import { Button, Caption1, Card, Field, Input, makeStyles, Subtitle2, Text, Textarea, tokens } from '@/ui/primitives';
 import { ErrorState, SkeletonRows } from '@/ui/States';
+import { LauncherSnippet } from './LauncherSnippet';
 
 const useStyles = makeStyles({
   grid: { display: 'grid', gap: tokens.spacingHorizontalL, gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', alignItems: 'start' },
@@ -47,7 +50,7 @@ export function AccessTab({ app, canManage }: { app: App; canManage: boolean }) 
   const [origins, setOrigins] = useState('');
   const [originError, setOriginError] = useState<string | undefined>(undefined);
   // The one-time value lives here until its dialog closes, and nowhere else.
-  const [secret, setSecret] = useState<{ title: string; value: string } | null>(null);
+  const [secret, setSecret] = useState<{ title: string; value: string; launcher?: boolean } | null>(null);
   const [revoking, setRevoking] = useState<{ kind: 'key' | 'token'; id: string; name: string } | null>(null);
 
   const makeKey = useMutation({
@@ -56,7 +59,7 @@ export function AccessTab({ app, canManage }: { app: App; canManage: boolean }) 
   });
   const makeToken = useMutation({
     mutationFn: async (list: string[]) => (await api.POST('/api/v1/workspaces/{workspace}/embed-tokens', { params: { path: { workspace: ws } }, body: { name: name.trim(), app: app.id, origins: list } })).data!,
-    onSuccess: (made) => { setSecret({ title: t('apps.access.newToken'), value: made.value }); void client.invalidateQueries({ queryKey: key(ws, 'embed-tokens') }); },
+    onSuccess: (made) => { setSecret({ title: t('apps.access.newToken'), value: made.value, launcher: true }); void client.invalidateQueries({ queryKey: key(ws, 'embed-tokens') }); },
   });
 
   const appKeys = (keys.data ?? []).filter((k) => k.apps?.includes(app.id));
@@ -65,6 +68,10 @@ export function AccessTab({ app, canManage }: { app: App; canManage: boolean }) 
 
   return (
     <div className={styles.grid}>
+      <Card className={styles.card} role="region" aria-label={t('sharing.heading')}>
+        <Subtitle2 as="h2">{t('sharing.heading')}</Subtitle2>
+        <SharePanel workspace={ws} resource={{ kind: 'app', id: app.id, name: app.name }} />
+      </Card>
       <Card className={styles.card}>
         <div className={styles.head}>
           <Subtitle2 as="h2">{t('apps.access.keys')}</Subtitle2>
@@ -98,6 +105,7 @@ export function AccessTab({ app, canManage }: { app: App; canManage: boolean }) 
               ))}
             </ul>
           )}
+        {app.kind === 'chat' && <LauncherSnippet title={app.name} />}
       </Card>
       <FormDialog open={making !== null} title={making === 'token' ? t('apps.access.makeToken') : t('apps.access.makeKey')} submitLabel={t('apps.access.make')}
         submitDisabled={name.trim() === ''} onClose={() => setMaking(null)}
@@ -116,7 +124,9 @@ export function AccessTab({ app, canManage }: { app: App; canManage: boolean }) 
           </Field>
         )}
       </FormDialog>
-      <OneTimeSecretDialog open={secret !== null} title={secret?.title ?? ''} value={secret?.value ?? ''} onClose={() => setSecret(null)} />
+      <OneTimeSecretDialog open={secret !== null} title={secret?.title ?? ''} value={secret?.value ?? ''} onClose={() => setSecret(null)}>
+        {secret?.launcher && <LauncherSnippet title={app.name} token={secret.value} />}
+      </OneTimeSecretDialog>
       <ConfirmDialog open={revoking !== null} title={t('apps.access.revokeTitle', { name: revoking?.name ?? '' })} confirmLabel={t('apps.access.revoke')} danger onClose={() => setRevoking(null)}
         onConfirm={async () => {
           if (!revoking) return;

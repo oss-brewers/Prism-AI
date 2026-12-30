@@ -101,6 +101,7 @@ public sealed class ContextCatalogueTests(PostgreSqlFixture postgres)
         var agentic = Properties(strategy).GetProperty("strategy").GetProperty("oneOf").EnumerateArray().Single(c => c.GetProperty("const").GetString() == "agentic");
         agentic.GetProperty("description").GetString().Should().Be("Not available: Prism-Agents is not registered on this host.");
         Properties(strategy).GetProperty("strategy").GetProperty("default").GetString().Should().Be("hybrid", "the binding has the default Studio draws");
+        strategy.UiHints.GetValueOrDefault("strategy").Should().Be("true", "a type made from a binding's catalogue is still marked as the retrieval strategy");
         Properties(catalogue.Find("parse", CanvasKind.Context)!).GetProperty("parsing.vision").GetProperty("properties").GetProperty("prompt").TryGetProperty("x-internal", out _).Should().BeFalse();
     }
 

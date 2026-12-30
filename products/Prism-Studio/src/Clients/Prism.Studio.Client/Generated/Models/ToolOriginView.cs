@@ -38,6 +38,14 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public string Operation { get; set; }
 #endif
+        /// <summary>The server property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Server { get; set; }
+#nullable restore
+#else
+        public string Server { get; set; }
+#endif
         /// <summary>
         /// Instantiates a new <see cref="global::Prism.Studio.Client.Generated.Models.ToolOriginView"/> and sets the default values.
         /// </summary>
@@ -66,6 +74,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "document", n => { Document = n.GetStringValue(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
                 { "operation", n => { Operation = n.GetStringValue(); } },
+                { "server", n => { Server = n.GetStringValue(); } },
             };
         }
         /// <summary>
@@ -78,6 +87,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteStringValue("document", Document);
             writer.WriteStringValue("kind", Kind);
             writer.WriteStringValue("operation", Operation);
+            writer.WriteStringValue("server", Server);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

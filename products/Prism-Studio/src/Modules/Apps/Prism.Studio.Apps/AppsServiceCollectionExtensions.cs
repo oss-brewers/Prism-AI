@@ -78,6 +78,7 @@ public static class AppsServiceCollectionExtensions
         services.TryAddSingleton<Stores.PostgreSqlAttachmentStore>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IRetentionParticipant, Chat.AppsRetention>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IPrivacyParticipant, Chat.AppsPrivacy>());
+        services.TryAddSingleton<Workspaces.ISubjectRuns, Chat.SubjectRuns>();
 
         // The runs the inbox's items wait in (T11.2).
         services.TryAddSingleton<IInboxRuns, Stores.PostgreSqlInboxRuns>();

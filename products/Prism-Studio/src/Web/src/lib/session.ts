@@ -3,6 +3,9 @@
 import { createContext, useContext } from 'react';
 import type { Me, Workspace } from '@/api/pending';
 
+/** The refusal of a workspace's routes to a session opened without a second factor, where the policy in force asks one. */
+export const secondFactorRequired = 'studio.workspace.second_factor_required';
+
 export type Role = 'viewer' | 'builder' | 'admin' | 'owner';
 
 const rank: Readonly<Record<Role, number>> = { viewer: 0, builder: 1, admin: 2, owner: 3 };

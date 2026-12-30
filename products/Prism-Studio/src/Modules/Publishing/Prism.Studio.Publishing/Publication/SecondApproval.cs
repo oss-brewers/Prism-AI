@@ -8,7 +8,9 @@ namespace Prism.Studio.Publishing.Publication;
 
 /// <summary>A second person for a publication (T6.6): where the workspace's publishing rules ask for one, a publication that passes steps 1 to 6 is
 /// stored as a pending change, listed in the inbox under <c>st:</c>, and applied by the decision of an approver who is not the publisher; a
-/// rejection publishes nothing. Approvers are those the policy names (subjects or groups), or every member who may publish.</summary>
+/// rejection publishes nothing. Approvers are those the policy names (subjects or groups), or every member who may publish. A publication that
+/// names apps to set live (<c>setLive</c>) records them, checked as the publisher, and its approval publishes and sets them live in one transaction,
+/// each app's history naming the publisher as who asked and the approver as who approved.</summary>
 public sealed class SecondApproval(Publisher publisher, StudioDataSource source, IWorkspaceContext context, IPolicyReader policies, TimeProvider time) : IPendingChanges
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
@@ -25,10 +27,17 @@ public sealed class SecondApproval(Publisher publisher, StudioDataSource source,
             return check.Error!;
         }
 
+        // What was asked, as the inbox shows it: the apps to set live, by slug, when the publication names any.
         var principal = context.RequirePrincipal();
+        var asked = new System.Text.Json.Nodes.JsonObject { ["draftHash"] = body!.DraftHash, ["notes"] = body.Notes };
+        if (check.Value!.Count > 0)
+        {
+            asked["setLive"] = new System.Text.Json.Nodes.JsonArray([.. check.Value.Select(app => (System.Text.Json.Nodes.JsonNode?)app)]);
+        }
+
         var change = new PendingChange(Guid.CreateVersion7(time.GetUtcNow()), "publication", solution, design, principal.Subject, time.GetUtcNow())
         {
-            Request = JsonSerializer.SerializeToElement(new { draftHash = body!.DraftHash, notes = body.Notes }, Web),
+            Request = JsonSerializer.SerializeToElement(asked, Web),
         };
         await using var tx = await source.BeginForAsync(principal.Workspace, ct);
         await using var insert = tx.Command("""
@@ -134,13 +143,18 @@ public sealed class SecondApproval(Publisher publisher, StudioDataSource source,
             return change with { CanDecide = false };
         }
 
-        // Applied by the approver: the publication's own checks run again, against the draft as it is now.
+        // Applied by the approver: the publication's own checks run again, against the draft as it is now. The apps the publisher asked to set
+        // live go live in the publication's transaction, for the publisher and approved by this person.
         var request = change.Request!.Value;
+        IReadOnlyList<string>? setLive = request.TryGetProperty("setLive", out var apps) && apps.ValueKind == JsonValueKind.Array
+            ? [.. apps.EnumerateArray().Where(app => app.ValueKind == JsonValueKind.String).Select(app => app.GetString()!)]
+            : null;
         var published = await publisher.PublishAsync(change.Solution, change.Design, new PublishBody
         {
             DraftHash = request.GetProperty("draftHash").GetString(),
             Notes = request.TryGetProperty("notes", out var notes) && notes.ValueKind == JsonValueKind.String ? notes.GetString() : null,
-        }, null, ct);
+            SetLive = setLive,
+        }, null, ct, setLive is { Count: > 0 } ? new PublicationLiveRequester(change.RequestedBy) : null);
         await using (var tx = await source.BeginForAsync(principal.Workspace, ct))
         {
             await using var outcome = tx.Command("UPDATE prism_studio.pending_changes SET outcome = @outcome WHERE id = @id");
@@ -148,7 +162,7 @@ public sealed class SecondApproval(Publisher publisher, StudioDataSource source,
             outcome.Parameters.Add(new NpgsqlParameter("outcome", NpgsqlTypes.NpgsqlDbType.Jsonb)
             {
                 Value = JsonSerializer.Serialize(published.IsSuccess
-                    ? (object)new { version = published.Value!.Version.Number, unchanged = published.Value.Unchanged }
+                    ? (object)new { version = published.Value!.Version.Number, unchanged = published.Value.Unchanged, live = published.Value.Live?.Select(l => l.App) }
                     : new { error = published.Error!.Code }, Web),
             });
             await outcome.ExecuteNonQueryAsync(ct);

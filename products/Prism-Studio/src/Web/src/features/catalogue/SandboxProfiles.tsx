@@ -2,6 +2,7 @@
 // "Outside policy" with the rule, and a try pane that runs code where the deployment has the capability. An administrator adds and changes a
 // profile within the policy in force (its least isolation and widest limits are shown beside each field, and a value beyond them is refused
 // here as the server refuses it), checks the isolation the provider gives, and deletes a profile after a confirmation that says what stops.
+// A profile shows the live versions that pin it; the confirmation names them, and so does the server's refusal while one still does.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AddRegular, DeleteRegular, EditRegular, PlayRegular, ShieldCheckmarkRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
@@ -19,6 +20,7 @@ import {
 } from '@/ui/primitives';
 import { EmptyState, ErrorState, SkeletonRows } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { DesignLinks, namesOf } from '@/ui/UsedByLinks';
 
 const useStyles = makeStyles({
   grid: { display: 'grid', gap: tokens.spacingHorizontalL, gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', alignItems: 'start' },
@@ -28,6 +30,7 @@ const useStyles = makeStyles({
   pair: { display: 'grid', gap: tokens.spacingHorizontalM, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' },
   pre: { margin: 0, fontFamily: tokens.fontFamilyMonospace, fontSize: tokens.fontSizeBase200, whiteSpace: 'pre-wrap', backgroundColor: tokens.colorNeutralBackground3, padding: tokens.spacingHorizontalS, borderRadius: tokens.borderRadiusMedium },
   toolbar: { display: 'flex', gap: tokens.spacingHorizontalS, marginBlockEnd: tokens.spacingVerticalM },
+  muted: { color: tokens.colorNeutralForeground3 },
 });
 
 type Profile = components['schemas']['SandboxProfileView'];
@@ -282,6 +285,8 @@ export function Sandboxes() {
   const policy = useQuery({ queryKey: key(ws, 'policy', 'view'), enabled: canChange, queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/policy', { signal, params: { path: { workspace: ws } } })).data! });
   const [editing, setEditing] = useState<{ profile: Profile | null } | null>(null);
   const [deleting, setDeleting] = useState<Profile | null>(null);
+  // The live versions the server named when it refused a deletion: fresher than the list's.
+  const [refusedFor, setRefusedFor] = useState<string[] | null>(null);
   if (profiles.isPending) return <SkeletonRows rows={2} label={t('app.loading')} />;
   if (profiles.error) return <ErrorState error={profiles.error} onRetry={() => void profiles.refetch()} />;
   const list = profiles.data ?? [];
@@ -309,7 +314,7 @@ export function Sandboxes() {
                         <Button appearance="subtle" icon={<EditRegular />} disabled={policy.isPending} onClick={() => setEditing({ profile: p })} />
                       </Tooltip>
                       <Tooltip content={t('catalogue.sandboxProfile.deleteNamed', { name: p.slug })} relationship="label">
-                        <Button appearance="subtle" icon={<DeleteRegular />} onClick={() => setDeleting(p)} />
+                        <Button appearance="subtle" icon={<DeleteRegular />} onClick={() => { setRefusedFor(null); setDeleting(p); }} />
                       </Tooltip>
                     </>
                   )}
@@ -325,6 +330,9 @@ export function Sandboxes() {
                 time: seconds(p) !== undefined ? formatDuration(seconds(p)! * 1000) : String(p.limits?.wallClock ?? '—'),
               })}</Caption1>
               <Caption1>{p.allowedDestinations.length > 0 ? t('catalogue.sandboxes.destinations', { list: p.allowedDestinations.join(', ') }) : t('catalogue.sandboxes.noNetwork')}</Caption1>
+              {p.usedBy != null && (p.usedBy.length > 0
+                ? <Caption1>{t('catalogue.sandboxProfile.usedBy')} <DesignLinks workspace={ws} items={p.usedBy} /></Caption1>
+                : <Caption1 className={styles.muted}>{t('catalogue.sandboxProfile.unused')}</Caption1>)}
               {canChange && capabilities.data?.sandbox === true && <Probe ws={ws} profile={p} />}
               {canChange && capabilities.data?.sandbox === true && p.withinPolicy !== false && <TryPane ws={ws} slug={p.slug} />}
             </Card>
@@ -339,14 +347,21 @@ export function Sandboxes() {
           try {
             await api.DELETE('/api/v1/workspaces/{workspace}/sandboxes/{slug}', { params: { path: { workspace: ws, slug } } });
           } catch (error) {
-            // Gone already (another administrator deleted it): the list is read again.
-            if (isApiError(error, 'studio.not_found')) void client.invalidateQueries({ queryKey: key(ws, 'sandboxes') });
+            // Gone already (another administrator deleted it), or a live version pins it now: the list is read again, and the refusal's
+            // versions are named.
+            if (isApiError(error, 'studio.catalogue.in_use')) setRefusedFor(namesOf(error.problem.details?.versions));
+            if (isApiError(error, 'studio.not_found') || isApiError(error, 'studio.catalogue.in_use')) void client.invalidateQueries({ queryKey: key(ws, 'sandboxes') });
             throw error;
           }
           void client.invalidateQueries({ queryKey: key(ws, 'sandboxes') });
           notify.success(t('catalogue.sandboxProfile.deleted', { name: slug }));
         }}>
         <Text>{t('catalogue.sandboxProfile.deleteBody')}</Text>
+        {(refusedFor ?? deleting?.usedBy ?? []).length > 0 && (
+          <MessageBar intent="warning" layout="multiline">
+            <MessageBarBody>{t('catalogue.sandboxProfile.inUse')} <DesignLinks workspace={ws} items={refusedFor ?? deleting?.usedBy ?? []} /></MessageBarBody>
+          </MessageBar>
+        )}
       </ConfirmDialog>
     </div>
   );

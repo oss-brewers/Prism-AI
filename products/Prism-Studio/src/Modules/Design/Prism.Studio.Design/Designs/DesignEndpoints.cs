@@ -66,6 +66,10 @@ public sealed class DesignEndpoints : IEndpointModule
             .WithName("UnlockDraft").WithSummary("Releases the draft's lock.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status423Locked);
         solutions.MapGet("/{solution}/designs/{design}/draft/history", async (DraftService drafts, string solution, string design, int? limit, CancellationToken ct) => (await drafts.HistoryAsync(solution, design, limit ?? 50, ct)).ToHttpResult())
             .WithName("DraftHistory").WithSummary("The draft's history: a save a minute, for 30 days.").Produces<Page<DraftHistoryView>>();
+        solutions.MapGet("/{solution}/designs/{design}/draft/history/{revision:long}", async (DraftService drafts, string solution, string design, long revision, CancellationToken ct) =>
+                (await drafts.HistoryEntryAsync(solution, design, revision, ct)).ToHttpResult())
+            .WithName("GetDraftHistoryEntry").WithSummary("One save of the draft's history, with its document, to open, compare with the draft and restore.")
+            .Produces<DraftHistoryEntryView>().ProducesProblem(StatusCodes.Status404NotFound);
         solutions.MapGet("/{solution}/designs/{design}/draft/events", EventsAsync)
             .WithName("DraftEvents").WithSummary("The draft's saves and locks, as server-sent events, for a person who has the canvas open read-only.").Produces(StatusCodes.Status200OK, contentType: "text/event-stream");
 
@@ -212,6 +216,10 @@ public static class DesignServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddScoped<SolutionService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IResourceDirectory, DesignResourceDirectory>());
+
+        // The module's part of the search of a workspace (L10, section 8).
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Workspaces.IWorkspaceSearchSource, DesignSearchSource>());
         services.TryAddScoped<DraftService>();
         services.TryAddScoped<VersionService>();
         services.TryAddScoped<ContextTrials>();

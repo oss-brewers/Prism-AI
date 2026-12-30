@@ -1,8 +1,9 @@
 // Evaluation sets set up (T11.5; design 09, section 1.4; design 12, section 6.11): a set made for a design, with the share of cases a run must
 // pass and the model grader's quality graders; its page with its cases in the form of PrismAI.Agents.Evaluation (what the user says, the
-// conversation before it, tags and what is expected), each added or deleted, imported from the component's .json or .jsonl file after the
-// set's cases or in their place, and exported as that file. A member reads sets and their cases; a builder, who may run tests, changes them.
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+// conversation before it, tags and what is expected), each added, changed, switched on or off, or deleted, imported from the component's .json
+// or .jsonl file after the set's cases or in their place, and exported as that file. Changing a case puts the whole case back (the server
+// replaces it), so what the form does not show is sent as it was. A member reads sets and their cases; a builder, who may run tests, changes them.
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AddRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowUploadRegular, BeakerRegular, DeleteRegular, DismissRegular, EditRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,12 +19,12 @@ import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { ConfirmDialog, FormDialog } from '@/ui/Dialogs';
 import { DropZone } from '@/ui/DropZone';
 import {
-  Badge, Button, Caption1, Card, Checkbox, Field, Input, makeStyles, MessageBar, MessageBarBody, Radio, RadioGroup, Select, Subtitle2, Text, Textarea, tokens,
+  Badge, Button, Caption1, Card, Checkbox, Field, Input, makeStyles, MessageBar, MessageBarBody, Radio, RadioGroup, Select, Subtitle2, Switch, Text, Textarea, tokens,
 } from '@/ui/primitives';
 import { EmptyState, ErrorState, SkeletonBlock, SkeletonRows } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
 import { fileNameOf, saveBlob } from './download';
-import { emptyExpect, ExpectEditor, toExpect, useDescribeExpect, useExpectErrors, type ExpectDraft } from '@/forms/ExpectEditor';
+import { ExpectEditor, expectDraft, toExpect, useDescribeExpect, useExpectErrors, type ExpectDraft } from '@/forms/ExpectEditor';
 
 const useStyles = makeStyles({
   back: { display: 'inline-flex', alignItems: 'center', gap: tokens.spacingHorizontalXS, marginBlockEnd: tokens.spacingVerticalM },
@@ -132,34 +133,51 @@ export function SetDialog({ set, onClose, onSaved }: { set: EvaluationSet | null
   );
 }
 
-/** Adds a case: its identifier within the set, what the user says, the conversation before it, its tags and what is expected. */
-function CaseDialog({ set, onClose }: { set: EvaluationSet; onClose: () => void }) {
+/** A case as the server takes it (`PUT .../cases/{key}` replaces the case): its identifier, what the user says, and the conversation, tags and
+ *  expectations it has, each left out only when it has none. */
+function caseBody(item: Pick<EvaluationCase, 'key' | 'input' | 'history' | 'tags' | 'expect'>) {
+  return {
+    id: item.key, input: item.input,
+    ...(item.history.length ? { history: item.history } : {}), ...(item.tags.length ? { tags: item.tags } : {}), ...(item.expect ? { expect: item.expect } : {}),
+  };
+}
+
+/** Adds a case, or changes one (`editing`): its identifier within the set, what the user says, the conversation before it, its tags and what is
+ *  expected. A changed case is put back whole; whether it runs stays as it is. */
+function CaseDialog({ set, editing, onClose }: { set: EvaluationSet; editing?: EvaluationCase; onClose: () => void }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const client = useQueryClient();
   const notify = useNotify();
   const ws = useRequiredWorkspace().slug;
   const expectErrors = useExpectErrors();
-  const [caseKey, setCaseKey] = useState('');
-  const [input, setInput] = useState('');
-  const [history, setHistory] = useState<EvaluationTurn[]>([]);
-  const [tags, setTags] = useState('');
-  const [expect, setExpect] = useState<ExpectDraft>(emptyExpect);
+  const [caseKey, setCaseKey] = useState(editing?.key ?? '');
+  const [input, setInput] = useState(editing?.input ?? '');
+  const [history, setHistory] = useState<EvaluationTurn[]>(editing?.history ?? []);
+  const [tags, setTags] = useState(editing?.tags.join(', ') ?? '');
+  const [expect, setExpect] = useState<ExpectDraft>(() => expectDraft(editing?.expect));
+  // Until the expectations are changed here, a changed case keeps the ones it has, as they are: the component may know a part of `expect`
+  // this form has no field for.
+  const [expectChanged, setExpectChanged] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [expectProblem, setExpectProblem] = useState<string | undefined>();
   const invalid = (field: string) => (errors[field] ? { validationMessage: errors[field], validationState: 'error' as const } : {});
-  const checked = toExpect(expect);
+  const kept = editing !== undefined && !expectChanged;
+  const checked = kept ? { expect: editing.expect, errors: {} } : toExpect(expect);
   return (
-    <FormDialog open title={t('operate.eval.case.newTitle', { name: set.name })} submitLabel={t('operate.eval.case.add')}
+    <FormDialog open title={editing ? t('operate.eval.case.editTitle', { key: editing.key }) : t('operate.eval.case.newTitle', { name: set.name })}
+      submitLabel={editing ? t('operate.eval.case.save') : t('operate.eval.case.add')}
       submitDisabled={caseKey.trim() === '' || input.trim() === '' || history.some((h) => h.text.trim() === '')} onClose={onClose}
       onSubmit={async () => {
         if (Object.keys(checked.errors).length > 0) return false;
-        const body = {
-          id: caseKey.trim(), input,
-          ...(history.length ? { history } : {}), ...(commas(tags).length ? { tags: commas(tags) } : {}), ...(checked.expect ? { expect: checked.expect } : {}),
-        };
+        const body = caseBody({ key: caseKey.trim(), input, history, tags: commas(tags), expect: checked.expect });
         try {
-          await api.POST('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases', { params: { path: { workspace: ws, set: set.slug } }, body });
+          if (editing) {
+            // Another identifier renames the case; `enabled` is left out, so whether the case runs stays.
+            await api.PUT('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases/{key}', { params: { path: { workspace: ws, set: set.slug, key: editing.key } }, body });
+          } else {
+            await api.POST('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases', { params: { path: { workspace: ws, set: set.slug } }, body });
+          }
         } catch (e) {
           if (isApiError(e, 'studio.evaluation.case_exists')) {
             setErrors({ key: t('operate.eval.case.exists') });
@@ -174,7 +192,7 @@ function CaseDialog({ set, onClose }: { set: EvaluationSet; onClose: () => void 
           return false;
         }
         void client.invalidateQueries({ queryKey: key(ws, 'evaluation') });
-        notify.success(t('operate.eval.case.added', { key: caseKey.trim() }));
+        notify.success(editing ? t('operate.eval.case.changed', { key: caseKey.trim() }) : t('operate.eval.case.added', { key: caseKey.trim() }));
         return true;
       }}>
       <Field label={t('operate.eval.case.key')} hint={t('operate.eval.case.keyHint')} required {...invalid('key')}>
@@ -208,7 +226,7 @@ function CaseDialog({ set, onClose }: { set: EvaluationSet; onClose: () => void 
       <Field label={t('operate.eval.case.tags')} hint={t('operate.eval.case.tagsHint')}>
         <Input value={tags} onChange={(_, d) => setTags(d.value)} />
       </Field>
-      <ExpectEditor value={expect} onChange={(next) => { setExpect(next); setExpectProblem(undefined); }} errors={expectErrors(checked.errors)} problem={expectProblem} />
+      <ExpectEditor value={expect} onChange={(next) => { setExpect(next); setExpectChanged(true); setExpectProblem(undefined); }} errors={expectErrors(checked.errors)} problem={expectProblem} />
     </FormDialog>
   );
 }
@@ -266,7 +284,9 @@ function ImportDialog({ set, onClose }: { set: EvaluationSet; onClose: () => voi
   );
 }
 
-function CaseCard({ ws, item, canChange, onDelete }: { ws: string; item: EvaluationCase; canChange: boolean; onDelete: () => void }) {
+function CaseCard({ ws, item, canChange, switching, onSwitch, onEdit, onDelete }: {
+  ws: string; item: EvaluationCase; canChange: boolean; switching: boolean; onSwitch: (enabled: boolean) => void; onEdit: () => void; onDelete: () => void;
+}) {
   const { t } = useTranslation();
   const styles = useStyles();
   const describe = useDescribeExpect();
@@ -278,7 +298,13 @@ function CaseCard({ ws, item, canChange, onDelete }: { ws: string; item: Evaluat
           {!item.enabled && <Badge appearance="tint" color="subtle">{t('operate.eval.case.notRun')}</Badge>}
           {item.tags.map((tag) => <Badge key={tag} appearance="outline">{tag}</Badge>)}
         </span>
-        {canChange && <Button appearance="subtle" icon={<DeleteRegular />} aria-label={t('operate.eval.case.deleteNamed', { key: item.key })} onClick={onDelete} />}
+        {canChange && (
+          <span className={styles.row}>
+            <Switch checked={item.enabled} disabled={switching} label={t('operate.eval.case.runNamed', { key: item.key })} onChange={(_, d) => onSwitch(d.checked)} />
+            <Button appearance="subtle" icon={<EditRegular />} aria-label={t('operate.eval.case.editNamed', { key: item.key })} onClick={onEdit} />
+            <Button appearance="subtle" icon={<DeleteRegular />} aria-label={t('operate.eval.case.deleteNamed', { key: item.key })} onClick={onDelete} />
+          </span>
+        )}
       </div>
       <Text className={styles.grow}>{item.input}</Text>
       {item.history.length > 0 && <Caption1 className={styles.muted}>{t('operate.eval.case.after', { count: item.history.length })}</Caption1>}
@@ -318,6 +344,18 @@ export function EvaluationSetPage() {
   });
   const [dialog, setDialog] = useState<'edit' | 'case' | 'import' | 'delete' | null>(null);
   const [deletingCase, setDeletingCase] = useState<EvaluationCase | null>(null);
+  const [editingCase, setEditingCase] = useState<EvaluationCase | null>(null);
+  // Switching a case on or off puts the case back as it is with `enabled` beside it: undone by the switch itself, so not confirmed.
+  const switchCase = useMutation({
+    mutationFn: async ({ item, enabled }: { item: EvaluationCase; enabled: boolean }) => {
+      await api.PUT('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases/{key}', {
+        params: { path: { workspace: ws, set: slug, key: item.key } }, body: { ...caseBody(item), enabled },
+      });
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: key(ws, 'evaluation', 'set', slug, 'cases') }),
+    // A case someone else deleted or renamed meanwhile: the refusal is said, and the cases are read again.
+    onError: (error) => { notify.error(error); void client.invalidateQueries({ queryKey: key(ws, 'evaluation', 'set', slug, 'cases') }); },
+  });
   const [inUse, setInUse] = useState<string | null>(null);
   const [exporting, setExporting] = useState<unknown>(null);
 
@@ -376,13 +414,19 @@ export function EvaluationSetPage() {
               ) : <EmptyState icon={BeakerRegular} title={t('operate.eval.case.none')} compact />
             ) : (
               <ul className={styles.list} aria-label={t('operate.eval.case.listOf', { name: s.name })}>
-                {items.map((c) => <li key={c.id}><CaseCard ws={ws} item={c} canChange={canChange} onDelete={() => setDeletingCase(c)} /></li>)}
+                {items.map((c) => (
+                  <li key={c.id}>
+                    <CaseCard ws={ws} item={c} canChange={canChange} switching={switchCase.isPending && switchCase.variables.item.id === c.id}
+                      onSwitch={(enabled) => switchCase.mutate({ item: c, enabled })} onEdit={() => setEditingCase(c)} onDelete={() => setDeletingCase(c)} />
+                  </li>
+                ))}
               </ul>
             )}
         {cases.hasNextPage && <Button style={{ marginBlockStart: tokens.spacingVerticalM }} disabled={cases.isFetchingNextPage} onClick={() => void cases.fetchNextPage()}>{t('operate.eval.case.more')}</Button>}
       </section>
       {dialog === 'edit' && <SetDialog set={s} onClose={() => setDialog(null)} onSaved={(saved) => { client.setQueryData(key(ws, 'evaluation', 'set', slug), saved); notify.success(t('operate.eval.saved', { name: saved.name })); }} />}
       {dialog === 'case' && <CaseDialog set={s} onClose={() => setDialog(null)} />}
+      {editingCase && <CaseDialog key={editingCase.id} set={s} editing={editingCase} onClose={() => setEditingCase(null)} />}
       {dialog === 'import' && <ImportDialog set={s} onClose={() => setDialog(null)} />}
       <ConfirmDialog open={dialog === 'delete'} title={t('operate.eval.deleteTitle', { name: s.name })} confirmLabel={t('operate.eval.delete')} danger onClose={() => setDialog(null)}
         onConfirm={async () => {

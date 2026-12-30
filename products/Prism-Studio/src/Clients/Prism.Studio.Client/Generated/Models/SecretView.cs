@@ -40,6 +40,14 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public string Kind { get; set; }
 #endif
+        /// <summary>The managedBy property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Prism.Studio.Client.Generated.Models.SecretManager? ManagedBy { get; set; }
+#nullable restore
+#else
+        public global::Prism.Studio.Client.Generated.Models.SecretManager ManagedBy { get; set; }
+#endif
         /// <summary>The name property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -81,6 +89,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "createdBy", n => { CreatedBy = n.GetStringValue(); } },
                 { "description", n => { Description = n.GetStringValue(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
+                { "managedBy", n => { ManagedBy = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.SecretManager>(global::Prism.Studio.Client.Generated.Models.SecretManager.CreateFromDiscriminatorValue); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "updatedAt", n => { UpdatedAt = n.GetDateTimeOffsetValue(); } },
                 { "version", n => { Version = n.GetIntValue(); } },
@@ -97,6 +106,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteStringValue("createdBy", CreatedBy);
             writer.WriteStringValue("description", Description);
             writer.WriteStringValue("kind", Kind);
+            writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.SecretManager>("managedBy", ManagedBy);
             writer.WriteStringValue("name", Name);
             writer.WriteDateTimeOffsetValue("updatedAt", UpdatedAt);
             writer.WriteIntValue("version", Version);

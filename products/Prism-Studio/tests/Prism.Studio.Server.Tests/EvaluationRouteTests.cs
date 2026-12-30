@@ -218,6 +218,65 @@ public sealed class EvaluationRouteTests(PostgreSqlFixture postgres)
         (await live.Ada.SendAsync(HttpMethod.Get, $"{Sets}/no-such-set/runs")).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task A_case_is_replaced_in_its_place_and_switched_off_and_a_wrong_one_is_refused()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var live = await LiveApp.CreateAsync(rig, versions: 1, live: null);
+        var set = await SetAsync(live);
+        (await live.Ada.SendAsync(HttpMethod.Post, $"{set}/cases", new { id = "second", input = "Bye." })).Response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var (_, before) = await live.Ada.SendAsync(HttpMethod.Get, $"{set}/cases");
+        var id = before.GetProperty("items")[0].GetProperty("id").GetString();
+
+        // The same body as adding, checked the same way; enabled is a boolean; another case's identifier is taken; a case the set has not is not found.
+        var (notObject, why) = await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/first", new[] { 1 });
+        notObject.StatusCode.Should().Be(HttpStatusCode.BadRequest, why.ToString());
+        var (unknownKey, invalid) = await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/first", new { id = "first", input = "Hello.", colour = "red" });
+        unknownKey.StatusCode.Should().Be(HttpStatusCode.BadRequest, invalid.ToString());
+        invalid.GetProperty("code").GetString().Should().Be("studio.evaluation.invalid");
+        var (notBoolean, flag) = await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/first", new { input = "Hello.", enabled = "no" });
+        notBoolean.StatusCode.Should().Be(HttpStatusCode.BadRequest, flag.ToString());
+        flag.GetProperty("errors")[0].GetProperty("field").GetString().Should().Be("enabled");
+        var (taken, conflict) = await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/first", new { id = "second", input = "Hello." });
+        taken.StatusCode.Should().Be(HttpStatusCode.Conflict, conflict.ToString());
+        conflict.GetProperty("code").GetString().Should().Be("studio.evaluation.case_exists");
+        conflict.GetProperty("details").GetProperty("case").GetString().Should().Be("second");
+        (await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/nowhere", new { input = "Hello." })).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await live.Ada.SendAsync(HttpMethod.Put, $"{Sets}/no-such-set/cases/first", new { input = "Hello." })).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        var (vic, vicId) = await SignUpAsync(rig, "Vic");
+        await MemberAsync(rig, vicId, "viewer");
+        (await vic.SendAsync(HttpMethod.Put, $"{set}/cases/first", new { input = "Mine.", enabled = false })).Response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // Replaced in its place: the case keeps its identifier of Studio's and its place in the set; without enabled it runs as it did.
+        var (replaced, view) = await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/first",
+            new { id = "greeting", input = "Good morning.", tags = new[] { "smoke" }, expect = new { status = "completed" } });
+        replaced.StatusCode.Should().Be(HttpStatusCode.OK, view.ToString());
+        (view.GetProperty("id").GetString(), view.GetProperty("key").GetString(), view.GetProperty("input").GetString(), view.GetProperty("enabled").GetBoolean())
+            .Should().Be((id, "greeting", "Good morning.", true));
+        view.GetProperty("tags").EnumerateArray().Select(t => t.GetString()).Should().Equal("smoke");
+        view.GetProperty("expect").GetProperty("status").GetString().Should().Be("completed");
+
+        // Switched off, by its identifier of Studio's as well as by its key, with the body the list gave; the case stays where it was.
+        var (off, disabled) = await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/{id}", new { input = "Good morning.", enabled = false });
+        off.StatusCode.Should().Be(HttpStatusCode.OK, disabled.ToString());
+        (disabled.GetProperty("key").GetString(), disabled.GetProperty("enabled").GetBoolean()).Should().Be(("greeting", false));
+        (!disabled.TryGetProperty("expect", out var gone) || gone.ValueKind == JsonValueKind.Null).Should().BeTrue("a replacement holds what is sent, and no more");
+        var (_, listed) = await live.Ada.SendAsync(HttpMethod.Get, $"{set}/cases");
+        listed.GetProperty("items").EnumerateArray().Select(c => (c.GetProperty("key").GetString(), c.GetProperty("enabled").GetBoolean()))
+            .Should().Equal(("greeting", false), ("second", true));
+
+        // A case switched off is not run: with every case off, the set has none to run.
+        (await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/second", new { input = "Bye.", enabled = false })).Response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var (none, nothing) = await live.Ada.SendAsync(HttpMethod.Post, $"{set}/runs", new { version = 1 });
+        none.StatusCode.Should().Be(HttpStatusCode.BadRequest, nothing.ToString());
+        nothing.GetProperty("errors")[0].GetProperty("field").GetString().Should().Be("set");
+        (await live.Ada.SendAsync(HttpMethod.Put, $"{set}/cases/second", new { input = "Bye.", enabled = true })).Body.GetProperty("enabled").GetBoolean().Should().BeTrue();
+
+        var edits = (await RecordsAsync(rig, "studio.evaluation.cases_changed")).Where(e => e.Details!["change"] == "edited").ToList();
+        edits.Should().HaveCount(4);
+        edits.Select(e => (e.Details!["case"], e.Details!["enabled"])).Should().BeEquivalentTo([("greeting", "true"), ("greeting", "false"), ("second", "false"), ("second", "true")]);
+    }
+
     private static async Task<List<Planes.AuditEntry>> RecordsAsync(ServerRig rig, string action) =>
         [.. (await rig.Agents.QueryAuditAsync(new Principal(ServerRig.Acme, "user:ada", PrincipalKind.User).WithPermissions(["audit.read"]), new Planes.AuditQuery { Limit = 500 }, Ct))
             .Records.Select(r => r.Entry).Where(e => e.Action == action)];

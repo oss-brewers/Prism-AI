@@ -14,7 +14,8 @@ namespace Prism.Studio.Catalogue.Reading;
 /// visitor may not. A tool or an MCP server switched off is not permitted; an MCP server whose list was never accepted, or whose list last read
 /// differs from the accepted one, answers its two hashes for the resolver to refuse (<c>studio.mcp.tools_changed</c>). As validation reads it
 /// (<see cref="ICatalogueIndexReader"/>), it lists the tools and the MCP servers in full and the names of the credentials and secrets.</summary>
-public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext workspace, ToolStore tools, McpServerStore? mcp = null) : ICatalogueReader, ICatalogueIndexReader
+public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext workspace, ToolStore tools, McpServerStore? mcp = null, IPermissionService? permissions = null)
+    : ICatalogueReader, ICatalogueIndexReader
 {
     /// <inheritdoc />
     public async ValueTask<Lookup<ToolPlan>> FindToolAsync(string slug, CancellationToken ct)
@@ -29,7 +30,7 @@ public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext w
         return (rows.Count > 0 ? rows[0] : null) switch
         {
             null => Lookup.Missing<ToolPlan>(),
-            { Enabled: true } row when row.SharedWith(principal.Subject) => Lookup.Found(row.Plan),
+            { Enabled: true } row when await CatalogueResources.SeesAsync(workspace, permissions, row, ct) => Lookup.Found(row.Plan),
             _ => Lookup.NotPermitted<ToolPlan>(),
         };
     }
@@ -55,6 +56,15 @@ public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext w
         }
 
         var member = Member();
+        var seen = new HashSet<Guid>();
+        foreach (var row in rows)
+        {
+            if (member && await CatalogueResources.SeesAsync(workspace, permissions, row, ct))
+            {
+                seen.Add(row.Id);
+            }
+        }
+
         var servers = mcp is null ? [] : await mcp.ReadAsync(principal.Workspace, null, ct);
         var kinds = new HashSet<string>(StringComparer.Ordinal) { "tool" };
         if (mcp is not null)
@@ -68,7 +78,7 @@ public sealed class CatalogueReader(StudioDataSource source, IWorkspaceContext w
             Secrets = secrets,
             Items = [.. rows.Select(r => new CatalogueListingItem("tool", r.Slug)
             {
-                Usable = member && r.Enabled && r.SharedWith(principal.Subject),
+                Usable = r.Enabled && seen.Contains(r.Id),
                 ModelNames = [r.Descriptor.Name],
                 Risk = r.Descriptor.Risk,
                 Host = HostOf(r),

@@ -41,6 +41,12 @@ public static class CatalogueServiceCollectionExtensions
         services.TryAddSingleton<ICatalogueReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
         services.TryAddSingleton<ICatalogueIndexReader>(sp => sp.GetRequiredService<Reading.CatalogueReader>());
         services.TryAddSingleton<ICataloguePackaging, Packaging.CataloguePackaging>();
+
+        // The catalogue items and context bindings a grant names (L08, section 3.2).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IResourceDirectory, CatalogueResourceDirectory>());
+
+        // The module's part of the search of a workspace (L10, section 8).
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Workspaces.IWorkspaceSearchSource, Reading.CatalogueSearchSource>());
         services.AddEndpointModule<GuardrailEndpoints>();
         services.AddEndpointModule<SandboxEndpoints>();
         services.AddEndpointModule<PromptEndpoints>();

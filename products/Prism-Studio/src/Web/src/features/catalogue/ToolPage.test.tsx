@@ -1,5 +1,6 @@
 // A tool's page (design 12, section 6.9): its descriptor, source settings, credential and Test; a change sent back whole; switched off with Undo;
-// deleted after a confirmation, and refused while a live version uses it; a built-in tool only switched; a builder reads and tries it.
+// deleted after a confirmation, and refused while a live version uses it; a built-in tool only switched; a builder reads and tries it; an
+// imported tool's server shown, sent back as it was, and changed to an address an administrator gives.
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -44,7 +45,7 @@ describe('ToolPage', () => {
     expect(parsePlacement(undefined)).toEqual({ kind: 'bearer' });
     const lookup = asToolDetail(db.find('tools', 'lookup-order') as never);
     expect(toolBody(lookup, { name: 'Lookup order', description: 'x', risk: 'ReadOnly', credential: '', placement: { kind: 'bearer' }, timeoutSeconds: 30, inputSchema: { type: 'object' }, sharing: 'workspace' }))
-      .toMatchObject({ source: 'openapi', document: 'a'.repeat(64), operation: 'getOrder', credential: null, timeoutSeconds: 30 });
+      .toMatchObject({ source: 'openapi', document: 'a'.repeat(64), operation: 'getOrder', server: 'https://api.example.com', credential: null, timeoutSeconds: 30 });
     server.use(http.put(/\/tools\/lookup-order$/, () => HttpResponse.json({
       type: 'x', title: 'Invalid', status: 400, code: 'studio.validation', detail: 'Invalid', errors: [{ field: 'timeoutSeconds', code: 'invalid', message: 'A call\'s time limit is 1 to 600 seconds.' }],
     }, { status: 400, headers: { 'Content-Type': 'application/problem+json' } })));
@@ -56,6 +57,60 @@ describe('ToolPage', () => {
     await user.click(within(form).getByRole('button', { name: 'Save' }));
     expect(await within(form).findByText('A call\'s time limit is 1 to 600 seconds.')).toBeInTheDocument();
     expect(within(form).getByText('Some fields need your attention.')).toBeInTheDocument();
+  });
+
+  it('shows an imported tool\'s server, sends it back as it was, and takes another address in its place', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.use(http.put(/\/tools\/lookup-order$/, async ({ request }) => { sent.push(await request.clone().json() as Record<string, unknown>); }));
+    const { user } = renderApp('/w/default/catalogue/tools/lookup-order');
+    const overview = await screen.findByRole('region', { name: 'Lookup order' });
+    expect(overview).toHaveTextContent('From an OpenAPI description: the operation getOrder, at the server https://api.example.com');
+    const form = screen.getByRole('form', { name: 'Its registration' });
+    expect(within(form).getByRole('textbox', { name: 'Server' })).toHaveValue('https://api.example.com');
+
+    // A change that leaves the server alone sends the one the tool was registered with, not the description's first.
+    const description = within(form).getByRole('textbox', { name: /^Description/ });
+    await user.clear(description);
+    await user.type(description, 'Finds an order.');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ source: 'openapi', operation: 'getOrder', server: 'https://api.example.com', description: 'Finds an order.' });
+
+    // Another address in its place: checked here, then sent and shown.
+    const again = await screen.findByRole('form', { name: 'Its registration' });
+    const address = within(again).getByRole('textbox', { name: 'Server' });
+    await user.clear(address);
+    await user.click(within(again).getByRole('button', { name: 'Save' }));
+    expect(await within(again).findByText("Give the server's address, starting with http:// or https://.")).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+    await user.type(address, 'https://eu.api.example.com');
+    await user.click(within(again).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ server: 'https://eu.api.example.com' });
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Lookup order' })).toHaveTextContent('at the server https://eu.api.example.com'));
+    expect(db.find('tools', 'lookup-order')).toMatchObject({ origin: { kind: 'openapi', operation: 'getOrder', server: 'https://eu.api.example.com' } });
+  });
+
+  it('places the server\'s refusal of an imported tool\'s server on its field, and leaves a tool without a recorded server alone', async () => {
+    server.use(http.put(/\/tools\/lookup-order$/, () => HttpResponse.json({
+      type: 'x', title: 'Invalid', status: 400, code: 'studio.validation', detail: 'Invalid',
+      errors: [{ field: 'server', code: 'invalid', message: "The description names no absolute http or https server: give the server's address." }],
+    }, { status: 400, headers: { 'Content-Type': 'application/problem+json' } })));
+    const { user } = renderApp('/w/default/catalogue/tools/lookup-order');
+    const form = await screen.findByRole('form', { name: 'Its registration' });
+    const address = within(form).getByRole('textbox', { name: 'Server' });
+    await user.clear(address);
+    await user.type(address, 'https://nowhere.example.com');
+    await user.click(within(form).getByRole('button', { name: 'Save' }));
+    expect(await within(form).findByText("The description names no absolute http or https server: give the server's address.")).toBeInTheDocument();
+
+    // A tool registered before the server was recorded: none is shown, and none is sent, so the server keeps the one it works out.
+    const refund = asToolDetail(db.find('tools', 'issue-refund') as never);
+    expect(refund.origin?.server).toBeUndefined();
+    const body = toolBody(refund, { name: 'Issue refund', description: 'x', risk: 'StateChanging', credential: '', placement: { kind: 'bearer' }, timeoutSeconds: 30, inputSchema: { type: 'object' }, sharing: 'workspace' });
+    expect(body).not.toHaveProperty('server');
+    expect(toolBody(refund, { name: 'Issue refund', description: 'x', risk: 'StateChanging', credential: '', placement: { kind: 'bearer' }, timeoutSeconds: 30, inputSchema: { type: 'object' }, sharing: 'workspace', server: ' https://pay.example.com ' }))
+      .toMatchObject({ server: 'https://pay.example.com' });
   });
 
   it('switches a tool off with Undo, and refuses to delete one a live version uses', async () => {

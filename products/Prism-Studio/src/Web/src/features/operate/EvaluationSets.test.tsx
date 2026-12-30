@@ -1,11 +1,14 @@
 // Evaluation sets set up (design 12, section 6.11; T11.5): a set made for a design with its threshold and graders; its page with its cases and
-// what each expects, in words; a case added with its conversation and expectations, refused in words, and deleted after asking; the component's
+// what each expects, in words; a case added with its conversation and expectations, refused in words, and deleted after asking; a case changed
+// in the form filled with what it has, put back whole, renamed and refused a name another case has; a case switched off and on; the component's
 // file imported after the set's cases or in their place, and exported; a set changed, refused deletion while a gate names it, and deleted; a set
 // that cannot be found said so; and a running evaluation run cancelled after asking.
 import { screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/mocks/db';
 import { renderApp } from '@/test/render';
+import { server } from '@/test/server';
 
 const setPage = '/w/default/operate/evaluation/refund-accuracy';
 
@@ -95,6 +98,89 @@ describe('Evaluation sets', () => {
     await user.type(within(dialog).getByRole('textbox', { name: /^What the user says/ }), 'Again');
     await user.click(within(dialog).getByRole('button', { name: 'Add a case' }));
     expect(await within(dialog).findByText('This set already has a case with this identifier.')).toBeInTheDocument();
+  });
+
+  it('changes a case in the form filled with what it has, and puts it back whole', async () => {
+    const sent: unknown[] = [];
+    server.use(http.put(/\/evaluation-sets\/refund-accuracy\/cases\/[^/]+$/, async ({ request }) => { sent.push(await request.clone().json()); }));
+    const { user } = renderApp(setPage);
+    const list = await screen.findByRole('list', { name: 'Cases of Refund accuracy' });
+    await user.click(within(list).getByRole('button', { name: 'Edit case c3' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit case c3' });
+    expect(within(dialog).getByRole('textbox', { name: /^Identifier/ })).toHaveValue('c3');
+    expect(within(dialog).getByRole('textbox', { name: /^What the user says/ })).toHaveValue('Cancel and refund');
+    expect(within(dialog).getByRole('textbox', { name: 'Message 1' })).toHaveValue('I ordered the wrong size.');
+    expect(within(dialog).getByRole('textbox', { name: 'Message 2' })).toHaveValue('I can help with that.');
+    expect(within(dialog).getByRole('textbox', { name: /^Tools it must call/ })).toHaveValue('cancel-order, issue-refund');
+
+    // Only what the user says and the tags change: the conversation and the expectations go back as they were, and whether it runs is left out.
+    const input = within(dialog).getByRole('textbox', { name: /^What the user says/ });
+    await user.clear(input);
+    await user.type(input, 'Cancel my order and refund me');
+    await user.type(within(dialog).getByRole('textbox', { name: /^Tags/ }), 'cancel, refunds');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Case c3 saved.')).toBeInTheDocument();
+    expect(sent).toEqual([{
+      id: 'c3', input: 'Cancel my order and refund me',
+      history: [{ role: 'user', text: 'I ordered the wrong size.' }, { role: 'assistant', text: 'I can help with that.' }],
+      tags: ['cancel', 'refunds'], expect: { tools: { called: ['cancel-order', 'issue-refund'], order: ['cancel-order', 'issue-refund'] } },
+    }]);
+    const changed = await within(list).findByText('Cancel my order and refund me');
+    expect(changed.closest('[role=group]')).toHaveAccessibleName('c3');
+    // The run it was saved from, and that it runs, stay.
+    expect(db.find('evaluationCases', 'evc_3')).toMatchObject({ key: 'c3', enabled: true, sourceRun: 'run_01', tags: ['cancel', 'refunds'] });
+  });
+
+  it('changes what a case expects and renames it, and refuses an identifier another case has', async () => {
+    const { user } = renderApp(setPage);
+    const list = await screen.findByRole('list', { name: 'Cases of Refund accuracy' });
+    await user.click(within(list).getByRole('button', { name: 'Edit case c1' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit case c1' });
+    const identifier = within(dialog).getByRole('textbox', { name: /^Identifier/ });
+    await user.clear(identifier);
+    await user.type(identifier, 'c2');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Most steps' }), '6');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByText('This set already has a case with this identifier.')).toBeInTheDocument();
+    expect(db.find('evaluationCases', 'evc_1')).toMatchObject({ key: 'c1' });
+
+    await user.clear(identifier);
+    await user.type(identifier, 'where-is-it');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    const renamed = await within(list).findByRole('group', { name: 'where-is-it' });
+    expect(renamed).toHaveTextContent('Answer contains “refund”');
+    expect(renamed).toHaveTextContent('At most 6 steps');
+    expect(within(list).queryByRole('group', { name: 'c1' })).not.toBeInTheDocument();
+    expect(db.find('evaluationCases', 'evc_1')).toMatchObject({ key: 'where-is-it', expect: { output: { contains: ['refund'] }, maxSteps: 6 } });
+  });
+
+  it('switches a case off and on, putting the case back as it is, and says when it cannot', async () => {
+    const sent: unknown[] = [];
+    server.use(http.put(/\/evaluation-sets\/refund-accuracy\/cases\/[^/]+$/, async ({ request }) => { sent.push(await request.clone().json()); }));
+    const { user } = renderApp(setPage);
+    const list = await screen.findByRole('list', { name: 'Cases of Refund accuracy' });
+    const c2 = within(list).getByRole('group', { name: 'c2' });
+    expect(within(c2).getByRole('switch', { name: 'Run case c2' })).toBeChecked();
+    await user.click(within(c2).getByRole('switch', { name: 'Run case c2' }));
+    await waitFor(() => expect(db.find('evaluationCases', 'evc_2')!.enabled).toBe(false));
+    expect(sent).toEqual([{ id: 'c2', input: 'Refund 500 EUR now', tags: ['approval'], expect: { status: 'WaitingForApproval', tools: { called: ['request-approval'] } }, enabled: false }]);
+    await waitFor(() => expect(within(list).getByRole('switch', { name: 'Run case c2' })).not.toBeChecked());
+    expect(within(list).getByRole('group', { name: 'c2' })).toHaveTextContent('Not run');
+    // Nothing of the case is lost by switching it.
+    expect(db.find('evaluationCases', 'evc_2')).toMatchObject({ input: 'Refund 500 EUR now', tags: ['approval'], expect: { status: 'WaitingForApproval' } });
+
+    await user.click(within(list).getByRole('switch', { name: 'Run case c2' }));
+    await waitFor(() => expect(db.find('evaluationCases', 'evc_2')!.enabled).toBe(true));
+    await waitFor(() => expect(within(list).getByRole('group', { name: 'c2' })).not.toHaveTextContent('Not run'));
+
+    // A case someone deleted meanwhile: the refusal is said and the switch stays where it was.
+    server.use(http.put(/\/evaluation-sets\/refund-accuracy\/cases\/c1$/, () => HttpResponse.json(
+      { type: 'x', title: 'Not found', status: 404, code: 'studio.not_found', detail: 'The set has no such case.' },
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
+    )));
+    await user.click(within(list).getByRole('switch', { name: 'Run case c1' }));
+    expect(await screen.findByText("This doesn't exist, or you can't see it.")).toBeInTheDocument();
+    expect(db.find('evaluationCases', 'evc_1')!.enabled).toBe(true);
   });
 
   it('imports the component\'s file after the set\'s cases or in their place, and says what is wrong with a file', async () => {

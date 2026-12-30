@@ -344,7 +344,8 @@ public sealed class OpenApiImportTests(PostgreSqlFixture postgres, ToolServiceSt
 
         var get = (await rig.Tools.CreateAsync(new ToolBody { Source = "openapi", Document = read.Document, Operation = "getOrder", Slug = "get-order" }, Ct)).Value;
         get.Source.Should().Be("http", "an imported operation is stored as an http source's settings");
-        get.Origin.Should().Be(new ToolOriginView("openapi", read.Document, "getOrder"));
+        get.Origin.Should().Be(new ToolOriginView("openapi", read.Document, "getOrder") { Server = _stub.Address.ToString().TrimEnd('/') },
+            "the origin names the server the tool was registered with: the description's first when none is given");
         get.Description.Should().Be("Get an order");
         get.InputSchema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).Should().Equal("id");
         var post = (await rig.Tools.CreateAsync(new ToolBody { Source = "openapi", Document = read.Document, Operation = "createOrder", Slug = "create-order" }, Ct)).Value;
@@ -360,6 +361,46 @@ public sealed class OpenApiImportTests(PostgreSqlFixture postgres, ToolServiceSt
         requests.Should().Contain(r => r.Method == "GET" && r.PathAndQuery == "/orders/A%201?verbose=true" && r.Headers["X-Trace"] == "t-1");
         var body = requests.Single(r => r.Method == "POST" && r.PathAndQuery == "/orders").Body;
         JsonElement.Parse(body).Should().Match<JsonElement>(b => b.GetProperty("item").GetString() == "book" && b.GetProperty("quantity").GetInt32() == 2);
+    }
+
+    [Fact]
+    public async Task An_imported_tool_says_which_server_it_was_registered_with_and_an_update_that_names_none_keeps_it()
+    {
+        await using var rig = await ToolRig.CreateAsync(postgres);
+        using var _ = CatalogueRig.As(WorkspaceRole.Admin);
+        const string Second = "https://eu.orders.example/v2";
+        var description = Description(_stub.Address).Replace("\"servers\": [ ", $"\"servers\": [ {{ \"url\": \"https://us.orders.example\" }}, {{ \"url\": \"{Second}\" }}, ", StringComparison.Ordinal);
+        var read = (await rig.Tools.ReadOpenApiAsync(new OpenApiBody { Document = description }, Ct)).Value;
+        read.Servers.Should().StartWith(["https://us.orders.example", Second]);
+
+        // Registered with the description's second server: the origin says so, and the address is that server's.
+        var made = (await rig.Tools.CreateAsync(new ToolBody { Source = "openapi", Document = read.Document, Operation = "getOrder", Slug = "get-order", Server = Second }, Ct)).Value;
+        made.Origin!.Server.Should().Be(Second);
+        made.Request!.Url.Should().Be(Second + "/orders/{id}");
+
+        // An update that names no server keeps it, rather than taking the description's first; one that names another moves the tool.
+        var edited = (await rig.Tools.UpdateAsync("get-order", new ToolBody { Source = "openapi", Document = read.Document, Operation = "getOrder", Description = "Reads an order." }, Ct)).Value;
+        edited.Description.Should().Be("Reads an order.");
+        edited.Origin!.Server.Should().Be(Second);
+        edited.Request!.Url.Should().Be(Second + "/orders/{id}");
+        edited.RegistrationHash.Should().NotBe(made.RegistrationHash, "the description changed");
+        var moved = (await rig.Tools.UpdateAsync("get-order", new ToolBody { Source = "openapi", Document = read.Document, Operation = "getOrder", Server = "https://us.orders.example" }, Ct)).Value;
+        moved.Origin!.Server.Should().Be("https://us.orders.example");
+        moved.Request!.Url.Should().Be("https://us.orders.example/orders/{id}");
+        (await rig.Tools.UpdateAsync("get-order", new ToolBody { Source = "openapi", Document = read.Document, Operation = "getOrder", Server = "not an address" }, Ct))
+            .Error!.Fields.Single().Field.Should().Be("server");
+
+        // A tool registered before the server was recorded keeps the server its address shows, and from then on its origin names it.
+        await rig.Tools.UpdateAsync("get-order", new ToolBody { Source = "openapi", Document = read.Document, Operation = "getOrder", Server = Second }, Ct);
+        await rig.ExecuteAsync("UPDATE prism_studio.tools SET origin = origin - 'server' WHERE slug = 'get-order'");
+        (await rig.Tools.GetAsync("get-order", Ct)).Value.Origin!.Server.Should().BeNull();
+        var kept = (await rig.Tools.UpdateAsync("get-order", new ToolBody { Source = "openapi", Document = read.Document, Operation = "getOrder" }, Ct)).Value;
+        kept.Request!.Url.Should().Be(Second + "/orders/{id}");
+        kept.Origin!.Server.Should().Be(Second);
+
+        // Another operation's tool, made of the same description, takes the first server when none is named.
+        var other = (await rig.Tools.CreateAsync(new ToolBody { Source = "openapi", Document = read.Document, Operation = "createOrder", Slug = "create-order" }, Ct)).Value;
+        other.Origin!.Server.Should().Be("https://us.orders.example");
     }
 
     [Fact]

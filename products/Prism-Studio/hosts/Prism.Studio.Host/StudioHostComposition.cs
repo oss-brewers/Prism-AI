@@ -311,6 +311,22 @@ public static class StudioHostComposition
         // store; its outbound calls follow Prism:Studio:Http:Outbound.
         if (settings.Has(HostRoles.Runtime))
         {
+            // The hosts a flow's HTTP node and an HTTP tool reach at run time are those the workspace's policy in force allows (L08, section
+            // 4.4), judged as publication judges them (CNV-608): registered before the runtime pack, whose own default allows every host. The
+            // workspace's policy is read from Studio's schema; a runtime that reads artefacts over HTTP does not reach it, and holds the
+            // deployment's policy alone, from its own Prism:Studio:Policy.
+            var (deployment, policyProblems) = PolicyValidation.Read(configuration);
+            if (policyProblems.Count > 0)
+            {
+                throw new StudioConfigurationException(policyProblems);
+            }
+
+            var readsStudio = settings.Artefacts.Reader != ArtefactReaderKind.Http;
+            services.AddSingleton<Prism.Studio.Runtime.Flows.IFlowHostPolicy>(sp => new WorkspaceFlowHostPolicy(
+                sp.GetService<PostgreSqlPolicyStore>() is { } store ? new WorkspaceHostPolicy(store, sp.GetRequiredService<TimeProvider>())
+                : readsStudio ? new WorkspaceHostPolicy(new PostgreSqlPolicyStore(sp.GetRequiredService<StudioDataSource>(), deployment, []), sp.GetRequiredService<TimeProvider>())
+                : new WorkspaceHostPolicy(deployment)));
+
             // The tool plugins (ToolPlugins) are its tool sources.
             services.AddPrismStudioRuntime(r =>
             {
@@ -404,8 +420,13 @@ public static class StudioHostComposition
     public static WebApplication MapPrismStudioHost(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        // Studio's routes are served by design and apps; scheduler and channels compose the modules for their work and serve none (T12.4).
         var hostSettings = app.Services.GetService<StudioHostSettings>();
+
+        // Behind a proxy that ends TLS (Prism:Studio:Http:ForwardedHeaders): the scheme, the host and the caller's address are the caller's before
+        // anything reads them. Nothing unless the deployment names its proxies; a header from any other address is ignored.
+        app.UsePrismStudioForwardedHeaders(hostSettings?.ForwardedHeaders);
+
+        // Studio's routes are served by design and apps; scheduler and channels compose the modules for their work and serve none (T12.4).
         var serves = app.Services.GetService<StudioTenancyOptions>() is not null
                      && (hostSettings is null || hostSettings.Has(HostRoles.Design) || hostSettings.Has(HostRoles.Apps));
         var webClient = app.Services.GetService<StudioHostSettings>()?.Has(HostRoles.Design) == true ? StudioWebClient.Locate(app.Configuration) : null;

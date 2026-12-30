@@ -1,8 +1,9 @@
 // A solution (design 12, section 6.3; STU-SOL-2, STU-SOL-8): its designs grouped by kind with their state (draft, published version n, live in
 // n apps), its apps, its releases and its settings. New design of a kind; Publish several, a release; Export; Save as a template of the
 // workspace's gallery (an administrator); Delete, confirmed by name. Each design renamed, exported as a workflow document (a flow) or deleted.
+// Share, for who may grant on it (L08, section 3.2): the people and groups that hold a role on the solution, which reaches its designs and apps.
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AddRegular, ArrowExportRegular, BookAddRegular, CloudArrowUpRegular, DeleteRegular, RenameRegular } from '@fluentui/react-icons';
+import { AddRegular, ArrowExportRegular, BookAddRegular, CloudArrowUpRegular, DeleteRegular, RenameRegular, ShareRegular } from '@fluentui/react-icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -10,6 +11,8 @@ import { api } from '@/api/client';
 import { areaKey } from '@/api/keys';
 import { useApps, useDesigns, useReleases, useSolution } from '@/api/hooks/solutions';
 import type { App, Design, DesignKind, Release } from '@/api/pending';
+import type { Shareable } from '@/api/sharing';
+import { ShareDialog, useCanShare } from '@/forms/SharePanel';
 import { formatRelative } from '@/lib/format';
 import { usePreferences } from '@/lib/preferences';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
@@ -179,6 +182,9 @@ export default function SolutionPage() {
   const [dialog, setDialog] = useState<'design' | 'release' | 'delete' | 'template' | null>(null);
   const [acting, setActing] = useState<{ design: Design; action: 'rename' | 'export' | 'delete' } | null>(null);
   const [designKind, setDesignKind] = useState<DesignKind>('agent');
+  const [sharing, setSharing] = useState<Shareable | null>(null);
+  const shareable: Shareable | undefined = solution.data ? { kind: 'solution', id: solution.data.id, name: solution.data.name } : undefined;
+  const canShare = useCanShare(ws, workspace.role, shareable) === true;
   const tab = (params.get('tab') ?? 'designs') as TabId;
   const skeleton = useDelayed(solution.isPending);
 
@@ -219,12 +225,15 @@ export default function SolutionPage() {
       {...(canBuild ? {
         primary: <Button appearance="primary" icon={<AddRegular />} onClick={() => newDesign('agent')}>{t('solution.newDesign')}</Button>,
         secondary: all.length > 0 ? <Button icon={<CloudArrowUpRegular />} onClick={() => setDialog('release')}>{t('solution.publishSeveral')}</Button> : undefined,
-        more: [
+      } : {})}
+      more={[
+        ...(canShare && shareable ? [{ id: 'share', label: t('sharing.share'), icon: <ShareRegular />, onSelect: () => setSharing(shareable) }] : []),
+        ...(canBuild ? [
           { id: 'export', label: t('solution.export'), icon: <ArrowExportRegular />, onSelect: () => exporting.mutate() },
           ...(canManage && all.length > 0 ? [{ id: 'template', label: t('solution.saveTemplate.action'), icon: <BookAddRegular />, onSelect: () => setDialog('template') }] : []),
           { id: 'delete', label: t('solution.delete'), icon: <DeleteRegular />, danger: true, onSelect: () => setDialog('delete') },
-        ],
-      } : {})}>
+        ] : []),
+      ]}>
       <TabList className={styles.tabs} selectedValue={tab} aria-label={t('solution.sections')}
         onTabSelect={(_, d) => setParams((p) => { const next = new URLSearchParams(p); if (d.value === 'designs') next.delete('tab'); else next.set('tab', String(d.value)); return next; }, { replace: true })}>
         <Tab value="designs">{t('solution.designs')}</Tab>
@@ -305,6 +314,7 @@ export default function SolutionPage() {
       <ExportWorkflowDialog workspace={ws} solution={slug} design={acting?.action === 'export' ? acting.design : null} onClose={() => setActing(null)} />
       <DeleteDesignDialog workspace={ws} solution={slug} design={acting?.action === 'delete' ? acting.design : null} apps={appList} onClose={() => setActing(null)} />
       {canManage && <SaveAsTemplateDialog workspace={ws} solution={solution.data} open={dialog === 'template'} onClose={() => setDialog(null)} />}
+      <ShareDialog workspace={ws} resource={sharing} onClose={() => setSharing(null)} />
       <TypeToConfirmDialog open={dialog === 'delete'} expected={solution.data.slug} title={t('solution.deleteTitle', { name: solution.data.name })} confirmLabel={t('solution.delete')}
         onClose={() => setDialog(null)}
         onConfirm={async () => {

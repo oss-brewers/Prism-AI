@@ -29,7 +29,9 @@ public sealed class StudioRuntimeBuilder
         return this;
     }
 
-    /// <summary>Reads published artefacts from Studio's schema, on the host's data source, through the cache.</summary>
+    /// <summary>Reads published artefacts from Studio's schema, on the host's data source, through the cache; and keeps there what a run
+    /// writes of its own: its effects, its timers, its passages and its files (<see cref="Flows.PostgreSqlRunBlobStore"/>), so that none is lost
+    /// with the process.</summary>
     public StudioRuntimeBuilder UsePostgreSqlArtefacts(Action<ArtefactCacheOptions>? configure = null)
     {
         var options = new ArtefactCacheOptions();
@@ -39,6 +41,8 @@ public sealed class StudioRuntimeBuilder
         Services.TryAddSingleton<Effects.IRunEffectLedger, PostgreSqlRunEffectLedger>();
         Services.TryAddSingleton<Effects.IRuntimeTimerStore, PostgreSqlRuntimeTimerStore>();
         Services.TryAddSingleton<Planes.IRunPassages, PostgreSqlRunPassages>();
+        Services.TryAddSingleton(TimeProvider.System);
+        Services.TryAddSingleton<Nodes.Execution.IRunBlobStore, Flows.PostgreSqlRunBlobStore>();
         return UseArtefacts(sp => sp.GetRequiredService<PostgreSqlArtifactReader>(), options);
     }
 
@@ -94,6 +98,7 @@ public static class StudioRuntimeServiceCollectionExtensions
         services.TryAddSingleton<AgentPlanBuilders>();
         services.TryAddSingleton<ArtefactReadMonitor>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.ISystemHealthContributor, ArtefactReadHealth>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.IDeploymentHealthContributor, ArtefactReadHealth>());
         services.TryAddSingleton<StudioAgentSource>();
         services.AddSingleton<IAgentDefinitionSource>(sp => sp.GetRequiredService<StudioAgentSource>());
 

@@ -5,12 +5,15 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Prism.Studio.Identity.Application;
 using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Infrastructure.Api;
+using Prism.Studio.Infrastructure.Audit;
 using Prism.Studio.Infrastructure.Dispatching;
 using Prism.Studio.Kernel;
 using Prism.Studio.Kernel.Ids;
+using Prism.Studio.Planes;
 
 namespace Prism.Studio.Identity.Endpoints;
 
@@ -23,6 +26,14 @@ internal static class ScimHttp
     public const int MaximumBody = 1024 * 1024;
 
     public static string BaseUrl(HttpContext context) => $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}{ScimSchemas.BasePath}";
+
+    /// <summary>The address an identity provider is given for its SCIM settings: under the deployment's public address
+    /// (<c>Prism:Studio:Identity:PublicBaseUrl</c>) when it is set, else under the address the request came to.</summary>
+    public static string AdvertisedBaseUrl(HttpContext context, IdentityModuleOptions options)
+    {
+        var configured = (options.PublicBaseUrl ?? string.Empty).TrimEnd('/');
+        return configured.StartsWith("http", StringComparison.Ordinal) ? configured + ScimSchemas.BasePath : BaseUrl(context);
+    }
 
     /// <summary>The body as a JSON object, or the SCIM error of one that is not.</summary>
     public static async Task<(JsonObject? Body, ScimOutcome? Refused)> ReadAsync(HttpContext context, CancellationToken cancellationToken)
@@ -54,9 +65,12 @@ internal static class ScimHttp
 
     private static int? Integer(string? text) => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;
 
-    // A SCIM answer in application/scim+json, with the address of a resource created.
-    private sealed class ScimResult(ScimOutcome outcome) : IResult
+    // A SCIM answer in application/scim+json, with the address of a resource created. It says its status before it is written, so that the
+    // record of a route's action (Audited) is of a change that happened: a refusal is not recorded as one.
+    private sealed class ScimResult(ScimOutcome outcome) : IResult, IStatusCodeHttpResult
     {
+        public int? StatusCode => outcome.Status;
+
         public async Task ExecuteAsync(HttpContext httpContext)
         {
             httpContext.Response.StatusCode = outcome.Status;
@@ -127,8 +141,32 @@ internal static class ScimUsersEndpoint
         return ScimHttp.Write(body is null ? refused! : await users.PatchAsync(id, body, ScimHttp.BaseUrl(context), context.RequestAborted).ConfigureAwait(false));
     }
 
-    private static async Task<IResult> DeleteAsync(string id, HttpContext context, ScimUserService users) =>
-        ScimHttp.Write(await users.DeleteAsync(id, context.RequestAborted).ConfigureAwait(false));
+    private static async Task<IResult> DeleteAsync(string id, HttpContext context, ScimUserService users)
+    {
+        var outcome = await users.DeleteAsync(id, context.RequestAborted).ConfigureAwait(false);
+
+        // A deletion refused for the workspaces the account alone owns deactivated it instead: the route's own record is of a deletion that
+        // succeeded, so this change, which the directory did not ask for by name, is recorded here, with the workspaces that caused it.
+        if (outcome.DeactivatedOwnerOf is { } owned && context.RequestServices.GetService<IStudioAuditor>() is { } auditor)
+        {
+            await auditor.RecordAsync(workspace: null, new AuditEntry(AuditActors.System, "anonymous", DeactivatedAction, "user", id, "ok", TimeProvider.System.GetUtcNow())
+            {
+                TraceId = System.Diagnostics.Activity.Current?.TraceId.ToString(),
+                Details = new Dictionary<string, string>
+                {
+                    ["address"] = context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    ["reason"] = IdentityErrorCodes.OwnsWorkspaces,
+                    ["instead_of"] = "studio.identity.scim.user_delete",
+                    ["workspaces"] = string.Join(", ", owned),
+                },
+            }, context.RequestAborted).ConfigureAwait(false);
+        }
+
+        return ScimHttp.Write(outcome);
+    }
+
+    /// <summary>The audit action of an account deactivated because its deletion by the directory was refused: it alone owns a workspace.</summary>
+    internal const string DeactivatedAction = "studio.identity.scim.user_deactivated";
 }
 
 /// <summary>
@@ -207,6 +245,14 @@ internal static class ScimEndpoints
         scim.MapGet("/Schemas", () => ScimHttp.Write(ScimOutcome.Ok(Schemas())))
             .WithName("ScimSchemas").RequireProvisioningToken("An identity provider reads the schemas.");
 
+        // What an identity provider's settings need besides a token: the address, which the answer to making a token gives once (the list of
+        // tokens is an array, which takes no field of its own).
+        endpoints.MapApiGroup("admin/scim", "Administration").Protected()
+            .MapGet("/", (HttpContext context, IdentityModuleOptions options) => Results.Ok(new ScimSettingsResponse(ScimHttp.AdvertisedBaseUrl(context, options))))
+            .WithName("GetScimSettings").Produces<ScimSettingsResponse>()
+            .WithSummary("The address of the SCIM endpoints, for an identity provider's settings.")
+            .RequirePlatformAdmin("Where an identity provider reaches SCIM.");
+
         var tokens = endpoints.MapApiGroup("admin/scim/tokens", "Administration").Protected();
         tokens.MapGet("/", ListTokensAsync).WithName("ListScimTokens").Produces<IReadOnlyList<ScimTokenResponse>>()
             .RequirePlatformAdmin("The identity providers' provisioning tokens.");
@@ -223,7 +269,7 @@ internal static class ScimEndpoints
     private static async Task<IResult> ListTokensAsync(HttpContext context, IDispatcher dispatcher) =>
         (await dispatcher.QueryAsync(new ListScimTokensQuery(), context.RequestAborted).ConfigureAwait(false)).ToHttpResult();
 
-    private static async Task<IResult> CreateTokenAsync(CreateScimTokenRequest request, HttpContext context, IDispatcher dispatcher)
+    private static async Task<IResult> CreateTokenAsync(CreateScimTokenRequest request, HttpContext context, IDispatcher dispatcher, IdentityModuleOptions options)
     {
         if (!UserId.TryParse(context.User.FindFirstValue(IdentityClaimTypes.UserId), out var administrator))
         {
@@ -237,7 +283,7 @@ internal static class ScimEndpoints
         }
 
         context.SetAuditTarget(result.Value.Token.Id.ToString());
-        var answer = result.Value with { ScimBaseUrl = result.Value.ScimBaseUrl.StartsWith("http", StringComparison.Ordinal) ? result.Value.ScimBaseUrl : ScimHttp.BaseUrl(context) };
+        var answer = result.Value with { ScimBaseUrl = ScimHttp.AdvertisedBaseUrl(context, options) };
         return Results.Created(new Uri($"/api/v1/admin/scim/tokens/{result.Value.Token.Id}", UriKind.Relative), answer);
     }
 

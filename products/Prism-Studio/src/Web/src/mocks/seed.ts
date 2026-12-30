@@ -76,14 +76,25 @@ export function seed(): Record<string, Row[]> {
     ],
     draftHistory: [
       { id: 'dh_intake_63', design: 'dsg_intake', revision: 63, documentHash: 'h-intake-63', savedAt: at(30), savedBy: sam },
-      { id: 'dh_intake_60', design: 'dsg_intake', revision: 60, documentHash: 'h-intake-60', savedAt: at(300), savedBy: sam },
-      { id: 'dh_intake_52', design: 'dsg_intake', revision: 52, documentHash: 'h-intake-52', savedAt: at(2_900), savedBy: dana },
+      // Earlier saves keep their documents, which the canvas opens to compare with the draft and to restore.
+      { id: 'dh_intake_60', design: 'dsg_intake', revision: 60, documentHash: 'h-intake-60', savedAt: at(300), savedBy: sam, document: { ...emptyDocument('flow'), nodes: [{ id: 'begin', type: 'begin', name: 'Start', config: { mode: 'conversational' } }, { id: 'reply', type: 'message', name: 'Reply', config: { text: 'Hello' } }], edges: [{ from: 'begin', to: 'reply' }], layout: { begin: { x: 0, y: 0 }, reply: { x: 400, y: 0 } } } },
+      { id: 'dh_intake_52', design: 'dsg_intake', revision: 52, documentHash: 'h-intake-52', savedAt: at(2_900), savedBy: dana, document: { ...emptyDocument('flow'), nodes: [{ id: 'begin', type: 'begin', name: 'Start', config: { mode: 'conversational' } }], layout: { begin: { x: 0, y: 0 } } } },
     ],
     versions: [
       { id: 'ver_policies_2', design: 'dsg_policies', number: 2, documentHash: 'h-policies-2', publishedAt: at(100), publishedBy: dana, document: { schemaVersion: '2.0', kind: 'context', settings: { binding: 'main' }, variables: { conversation: [], environment: [] }, nodes: [{ id: 'policies', type: 'dataset', name: 'Policies', config: { dataset: 'ds_policies' } }, { id: 'parse', type: 'parse', name: 'Parse', config: { plugin: 'layout' } }, { id: 'chunk', type: 'chunk', name: 'Chunk', config: { plugin: 'semantic' } }, { id: 'index', type: 'index', name: 'Index', config: { plugin: 'hybrid' } }], edges: [] } },
       { id: 'ver_policies_1', design: 'dsg_policies', number: 1, documentHash: 'h-policies-1', publishedAt: at(4_000), publishedBy: dana, document: { schemaVersion: '2.0', kind: 'context', settings: { binding: 'main' }, variables: { conversation: [], environment: [] }, nodes: [{ id: 'policies', type: 'dataset', name: 'Policies', config: { dataset: 'ds_policies' } }, { id: 'parse', type: 'parse', name: 'Parse', config: { plugin: 'text' } }, { id: 'index', type: 'index', name: 'Index', config: { plugin: 'hybrid' } }], edges: [] } },
       { id: 'ver_intake_8', design: 'dsg_intake', number: 8, documentHash: 'h-intake-60', publishedAt: at(300), publishedBy: sam, notes: 'Adds the refund branch.' },
       { id: 'ver_intake_7', design: 'dsg_intake', number: 7, documentHash: 'h-intake-51', publishedAt: at(3_000), publishedBy: sam },
+      // The invoice flow's live version declares a form on its Start node: its apps' input, which Run builds its form from.
+      { id: 'ver_invoice_2', design: 'dsg_invoice', number: 2, documentHash: 'h-invoice-9', publishedAt: at(1_600), publishedBy: sam, document: { ...emptyDocument('flow'), nodes: [{ id: 'begin', type: 'begin', name: 'Start', config: { mode: 'task', inputs: [
+        { name: 'supplier', label: 'Supplier', type: 'text', required: true },
+        { name: 'amount', label: 'Amount', type: 'number', required: true, description: 'The invoice total, without tax.' },
+        { name: 'currency', label: 'Currency', type: 'dropdown', required: true, options: ['EUR', 'GBP', 'USD'] },
+        { name: 'urgent', label: 'Pay within a week', type: 'boolean' },
+        { name: 'notes', label: 'Notes', type: 'paragraph' },
+        { name: 'lines', label: 'Lines', type: 'json', description: 'The invoice lines, as a JSON array.' },
+        { name: 'scan', label: 'Scan of the invoice', type: 'file' },
+      ] } }], layout: { begin: { x: 0, y: 0 } } } },
     ],
     releases: [
       { id: 'rel_support_1', workspace: ws, solution: 'sol_support', number: 1, publishedAt: at(300), publishedBy: sam, notes: 'Adds the refund branch.', publications: [{ design: 'intake', version: 8 }] },
@@ -96,6 +107,8 @@ export function seed(): Record<string, Row[]> {
       { id: '0190f0aa-0000-7000-8000-00000000a0e2', slug: 'invoice-slack', workspace: ws, name: 'Invoices on Slack', kind: 'channel', design: { id: 'dsg_invoice', slug: 'invoice-flow', kind: 'flow', solution: 'invoices' }, liveVersion: 2, enabled: true, updatedAt: at(800) },
     ],
     'context-bindings': [{ id: 'main', workspace: ws, name: 'Main knowledge', url: 'https://context.internal', state: 'reachable', version: '5.0.3' }],
+    // What still uses a binding, by the binding's identifier: it is not removed while a draft names it or a version published through it is in use.
+    contextBindingUsers: [{ id: 'main', workspace: ws, drafts: ['handbook/policies'], versions: ['handbook/policies@1'], apps: [] }],
     ragDatasets: [
       { id: 'ds_policies', name: 'Policies', description: 'Refund and delivery policies.', language: 'en', sharingScope: 'workspace', ownerUserId: 'usr_dana', embeddingModel: 'text-embedding-3-small', embeddingDimensions: 1536, priority: 0, parsingMode: 'general', stats: { documents: 2, chunks: 48, tokens: 21000 }, createdAt: at(9_000), updatedAt: at(60) },
     ],
@@ -155,15 +168,20 @@ export function seed(): Record<string, Row[]> {
     ],
     policies: [
       { id: ws, workspace: ws, version: 2,
-        policy: { tools: { maxRisk: 'StateChanging', allowedHosts: null }, limitCeiling: { maxSteps: 40, maxCost: 2 }, sandbox: { allowed: true, minimumIsolation: 'UserSpaceKernel' }, approvals: { byRisk: { StateChanging: { required: true, requireApprovers: 1 } } }, captureContent: true, testsObeyPolicy: true, buildersMayDecideOwnTests: true, publishing: { secondApprover: false, approvers: [] } },
-        deployment: { version: 0, maxRisk: 'Destructive', limitCeiling: { maxSteps: 50, maxCost: 5 }, sandboxAllowed: true, minimumIsolation: 'SharedKernel', widestLimits: { processors: 4, memoryBytes: 2147483648, wallClock: '00:05:00', outputBytes: 1048576 }, contextAllowed: true, captureContent: true, permittedConnections: ['openai', 'local'], permittedModels: null, approvals: { Destructive: { required: true, requireApprovers: 1 } } },
+        policy: { tools: { maxRisk: 'StateChanging', allowedHosts: null }, limitCeiling: { maxSteps: 40, maxCost: 2 }, sandbox: { allowed: true, minimumIsolation: 'UserSpaceKernel' }, approvals: { byRisk: { StateChanging: { required: true, requireApprovers: 1 } } }, captureContent: true, testsObeyPolicy: true, buildersMayDecideOwnTests: true, publishing: { secondApprover: false, approvers: [] }, access: { requireSecondFactor: false } },
+        deployment: { version: 0, maxRisk: 'Destructive', limitCeiling: { maxSteps: 50, maxCost: 5 }, sandboxAllowed: true, minimumIsolation: 'SharedKernel', widestLimits: { processors: 4, memoryBytes: 2147483648, wallClock: '00:05:00', outputBytes: 1048576 }, contextAllowed: true, captureContent: true, permittedConnections: ['openai', 'local'], permittedModels: null, approvals: { Destructive: { required: true, requireApprovers: 1 } }, requireSecondFactor: false },
         projection: [{ target: 'agents', state: 'applied' }, { target: 'workflow', state: 'pending', lastError: 'Prism AI Workflow did not answer; retrying.' }] },
     ],
     policyHistory: [
       { id: 'ph2', workspace: ws, version: 2, policy: { tools: { maxRisk: 'StateChanging' }, limitCeiling: { maxSteps: 40, maxCost: 2 } }, changedBy: 'Dana Ilić', changedAt: at(300) },
       { id: 'ph1', workspace: ws, version: 1, policy: { tools: { maxRisk: 'Destructive' }, limitCeiling: { maxSteps: 50 } }, changedBy: 'Dana Ilić', changedAt: at(5_000) },
     ],
-    retention: [{ id: ws, workspace: ws, runsDays: 90, sessionsDays: 30, transcriptsDays: null }],
+    // People's requests the workspace has had (T11.6): an export an administrator asked, and the erasure Studio started for a deleted account.
+    privacyRequests: [
+      { id: '6f1c2f0e-52a4-4a55-9a5e-0d2b1c7e4a01', workspace: ws, subject: 'user:usr_ana', kind: 'export', reads: 9, removed: 0, createdAt: at(4_300), completedAt: at(4_299), requestedBy: `user:${dana.id}` },
+      { id: '6f1c2f0e-52a4-4a55-9a5e-0d2b1c7e4a02', workspace: ws, subject: 'user:usr_kit', kind: 'delete', reads: 9, removed: 1, createdAt: at(100_000), completedAt: at(99_999), requestedBy: 'system:privacy' },
+    ],
+    retention: [{ id: ws, workspace: ws, runsDays: 90, sessionsDays: 30, transcriptsDays: null, uploadsDays: 60, draftHistoryDays: null, webhookCallsDays: 14, versionsDays: null }],
     modelSettings: [
       { id: ws, workspace: ws, version: 3,
         connections: [{ name: 'openai', provider: 'OpenAI', endpoint: 'https://api.openai.com/v1', credentialSet: true }, { name: 'local', provider: 'Ollama', endpoint: 'http://models.internal:11434', credentialSet: false }],
@@ -176,7 +194,7 @@ export function seed(): Record<string, Row[]> {
       { id: ws, workspace: ws, version: 3, currency: 'GBP', operator: { tokensPerDay: 2_000_000, tokensPerMonth: 40_000_000, costPerDay: null, costPerMonth: 500 }, cap: { costPerMonth: 400 } },
     ],
     tools: [
-      { id: 'tool_lookup', workspace: ws, slug: 'lookup-order', name: 'Lookup order', description: 'Finds an order by its number.', risk: 'ReadOnly', source: 'openapi', waitsForApproval: false, inputSchema: { type: 'object', properties: { order: { type: 'string', title: 'Order' } }, required: ['order'] }, enabled: true, builtin: false, sharing: 'workspace', registrationHash: 'th-lookup', origin: { kind: 'openapi', document: 'a'.repeat(64), operation: 'getOrder' } },
+      { id: 'tool_lookup', workspace: ws, slug: 'lookup-order', name: 'Lookup order', description: 'Finds an order by its number.', risk: 'ReadOnly', source: 'openapi', waitsForApproval: false, inputSchema: { type: 'object', properties: { order: { type: 'string', title: 'Order' } }, required: ['order'] }, enabled: true, builtin: false, sharing: 'workspace', registrationHash: 'th-lookup', origin: { kind: 'openapi', document: 'a'.repeat(64), operation: 'getOrder', server: 'https://api.example.com' } },
       { id: 'tool_refund', workspace: ws, slug: 'issue-refund', name: 'Issue refund', description: 'Refunds an order.', risk: 'StateChanging', source: 'openapi', waitsForApproval: true, approvalRule: 'State-changing tools wait for approval', inputSchema: { type: 'object', properties: { order: { type: 'string', title: 'Order' }, amount: { type: 'number', title: 'Amount' } } }, enabled: true, builtin: false, sharing: 'workspace', registrationHash: 'th-refund', origin: { kind: 'openapi', document: 'a'.repeat(64), operation: 'refundOrder' }, liveVersions: ['support/refund-agent@3'] },
       { id: 'tool_delete', workspace: ws, slug: 'delete-account', name: 'Delete account', description: 'Closes an account for good.', risk: 'Destructive', source: 'http', waitsForApproval: true, approvalRule: 'Destructive tools always wait', request: { method: 'DELETE', url: 'https://crm.internal/accounts/{account}' }, enabled: true, builtin: false, sharing: 'workspace', registrationHash: 'th-delete', credential: 'crm-api', credentialKind: 'bearer', settings: { method: 'DELETE', url: 'https://crm.internal/accounts/{account}', credentialPlacement: 'bearer' } },
     ],
@@ -202,6 +220,10 @@ export function seed(): Record<string, Row[]> {
     secrets: [
       { id: 'openai-key', workspace: ws, name: 'openai-key', kind: 'api-key', version: 2, createdAt: at(9_000), createdBy: 'Dana Ilić', updatedAt: at(600), usedBy: ['Connection openai'] },
       { id: 'crm-token', workspace: ws, name: 'crm-token', kind: 'bearer', version: 1, createdAt: at(5_000), createdBy: 'Sam Okafor', usedBy: [] },
+      // Secrets Studio made for a trigger or a channel (managedBy): the webhook app's signing secret, the outbound webhook's and the channel's.
+      { id: 'webhook-invoice-hook', workspace: ws, name: 'webhook-invoice-hook', kind: 'opaque', version: 1, createdAt: at(5_000), createdBy: 'Sam Okafor', managedBy: { kind: 'webhook', id: '0190f0aa-0000-7000-8000-00000000a0e1', name: 'Invoice webhook', app: '0190f0aa-0000-7000-8000-00000000a0e1' } },
+      { id: 'webhook-out-operations', workspace: ws, name: 'webhook-out-operations', kind: 'opaque', version: 1, createdAt: at(10_000), createdBy: 'Dana Ilić', managedBy: { kind: 'webhook_subscription', id: '0190f0aa-0000-7000-8000-0000000e5b01', name: 'Operations alerts' } },
+      { id: 'channel-finance-slack', workspace: ws, name: 'channel-finance-slack', kind: 'opaque', version: 1, createdAt: at(3_000), createdBy: 'Dana Ilić', managedBy: { kind: 'channel', id: '0190f0aa-0000-7000-8000-0000000c4a01', name: 'Finance Slack', app: '0190f0aa-0000-7000-8000-00000000a0e2' } },
     ],
     guardrailTypes: [
       { id: 'pii-mask', stages: ['input', 'output'], settingsSchema: { type: 'object', properties: { entities: { type: 'string', title: 'Entities', enum: ['all', 'contact', 'financial'] } } } },
@@ -211,8 +233,8 @@ export function seed(): Record<string, Row[]> {
       { id: 'gr_pii', workspace: ws, slug: 'pii', guardrail: 'pii-mask', stage: 'output', settings: { entities: 'all' }, onFinding: 'redact', escalateTo: [], required: true, registrationHash: 'h1' },
     ],
     sandboxes: [
-      { id: 'sbx_std', workspace: ws, slug: 'standard', isolation: 'UserSpaceKernel', limits: { processors: 1, memoryBytes: 536870912, wallClock: '00:00:30', outputBytes: 65536 }, allowedDestinations: [], idleLimitSeconds: 300, registrationHash: 'h1', withinPolicy: true, outsideRules: [] },
-      { id: 'sbx_net', workspace: ws, slug: 'networked', isolation: 'SharedKernel', limits: { processors: 2, memoryBytes: 1073741824, wallClock: '00:02:00', outputBytes: 65536 }, allowedDestinations: ['*.example.com'], idleLimitSeconds: 600, registrationHash: 'h2', withinPolicy: false, outsideRules: ['No outbound network from sandboxes'] },
+      { id: 'sbx_std', workspace: ws, slug: 'standard', isolation: 'UserSpaceKernel', limits: { processors: 1, memoryBytes: 536870912, wallClock: '00:00:30', outputBytes: 65536 }, allowedDestinations: [], idleLimitSeconds: 300, registrationHash: 'h1', withinPolicy: true, outsideRules: [], usedBy: ['support/refund-agent@3'] },
+      { id: 'sbx_net', workspace: ws, slug: 'networked', isolation: 'SharedKernel', limits: { processors: 2, memoryBytes: 1073741824, wallClock: '00:02:00', outputBytes: 65536 }, allowedDestinations: ['*.example.com'], idleLimitSeconds: 600, registrationHash: 'h2', withinPolicy: false, outsideRules: ['No outbound network from sandboxes'], usedBy: [] },
     ],
     prompts: [
       { id: 'pr_greet', workspace: ws, slug: 'greeting', name: 'Greeting', latestVersion: 2, description: 'How the assistant opens a conversation.' },
@@ -234,6 +256,27 @@ export function seed(): Record<string, Row[]> {
     ],
     embedTokens: [
       { id: 'emb_1', workspace: ws, app: 'app_chat', name: 'Help centre', prefix: 'pet_91c2', origins: ['https://help.contoso.example'], createdAt: at(2_500), createdBy: 'Dana Ilić', value: 'pet_91c2_demo' },
+    ],
+    // The directory as the operator reads it (L08, section 3.2): the groups the identity provider sent and Studio's own, and the provisioning
+    // (SCIM) tokens, without their secrets: one in use, one revoked.
+    directoryGroups: [
+      { id: '0190f0aa-0000-7000-8000-0000000d0001', displayName: 'Engineering', externalId: 'engineering', memberCount: 14, roles: [{ workspace: ws, name: 'Customer care', role: 'builder' }] },
+      { id: '0190f0aa-0000-7000-8000-0000000d0002', displayName: 'Finance leads', externalId: '9f2c1a7e-finance-leads', memberCount: 3, roles: [{ workspace: 'labs', name: 'Labs', role: 'viewer' }, { workspace: 'finance', name: 'Finance operations', role: 'admin' }] },
+      { id: '0190f0aa-0000-7000-8000-0000000d0003', displayName: 'support', externalId: null, memberCount: 1, roles: [] },
+    ],
+    // Every account as the operator reads it (design 12, section 6.13): the operator, a second operator, people of the workspaces (one the
+    // only owner of a workspace, one the identity provider provisions), one disabled who never signed in, and one deleted.
+    adminUsers: [
+      { id: dana.id, name: dana.name, email: 'dana@example.test', state: 'active', isOperator: true, mfa: { enrolled: true, methods: ['passkey'] }, createdAt: at(90_000), lastSignInAt: at(60), emailConfirmed: true, provisioned: false, sessions: 2, workspaces: [{ id: 'wsp_default', slug: ws, name: 'Customer care', role: 'owner' }, { id: 'wsp_finance', slug: 'finance', name: 'Finance operations', role: 'viewer' }] },
+      { id: sam.id, name: sam.name, email: 'sam@example.test', state: 'active', isOperator: false, mfa: { enrolled: true, methods: ['totp', 'recovery'] }, createdAt: at(40_000), lastSignInAt: at(300), emailConfirmed: true, provisioned: false, sessions: 1, workspaces: [{ id: 'wsp_default', slug: ws, name: 'Customer care', role: 'builder' }, { id: 'wsp_finance', slug: 'finance', name: 'Finance operations', role: 'owner' }] },
+      { id: 'usr_ana', name: 'Ana Ferreira', email: 'ana@example.test', state: 'active', isOperator: false, mfa: { enrolled: false, methods: [] }, createdAt: at(20_000), lastSignInAt: at(1_500), emailConfirmed: true, provisioned: true, sessions: 3, workspaces: [{ id: 'wsp_default', slug: ws, name: 'Customer care', role: 'admin' }] },
+      { id: 'usr_lee', name: 'Lee Park', email: 'lee@example.test', state: 'active', isOperator: true, mfa: { enrolled: true, methods: ['totp', 'passkey', 'recovery'] }, createdAt: at(120_000), lastSignInAt: at(20_000), emailConfirmed: true, provisioned: false, sessions: 0, workspaces: [{ id: 'wsp_labs', slug: 'labs', name: 'Labs', role: 'owner' }] },
+      { id: 'usr_noor', name: 'Noor Haddad', email: 'noor@example.test', state: 'disabled', isOperator: false, mfa: { enrolled: false, methods: [] }, createdAt: at(3_000), lastSignInAt: null, emailConfirmed: false, provisioned: false, sessions: 0, workspaces: [] },
+      { id: 'usr_kit', name: 'Kit Moreau', email: 'kit@example.test', state: 'deleted', isOperator: false, mfa: { enrolled: false, methods: [] }, createdAt: at(300_000), lastSignInAt: at(100_000), emailConfirmed: true, provisioned: false, sessions: 0, workspaces: [] },
+    ],
+    scimTokens: [
+      { id: '0190f0aa-0000-7000-8000-00000005c101', name: 'Company directory', prefix: 'Qm4tT9xKp2Lw', createdAt: at(30_000), expiresAt: null, lastUsedAt: at(12), revokedAt: null },
+      { id: '0190f0aa-0000-7000-8000-00000005c102', name: 'Old directory', prefix: 'Zr8nB3vHc6Jd', createdAt: at(200_000), expiresAt: null, lastUsedAt: at(90_000), revokedAt: at(80_000) },
     ],
     // An app's triggers and channels (T9.4, T9.6): the schedule app's schedules, the webhook app's webhook and its calls, the platforms and a channel.
     schedules: [
@@ -294,6 +337,18 @@ export function seed(): Record<string, Row[]> {
       { id: 'ag:pe_2', workspace: ws, kind: 'toolApproval', runId: 'run_02', app: 'triage-api', design: 'triage-agent', nodeId: 'agent', title: 'Issue a refund of 15.00 EUR', request: { tool: 'issue-refund', risk: 'StateChanging', arguments: { order: 'A-1013', amount: 15, reason: 'Damaged' }, allowModification: true }, assignees: ['group:finance'], requireApprovers: 1, decidedBy: [], policy: 'State-changing tools wait for approval', raisedAt: at(6), expiresAt: at(-600), onExpiry: 'reject', canDecide: true },
       { id: 'wf:in_7', workspace: ws, kind: 'question', runId: 'run_01', app: 'support-chat', design: 'intake', nodeId: 'ask-order', title: 'Which order is this about?', request: { prompt: 'Which order is this about?', schema: { type: 'object', properties: { order: { type: 'string', title: 'Order number' } }, required: ['order'] } }, assignees: ['user:usr_dana'], raisedAt: at(4), canDecide: true },
       { id: 'wf:ap_91', workspace: ws, kind: 'stepApproval', runId: 'run_01', app: 'support-chat', design: 'intake', nodeId: 'refund-ok', title: 'Approve a refund of 240.00 EUR', request: { details: 'Order A-1009, damaged in transit.', allowModification: false }, assignees: ['group:finance'], requireApprovers: 1, decidedBy: [], policy: 'Approval step of the flow', raisedAt: at(19), expiresAt: at(-1_440), onExpiry: 'reject', canDecide: true },
+    ],
+    // The person's notifications of the inbox (T11.2): two unread whose items wait, and one read whose item was decided.
+    notifications: [
+      { id: '0190f0aa-0000-7000-8000-00000000b001', workspace: ws, user: dana.id, item: 'wf:in_7', runId: 'run_01', kind: 'question', title: 'Which order is this about?', createdAt: at(4), readAt: null, done: false },
+      { id: '0190f0aa-0000-7000-8000-00000000b002', workspace: ws, user: dana.id, item: 'ag:pe_1', runId: 'run_02', kind: 'toolApproval', title: 'Issue a refund of 40.00 EUR', createdAt: at(8), readAt: null, done: false },
+      { id: '0190f0aa-0000-7000-8000-00000000b003', workspace: ws, user: dana.id, item: 'wf:ap_80', runId: 'run_01', kind: 'stepApproval', title: 'Approve a refund of 90.00 EUR', createdAt: at(3_000), readAt: at(2_900), done: true },
+    ],
+    notificationSettings: [{ id: ws, workspace: ws, email: true }],
+    // Grants on resources (T4.3): a person on a solution, a group on an app.
+    grants: [
+      { id: '0190f0aa-0000-7000-8000-00000000c001', workspace: ws, resource: { kind: 'solution', id: 'sol_support' }, subject: { kind: 'user', id: sam.id, name: sam.name }, role: 'editor', grantedBy: `user:${dana.id}`, grantedAt: at(5_000) },
+      { id: '0190f0aa-0000-7000-8000-00000000c002', workspace: ws, resource: { kind: 'app', id: 'app_chat' }, subject: { kind: 'group', id: 'grp_finance', name: 'finance' }, role: 'reader', grantedBy: `user:${dana.id}`, grantedAt: at(4_000) },
     ],
     catalogue: [
       { id: 'agent', typeId: 'agent', typeVersion: '1', displayName: 'Agent', description: 'A model with instructions and tools.', category: 'ai', kinds: ['flow', 'team'], role: 'step', provider: 'studio', configSchema: { type: 'object' }, inputs: [{ name: 'in', dataType: 'any' }], outputs: [{ name: 'out', dataType: 'message' }], requestPorts: [], requires: [], repeatable: true, enabled: true },

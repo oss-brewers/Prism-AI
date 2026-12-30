@@ -218,6 +218,51 @@ public sealed class SandboxProfileTests(PostgreSqlFixture postgres)
         (await rig.Sandboxes.PutAsync("p", new SandboxProfileBody { Isolation = "VirtualMachine", Limits = new SandboxLimits { MemoryBytes = 0 } }, Ct)).Error!.Fields.Single().Field.Should().Be("limits");
         (await rig.Sandboxes.DeleteAsync("p", Ct)).Error!.Code.Should().Be(StudioErrors.NotFound);
     }
+
+    [Fact]
+    public async Task A_profile_names_the_live_versions_that_pin_it_and_is_not_deleted_while_one_does()
+    {
+        await using var rig = await CatalogueRig.CreateAsync(postgres);
+        using var _ = CatalogueRig.As(WorkspaceRole.Admin);
+        var saved = (await rig.Sandboxes.PutAsync("py", new SandboxProfileBody { Isolation = "UserSpaceKernel" }, Ct)).Value;
+        saved.UsedBy.Should().BeEmpty("nothing pins a new profile");
+        await rig.Sandboxes.PutAsync("spare", new SandboxProfileBody { Isolation = "VirtualMachine" }, Ct);
+        var solution = Guid.CreateVersion7();
+        var design = Guid.CreateVersion7();
+        var person = Guid.CreateVersion7();
+        await ExecuteAsync(rig, $$$"""
+            INSERT INTO prism_studio.solutions (id, workspace_id, slug, name, owner_user_id, created_at, updated_at, updated_by) VALUES ('{{{solution}}}', 'acme', 'support', 'Support', '{{{person}}}', now(), now(), '{{{person}}}');
+            INSERT INTO prism_studio.designs (id, workspace_id, solution_id, kind, slug, name, latest_version, live_version, owner_user_id, created_at, updated_at, updated_by)
+                VALUES ('{{{design}}}', 'acme', '{{{solution}}}', 'agent', 'analyst', 'Analyst', 2, 1, '{{{person}}}', now(), now(), '{{{person}}}');
+            INSERT INTO prism_studio.design_versions (id, workspace_id, design_id, number, document, document_hash, pins, artefacts, policy_version, studio_version, published_by, published_at)
+                VALUES (gen_random_uuid(), 'acme', '{{{design}}}', 1, '{}', 'h1', '{"sandboxes":{"py":"{{{saved.RegistrationHash}}}"}}', '[]', 0, 'test', '{{{person}}}', now()),
+                       (gen_random_uuid(), 'acme', '{{{design}}}', 2, '{}', 'h2', '{"sandboxes":{}}', '[]', 0, 'test', '{{{person}}}', now());
+            """);
+
+        var listed = (await rig.Sandboxes.ListAsync(Ct)).Value;
+        listed.Single(p => p.Slug == "py").UsedBy.Should().Equal("support/analyst@1");
+        listed.Single(p => p.Slug == "spare").UsedBy.Should().BeEmpty();
+        var refused = await rig.Sandboxes.DeleteAsync("py", Ct);
+        refused.Error!.Code.Should().Be(StudioErrors.CatalogueInUse);
+        refused.Error.Details!["sandbox"].Should().Be("py");
+        refused.Error.Details!["versions"].Should().Be("support/analyst@1");
+        refused.Error.Message.Should().Contain("support/analyst@1");
+        (await rig.Sandboxes.ListAsync(Ct)).Value.Should().Contain(p => p.Slug == "py", "a refused deletion deletes nothing");
+        (await rig.Sandboxes.DeleteAsync("spare", Ct)).IsSuccess.Should().BeTrue("a profile nothing pins is deleted");
+
+        await ExecuteAsync(rig, $"UPDATE prism_studio.designs SET live_version = 2 WHERE id = '{design}'");
+        (await rig.Sandboxes.ListAsync(Ct)).Value.Single().UsedBy.Should().BeEmpty("only an older version pins it now");
+        (await rig.Sandboxes.DeleteAsync("py", Ct)).IsSuccess.Should().BeTrue();
+        (await rig.Sandboxes.ListAsync(Ct)).Value.Should().BeEmpty();
+    }
+
+    private static async Task ExecuteAsync(CatalogueRig rig, string sql)
+    {
+        await using var connection = new NpgsqlConnection(rig.Owner);
+        await connection.OpenAsync(Ct);
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(Ct);
+    }
 }
 
 /// <summary>T8.5: trying a profile: code runs in the fake provider with the profile's plan; a deployment without a sandbox says so.</summary>

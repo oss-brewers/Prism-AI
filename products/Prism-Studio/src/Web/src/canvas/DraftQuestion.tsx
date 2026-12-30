@@ -78,8 +78,8 @@ export function DraftQuestion({ service, prepare, question, onQuestion, compare,
   const styles = useStyles();
   const nodes = useCanvas((s) => s.nodes);
   const catalogue = useCanvas((s) => s.catalogue);
-  // The retrieval lane's nodes, by the catalogue's hint: the strategies are among them, and the server says which node is not one.
-  const retrieval = useMemo(() => nodes.filter((n) => hint(catalogue.get(n.data.node.type), 'lane') === 'retrieval')
+  // The draft's retrieval strategies, by the catalogue's hint on each node's type: the lane's other nodes (the answer's settings) are no strategy.
+  const retrieval = useMemo(() => nodes.filter((n) => hint(catalogue.get(n.data.node.type), 'strategy') === 'true')
     .map((n) => ({ id: n.id, name: n.data.node.name ?? n.id })), [nodes, catalogue]);
   const nameOf = (id: string) => retrieval.find((n) => n.id === id)?.name ?? id;
   const ask = useMutation({

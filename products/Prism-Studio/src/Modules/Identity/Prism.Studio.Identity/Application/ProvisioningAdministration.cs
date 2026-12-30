@@ -37,7 +37,16 @@ internal sealed record CreateScimTokenRequest(string Name, DateTimeOffset? Expir
 /// <param name="DisplayName">Its name.</param>
 /// <param name="ExternalId">The identity provider's id for it.</param>
 /// <param name="MemberCount">How many members it has.</param>
-internal sealed record GroupResponse(Guid Id, string DisplayName, string? ExternalId, int MemberCount);
+internal sealed record GroupResponse(Guid Id, string DisplayName, string? ExternalId, int MemberCount)
+{
+    /// <summary>The workspaces in which the group holds a role, and the role its members hold there; empty when it holds none. Added after
+    /// 1.0.0, so a property the description does not require.</summary>
+    public IReadOnlyList<GroupWorkspaceRole>? Roles { get; init; }
+}
+
+/// <summary>What an identity provider's SCIM settings need besides a token, which is shown once when it is made.</summary>
+/// <param name="ScimBaseUrl">The address of the SCIM endpoints.</param>
+internal sealed record ScimSettingsResponse(string ScimBaseUrl);
 
 internal sealed record ListScimTokensQuery : IQuery<IReadOnlyList<ScimTokenResponse>>;
 
@@ -97,14 +106,16 @@ internal sealed class RevokeScimTokenHandler(IdentityDbContext context, TimeProv
     }
 }
 
-/// <summary>The groups the identity providers provisioned, by name.</summary>
-internal sealed class ListGroupsHandler(IdentityDbContext context) : IQueryHandler<ListGroupsQuery, IReadOnlyList<GroupResponse>>
+/// <summary>The groups the identity providers provisioned, by name, each with the roles it holds in workspaces, which the Workspaces module
+/// keeps.</summary>
+internal sealed class ListGroupsHandler(IdentityDbContext context, IAccountWorkspaces workspaces) : IQueryHandler<ListGroupsQuery, IReadOnlyList<GroupResponse>>
 {
     public async Task<Kernel.Result<IReadOnlyList<GroupResponse>>> HandleAsync(ListGroupsQuery query, CancellationToken cancellationToken)
     {
         var groups = await context.Groups.AsNoTracking().Include(group => group.Members)
             .OrderBy(group => group.DisplayName).ThenBy(group => group.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return groups.Select(ProvisioningAdministration.Response).ToList();
+        var roles = await workspaces.RolesOfGroupsAsync([.. groups.Select(group => group.Id)], cancellationToken).ConfigureAwait(false);
+        return groups.Select(group => ProvisioningAdministration.Response(group) with { Roles = roles.TryGetValue(group.Id, out var held) ? held : [] }).ToList();
     }
 }
 

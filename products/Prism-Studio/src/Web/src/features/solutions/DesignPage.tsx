@@ -2,8 +2,8 @@
 // capabilities and the kind's templates; it takes the draft's lock on open, renews it every minute and gives it back on leaving; a draft
 // another person holds opens read-only with their name, follows their saves, and takes the lock when they give it back. The editor saves
 // itself through PUT …/draft, and tests, compares versions and publishes through the design's service. The design is renamed in place;
-// its actions export a flow as a Prism AI Workflow document and delete it.
-import { ArrowExportRegular, DeleteRegular } from '@fluentui/react-icons';
+// its actions export a flow as a Prism AI Workflow document, share it with people and groups (for who may grant on it) and delete it.
+import { ArrowExportRegular, DeleteRegular, ShareRegular } from '@fluentui/react-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { fromServer } from '@/canvas/catalogue';
 import { CanvasEditor } from '@/canvas/CanvasEditor';
 import type { CanvasDocument } from '@/canvas/document';
 import type { Design } from '@/api/pending';
+import { ShareDialog, useCanShare } from '@/forms/SharePanel';
 import { designService } from '@/canvas/services';
 import { usePreferences } from '@/lib/preferences';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
@@ -68,14 +69,14 @@ function useLock(workspace: string, solution: string, design: string, enabled: b
 }
 
 /** The canvas's header: the name, renamed in place by a builder; the kind and the save state; and the design's actions. */
-function DesignHeader({ workspace, solution, design, canBuild, crumbs, status, label }: {
-  workspace: string; solution: string; design: Design; canBuild: boolean; crumbs: { label: string; to: string }[]; status: Status; label: string;
+function DesignHeader({ workspace, solution, design, canBuild, canShare, crumbs, status, label }: {
+  workspace: string; solution: string; design: Design; canBuild: boolean; canShare: boolean; crumbs: { label: string; to: string }[]; status: Status; label: string;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const rename = useRenameDesign(workspace, solution);
   const apps = useApps(workspace);
-  const [dialog, setDialog] = useState<'export' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'export' | 'delete' | 'share' | null>(null);
   const problem = (v: string) => { const p = designNameProblem(v); return p ? t(p) : undefined; };
   return (
     <>
@@ -83,10 +84,12 @@ function DesignHeader({ workspace, solution, design, canBuild, crumbs, status, l
         title={canBuild ? <InlineEdit value={design.name} label={t('solution.designName')} validate={problem} onSave={(v) => rename(design.slug, v)} /> : design.name}
         state={<><DesignKindLabel kind={design.kind} /><StatusBadge status={status} label={label} /></>}
         more={[
+          ...(canShare ? [{ id: 'share', label: t('sharing.share'), icon: <ShareRegular />, onSelect: () => setDialog('share') }] : []),
           ...(design.kind === 'flow' ? [{ id: 'export-workflow', label: t('solution.workflowExport.action'), icon: <ArrowExportRegular />, onSelect: () => setDialog('export') }] : []),
           ...(canBuild ? [{ id: 'delete', label: t('solution.designActions.delete'), icon: <DeleteRegular />, danger: true, onSelect: () => setDialog('delete') }] : []),
         ]} />
       <ExportWorkflowDialog workspace={workspace} solution={solution} design={dialog === 'export' ? design : null} onClose={() => setDialog(null)} />
+      <ShareDialog workspace={workspace} resource={dialog === 'share' ? { kind: 'design', id: design.id, name: design.name } : null} onClose={() => setDialog(null)} />
       <DeleteDesignDialog workspace={workspace} solution={solution} design={dialog === 'delete' ? design : null} apps={apps.data?.items ?? []} onClose={() => setDialog(null)}
         onDeleted={() => void navigate(`/w/${workspace}/solutions/${solution}`)} />
     </>
@@ -134,6 +137,8 @@ export default function DesignPage() {
     if (name) addRecent({ id: `designs:${solution}/${design}`, title: name, href: `/w/${ws}/solutions/${solution}/designs/${design}`, kind: 'designs' });
   }, [addRecent, design, name, solution, ws]);
 
+  const canShare = useCanShare(ws, workspace.role, item.data ? { kind: 'design', id: item.data.id, name: item.data.name } : undefined) === true;
+
   const failed = item.error ?? draft.error ?? catalogue.error;
   if (failed) return <Page title={t('area.solutions.title')}><ErrorState error={failed} onRetry={() => { void item.refetch(); void draft.refetch(); void catalogue.refetch(); }} /></Page>;
   if (!item.data || !draft.data || !catalogue.data) return skeleton ? <SkeletonBlock lines={8} label={t('app.loading')} /> : null;
@@ -169,7 +174,7 @@ export default function DesignPage() {
           return { documentHash: saved.documentHash, revision: Number(saved.revision) };
         }}
         header={({ status, label }) => (
-          <DesignHeader workspace={ws} solution={solution} design={item.data} canBuild={canBuild} crumbs={crumbs} status={status} label={label} />
+          <DesignHeader workspace={ws} solution={solution} design={item.data} canBuild={canBuild} canShare={canShare} crumbs={crumbs} status={status} label={label} />
         )}
       />
     </div>

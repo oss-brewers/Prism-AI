@@ -88,6 +88,7 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"DELETE {Ws}/evaluation-sets/{{set}}"] = ("studio.evaluation.set_deleted", null),
         [$"POST {Ws}/evaluation-sets/{{set}}/cases"] = ("studio.evaluation.cases_changed", null),
         [$"DELETE {Ws}/evaluation-sets/{{set}}/cases/{{key}}"] = ("studio.evaluation.cases_changed", null),
+        [$"PUT {Ws}/evaluation-sets/{{set}}/cases/{{key}}"] = ("studio.evaluation.cases_changed", null),
         [$"POST {Ws}/evaluation-sets/{{set}}/cases:import"] = ("studio.evaluation.cases_changed", null),
         [$"POST {Ws}/evaluation-sets/{{set}}/cases:from-run"] = ("studio.evaluation.cases_changed", null),
         [$"POST {Ws}/evaluation-sets/{{set}}/runs"] = ("studio.evaluation.run_started", null),
@@ -132,6 +133,8 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         [$"POST {Ws}/audit:verify"] = (null, "reads only: whether the audit chain is intact"),
         // Context bindings and the forwarding of the Context area (T10.1).
         [$"POST {Ws}/context-bindings"] = ("studio.catalogue.changed", null),
+        [$"PATCH {Ws}/context-bindings/{{binding}}"] = ("studio.catalogue.changed", null),
+        [$"DELETE {Ws}/context-bindings/{{binding}}"] = ("studio.catalogue.changed", null),
         [$"POST {Ws}/context-bindings/{{binding}}:check"] = (null, "reads Prism-RAG's health and version, and records only the binding's state"),
         [$"POST {Ws}/context/{{binding}}/{{**path}}"] = (null, "Prism-RAG records each change in its own trail, as the person whose token it validated"),
         [$"PUT {Ws}/context/{{binding}}/{{**path}}"] = (null, "Prism-RAG records each change in its own trail, as the person whose token it validated"),
@@ -191,6 +194,14 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         ["DELETE /api/v1/scim/v2/Groups/{id}"] = ("studio.identity.scim.group_delete", null),
         ["POST /api/v1/admin/scim/tokens"] = ("studio.identity.admin.scim_token_create", null),
         ["DELETE /api/v1/admin/scim/tokens/{tokenId}"] = ("studio.identity.admin.scim_token_revoke", null),
+        // The operator's administration of accounts: each record's own test is AdminUserRoutesTests.
+        ["POST /api/v1/admin/users/{user}:disable"] = ("studio.identity.admin.user_disable", null),
+        ["POST /api/v1/admin/users/{user}:enable"] = ("studio.identity.admin.user_enable", null),
+        ["POST /api/v1/admin/users/{user}:reset-mfa"] = ("studio.identity.admin.user_mfa_reset", null),
+        ["POST /api/v1/admin/users/{user}:end-sessions"] = ("studio.identity.admin.user_sessions_end", null),
+        ["PUT /api/v1/admin/users/{user}/operator"] = ("studio.identity.admin.operator_grant", null),
+        ["DELETE /api/v1/admin/users/{user}/operator"] = ("studio.identity.admin.operator_revoke", null),
+        ["DELETE /api/v1/admin/users/{user}"] = ("studio.identity.admin.user_delete", null),
         ["POST /api/v1/workspaces/{workspace}/solutions"] = ("studio.solution.created", null),
         ["PATCH /api/v1/workspaces/{workspace}/solutions/{solution}"] = ("studio.solution.renamed", null),
         ["DELETE /api/v1/workspaces/{workspace}/solutions/{solution}"] = ("studio.solution.deleted", null),
@@ -262,6 +273,8 @@ public sealed class AuditCoverageTests(PostgreSqlFixture postgres)
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Put, "sandboxes/py", ServerRig.Admin, new { isolation = "UserSpaceKernel" });
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "sandboxes/py", ServerRig.Admin);
         await Expect(rig, "studio.catalogue.changed", HttpMethod.Post, "context-bindings", ServerRig.Admin, new { id = "main", name = "Main", mode = "inprocess" });
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Patch, "context-bindings/main", ServerRig.Admin, new { name = "Main knowledge" });
+        await Expect(rig, "studio.catalogue.changed", HttpMethod.Delete, "context-bindings/main", ServerRig.Admin);
         // The gallery (T12.2): a solution from a template, and a template of the workspace's own added from its package and removed.
         await Expect(rig, "studio.solution.imported", HttpMethod.Post, "solutions:from-template", ServerRig.Admin, new { template = "supervised-team", name = "Audited", slug = "audited" });
         var exported = await Expect(rig, "studio.solution.exported", HttpMethod.Post, "solutions/audited:export", ServerRig.Admin, new { });

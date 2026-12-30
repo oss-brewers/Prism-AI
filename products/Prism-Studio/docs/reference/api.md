@@ -8,37 +8,49 @@ Every route answers JSON, and a refusal is a problem document whose `code` is li
 
 Authentication: a person's session cookie (with `X-CSRF-Token` on a request that changes something), or a workspace's API key as `Authorization: Bearer <key>`.
 
-278 operations on 210 paths, by area:
+296 operations on 223 paths, by area:
 
-- [Administration](#administration) (10)
+- [Administration](#administration) (22)
 - [Apps](#apps) (19)
 - [Authentication](#authentication) (14)
-- [Catalogue](#catalogue) (59)
+- [Catalogue](#catalogue) (61)
 - [Channels](#channels) (10)
 - [Chat](#chat) (8)
-- [Design](#design) (32)
+- [Design](#design) (33)
 - [Hooks](#hooks) (5)
 - [Inbox](#inbox) (8)
 - [Keys](#keys) (7)
-- [Operate](#operate) (32)
+- [Operate](#operate) (33)
 - [Policy](#policy) (4)
 - [Profile](#profile) (15)
 - [Public](#public) (11)
 - [Publishing](#publishing) (4)
 - [Runs](#runs) (12)
 - [Secrets](#secrets) (3)
-- [Workspaces](#workspaces) (25)
+- [Workspaces](#workspaces) (27)
 
 ## Administration
 
 | Method | Path | What it does |
 |---|---|---|
+| GET | `/api/v1/admin/components` | The deployment's components, with their versions and whether this Studio supports them, for the deployment's operator. |
 | GET | `/api/v1/admin/groups` | ListGroups |
+| GET | `/api/v1/admin/health` | Whether the product is well, for the deployment's operator: each component, the audit outbox, the artefact reader; no workspace's own checks. |
 | GET | `/api/v1/admin/policy` | The deployment's policy, the ceiling of every workspace's. |
+| GET | `/api/v1/admin/scim` | The address of the SCIM endpoints, for an identity provider's settings. |
 | GET | `/api/v1/admin/scim/tokens` | ListScimTokens |
 | POST | `/api/v1/admin/scim/tokens` | CreateScimToken |
 | DELETE | `/api/v1/admin/scim/tokens/{tokenId}` | RevokeScimToken |
 | GET | `/api/v1/admin/usage` | Model usage across every workspace, for the deployment's operator: by workspace unless grouped otherwise (workspace, day, model, connection, feature, kind, outcome). |
+| GET | `/api/v1/admin/users` | Every account of the deployment, by name: searched by name or address, with its state, second factors, last sign-in and workspaces. |
+| GET | `/api/v1/admin/users/{user}` | One account, with its state, second factors, last sign-in and workspaces. |
+| DELETE | `/api/v1/admin/users/{user}` | Deletes an account: it stops at once, and the person is erased in each of their workspaces. Refused for the operator's own account, the last active operator's, and the only owner of a workspace. |
+| PUT | `/api/v1/admin/users/{user}/operator` | Makes an account an operator of the deployment; its sessions end, so that it signs in again as one. |
+| DELETE | `/api/v1/admin/users/{user}/operator` | Makes an account no longer an operator and ends its sessions; never the operator's own, nor the last active operator's. |
+| POST | `/api/v1/admin/users/{user}:disable` | Stops an account signing in and ends its sessions; never the operator's own, nor the last active operator's. |
+| POST | `/api/v1/admin/users/{user}:enable` | Lets a disabled account sign in again. |
+| POST | `/api/v1/admin/users/{user}:end-sessions` | Ends every session of an account, on every host; the account may sign in again. |
+| POST | `/api/v1/admin/users/{user}:reset-mfa` | Removes every second factor of an account whose person lost them, and ends its sessions; never the operator's own. |
 | GET | `/api/v1/admin/workspaces` | Every workspace of the deployment, with its owners, number of members and model usage this month. |
 | DELETE | `/api/v1/admin/workspaces/{workspace}` | Deletes a workspace in Studio and in every component, as an operation to follow. |
 | POST | `/api/v1/admin/workspaces/{workspace}:resume` | Resumes a suspended workspace. |
@@ -95,6 +107,8 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | GET | `/api/v1/workspaces/{workspace}/catalog/nodes` | The node types a workspace can draw, by kind: present when the deployment has what they require, disabled with the reason when the workspace does not. With a context binding, the context canvas's types offer what that binding's Prism-RAG offers. |
 | GET | `/api/v1/workspaces/{workspace}/context-bindings` | The workspace's connections to Prism-RAG, each with what its last check found. |
 | POST | `/api/v1/workspaces/{workspace}/context-bindings` | Connects the workspace to Prism-RAG, in process or at an address of the operator's list, and makes its tenant there. |
+| PATCH | `/api/v1/workspaces/{workspace}/context-bindings/{binding}` | Changes a binding's name, its address, within the operator's list, or its credential; a new address or credential is checked anew. |
+| DELETE | `/api/v1/workspaces/{workspace}/context-bindings/{binding}` | Removes a binding that no context layer's draft names and no version in use was published through; what Prism-RAG holds stays. |
 | POST | `/api/v1/workspaces/{workspace}/context-bindings/{binding}:check` | Checks a binding against Prism-RAG's health and API version, and records its state. |
 | GET | `/api/v1/workspaces/{workspace}/guardrails` | The workspace's guardrail choices. |
 | GET | `/api/v1/workspaces/{workspace}/guardrails/types` | The guardrails of the registry, extensions included, with their stages and settings' schemas. |
@@ -122,9 +136,9 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | GET | `/api/v1/workspaces/{workspace}/prompts/{slug}/versions/{number}` | A version of a prompt, with its findings. |
 | POST | `/api/v1/workspaces/{workspace}/prompts:draft` | A model's draft of a prompt for a goal; nothing is saved. |
 | POST | `/api/v1/workspaces/{workspace}/prompts:improve` | A model's improvement of a prompt; nothing is saved. |
-| GET | `/api/v1/workspaces/{workspace}/sandboxes` | The workspace's sandbox profiles, each with whether the policy in force still allows it. |
+| GET | `/api/v1/workspaces/{workspace}/sandboxes` | The workspace's sandbox profiles, each with whether the policy in force still allows it and the live versions that pin it. |
 | PUT | `/api/v1/workspaces/{workspace}/sandboxes/{slug}` | Saves a sandbox profile, which must be within the workspace's policy. |
-| DELETE | `/api/v1/workspaces/{workspace}/sandboxes/{slug}` | Deletes a sandbox profile. |
+| DELETE | `/api/v1/workspaces/{workspace}/sandboxes/{slug}` | Deletes a sandbox profile that no live version pins. |
 | POST | `/api/v1/workspaces/{workspace}/sandboxes/{slug}:probe` | The isolation the provider gives, against the profile's. |
 | POST | `/api/v1/workspaces/{workspace}/sandboxes/{slug}:run` | Runs code once in a sandbox of the profile. |
 | GET | `/api/v1/workspaces/{workspace}/skills` | The workspace's skills, each with its latest version. |
@@ -202,6 +216,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | PUT | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft` | Saves a draft against the hash it was based on; a conflict answers the current draft. |
 | GET | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/events` | The draft's saves and locks, as server-sent events, for a person who has the canvas open read-only. |
 | GET | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history` | The draft's history: a save a minute, for 30 days. |
+| GET | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history/{revision}` | One save of the draft's history, with its document, to open, compare with the draft and restore. |
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:lock` | Takes or renews the draft's lock; an administrator may take it over. |
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:sample` | For a context layer: its draft over one document, the form's file, each stage's result in order (the sample pane). |
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft:try-retrieval` | For a context layer: a question through the draft's retrieval template, or two side by side, with what each step did. |
@@ -265,6 +280,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | DELETE | `/api/v1/workspaces/{workspace}/evaluation-sets/{set}` | Deletes an evaluation set with its cases and runs. |
 | GET | `/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases` | A set's cases in order, in the form of PrismAI.Agents.Evaluation. |
 | POST | `/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases` | Adds a case, {"id", "input", "history", "tags", "expect"}, after the set's last. |
+| PUT | `/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases/{key}` | Puts a case, {"id", "input", "history", "tags", "expect", "enabled"}, in the place of one the set has; enabled switches it on or off. |
 | DELETE | `/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases/{key}` | Deletes a case by its identifier within the set. |
 | GET | `/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases:export` | The set as the component's JSON Lines, one case on each line; or, with format=json, one set object. |
 | POST | `/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases:from-run` | Saves a run as a case: its input and, after the builder's correction, what is expected. |
@@ -338,7 +354,7 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | Method | Path | What it does |
 |---|---|---|
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:activate` | Makes a context layer's version current in Prism-RAG; for every document, first answers what would be ingested again unless confirmed. |
-| POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish` | Publishes a design's draft as its next version, or answers the latest when the draft equals it. |
+| POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}:publish` | Publishes a design's draft as its next version, or answers the latest when the draft equals it; with setLive, sets the apps named live on the version in the same transaction, or publishes nothing. |
 | GET | `/api/v1/workspaces/{workspace}/solutions/{solution}/releases` | The releases of a solution, newest first, each with the designs it published and the version it gave each. |
 | POST | `/api/v1/workspaces/{workspace}/solutions/{solution}/releases` | Publishes several designs of a solution together, in the order they name each other, or none of them. |
 
@@ -390,9 +406,11 @@ Authentication: a person's session cookie (with `X-CSRF-Token` on a request that
 | GET | `/api/v1/workspaces/{workspace}/members` | The workspace's members, directly or through a directory group. |
 | PATCH | `/api/v1/workspaces/{workspace}/members/{member}` | Changes a member's role; only the owner makes an owner, and the last owner stays one. |
 | DELETE | `/api/v1/workspaces/{workspace}/members/{member}` | Removes a member, or the caller leaves; the last owner stays. |
+| GET | `/api/v1/workspaces/{workspace}/privacy/requests` | People's requests, the newest first: each with its kind, its subject, its state, who asked and when. |
 | POST | `/api/v1/workspaces/{workspace}/privacy/requests` | Exports or deletes a person's data across Studio and every component, as an operation. |
 | GET | `/api/v1/workspaces/{workspace}/privacy/requests/{id}` | A person's request: its state, what each part did and, for an export, what it holds. |
 | GET | `/api/v1/workspaces/{workspace}/provisioning` | Where the workspace stands in each component, and its latest operation. |
 | POST | `/api/v1/workspaces/{workspace}/provisioning:retry` | Asks the workspace's provisioning to try the components again now. |
 | GET | `/api/v1/workspaces/{workspace}/retention` | How long the workspace keeps what it leaves behind. |
 | PUT | `/api/v1/workspaces/{workspace}/retention` | Changes how long the workspace keeps what it leaves behind. |
+| GET | `/api/v1/workspaces/{workspace}/search` | The workspace's objects the caller may read that match a text by name, slug or description, and a run by its identifier: exact and prefix matches first. |

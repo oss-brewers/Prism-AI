@@ -35,7 +35,7 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public RequestsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/privacy/requests", pathParameters)
+        public RequestsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/privacy/requests{?cursor*,limit*,subject*}", pathParameters)
         {
         }
         /// <summary>
@@ -43,8 +43,33 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public RequestsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/privacy/requests", rawUrl)
+        public RequestsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/workspaces/{workspace}/privacy/requests{?cursor*,limit*,subject*}", rawUrl)
         {
+        }
+        /// <summary>
+        /// People&apos;s requests, the newest first: each with its kind, its subject, its state, who asked and when.
+        /// </summary>
+        /// <returns>A <see cref="global::Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView"/></returns>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 400 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 403 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<global::Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView?> GetAsync(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<global::Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView> GetAsync(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            var requestInfo = ToGetRequestInformation(requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "400", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "403", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView>(requestInfo, global::Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
         /// Exports or deletes a person&apos;s data across Studio and every component, as an operation.
@@ -72,6 +97,25 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests
                 { "403", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Prism.Studio.Client.Generated.Models.PrivacyRequestView>(requestInfo, global::Prism.Studio.Client.Generated.Models.PrivacyRequestView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
+        /// <summary>
+        /// People&apos;s requests, the newest first: each with its kind, its subject, its state, who asked and when.
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            return requestInfo;
         }
         /// <summary>
         /// Exports or deletes a person&apos;s data across Studio and every component, as an operation.
@@ -103,6 +147,43 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder(rawUrl, RequestAdapter);
+        }
+        /// <summary>
+        /// People&apos;s requests, the newest first: each with its kind, its subject, its state, who asked and when.
+        /// </summary>
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        public partial class RequestsRequestBuilderGetQueryParameters 
+        {
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            #pragma warning disable CS1591
+            [QueryParameter("cursor")]
+            public string? Cursor { get; set; }
+            #pragma warning restore CS1591
+#nullable restore
+#else
+            #pragma warning disable CS1591
+            [QueryParameter("cursor")]
+            public string Cursor { get; set; }
+            #pragma warning restore CS1591
+#endif
+            #pragma warning disable CS1591
+            [QueryParameter("limit")]
+            public int? Limit { get; set; }
+            #pragma warning restore CS1591
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            #pragma warning disable CS1591
+            [QueryParameter("subject")]
+            public string? Subject { get; set; }
+            #pragma warning restore CS1591
+#nullable restore
+#else
+            #pragma warning disable CS1591
+            [QueryParameter("subject")]
+            public string Subject { get; set; }
+            #pragma warning restore CS1591
+#endif
         }
     }
 }

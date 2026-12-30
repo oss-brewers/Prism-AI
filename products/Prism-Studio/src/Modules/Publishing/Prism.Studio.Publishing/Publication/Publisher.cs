@@ -30,6 +30,26 @@ public sealed record PublishBody
 
     /// <summary>What the version brings, for the version panel.</summary>
     public string? Notes { get; init; }
+
+    /// <summary>The apps of the design to set live on the version, by identifier or slug: the version and every app's switch are committed in one
+    /// transaction, or nothing is. Absent or empty, no app's live version changes.</summary>
+    public IReadOnlyList<string>? SetLive { get; init; }
+}
+
+/// <summary>An app whose live version a publication set (<c>setLive</c>).</summary>
+public sealed record PublicationLiveView
+{
+    /// <summary>The app.</summary>
+    public required Guid Id { get; init; }
+
+    /// <summary>Its slug.</summary>
+    public required string App { get; init; }
+
+    /// <summary>The version that is live now: the publication's.</summary>
+    public required int Version { get; init; }
+
+    /// <summary>The version that was live before; absent when the app was not live.</summary>
+    public int? From { get; init; }
 }
 
 /// <summary>A person, by id and name.</summary>
@@ -85,7 +105,12 @@ public sealed record WarningView(string Code, string Severity, string Message)
 /// <param name="Warnings">The validator's warnings.</param>
 /// <param name="LiveIn">The apps of this design, which the client offers to make live.</param>
 public sealed record PublicationView(VersionView Version, bool Unchanged, EntryView Entry, IReadOnlyList<ArtefactView> Artefacts, JsonElement Pins,
-    IReadOnlyList<WarningView> Warnings, IReadOnlyList<string> LiveIn);
+    IReadOnlyList<WarningView> Warnings, IReadOnlyList<string> LiveIn)
+{
+    /// <summary>The apps the publication set live on the version, when the request named any (<c>setLive</c>): every one of them, since the
+    /// version and the switches are committed together. Absent when the request named none.</summary>
+    public IReadOnlyList<PublicationLiveView>? Live { get; init; }
+}
 
 /// <summary>A design of a release: the design and the hash of its draft the builder looked at.</summary>
 public sealed record ReleaseItem
@@ -134,10 +159,14 @@ public sealed record NodeTestPublication(DesignHandle Design, ArtefactRef Entry,
 /// transaction that locks the designs in identifier order, checks each draft again, writes the versions and every artefact, moves
 /// <c>latest_version</c>, and writes the outbox events and the audit records. Nothing is written unless all of it is. A draft whose hash and pins
 /// equal the latest version's is answered with that version, unchanged; a request repeated under its key is answered as it was. A test publication
-/// writes only artefacts, which expire in an hour.</summary>
+/// writes only artefacts, which expire in an hour. A publication that names apps to set live (<c>setLive</c>) moves each app's live version in that
+/// same transaction, through the Apps module (<see cref="IPublicationLive"/>): the version and every switch, or nothing.</summary>
 public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, INodeCatalogueProvider nodes, StudioDataSource source, IWorkspaceContext context,
-    OutboxWriter outbox, IUserDirectory directory, TimeProvider time, ContextPassSeven passSeven)
+    OutboxWriter outbox, IUserDirectory directory, TimeProvider time, ContextPassSeven passSeven, IPublicationLive? liveApps = null)
 {
+    /// <summary>The most apps one publication sets live.</summary>
+    public const int MaxLiveApps = 50;
+
     /// <summary>The integration event a publication announces.</summary>
     public const string PublishedEvent = "studio.design.published";
 
@@ -151,9 +180,12 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
     /// <summary>Hooks a test uses to fail a publication at a step: before the transaction, inside it, and after it commits.</summary>
     internal Func<string, ValueTask>? Fault { get; set; }
 
-    /// <summary>Publishes. A refusal carries its code: draft changed, invalid, unresolved, conflict, or the artefact collision of a defect.</summary>
-    public Task<Result<PublicationView>> PublishAsync(string solution, string design, PublishBody? body, string? idempotencyKey, CancellationToken ct) =>
-        MeasuredAsync("publish", design, () => PublishStepsAsync(solution, design, body, idempotencyKey, ct), view => [view]);
+    /// <summary>Publishes. A refusal carries its code: draft changed, invalid, unresolved, conflict, or the artefact collision of a defect; and
+    /// for the apps to set live, the refusals of a change of a live version. <paramref name="requester"/> names who asked, when the caller applies
+    /// a publication that waited for a second person.</summary>
+    public Task<Result<PublicationView>> PublishAsync(string solution, string design, PublishBody? body, string? idempotencyKey, CancellationToken ct,
+        PublicationLiveRequester? requester = null) =>
+        MeasuredAsync("publish", design, () => PublishStepsAsync(solution, design, body, idempotencyKey, requester, ct), view => [view]);
 
     // studio.publish (L11, section 5) and prism.studio.publications and publication.duration (design 09, section 4): the design, the mode, the
     // artefacts written and the outcome, a refusal by its code.
@@ -173,7 +205,8 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         return result;
     }
 
-    private async Task<Result<PublicationView>> PublishStepsAsync(string solution, string design, PublishBody? body, string? idempotencyKey, CancellationToken ct)
+    private async Task<Result<PublicationView>> PublishStepsAsync(string solution, string design, PublishBody? body, string? idempotencyKey, PublicationLiveRequester? requester,
+        CancellationToken ct)
     {
         if (body?.DraftHash is not { Length: > 0 } draftHash)
         {
@@ -183,6 +216,11 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         if (body.Notes is { Length: > 4000 })
         {
             return Field("notes", "Notes have at most 4,000 characters.");
+        }
+
+        if (LiveNames(body) is not { } named)
+        {
+            return SetLiveField();
         }
 
         // Step 1: the caller may publish this design.
@@ -199,19 +237,35 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             return stored;
         }
 
+        // The apps to set live, before anything is prepared: each one of this design's that the caller may set the live version of.
+        var apps = await LiveAppsAsync(found.Value.Id, named, requester, ct);
+        if (!apps.IsSuccess)
+        {
+            return apps.Error!;
+        }
+
         var prepared = await PrepareAsync(found.Value, solution, design, draftHash, PublicationMode.Publish, new ResolutionScope(ResolutionMode.Publish, solution), ct);
         if (!prepared.IsSuccess)
         {
             return prepared.Error!;
         }
 
+        var reason = LiveReason(body.Notes);
         if (prepared.Value!.Unchanged is { } same)
         {
-            return await ViewAsync(same, unchanged: true, prepared.Value.Validation.Findings, principal.Workspace, found.Value.Id, ct);
+            var unchanged = await ViewAsync(same, unchanged: true, prepared.Value.Validation.Findings, principal.Workspace, found.Value.Id, ct);
+            return apps.Value!.Count == 0 ? unchanged : await SetLiveAsync(unchanged, found.Value.Id, apps.Value, same.Number, reason, requester, ct);
+        }
+
+        // An app whose live version evaluation sets gate takes no version that no run of its sets has passed, and this one is made only now.
+        if (apps.Value!.Count > 0 && await liveApps!.GatesAsync(apps.Value, prepared.Value.Number!.Value, ct) is { } gate)
+        {
+            return gate;
         }
 
         await FaultAsync("before");
-        var committed = await CommitAsync([prepared.Value], release: false, body.Notes, idempotencyKey is { } remember ? (remember, request) : null, ct);
+        var committed = await CommitAsync([prepared.Value], release: false, body.Notes, idempotencyKey is { } remember ? (remember, request) : null, ct,
+            apps.Value.Count == 0 ? null : new LiveSwitch(apps.Value, reason, requester));
         if (!committed.IsSuccess)
         {
             return committed.Error!;
@@ -221,8 +275,66 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         return committed.Value!.Views[0];
     }
 
-    /// <summary>Steps 1 to 6 without the transaction, for a publication that waits for a second person: refused as the publication would be.</summary>
-    public async Task<Result<bool>> CheckAsync(string solution, string design, PublishBody? body, CancellationToken ct)
+    // The apps a publication names to set live: at most fifty, each named by an identifier or a slug; null when the list is not that.
+    private static List<string>? LiveNames(PublishBody body)
+    {
+        if (body.SetLive is not { Count: > 0 } named)
+        {
+            return [];
+        }
+
+        var names = named.Select(n => n?.Trim() ?? string.Empty).Distinct(StringComparer.Ordinal).ToList();
+        return names.Count > MaxLiveApps || names.Any(n => n.Length is 0 or > 100) ? null : names;
+    }
+
+    private static Error SetLiveField() => Field("setLive", $"setLive names at most {MaxLiveApps} apps of the design, each by its identifier or slug.");
+
+    // The reason of a live version a publication set: what the version brings, as its notes say, within the length a reason has.
+    private static string? LiveReason(string? notes) => string.IsNullOrWhiteSpace(notes) ? null : notes.Trim() is { Length: > 2000 } cut ? cut[..2000] : notes.Trim();
+
+    private async Task<Result<IReadOnlyList<PublicationLiveApp>>> LiveAppsAsync(Guid design, List<string> named, PublicationLiveRequester? requester, CancellationToken ct)
+    {
+        if (named.Count == 0)
+        {
+            return Result.Success<IReadOnlyList<PublicationLiveApp>>([]);
+        }
+
+        if (liveApps is null)
+        {
+            return Field("setLive", "This host does not serve apps: publish, then set the version live where the apps are served.");
+        }
+
+        return await liveApps.FindAsync(design, named, requester, ct);
+    }
+
+    // The draft equals the latest version: nothing is published, and the apps named are set live on that version, all in one transaction or none.
+    // The version exists, so each app's evaluation gates are asked about it as PUT …/apps/{app}/live asks.
+    private async Task<Result<PublicationView>> SetLiveAsync(PublicationView view, Guid design, IReadOnlyList<PublicationLiveApp> apps, int version, string? reason,
+        PublicationLiveRequester? requester, CancellationToken ct)
+    {
+        if (await liveApps!.GatesAsync(apps, version, ct) is { } gate)
+        {
+            return gate;
+        }
+
+        await using var tx = await source.BeginForAsync(context.RequirePrincipal().Workspace, ct);
+        var changed = await liveApps.ApplyAsync(tx.Transaction, design, apps, version, reason, requester, ct);
+        if (!changed.IsSuccess)
+        {
+            return changed.Error!;
+        }
+
+        await FaultAsync("live");
+        await tx.CommitAsync(ct);
+        return view with { Live = LiveViews(changed.Value!) };
+    }
+
+    private static List<PublicationLiveView> LiveViews(IReadOnlyList<PublicationLiveChange> changes) =>
+        [.. changes.OrderBy(c => c.Slug, StringComparer.Ordinal).Select(c => new PublicationLiveView { Id = c.Id, App = c.Slug, Version = c.Version, From = c.From })];
+
+    /// <summary>Steps 1 to 6 without the transaction, for a publication that waits for a second person: refused as the publication would be, the
+    /// apps it names to set live included. The answer is the apps, by slug, which the pending change records.</summary>
+    public async Task<Result<IReadOnlyList<string>>> CheckAsync(string solution, string design, PublishBody? body, CancellationToken ct)
     {
         if (body?.DraftHash is not { Length: > 0 } draftHash)
         {
@@ -234,15 +346,37 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
             return Field("notes", "Notes have at most 4,000 characters.");
         }
 
+        if (LiveNames(body) is not { } named)
+        {
+            return SetLiveField();
+        }
+
         var found = await drafts.FindAsync(solution, design, Permission.Publish, ct);
         if (!found.IsSuccess)
         {
             return found.Error!;
         }
 
+        var apps = await LiveAppsAsync(found.Value.Id, named, null, ct);
+        if (!apps.IsSuccess)
+        {
+            return apps.Error!;
+        }
+
         var prepared = await PrepareAsync(found.Value!, solution, design, draftHash, PublicationMode.Publish, new ResolutionScope(ResolutionMode.Publish, solution), ct,
             publishContext: false);
-        return prepared.IsSuccess ? true : prepared.Error!;
+        if (!prepared.IsSuccess)
+        {
+            return prepared.Error!;
+        }
+
+        // The version the apps would take: the latest when the draft equals it, or the next, which no evaluation has run against.
+        if (apps.Value!.Count > 0 && await liveApps!.GatesAsync(apps.Value, prepared.Value!.Unchanged?.Number ?? prepared.Value.Number!.Value, ct) is { } gate)
+        {
+            return gate;
+        }
+
+        return Result.Success<IReadOnlyList<string>>([.. apps.Value.Select(a => a.Slug)]);
     }
 
     /// <summary>Publishes several designs of a solution together (L04, section 7.1): ordered so that a design comes after those it names, each
@@ -707,7 +841,8 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
         return compiled.HasErrors ? Invalid(compiled.Findings) : new Prepared(handle, solution, design, draft, reading.Document, validation, pins, compiled, number);
     }
 
-    private async Task<Result<Committed>> CommitAsync(IReadOnlyList<Prepared> items, bool release, string? notes, (string Key, string Request)? idempotency, CancellationToken ct)
+    private async Task<Result<Committed>> CommitAsync(IReadOnlyList<Prepared> items, bool release, string? notes, (string Key, string Request)? idempotency, CancellationToken ct,
+        LiveSwitch? live = null)
     {
         var principal = context.RequirePrincipal();
         var now = time.GetUtcNow();
@@ -853,6 +988,19 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
                 await AuditAsync(tx, principal, item.Handle, versionId, item.Number!.Value, item.Pins, item.Validation.PolicyVersion, releaseId, now, ct);
             }
 
+            // The apps to set live on the version, in this transaction: the version and every switch, or nothing.
+            if (live is { } switches)
+            {
+                var changed = await liveApps!.ApplyAsync(tx.Transaction, plans[0].Item.Handle.Id, switches.Apps, plans[0].Item.Number!.Value, switches.Reason, switches.Requester, ct);
+                if (!changed.IsSuccess)
+                {
+                    return changed.Error!;
+                }
+
+                plans[0] = (plans[0].Item, plans[0].VersionId, plans[0].Artefacts, plans[0].View with { Live = LiveViews(changed.Value!) });
+                await FaultAsync("live");
+            }
+
             if (idempotency is { } remember)
             {
                 await RememberAsync(tx, principal.Workspace, plans[0].Item.Handle.Id, remember.Key, remember.Request, plans[0].View, now, ct);
@@ -930,8 +1078,10 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
                 : [];
     }
 
+    // A request that names apps to set live is another request than one that names none, or others; one that names none hashes as it always did.
     private static string RequestHash(Guid design, PublishBody body) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{design:N}\n{body.DraftHash}\n{body.Notes}")));
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{design:N}\n{body.DraftHash}\n{body.Notes}"
+            + (LiveNames(body) is { Count: > 0 } named ? "\nlive:" + string.Join(',', named.Order(StringComparer.Ordinal)) : string.Empty))));
 
     private static ArtefactView View(PublishedArtefact artefact) =>
         new(artefact.Ref.Kind == ArtefactKind.Workflow ? "workflow" : "agent", artefact.Ref.Name, artefact.Ref.Version, artefact.ContentHash);
@@ -1136,6 +1286,8 @@ public sealed class Publisher(IDesignDrafts drafts, ReferenceResolver resolver, 
     }
 
     private sealed record Committed(Guid? Release, int? ReleaseNumber, IReadOnlyList<PublicationView> Views);
+
+    private sealed record LiveSwitch(IReadOnlyList<PublicationLiveApp> Apps, string? Reason, PublicationLiveRequester? Requester);
 
     private sealed record StoredVersion(Guid Id, int Number, string DocumentHash, string PinsHash, IReadOnlyList<ArtefactView> Artefacts, DateTimeOffset PublishedAt,
         Guid PublishedBy, string? Notes, string Pins)

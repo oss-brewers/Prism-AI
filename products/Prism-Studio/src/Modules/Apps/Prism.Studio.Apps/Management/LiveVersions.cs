@@ -21,9 +21,10 @@ public sealed record LiveOutcome(AppInfoView? App, PendingLiveView? Pending);
 /// <c>studio.app.live_changed</c> and the event <c>studio.app.live_changed</c> in one transaction. The runner reads it once, when a run starts, so a
 /// run in progress is not disturbed. A roll-back is the same change with an earlier version. Where the workspace asks for a second approver, the
 /// change waits as a row in the state <c>pending</c>, listed in the inbox under <c>st:</c> and applied by an approver who did not ask for it. An
-/// app may name evaluation sets, whose latest run against the version must have passed.</summary>
+/// app may name evaluation sets, whose latest run against the version must have passed. A publication that names apps to set live
+/// (<see cref="IPublicationLive"/>) makes the same change of each in its own transaction, so that the version and the switches are committed together.</summary>
 public sealed class LiveVersions(StudioDataSource source, IWorkspaceContext context, IPermissionService permissions, IDesignVersions versions, IPolicyReader policies,
-    OutboxWriter outbox, IEvaluationResults evaluations, TimeProvider time, IUserDirectory? directory = null, Search.ISearchLayers? layers = null) : IPendingChanges
+    OutboxWriter outbox, IEvaluationResults evaluations, TimeProvider time, IUserDirectory? directory = null, Search.ISearchLayers? layers = null) : IPendingChanges, IPublicationLive
 {
     /// <summary>The kind of a pending change of a live version.</summary>
     public const string PendingKind = "live";
@@ -254,6 +255,112 @@ public sealed class LiveVersions(StudioDataSource source, IWorkspaceContext cont
         return change with { CanDecide = false };
     }
 
+    /// <inheritdoc />
+    public async ValueTask<Result<IReadOnlyList<PublicationLiveApp>>> FindAsync(Guid design, IReadOnlyList<string> apps, PublicationLiveRequester? requester, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(apps);
+        var found = new List<PublicationLiveApp>();
+        foreach (var key in apps)
+        {
+            AppRecord? record;
+            if (requester is null)
+            {
+                var required = await AppRecords.RequireAsync(source, context, permissions, key, Permission.SetLive, ct);
+                if (!required.IsSuccess)
+                {
+                    return Named(required.Error!, key);
+                }
+
+                record = required.Value!;
+            }
+            else
+            {
+                // Asked by a person who was allowed to ask, and applied by the approver: as a pending change of a live version is.
+                record = await AppRecords.FindAsync(source, context.RequireWorkspace(), key, ct);
+                if (record is null)
+                {
+                    return Named(StudioErrors.Create(StudioErrors.NotFound, "There is no such app."), key);
+                }
+            }
+
+            if (record.App.DesignId != design)
+            {
+                return AppRecords.Field("setLive", $"The app '{record.App.Slug}' serves another design than the one published.", "other_design");
+            }
+
+            if (found.All(f => f.Id != record.App.Id))
+            {
+                found.Add(new PublicationLiveApp(record.App.Id, record.App.Slug, record.Gates.Count > 0));
+            }
+        }
+
+        return found;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<Error?> GatesAsync(IReadOnlyList<PublicationLiveApp> apps, int version, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(apps);
+        foreach (var app in apps.Where(a => a.Gated))
+        {
+            var record = await AppRecords.FindAsync(source, context.RequireWorkspace(), app.Id.ToString(), ct);
+            if (record is not null && await GateAsync(record, version, ct) is { } refused)
+            {
+                return refused;
+            }
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<Result<IReadOnlyList<PublicationLiveChange>>> ApplyAsync(System.Data.Common.DbTransaction transaction, Guid design, IReadOnlyList<PublicationLiveApp> apps,
+        int version, string? reason, PublicationLiveRequester? requester, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        ArgumentNullException.ThrowIfNull(apps);
+
+        // The publication's transaction, which the publication commits and disposes: this view of it is not disposed here.
+        var tx = new StudioTransaction((NpgsqlConnection)transaction.Connection!, (NpgsqlTransaction)transaction);
+        var principal = context.RequirePrincipal();
+        var actor = AppRecords.PersonOf(principal);
+        var requestedBy = requester is null ? actor : AppRecords.PersonOf(principal with { Subject = requester.RequestedBy });
+        Guid? approver = requester is null ? null : actor;
+        var changes = new List<PublicationLiveChange>();
+
+        // In identifier order, so that two publications that name the same apps cannot deadlock.
+        foreach (var app in apps.OrderBy(a => a.Id))
+        {
+            var record = await AppRecords.FindAsync(tx, app.Id.ToString(), ct, forUpdate: true);
+            if (record is null || record.App.DesignId != design)
+            {
+                return Named(StudioErrors.Create(StudioErrors.NotFound, "There is no such app."), app.Slug);
+            }
+
+            // An app whose gate was set since the check takes no version that no run of its sets has passed.
+            if (!app.Gated && record.Gates.Count > 0 && await GateAsync(record, version, ct) is { } refused)
+            {
+                return refused;
+            }
+
+            var from = record.App.LiveVersion;
+            if (from != version || record.App.Settings.TryGetProperty("entry", out _))
+            {
+                var applied = await ApplyAsync(tx, record.App, version, from, null, requestedBy, principal, approver, reason, null, ct);
+                if (!applied.IsSuccess)
+                {
+                    return applied.Error!;
+                }
+            }
+
+            changes.Add(new PublicationLiveChange(record.App.Id, record.App.Slug, version, from));
+        }
+
+        return changes;
+    }
+
+    private static Error Named(Error error, string app) => error with { Details = new Dictionary<string, string>(error.Details) { ["app"] = app } };
+
     private const string PendingSelect = """
         SELECT h.id, h.app_id, h.from_version, h.to_version, h.requested_by, h.requested_at, h.reason, a.slug, a.name, d.slug, s.slug
           FROM prism_studio.app_live_history h
@@ -299,6 +406,12 @@ public sealed class LiveVersions(StudioDataSource source, IWorkspaceContext cont
             };
         }
 
+        return await GateAsync(record, version, ct);
+    }
+
+    // Every evaluation set the app names must have passed its latest run against the version.
+    private async Task<Error?> GateAsync(AppRecord record, int version, CancellationToken ct)
+    {
         foreach (var set in record.Gates)
         {
             var outcome = await evaluations.LatestAsync(record.App.Workspace, set, record.App.Id, version, ct);
@@ -306,6 +419,7 @@ public sealed class LiveVersions(StudioDataSource source, IWorkspaceContext cont
             {
                 var details = new Dictionary<string, string>
                 {
+                    ["app"] = record.App.Slug,
                     ["set"] = set.ToString("D"),
                     ["version"] = version.ToString(CultureInfo.InvariantCulture),
                     ["result"] = outcome?.Result ?? "missing",
@@ -402,7 +516,7 @@ public sealed class LiveVersions(StudioDataSource source, IWorkspaceContext cont
         }
         else
         {
-            await InsertHistoryAsync(tx, Guid.CreateVersion7(now), app, from, version, "applied", requestedBy, now, null, reason, ct);
+            await InsertHistoryAsync(tx, Guid.CreateVersion7(now), app, from, version, "applied", requestedBy, now, approver, reason, ct);
         }
 
         var by = $"user:{requestedBy:D}";

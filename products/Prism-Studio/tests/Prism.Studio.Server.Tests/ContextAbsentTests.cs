@@ -14,6 +14,8 @@ public sealed class ContextAbsentTests(PostgreSqlFixture postgres)
     [InlineData("GET", "context-bindings")]
     [InlineData("POST", "context-bindings")]
     [InlineData("POST", "context-bindings/main:check")]
+    [InlineData("PATCH", "context-bindings/main")]
+    [InlineData("DELETE", "context-bindings/main")]
     [InlineData("GET", "context/main/rag/v1/datasets")]
     [InlineData("POST", "context/main/rag/v1/datasets")]
     [InlineData("GET", "context/main/rag/v1/admin/status")]

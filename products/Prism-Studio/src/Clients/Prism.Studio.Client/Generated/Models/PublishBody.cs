@@ -31,6 +31,14 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public string Notes { get; set; }
 #endif
+        /// <summary>The apps of the design to set live on the version, by identifier or slug: the version and every app&apos;s switch are committed in one            transaction, or nothing is. Absent or empty, no app&apos;s live version changes.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? SetLive { get; set; }
+#nullable restore
+#else
+        public List<string> SetLive { get; set; }
+#endif
         /// <summary>
         /// Instantiates a new <see cref="global::Prism.Studio.Client.Generated.Models.PublishBody"/> and sets the default values.
         /// </summary>
@@ -58,6 +66,7 @@ namespace Prism.Studio.Client.Generated.Models
             {
                 { "draftHash", n => { DraftHash = n.GetStringValue(); } },
                 { "notes", n => { Notes = n.GetStringValue(); } },
+                { "setLive", n => { SetLive = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
             };
         }
         /// <summary>
@@ -69,6 +78,7 @@ namespace Prism.Studio.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("draftHash", DraftHash);
             writer.WriteStringValue("notes", Notes);
+            writer.WriteCollectionOfPrimitiveValues<string>("setLive", SetLive);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

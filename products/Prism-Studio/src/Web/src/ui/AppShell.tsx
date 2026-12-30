@@ -1,12 +1,12 @@
-// The application shell (design 12, section 4.1): the top bar (the mark, the workspace switcher, the palette's field, the inbox's count, help
-// and the account), the navigation rail (expanded from 1280 px, icons below, a drawer below 768 px, the person's choice kept), the banners,
+// The application shell (design 12, section 4.1): the top bar (the mark, the workspace switcher, the palette's field, the inbox's count, the
+// bell with the person's unread notifications, help and the account), the navigation rail (expanded from 1280 px, icons below, a drawer below 768 px, the person's choice kept), the banners,
 // and the content, which scrolls on its own. Skip links lead to the content and to the navigation; the landmarks are the banner, the
 // navigation and main.
 import {
   Button, CounterBadge, makeStyles, mergeClasses, Popover, PopoverSurface, PopoverTrigger, Text, tokens, Tooltip,
 } from '@fluentui/react-components';
 import {
-  AlertRegular, ChevronDownRegular, NavigationRegular, PanelLeftContractRegular, PanelLeftExpandRegular,
+  AlertRegular, ChevronDownRegular, MailInboxRegular, NavigationRegular, PanelLeftContractRegular, PanelLeftExpandRegular,
   QuestionCircleRegular, SearchRegular, type FluentIcon,
 } from '@fluentui/react-icons';
 import { lazy, Suspense, useEffect, useState, type ReactElement, type ReactNode } from 'react';
@@ -74,6 +74,8 @@ export interface AppShellProps {
   onOpenPalette: () => void;
   paletteShortcut: string;
   inbox?: { count: number; href: string };
+  /** The person's notifications: how many are unread, and the panel the bell opens, given what closes it. Absent for one who has none (a key). */
+  notifications?: { unread: number; panel: (close: () => void) => ReactNode };
   help: readonly MenuAction[];
   account: AccountMenu;
   banners?: ReactNode;
@@ -143,6 +145,7 @@ const useStyles = makeStyles({
   switcher: { maxWidth: '240px', minWidth: 0 },
   switcherText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   switcherSurface: { width: '320px', display: 'grid', gap: tokens.spacingVerticalS },
+  notificationsSurface: { maxWidth: '92vw' },
 });
 
 function SkipLinks() {
@@ -177,6 +180,27 @@ export function WorkspaceSwitcher({ workspaces, current, onSwitch, onAll, onCrea
           {open && <WorkspaceList workspaces={workspaces} current={current} onChoose={(slug) => { setOpen(false); onSwitch(slug); }}
             {...(onAll ? { onAll: () => { setOpen(false); onAll(); } } : {})} {...(onCreate ? { onCreate: () => { setOpen(false); onCreate(); } } : {})} />}
         </Suspense>
+      </PopoverSurface>
+    </Popover>
+  );
+}
+
+/** The bell (design 12, section 4.1): the count of unread notifications, and the panel that lists them, fetched when it first opens. */
+export function NotificationsBell({ unread, panel }: { unread: number; panel: (close: () => void) => ReactNode }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={(_, d) => setOpen(d.open)} positioning="below-end" trapFocus>
+      <PopoverTrigger disableButtonEnhancement>
+        <Tooltip content={t('shell.notifications', { count: unread })} relationship="label">
+          <Button className={styles.inboxButton} appearance="subtle" icon={<AlertRegular />}>
+            {unread > 0 && <CounterBadge className={styles.inboxCount} count={unread} size="small" color="danger" aria-hidden />}
+          </Button>
+        </Tooltip>
+      </PopoverTrigger>
+      <PopoverSurface className={styles.notificationsSurface} aria-label={t('shell.notificationsTitle')}>
+        <Suspense fallback={null}>{open && panel(() => setOpen(false))}</Suspense>
       </PopoverSurface>
     </Popover>
   );
@@ -232,7 +256,7 @@ export function NavRail({ items, current, expanded, onToggle, onNavigate, drawer
   );
 }
 
-export function TopBar({ workspaces, workspace, onSwitchWorkspace, onAllWorkspaces, onCreateWorkspace, onOpenPalette, paletteShortcut, inbox, help, account, onOpenNav }: Omit<AppShellProps, 'nav' | 'current' | 'children' | 'banners'> & { onOpenNav?: () => void }) {
+export function TopBar({ workspaces, workspace, onSwitchWorkspace, onAllWorkspaces, onCreateWorkspace, onOpenPalette, paletteShortcut, inbox, notifications, help, account, onOpenNav }: Omit<AppShellProps, 'nav' | 'current' | 'children' | 'banners'> & { onOpenNav?: () => void }) {
   // The header's menus are a chunk of their own (L10, section 13): fetched as soon as the shell is up, opened from the moment they are there.
   const [openMenu, setOpenMenu] = useState<'help' | 'account' | null>(null);
   useEffect(() => { void loadShellMenus(); }, []);
@@ -259,12 +283,13 @@ export function TopBar({ workspaces, workspace, onSwitchWorkspace, onAllWorkspac
       <div className={styles.topActions}>
         {inbox && (
           <Tooltip content={t('shell.inbox', { count: inbox.count })} relationship="label">
-            <Button className={styles.inboxButton} appearance="subtle" icon={<AlertRegular />} as="a" href={inbox.href}
+            <Button className={styles.inboxButton} appearance="subtle" icon={<MailInboxRegular />} as="a" href={inbox.href}
               onClick={(e) => { if (!e.ctrlKey && !e.metaKey) { e.preventDefault(); void navigate(inbox.href); } }}>
               {inbox.count > 0 && <CounterBadge className={styles.inboxCount} count={inbox.count} size="small" aria-hidden />}
             </Button>
           </Tooltip>
         )}
+        {notifications && <NotificationsBell unread={notifications.unread} panel={notifications.panel} />}
         <Suspense fallback={<WaitingMenuButton label={t('shell.help')} icon={<QuestionCircleRegular />} onOpen={() => setOpenMenu('help')} />}>
           <HelpMenu help={help} open={openMenu === 'help'} onOpenChange={(open) => setOpenMenu(open ? 'help' : null)} />
         </Suspense>

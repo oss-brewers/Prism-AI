@@ -243,6 +243,28 @@ public sealed class MfaServiceTests(PostgresFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Disable__the_last_second_factor__ends_every_other_session__and_says_none_is_left()
+    {
+        await EnrolAsync();
+        var now = _harness.Time.GetUtcNow();
+        await _harness.WithContextAsync(async context =>
+        {
+            context.Sessions.Add(new UserSession("kept", _user, [], now, now.AddHours(1), now.AddDays(1)));
+            context.Sessions.Add(new UserSession("other", _user, [], now, now.AddHours(1), now.AddDays(1)));
+            await context.SaveChangesAsync(Cancellation);
+            return 0;
+        });
+
+        var disabled = await MfaAsync(mfa => mfa.DisableTotpAsync(_user, Cancellation, keepSession: "kept"));
+        var again = await MfaAsync(mfa => mfa.DisableTotpAsync(_user, Cancellation, keepSession: "kept"));
+
+        disabled.Value.Should().BeFalse("no second factor is left");
+        (await _harness.CountAsync("SELECT count(*) FROM user_sessions WHERE id = 'other' AND revoked_at IS NOT NULL")).Should().Be(1, "that session was opened with a second factor the account no longer has");
+        (await _harness.CountAsync("SELECT count(*) FROM user_sessions WHERE id = 'kept' AND revoked_at IS NULL")).Should().Be(1, "the session it was removed in stays");
+        again.IsSuccess.Should().BeTrue("removing what is not there changes nothing");
+    }
+
+    [Fact]
     public async Task Enrol__a_new_app_with_a_second_factor_already__issues_no_new_recovery_codes__and_retires_the_old_secret()
     {
         await EnrolAsync();

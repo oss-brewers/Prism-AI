@@ -1,7 +1,7 @@
 // Account (design 12, section 6.14; L08, section 1.1): name, language, theme and density; the password, changed with the current one; second
-// factors (an authenticator app, with its recovery codes shown once, and made again on request) and passkeys; active sessions, each signed out
-// on its own or all with "Sign out everywhere".
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+// factors (an authenticator app, with its recovery codes shown once, and made again on request) and passkeys; whether Studio emails the person
+// about what waits for them, by workspace (NotificationSettings); active sessions, each signed out on its own or all with "Sign out everywhere".
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { DeleteRegular, KeyMultipleRegular, PasswordRegular, PersonPasskeyRegular, PhoneKeyRegular, SignOutRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,10 +9,11 @@ import { useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { key, outsideWorkspace } from '@/api/keys';
 import type { Me, Passkey, PasskeyOptions, UserSession } from '@/api/pending';
+import { isApiError } from '@/api/problems';
 import { fieldProblems } from '@/forms/serverErrors';
 import { formatDate, formatRelative } from '@/lib/format';
 import { usePreferences, type Density, type ThemeChoice } from '@/lib/preferences';
-import { useSignedIn } from '@/lib/session';
+import { secondFactorRequired, useSignedIn } from '@/lib/session';
 import { createAttestation, passkeysSupported, wasDismissed } from '@/lib/webauthn';
 import { DataTable, type DataColumn } from '@/ui/DataTable';
 import { ConfirmDialog, FormDialog, OneTimeSecretDialog } from '@/ui/Dialogs';
@@ -21,6 +22,7 @@ import { Page } from '@/ui/Page';
 import { Badge, Button, Field, Input, Link, makeStyles, Radio, RadioGroup, Select, Subtitle1, Text, tokens } from '@/ui/primitives';
 import { EmptyState, Loadable } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { NotificationSettings } from './NotificationSettings';
 
 const useStyles = makeStyles({
   sections: { display: 'grid', gap: tokens.spacingVerticalXXXL, maxWidth: '880px' },
@@ -38,6 +40,11 @@ const useStyles = makeStyles({
 
 const meKey = key(outsideWorkspace, 'me');
 const mfaKey = key(outsideWorkspace, 'me', 'mfa');
+
+/** A second factor set up here marks this session: what a workspace refused for the lack of one is read anew, so that the workspace opens. */
+function admitAgain(client: QueryClient): void {
+  void client.resetQueries({ predicate: (q) => isApiError(q.state.error, secondFactorRequired) });
+}
 
 /** The fewest characters a password may have: the host's default, which it checks again. */
 const minimumPasswordLength = 12;
@@ -127,6 +134,7 @@ function Authenticator() {
       const shown = (result.recoveryCodes ?? []).join('  ');
       setTimeout(() => setCodes(shown), 0);
       await client.invalidateQueries({ queryKey: key(outsideWorkspace, 'me') });
+      admitAgain(client);
       return true;
     } catch (error) {
       const onField = fieldProblems(error).find((p) => p.field === 'code');
@@ -198,6 +206,7 @@ function Passkeys() {
       const recovery = made?.recoveryCodes ?? [];
       if (recovery.length > 0) setTimeout(() => setCodes(recovery.join('  ')), 0);
       await client.invalidateQueries({ queryKey: key(outsideWorkspace, 'me') });
+      admitAgain(client);
       notify.success(t('account.passkeyAdded', { name: name.trim() }));
       return true;
     } catch (error) {
@@ -393,6 +402,7 @@ export default function AccountArea() {
           <Passkeys />
           <RecoveryCodes />
         </section>
+        <NotificationSettings />
         <Sessions />
       </div>
     </Page>

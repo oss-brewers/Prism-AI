@@ -175,13 +175,18 @@ public sealed class BuiltDefinitionCache(TimeProvider time, int capacity = Built
 }
 
 /// <summary>The health page's artefact reader check (design 09, section 2.5): this runtime host's last read of the artefact store and its outcome.</summary>
-public sealed class ArtefactReadHealth(ArtefactReadMonitor monitor) : Infrastructure.Health.ISystemHealthContributor
+public sealed class ArtefactReadHealth(ArtefactReadMonitor monitor) : Infrastructure.Health.ISystemHealthContributor, Infrastructure.Health.IDeploymentHealthContributor
 {
     /// <summary>The check's name.</summary>
     public const string Name = "artefact-reader";
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<Infrastructure.Health.HealthCheckView>> ReadAsync(WorkspaceId workspace, CancellationToken ct)
+    public ValueTask<IReadOnlyList<Infrastructure.Health.HealthCheckView>> ReadAsync(WorkspaceId workspace, CancellationToken ct) => Read();
+
+    // The operator's health page reads the same check: it is this host's, whichever workspace asks.
+    ValueTask<IReadOnlyList<Infrastructure.Health.HealthCheckView>> Infrastructure.Health.IDeploymentHealthContributor.ReadAsync(CancellationToken ct) => Read();
+
+    private ValueTask<IReadOnlyList<Infrastructure.Health.HealthCheckView>> Read()
     {
         Infrastructure.Health.HealthCheckView view = monitor.Last switch
         {

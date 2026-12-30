@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using Prism.Studio.Infrastructure.Operations;
 using Prism.Studio.Kernel;
 using Prism.Studio.Planes;
+using Prism.Studio.Testing;
 using Prism.Studio.TestSupport;
 using Prism.Studio.Workspaces.Lifecycle;
 using Prism.Studio.Workspaces.Retention;
@@ -221,6 +222,161 @@ public sealed class PrivacyRequestTests(PostgreSqlFixture postgres)
         (await worker.RunAsync(SagaRig.Acme, request, Ct)).Should().BeTrue();
         var done = (await store.FindAsync(SagaRig.Acme, request.Id, Ct))!;
         done.Export!.Value.GetProperty("apps").GetProperty("what").GetString().Should().Be("exported");
+    }
+
+    [Fact]
+    public async Task The_requests_are_listed_newest_first_a_page_at_a_time_for_whoever_may_ask_one()
+    {
+        await using var rig = await SagaRig.CreateAsync(postgres);
+        await rig.CreateAsync(SagaRig.Acme);
+        var store = new PrivacyStore(rig.Source);
+        var service = new PrivacyService(store, rig.Jobs, new WorkspaceContext(), rig.Time, rig.Audit);
+        var admin = new Principal(SagaRig.Acme, "user:ana", PrincipalKind.User).WithPermissions(PermissionMap.For(WorkspaceRole.Admin));
+        var asked = new List<Guid>();
+        using (WorkspaceContext.Begin(admin, WorkspaceRole.Admin))
+        {
+            foreach (var (subject, kind) in new[] { ("user:one", "export"), ("visitor-2", "delete"), ("user:one", "delete") })
+            {
+                asked.Add((await service.RequestAsync(new PrivacyRequestBody { Subject = subject, Kind = kind }, Ct)).Value.Id);
+                rig.Time.Advance(TimeSpan.FromSeconds(1));
+            }
+        }
+
+        // The erasure a deleted account starts is listed with the administrators', asked by the system.
+        var system = (await service.DeleteForAsync(SagaRig.Acme, Guid.NewGuid(), "user:gone", "identity.user_deleted", Ct))!;
+
+        using (WorkspaceContext.Begin(admin, WorkspaceRole.Admin))
+        {
+            var first = (await service.ListAsync(null, null, 3, Ct)).Value;
+            first.Items.Select(r => r.Id).Should().Equal(system.Id, asked[2], asked[1]);
+            first.Items[0].Should().Match<PrivacyRequestView>(r => r.RequestedBy == PrivacyService.SystemActor && r.Kind == "delete" && r.Subject == "user:gone" && r.State == OperationStates.Queued);
+            first.Items[1].Should().Match<PrivacyRequestView>(r => r.RequestedBy == "user:ana" && r.Subject == "user:one" && r.Export == null);
+            first.NextCursor.Should().NotBeNull();
+            var second = (await service.ListAsync(null, first.NextCursor, 3, Ct)).Value;
+            second.Items.Select(r => r.Id).Should().Equal(asked[0]);
+            second.NextCursor.Should().BeNull();
+
+            (await service.ListAsync("user:one", null, 50, Ct)).Value.Items.Select(r => r.Kind).Should().Equal("delete", "export");
+            (await service.ListAsync(null, "not-a-cursor", 50, Ct)).Error!.Fields.Single().Field.Should().Be("cursor");
+            (await service.GetAsync(asked[0], Ct)).Value.RequestedBy.Should().Be("user:ana");
+        }
+
+        foreach (var role in new[] { WorkspaceRole.Viewer, WorkspaceRole.Builder })
+        {
+            using (WorkspaceContext.Begin(new Principal(SagaRig.Acme, "user:bo", PrincipalKind.User), role))
+            {
+                (await service.ListAsync(null, null, 50, Ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden);
+            }
+        }
+
+        // Another workspace's administrator reads none of them.
+        await rig.CreateAsync(SagaRig.Globex);
+        using (WorkspaceContext.Begin(new Principal(SagaRig.Globex, "user:ana", PrincipalKind.User), WorkspaceRole.Admin))
+        {
+            (await service.ListAsync(null, null, 50, Ct)).Value.Items.Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task An_export_holds_prism_agents_records_of_the_runs_the_person_started_and_says_what_it_does_not_hold()
+    {
+        var by = new Principal(SagaRig.Acme, PrivacyService.SystemActor, PrincipalKind.System).WithPermissions(["runs.read", "runs.read_content"]);
+        var agents = new FakeAgentPlane { EnforcePermissions = true };
+        var run = new RunId("run_1");
+        agents.Recorded(SagaRig.Acme, new AgentRunRecord(run, "helper", "Completed")
+        {
+            AgentVersion = "3",
+            InputTokens = 12,
+            ToolCalls = [new AgentToolCallRecord(1, "c1", "orders-lookup") { Arguments = JsonSerializer.SerializeToElement(new { order = "A-17" }), State = "Completed" }],
+            Sources = [new AgentSourceRecord(1, "doc-1") { DocumentName = "Returns.pdf" }],
+        }, []);
+        var runs = new Runs(new SubjectRun("run_1", "agents", DateTimeOffset.UnixEpoch), new SubjectRun("run_gone", "agents", DateTimeOffset.UnixEpoch),
+            new SubjectRun("flow_1", "workflow", DateTimeOffset.UnixEpoch));
+
+        var part = await new AgentsPrivacy(agents, runs).ExportAsync(by, "user:ana", Ct);
+
+        part.Count.Should().Be(1, "a run Prism-Agents keeps no longer and a flow's instance have no record there");
+        runs.Asked.Should().Equal("user:ana");
+        var exported = part.Exported!.Value;
+        var only = exported.GetProperty("runs").EnumerateArray().Single();
+        only.GetProperty("run").GetString().Should().Be("run_1");
+        only.GetProperty("agent").GetString().Should().Be("helper");
+        only.GetProperty("toolCalls")[0].GetProperty("arguments").GetProperty("order").GetString().Should().Be("A-17");
+        only.GetProperty("sources")[0].GetProperty("name").GetString().Should().Be("Returns.pdf");
+        exported.GetProperty("notIncluded").EnumerateArray().Select(n => n.GetString()).Should().ContainSingle().Which.Should().Contain("sessions and memory");
+
+        // Without the module that links runs to people, the export says that the runs are not in it.
+        var bare = await new AgentsPrivacy(agents).ExportAsync(by, "user:ana", Ct);
+        bare.Count.Should().Be(0);
+        bare.Exported!.Value.GetProperty("notIncluded").GetArrayLength().Should().Be(2);
+    }
+
+    [Fact]
+    public async Task An_export_holds_what_prism_rag_remembers_of_the_person_in_each_binding_and_reports_a_binding_it_could_not_read()
+    {
+        var by = new Principal(SagaRig.Acme, PrivacyService.SystemActor, PrincipalKind.System).WithPermissions(["rag.knowledge.read", "rag.admin.manage"]);
+        var context = new FakeContextPlane().Bind(SagaRig.Acme, "docs").Bind(SagaRig.Acme, "down").Bind(SagaRig.Acme, "bare");
+        var asked = new List<string>();
+        context.Forwarded = (binding, request) =>
+        {
+            asked.Add($"{binding} {request.Method} {request.Path}?{request.Query}");
+            if (binding == "down")
+            {
+                return new ForwardedResponse(503);
+            }
+
+            // The binding 'bare' has no tenant for the workspace in its Prism-RAG: it answers that there is nothing there.
+            object? answer = binding == "bare" ? null : request.Path switch
+            {
+                "rag/v1/memories" => new[] { new { id = "m1", name = "Customers" }, new { id = "m2", name = "Empty" } },
+
+                // Two pages of items: the person's are kept, another's are not.
+                "rag/v1/memories/m1/items" when request.Query == "limit=200" => new
+                {
+                    items = new[] { new { id = "i1", endUser = "user:ana", content = "Prefers email." }, new { id = "i2", endUser = "user:bo", content = "Calls on Fridays." } },
+                    nextCursor = "p2",
+                },
+                "rag/v1/memories/m1/items" when request.Query == "limit=200&cursor=p2" => new { items = new[] { new { id = "i3", endUser = "user:ana", content = "Lives in Leeds." } } },
+                "rag/v1/memories/m1/messages" => new { items = new[] { new { id = "s1", endUser = "user:ana", content = "Write to me by email." } } },
+                "rag/v1/memories/m2/items" or "rag/v1/memories/m2/messages" => new { items = Array.Empty<object>() },
+                _ => null,
+            };
+            return answer is null ? null : new ForwardedResponse(200) { Body = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(answer)) };
+        };
+
+        var part = await new ContextPrivacy(context, new Bindings("docs", "down", "bare")).ExportAsync(by, "user:ana", Ct);
+
+        part.Count.Should().Be(3, "two items and a message name the person");
+        part.Error.Should().Contain("down").And.NotContain("bare", "a binding without memories for the workspace has nothing to export");
+        var exported = part.Exported!.Value;
+        var binding = exported.GetProperty("bindings").EnumerateArray().Single();
+        binding.GetProperty("binding").GetString().Should().Be("docs");
+        var memory = binding.GetProperty("memories").EnumerateArray().Single();
+        memory.GetProperty("name").GetString().Should().Be("Customers");
+        memory.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetString()).Should().Equal("i1", "i3");
+        memory.GetProperty("messages")[0].GetProperty("content").GetString().Should().Be("Write to me by email.");
+        exported.GetProperty("notIncluded").EnumerateArray().Select(n => n.GetString()).Should().ContainSingle().Which.Should().Contain("documents");
+        asked.Should().OnlyContain(a => a.Contains(" GET ", StringComparison.Ordinal), "an export only reads");
+    }
+
+    private sealed class Runs(params SubjectRun[] runs) : ISubjectRuns
+    {
+        public List<string> Asked { get; } = [];
+
+        public ValueTask<IReadOnlyList<SubjectRun>> ListAsync(WorkspaceId workspace, string subject, int limit, CancellationToken ct)
+        {
+            Asked.Add(subject);
+            return ValueTask.FromResult<IReadOnlyList<SubjectRun>>([.. runs.Take(limit)]);
+        }
+    }
+
+    private sealed class Bindings(params string[] slugs) : IContextBindingSource
+    {
+        public ValueTask<IReadOnlyList<ContextBinding>> ListAsync(WorkspaceId workspace, CancellationToken ct) =>
+            ValueTask.FromResult<IReadOnlyList<ContextBinding>>([.. slugs.Select(slug => new ContextBinding(slug, slug, ContextBindingMode.InProcess))]);
+
+        public ValueTask<ContextBinding?> FindAsync(WorkspaceId workspace, string slug, CancellationToken ct) =>
+            ValueTask.FromResult(slugs.Contains(slug) ? new ContextBinding(slug, slug, ContextBindingMode.InProcess) : null);
     }
 
     private sealed class Part(string name) : IPrivacyParticipant

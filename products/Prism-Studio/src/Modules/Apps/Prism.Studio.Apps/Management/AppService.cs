@@ -238,7 +238,28 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
     public async Task<Result<AppInfoView>> GetAsync(string app, CancellationToken ct)
     {
         var found = await AppRecords.RequireAsync(source, context, permissions, app, Permission.Read, ct);
-        return found.IsSuccess ? found.Value!.View() : found.Error!;
+        return found.IsSuccess ? found.Value!.View() with { Input = await InputAsync(found.Value.App, ct) } : found.Error!;
+    }
+
+    // The form the live version's Start node declares (design 04, section 5.3), read from the version's document as it was published; none when
+    // the app is not live, when the version has no row (an app of the development command) or when its design declares no form.
+    private async Task<AppInputView?> InputAsync(App app, CancellationToken ct)
+    {
+        if (app.LiveVersion is not { } version)
+        {
+            return null;
+        }
+
+        string? document;
+        await using (var tx = await source.BeginForAsync(app.Workspace, ct))
+        {
+            await using var read = tx.Command("SELECT document::text FROM prism_studio.design_versions WHERE design_id = @design AND number = @number");
+            read.Parameters.AddWithValue("design", app.DesignId);
+            read.Parameters.AddWithValue("number", version);
+            document = await read.ExecuteScalarAsync(ct) as string;
+        }
+
+        return document is null ? null : AppInputs.Of(version, document);
     }
 
     /// <summary>Makes an app of a kind for a design the caller may read, owned by the caller; it is not live until a version is made live.</summary>
@@ -492,6 +513,9 @@ public sealed class AppService(StudioDataSource source, IWorkspaceContext contex
             delete.Parameters.AddWithValue("id", found.Value.App.Id);
             await delete.ExecuteNonQueryAsync(ct);
         }
+
+        // The grants on it go with it (L08, section 3.2: no grant names what is not there).
+        await ResourceGrantRows.RemoveAsync(tx, principal.Workspace, ResourceKinds.App, [AppResources.Of(found.Value.App).Id], ct);
 
         await AppRecords.AuditAsync(tx, principal, DeletedAction, found.Value.App.Id, new Dictionary<string, string> { ["slug"] = found.Value.App.Slug }, now, ct);
         await tx.CommitAsync(ct);

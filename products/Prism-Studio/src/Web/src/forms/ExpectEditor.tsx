@@ -1,7 +1,7 @@
 // What a case expects of its run (T11.5; design 09, section 1.4), in the form of PrismAI.Agents.Evaluation's `expect` object: the run's status or
 // why it ends, the tools it must or must not call and in which order, its answer (exactly, containing, matching a pattern or a schema), its
 // citations, and limits on its cost, steps and tokens. Each part is checked only when given; with nothing given, the run is expected to complete.
-// Used by "Add a case" on a set's page and by "Save as a case" on a run's page.
+// Used by "Add a case" and "Edit" on a set's page and by "Save as a case" on a run's page.
 import { useTranslation } from 'react-i18next';
 import { expectEndReasons, expectStatuses, type EvaluationExpect } from '@/api/evaluation';
 import { formatNumber } from '@/lib/format';
@@ -37,6 +37,20 @@ export const emptyExpect: ExpectDraft = {
 };
 
 type ExpectField = keyof ExpectDraft;
+
+/** An `expect` object as the editor's fields, to change a case that has one: the other way of `toExpect`, for the parts the editor has fields for. */
+export function expectDraft(e: EvaluationExpect | undefined): ExpectDraft {
+  if (!e) return emptyExpect;
+  const text = (n: number | undefined) => (n === undefined ? '' : String(n));
+  return {
+    status: e.status ?? '', endReason: e.endReason ?? '',
+    toolsCalled: (e.tools?.called ?? []).join(', '), toolsNotCalled: (e.tools?.notCalled ?? []).join(', '), toolOrder: (e.tools?.order ?? []).join(', '),
+    outputEquals: e.output?.equals ?? '', outputContains: (e.output?.contains ?? []).join('\n'), outputMatches: e.output?.matches ?? '',
+    outputSchema: e.output?.schema ? JSON.stringify(e.output.schema, null, 2) : '',
+    citationsRequired: e.citations?.required === true, citedSources: (e.citations?.sources ?? []).join(', '),
+    maxCost: text(e.maxCost), maxSteps: text(e.maxSteps), maxTokens: text(e.maxTokens),
+  };
+}
 
 const list = (text: string, separator: RegExp) => text.split(separator).map((s) => s.trim()).filter(Boolean);
 const commas = (text: string) => list(text, /,/);

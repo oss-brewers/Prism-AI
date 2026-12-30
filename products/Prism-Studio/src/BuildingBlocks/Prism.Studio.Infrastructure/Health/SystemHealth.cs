@@ -15,7 +15,8 @@ public enum HealthState
 
 /// <summary>One check of the health page (design 09, section 2.5): what it is, how it stands, and what a person reads about it. A summary never
 /// holds a connection string or an exception's message.</summary>
-/// <param name="Name">The check: <c>provisioning</c>, <c>audit-outbox</c>, <c>artefact-reader</c>, <c>scheduler</c>.</param>
+/// <param name="Name">The check: <c>provisioning</c>, <c>audit-outbox</c>, <c>artefact-reader</c>, <c>scheduler</c>; on the operator's page,
+/// <c>workspace-provisioning</c> in place of one workspace's <c>provisioning</c>.</param>
 /// <param name="Status">How it stands.</param>
 /// <param name="Summary">One sentence.</param>
 public sealed record HealthCheckView(string Name, HealthState Status, string Summary)
@@ -33,6 +34,15 @@ public interface ISystemHealthContributor
 {
     /// <summary>The checks, as the given workspace's members see them.</summary>
     ValueTask<IReadOnlyList<HealthCheckView>> ReadAsync(WorkspaceId workspace, CancellationToken ct);
+}
+
+/// <summary>A module's part of the operator's health page (<c>GET /api/v1/admin/health</c>): a check of the deployment as a whole, the same
+/// whichever workspace asks, such as the audit outbox's. A check of one workspace, such as its provisioning, is not one: the operator's page
+/// belongs to no workspace, and shows such a check summed over every workspace (<c>workspace-provisioning</c>).</summary>
+public interface IDeploymentHealthContributor
+{
+    /// <summary>The checks of the deployment.</summary>
+    ValueTask<IReadOnlyList<HealthCheckView>> ReadAsync(CancellationToken ct);
 }
 
 /// <summary>The worst of several states.</summary>

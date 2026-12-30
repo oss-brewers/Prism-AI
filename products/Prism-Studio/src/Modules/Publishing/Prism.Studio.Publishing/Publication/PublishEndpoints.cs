@@ -8,7 +8,8 @@ using Prism.Studio.Infrastructure.Api;
 namespace Prism.Studio.Publishing.Publication;
 
 /// <summary>The publication's route (L09, section 2.3): <c>201</c> with a new version, <c>200</c> with the latest when the draft equals it; and a context
-/// layer's activation (T10.4; L04, section 10).</summary>
+/// layer's activation (T10.4; L04, section 10). A publication may name apps of the design to set live on the version (<c>setLive</c>): the version
+/// and every app's switch are one transaction, and a refusal of any app (its permission, its design, its evaluation gates) publishes nothing.</summary>
 public sealed class PublishEndpoints : IEndpointModule
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
@@ -18,7 +19,8 @@ public sealed class PublishEndpoints : IEndpointModule
     {
         var solutions = endpoints.MapWorkspaceGroup("solutions", "Publishing");
         solutions.MapPost("/{solution}/designs/{design}:publish", PublishAsync)
-            .WithName("PublishDesign").WithSummary("Publishes a design's draft as its next version, or answers the latest when the draft equals it.")
+            .WithName("PublishDesign")
+            .WithSummary("Publishes a design's draft as its next version, or answers the latest when the draft equals it; with setLive, sets the apps named live on the version in the same transaction, or publishes nothing.")
             .Produces<PublicationView>(StatusCodes.Status201Created).Produces<PublicationView>().Produces<PendingChange>(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity);

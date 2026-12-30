@@ -324,6 +324,8 @@ export interface Publication {
   pins: Record<string, unknown>;
   warnings: Finding[];
   liveIn: string[];
+  /** The apps the publication set live on the version (`setLive`), by slug: every one it named, or none was published. */
+  live?: { app: string; version: number; from?: number }[];
 }
 
 /** L09, section 2.4. */

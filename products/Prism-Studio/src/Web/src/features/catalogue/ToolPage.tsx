@@ -1,7 +1,9 @@
 // A tool's page (design 12, section 6.9; STU-CAT-3): its descriptor, source settings, credential and Test. An administrator changes its
 // registration (sent back whole: a PUT replaces it, and a version published before keeps the one it pinned), switches it on or off (undone from
 // the toast, so not confirmed), and deletes it after a confirmation that says what stops working; a live version that pins it keeps it. A
-// built-in tool is only switched on or off. A builder reads it and tries it, with its own credential or another.
+// built-in tool is only switched on or off. A builder reads it and tries it, with its own credential or another. An imported tool shows the
+// server it was registered with, and its registration sends that server back, or the address an administrator gives in its place: the page
+// has no route that reads a kept description's servers, so the server is typed, not picked.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRegular, DeleteRegular, PlayRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
@@ -50,6 +52,7 @@ function draftOf(tool: ToolDetail): Draft {
     name: tool.name, description: tool.description ?? '', risk: tool.risk, credential: tool.credential ?? '', placement: parsePlacement(tool.settings.credentialPlacement),
     timeout: String(tool.timeoutSeconds), schema: JSON.stringify(tool.inputSchema ?? { type: 'object', properties: {} }, null, 2), sharing: tool.sharing,
     ...(tool.source === 'http' && !tool.origin && tool.request ? { request: { method: tool.request.method, url: tool.request.url } } : {}),
+    ...(tool.origin?.kind === 'openapi' ? { server: tool.origin.server ?? '' } : {}),
   };
 }
 
@@ -65,7 +68,15 @@ function parseSchema(text: string): Record<string, unknown> | null {
 function SourceLine({ tool }: { tool: ToolDetail }) {
   const { t } = useTranslation();
   if (tool.builtin) return <Caption1>{t('catalogue.toolPage.sourceBuiltin')}</Caption1>;
-  if (tool.origin?.kind === 'openapi') return <Caption1>{t('catalogue.toolPage.sourceOpenApi', { operation: tool.origin.operation })}</Caption1>;
+  if (tool.origin?.kind === 'openapi') {
+    return (
+      <Caption1>
+        {tool.origin.server
+          ? t('catalogue.toolPage.sourceOpenApiAt', { operation: tool.origin.operation, server: tool.origin.server })
+          : t('catalogue.toolPage.sourceOpenApi', { operation: tool.origin.operation })}
+      </Caption1>
+    );
+  }
   if (tool.source === 'http') return <Caption1>{t('catalogue.toolPage.sourceRequest')}</Caption1>;
   return <Caption1>{t('catalogue.toolPage.sourceOther', { kind: tool.source })}</Caption1>;
 }
@@ -86,11 +97,16 @@ function Settings({ tool, credentials }: { tool: ToolDetail; credentials: readon
   const placementOk = !current.credential || (current.placement.kind !== 'header' && current.placement.kind !== 'query') || current.placement.name.trim() !== '';
   const nameOk = current.name.trim() !== '';
   const urlOk = !current.request || /^https?:\/\//.test(current.request.url);
+  // An imported tool's server: an absolute http or https address. A tool registered before the server was recorded may leave it empty, and
+  // keeps the one it has.
+  const server = current.server?.trim() ?? '';
+  const serverOk = current.server === undefined || (server === '' ? !tool.origin?.server : /^https?:\/\/[^\s/]+/.test(server));
   const save = useMutation({
     mutationFn: async () => {
       const body = toolBody(tool, {
         name: current.name, description: current.description, risk: current.risk, credential: current.credential, placement: current.placement,
         timeoutSeconds: timeout, inputSchema: schema!, sharing: current.sharing, ...(current.request ? { request: current.request } : {}),
+        ...(server ? { server } : {}),
       });
       return asToolDetail((await api.PUT('/api/v1/workspaces/{workspace}/tools/{slug}', { params: { path: { workspace: ws, slug: tool.slug } }, body })).data!);
     },
@@ -109,7 +125,7 @@ function Settings({ tool, credentials }: { tool: ToolDetail; credentials: readon
   const options = current.credential && !credentials.includes(current.credential) ? [current.credential, ...credentials] : credentials;
   return (
     <form className={styles.card} aria-label={t('catalogue.toolPage.settings')} noValidate
-      onSubmit={(e) => { e.preventDefault(); setTried(true); if (nameOk && urlOk && schema && timeoutOk && placementOk) save.mutate(); }}>
+      onSubmit={(e) => { e.preventDefault(); setTried(true); if (nameOk && urlOk && serverOk && schema && timeoutOk && placementOk) save.mutate(); }}>
       <Subtitle2 as="h2">{t('catalogue.toolPage.settings')}</Subtitle2>
       <Field label={t('catalogue.toolPage.name')} validationMessage={(tried && !nameOk ? t('catalogue.toolPage.nameRequired') : null) ?? problemOf('name')}>
         <Input value={current.name} onChange={(_, d) => change({ name: d.value })} />
@@ -132,6 +148,12 @@ function Settings({ tool, credentials }: { tool: ToolDetail; credentials: readon
             <Input value={current.request.url} onChange={(_, d) => change({ request: { ...current.request!, url: d.value } })} />
           </Field>
         </>
+      )}
+      {current.server !== undefined && (
+        <Field label={t('catalogue.toolPage.server')} hint={t('catalogue.toolPage.serverHint')}
+          validationMessage={(tried && !serverOk ? t('catalogue.toolPage.serverRule') : null) ?? problemOf('server')}>
+          <Input type="url" value={current.server} spellCheck={false} onChange={(_, d) => change({ server: d.value })} />
+        </Field>
       )}
       <Field label={t('catalogue.toolPage.credential')} hint={t('catalogue.toolPage.credentialHint')} validationMessage={problemOf('credential')}>
         <Select value={current.credential} onChange={(_, d) => change({ credential: d.value })}>

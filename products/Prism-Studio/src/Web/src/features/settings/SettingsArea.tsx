@@ -1,4 +1,5 @@
-// Settings (design 12, section 6.12): the workspace, members and groups, keys and embed tokens, policy, retention, outbound webhooks.
+// Settings (design 12, section 6.12): the workspace, members and groups, keys and embed tokens, policy, retention, a person's data (privacy),
+// outbound webhooks.
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { TextKey } from '@/i18n/i18n';
@@ -13,6 +14,7 @@ import KeysPage from './KeysPage';
 import MembersPage from './MembersPage';
 import OutboundWebhooksPage from './OutboundWebhooksPage';
 import PolicyPage from './PolicyPage';
+import PrivacyPage from './PrivacyPage';
 import RetentionPage from './RetentionPage';
 import WorkspacePage from './WorkspacePage';
 
@@ -22,6 +24,7 @@ const sections: readonly { id: string; title: TextKey }[] = [
   { id: 'keys', title: 'settings.keys' },
   { id: 'policy', title: 'settings.policy' },
   { id: 'retention', title: 'settings.retention' },
+  { id: 'privacy', title: 'settings.privacy' },
   { id: 'webhooks', title: 'apps.outbound.title' },
   { id: 'bindings', title: 'settings.bindings' },
 ];
@@ -54,6 +57,7 @@ export default function SettingsArea() {
         <Route path="keys" element={<KeysPage />} />
         <Route path="policy" element={<PolicyPage />} />
         <Route path="retention" element={<RetentionPage />} />
+        <Route path="privacy" element={<PrivacyPage workspace={ws} />} />
         <Route path="webhooks" element={<OutboundWebhooksPage />} />
         {capabilities.data?.context === true && <Route path="bindings" element={<BindingsPage />} />}
       </Routes>

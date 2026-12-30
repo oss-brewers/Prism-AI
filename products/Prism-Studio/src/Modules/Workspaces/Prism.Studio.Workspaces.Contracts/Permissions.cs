@@ -105,6 +105,24 @@ public static class ResourceKinds
 
     /// <summary>Every kind.</summary>
     public static IReadOnlyList<string> All { get; } = [Solution, Design, App, Tool, McpServer, Skill, Prompt, SandboxProfile, ContextBinding];
+
+    /// <summary>The kinds a grant can be made on. An MCP server and a sandbox profile are not among them: managing them is
+    /// <see cref="Permission.ManageCatalogue"/>, which no grant gives (L08, section 3.2), and every member reads them already, so a grant on one
+    /// would give nothing.</summary>
+    public static IReadOnlyList<string> Grantable { get; } = [Solution, Design, App, Tool, Skill, Prompt, ContextBinding];
+}
+
+/// <summary>A module's resources, as a grant names them (L08, sections 3.1 and 3.2): the module that owns a kind answers the resource a grant is on
+/// with its owner, its sharing and its parent, as it builds it for its own checks, so that whoever made a resource may grant it and a grant of
+/// owner on a solution reaches the designs and apps in it. A resource that is not found does not exist in the workspace.</summary>
+public interface IResourceDirectory
+{
+    /// <summary>The kinds it answers for, of <see cref="ResourceKinds"/>.</summary>
+    IReadOnlyCollection<string> Kinds { get; }
+
+    /// <summary>The resource of a kind by its identifier (or, where the kind has one in the workspace, its slug), with the identifier a grant
+    /// stores; null when the workspace has none.</summary>
+    ValueTask<ResourceRef?> FindAsync(WorkspaceId workspace, string kind, string id, CancellationToken ct);
 }
 
 /// <summary>A role on one resource that a grant gives.</summary>

@@ -257,6 +257,7 @@ Each code below has its title, the pattern of its detail (a value in braces stan
 | <a id="studio.user.email_taken"></a>`studio.user.email_taken` | — | no | The email address is taken. | Another account uses {email}. | Use another address, or invite the existing account. |
 | <a id="studio.user.last_platform_admin"></a>`studio.user.last_platform_admin` | — | no | Studio must keep an operator. | The change would leave no active operator. | Make another account an operator first. |
 | <a id="studio.user.not_found"></a>`studio.user.not_found` | — | no | The account does not exist. | There is no account {user}. | Check the account, or invite the person. |
+| <a id="studio.user.own_account"></a>`studio.user.own_account` | — | no | This is your own account. | An operator does not disable or delete their own account, remove its second factors, or stop being an operator. | Ask another operator to make the change. |
 | <a id="studio.user.password_mismatch"></a>`studio.user.password_mismatch` | — | no | The current password is not right. | The current password given does not match. | Type the current password again; use the reset link if it is lost. |
 
 ## validation
@@ -280,3 +281,4 @@ Each code below has its title, the pattern of its detail (a value in braces stan
 |---|---|---|---|---|---|
 | <a id="studio.workspace.last_owner"></a>`studio.workspace.last_owner` | 409 | no | A workspace keeps an owner. | The change would leave the workspace without an owner. | Make another member an owner first. |
 | <a id="studio.workspace.not_active"></a>`studio.workspace.not_active` | 409 | no | The workspace is not active. | The workspace is {state}. | Wait for provisioning to finish, or ask an operator to resume the workspace. |
+| <a id="studio.workspace.second_factor_required"></a>`studio.workspace.second_factor_required` | 403 | no | The workspace asks for a second factor. | The workspace's policy lets a person in only when they signed in with a second factor. | Set up an authenticator app or a passkey in your account; if you have one, sign in again and give it. |

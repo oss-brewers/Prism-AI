@@ -2,11 +2,12 @@
 // and an export; the audit records with filters, an export followed as an operation, and verification of the chain; evaluation sets with
 // runs in progress, results case by case and a comparison of two runs; and health by component with what a degraded one affects.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AddRegular, ArrowClockwiseRegular, ArrowDownloadRegular, BeakerRegular, CheckmarkCircleRegular, PlayRegular, ShieldCheckmarkRegular, StopRegular } from '@fluentui/react-icons';
+import { AddRegular, ArrowDownloadRegular, BeakerRegular, PlayRegular, ShieldCheckmarkRegular, StopRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Link as RouterLink, Routes, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
+import { useSystemComponents, useSystemHealth } from '@/api/hooks/system';
 import { key } from '@/api/keys';
 import { asUsagePoint, asUsageSums } from '@/api/usage';
 import type { UsageSum } from '@/api/pending';
@@ -19,8 +20,8 @@ import { DataTable, type DataColumn } from '@/ui/DataTable';
 import { ConfirmDialog } from '@/ui/Dialogs';
 import { Page } from '@/ui/Page';
 import { Badge, Button, Caption1, Card, Field, Input, Link, makeStyles, MessageBar, MessageBarBody, ProgressBar, Select, Subtitle2, Tab, TabList, Text, tokens } from '@/ui/primitives';
-import { asStatus, StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, ErrorState, SkeletonBlock, SkeletonRows } from '@/ui/States';
+import { SystemHealth } from '@/ui/SystemHealth';
 import { fileNameOf, saveBlob } from './download';
 import { EvaluationSetPage, SetDialog } from './EvaluationSets';
 import { money, UsageChart } from './UsageChart';
@@ -336,74 +337,15 @@ function Evaluation() {
   );
 }
 
-const checkKeys = {
-  provisioning: 'operate.health.check.provisioning',
-  'audit-outbox': 'operate.health.check.auditOutbox',
-  'artefact-reader': 'operate.health.check.artefactReader',
-  scheduler: 'operate.health.check.scheduler',
-} as const;
-
-/** Health (design 12, section 6.11; design 09, section 2.5): each component reachable or not, at which version, whether this Studio supports it,
- *  and what a person cannot do while it is unwell; then Studio's own checks. The components' names for people come from the deployment's list. */
+/** Health (design 12, section 6.11): the deployment's components and Studio's own checks, read through this workspace. */
 function Health() {
-  const { t } = useTranslation();
-  const styles = useStyles();
   const ws = useRequiredWorkspace().slug;
-  const health = useQuery({ queryKey: key(ws, 'system', 'health'), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/system/health', { signal, params: { path: { workspace: ws } } })).data! });
-  const listed = useQuery({
-    queryKey: key(ws, 'system', 'components'),
-    queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/system/components', { signal, params: { path: { workspace: ws } } })).data!.items,
-  });
-  if (health.isPending) return <SkeletonRows rows={4} label={t('app.loading')} />;
-  if (health.error) return <ErrorState error={health.error} onRetry={() => void health.refetch()} />;
-  const data = health.data;
-  const nameOf = (id: string) => listed.data?.find((c) => c.id === id)?.name ?? id;
-  const checks = data.checks ?? [];
+  const health = useSystemHealth(ws);
+  const listed = useSystemComponents(ws);
   return (
-    <div>
-      <div className={styles.filters}>
-        {asStatus(data.status) && <StatusBadge status={asStatus(data.status)!} />}
-        <Text>{data.status === 'healthy' ? t('operate.health.allWell') : t('operate.health.notAllWell')}</Text>
-        {data.checkedAt && <Caption1 className={styles.muted}>{t('operate.health.checkedAt', { when: formatDateTime(data.checkedAt) })}</Caption1>}
-        <Button icon={<ArrowClockwiseRegular />} disabled={health.isFetching} onClick={() => { void health.refetch(); void listed.refetch(); }}>{t('operate.health.refresh')}</Button>
-      </div>
-      <Subtitle2 as="h2">{t('operate.health.components')}</Subtitle2>
-      <ul className={styles.list} aria-label={t('operate.health.components')} style={{ marginBlockStart: tokens.spacingVerticalS, marginBlockEnd: tokens.spacingVerticalL }}>
-        {data.components.map((c) => (
-          <li key={c.name}>
-            <Card className={styles.card} role="group" aria-label={nameOf(c.name)} style={{ marginBlockEnd: 0 }}>
-              <div className={styles.item}>
-                <Text weight="semibold">{nameOf(c.name)}</Text>
-                {asStatus(c.status) && <StatusBadge status={asStatus(c.status)!} />}
-              </div>
-              <Caption1>{[c.reachable ? t('operate.health.reachable') : t('operate.health.unreachable'), c.version ? t('operate.health.version', { version: c.version }) : '', c.supported ? t('operate.health.supported') : t('operate.health.unsupported')].filter(Boolean).join(' · ')}</Caption1>
-              {c.detail && <Text>{c.detail}</Text>}
-              {c.required === false && <Caption1 className={styles.muted}>{t('operate.health.optional')}</Caption1>}
-              {(c.affects ?? []).length > 0 && <Text>{t('operate.health.affects', { what: (c.affects ?? []).join(', ') })}</Text>}
-              {c.status === 'healthy' && <Caption1 className={styles.muted}><CheckmarkCircleRegular aria-hidden /> {t('operate.health.ok')}</Caption1>}
-            </Card>
-          </li>
-        ))}
-      </ul>
-      {data.components.length === 0 && <EmptyState title={t('operate.health.noComponents')} compact />}
-      {checks.length > 0 && (
-        <>
-          <Subtitle2 as="h2">{t('operate.health.checks')}</Subtitle2>
-          <ul className={styles.list} aria-label={t('operate.health.checks')} style={{ marginBlockStart: tokens.spacingVerticalS }}>
-            {checks.map((c) => (
-              <li key={c.name} className={styles.item}>
-                <span>
-                  <Text weight="semibold">{c.name in checkKeys ? t(checkKeys[c.name as keyof typeof checkKeys]) : c.name}</Text>
-                  <Caption1 block>{c.summary}{c.at ? ` · ${formatRelative(c.at)}` : ''}</Caption1>
-                </span>
-                {asStatus(c.status) && <StatusBadge status={asStatus(c.status)!} />}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {listed.error && <ErrorState error={listed.error} compact />}
-    </div>
+    <SystemHealth data={health.data} isLoading={health.isPending} error={health.error ?? undefined} onRetry={() => void health.refetch()}
+      refreshing={health.isFetching} onRefresh={() => { void health.refetch(); void listed.refetch(); }}
+      nameOf={(id) => listed.data?.find((c) => c.id === id)?.name ?? id} namesError={listed.error ?? undefined} />
   );
 }
 

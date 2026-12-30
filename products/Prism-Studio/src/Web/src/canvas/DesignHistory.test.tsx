@@ -1,5 +1,5 @@
 // A design's versions, history and live saves on the canvas (design 12, section 6.4): two versions compared by the server; the draft's saves
-// listed; a canvas open read-only following the holder's saves and taking the lock when it is given back; and a context layer's pinned
+// listed, one opened against the draft and restored; a canvas open read-only following the holder's saves and taking the lock when it is given back; and a context layer's pinned
 // question asked through the draft's retrieval, two strategies side by side.
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
@@ -72,6 +72,62 @@ describe('The draft\'s history', () => {
     expect(items.map((i) => i.textContent)).toEqual([expect.stringContaining('Save 63'), expect.stringContaining('Save 60'), expect.stringContaining('Save 52')]);
     expect(items[2]).toHaveTextContent('Dana Ilić');
   });
+
+  it('opens an earlier save, shows what changed since, and restores it as an undoable change', async () => {
+    setDocument('intake', flow);
+    db.update('draftHistory', 'dh_intake_60', { document: { ...flow, nodes: [flow.nodes[0], { ...flow.nodes[1], config: { text: 'Hi' } }, { id: 'old', type: 'code', name: 'Old step', config: { source: '1' } }] } });
+    const read: string[] = [];
+    server.events.on('request:start', ({ request }) => { if (/\/draft\/history\/\d+$/.test(request.url)) read.push(new URL(request.url).pathname); });
+    const { user } = renderApp('/w/default/solutions/support/designs/intake');
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
+    const saves = await screen.findByRole('list', { name: 'Saves of the draft' });
+    const diff = screen.getByRole('region', { name: 'Difference from the draft' });
+    expect(diff).toHaveTextContent('Choose a save to compare it with the draft.');
+
+    await user.click(within(saves).getByRole('button', { name: /Save 60/ }));
+    expect(await within(diff).findByText('Save 60 against the draft')).toBeInTheDocument();
+    expect(within(saves).getByRole('button', { name: /Save 60/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(diff).toHaveTextContent('1 step removed');
+    expect(diff).toHaveTextContent('Old step');
+    expect(diff).toHaveTextContent('1 step changed');
+    expect(diff).toHaveTextContent('Reply: text');
+    expect(read).toEqual(['/api/v1/workspaces/default/solutions/support/designs/intake/draft/history/60']);
+    server.events.removeAllListeners();
+
+    await user.click(within(diff).getByRole('button', { name: 'Restore' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Restore save 60?' });
+    expect(confirm).toHaveTextContent("The draft becomes save 60's document. You can undo this.");
+    await user.click(within(confirm).getByRole('button', { name: 'Restore' }));
+    expect(await within(diff).findByText('The draft is the same as this save.')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Outline' }));
+    await waitFor(() => expect(steps()).toEqual(['Start', 'Reply', 'Old step']));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(steps()).toEqual(['Start', 'Reply']));
+  });
+
+  it('says so when the history no longer keeps a save, and lists the saves again', async () => {
+    setDocument('intake', flow);
+    const { user } = renderApp('/w/default/solutions/support/designs/intake');
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
+    const saves = await screen.findByRole('list', { name: 'Saves of the draft' });
+    // The save's 30 days pass after the list is read.
+    db.remove('draftHistory', 'dh_intake_52');
+    await user.click(within(saves).getByRole('button', { name: /Save 52/ }));
+    const diff = screen.getByRole('region', { name: 'Difference from the draft' });
+    expect(await within(diff).findByText('The history no longer keeps save 52.')).toBeInTheDocument();
+    expect(within(diff).queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Saves of the draft' })).queryByRole('button', { name: /Save 52/ })).not.toBeInTheDocument());
+  });
+
+  it('offers no Restore of a save to a person who only views the design', async () => {
+    setDocument('intake', flow, { lockedBy: { id: 'usr_sam', name: 'Sam Okafor' } });
+    const { user } = renderApp('/w/default/solutions/support/designs/intake');
+    await user.click(await screen.findByRole('tab', { name: 'History' }));
+    await user.click(within(await screen.findByRole('list', { name: 'Saves of the draft' })).getByRole('button', { name: /Save 60/ }));
+    const diff = screen.getByRole('region', { name: 'Difference from the draft' });
+    expect(await within(diff).findByText('Save 60 against the draft')).toBeInTheDocument();
+    expect(within(diff).getByRole('button', { name: 'Restore' })).toBeDisabled();
+  });
 });
 
 describe('A draft another person holds', () => {
@@ -135,6 +191,15 @@ describe('The pinned question', () => {
     await user.click(screen.getByRole('tab', { name: 'Sample' }));
     await user.click(screen.getByRole('tab', { name: 'Question' }));
     expect(within(await screen.findByRole('region', { name: 'Question' })).getByRole('textbox', { name: /Question/ })).toHaveValue('How long do refunds take?');
+  });
+
+  it('offers only the draft\'s strategies to compare with, by the catalogue\'s mark on their type', async () => {
+    // The answer's settings are in the retrieval lane too, and are no strategy.
+    setDocument('policies', { ...layer, nodes: [...layer.nodes, { id: 'answer', type: 'answer-settings', name: 'Answer settings', config: {} }] });
+    const { user } = renderApp('/w/default/solutions/handbook/designs/policies');
+    await user.click(await screen.findByRole('tab', { name: 'Question' }));
+    const compare = within(await screen.findByRole('region', { name: 'Question' })).getByRole('combobox', { name: 'Compare with' });
+    await waitFor(() => expect(within(compare).getAllByRole('option').map((o) => o.textContent)).toEqual(['No comparison', 'Hybrid search', 'Graph search']));
   });
 
   it('places the server\'s refusal on the field it concerns', async () => {

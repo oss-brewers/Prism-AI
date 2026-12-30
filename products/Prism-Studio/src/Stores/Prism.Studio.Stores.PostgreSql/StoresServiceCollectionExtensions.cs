@@ -49,6 +49,7 @@ public static class StoresServiceCollectionExtensions
         services.TryAddSingleton<AuditDelivery>();
         services.TryAddSingleton<ArtefactSweep>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.ISystemHealthContributor, AuditOutboxHealth>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.IDeploymentHealthContributor, AuditOutboxHealth>());
         return services;
     }
 

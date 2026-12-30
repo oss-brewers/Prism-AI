@@ -113,6 +113,8 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public global::Prism.Studio.Client.Generated.Models.PublishingRules Publishing { get; set; }
 #endif
+        /// <summary>Whether a person reaches the workspace only in a session opened with a second factor: the deployment asks it, or the workspace            does. In the deployment&apos;s bounds it is true where the deployment asks it of every workspace, which none can lift.</summary>
+        public bool? RequireSecondFactor { get; set; }
         /// <summary>Whether sandboxes may be used.</summary>
         public bool? SandboxAllowed { get; set; }
         /// <summary>Whether a builder&apos;s tests obey the policy.</summary>
@@ -168,6 +170,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "permittedConnections", n => { PermittedConnections = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "permittedModels", n => { PermittedModels = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "publishing", n => { Publishing = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.PublishingRules>(global::Prism.Studio.Client.Generated.Models.PublishingRules.CreateFromDiscriminatorValue); } },
+                { "requireSecondFactor", n => { RequireSecondFactor = n.GetBoolValue(); } },
                 { "sandboxAllowed", n => { SandboxAllowed = n.GetBoolValue(); } },
                 { "testsObeyPolicy", n => { TestsObeyPolicy = n.GetBoolValue(); } },
                 { "version", n => { Version = n.GetIntValue(); } },
@@ -197,6 +200,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteCollectionOfPrimitiveValues<string>("permittedConnections", PermittedConnections);
             writer.WriteCollectionOfPrimitiveValues<string>("permittedModels", PermittedModels);
             writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.PublishingRules>("publishing", Publishing);
+            writer.WriteBoolValue("requireSecondFactor", RequireSecondFactor);
             writer.WriteBoolValue("sandboxAllowed", SandboxAllowed);
             writer.WriteBoolValue("testsObeyPolicy", TestsObeyPolicy);
             writer.WriteIntValue("version", Version);

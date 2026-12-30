@@ -33,6 +33,10 @@ public static class PolicyCombiner
             AllowUnsignedWebhooks = deployment.AllowUnsignedWebhooks,
             TestsObeyPolicy = workspace.TestsObeyPolicy,
             BuildersMayDecideOwnTests = workspace.BuildersMayDecideOwnTests,
+
+            // A rule that asks more of a person holds when either level asks it: a workspace adds to the deployment's and cannot lift it, so a
+            // workspace's policy that does not ask it is no excess (it is the stored form of every policy saved before the rule existed).
+            RequireSecondFactor = deployment.Access.RequireSecondFactor || workspace.Access.RequireSecondFactor,
         };
     }
 

@@ -28,6 +28,10 @@ internal sealed record ScimOutcome(int Status, JsonNode? Body, string? Location 
     public static ScimOutcome Ok(JsonNode body) => new(200, body);
 
     public static ScimOutcome NoContent { get; } = new(204, null);
+
+    /// <summary>The workspaces an account alone owns, when its deletion was refused for them and the account deactivated instead
+    /// (<see cref="ScimUserService.DeleteAsync"/>): what the route records in the audit trail. Null for every other answer.</summary>
+    public IReadOnlyList<string>? DeactivatedOwnerOf { get; init; }
 }
 
 /// <summary>A page of a SCIM list: where it starts (1-based) and how many it holds at most (RFC 7644, section 3.4.2.4).</summary>
@@ -252,9 +256,9 @@ internal static class ScimResources
 /// its email address: the primary address of <c>emails</c>, else <c>userName</c>. A provisioned account has no
 /// password and signs in through the identity provider's single sign-on; deactivating it ends its sessions, and
 /// deleting it deletes the account as an administrator would. The last active platform administrator is neither
-/// deactivated nor deleted.
+/// deactivated nor deleted, and the only owner of a workspace is deactivated and not deleted.
 /// </summary>
-internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<IdentityDbContext> unit, TimeProvider timeProvider)
+internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<IdentityDbContext> unit, TimeProvider timeProvider, Contracts.IAccountWorkspaces workspaces)
 {
     private static readonly HashSet<string> _attributes = ["id", "username", "externalid", "displayname", "active", "emails", "emails.value", "name.formatted"];
 
@@ -379,7 +383,10 @@ internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<Iden
     }
 
     /// <summary>Deletes the account as an administrator would (FR-ID-042): it stops at once, and <see cref="Contracts.UserDeleted"/>, written in the same
-    /// transaction, starts the erasure of the person in each of their workspaces (T11.6).</summary>
+    /// transaction, starts the erasure of the person in each of their workspaces (T11.6). An account that is the only owner of a workspace is
+    /// not deleted, as the operator's own deletion refuses it: a workspace keeps an owner. What the directory means still holds at once: the
+    /// account is deactivated and its sessions end, so the person signs in no more; the answer is a conflict that names the workspaces, and the
+    /// directory's next attempt deletes the account once each has another owner or is deleted.</summary>
     public async Task<ScimOutcome> DeleteAsync(string id, CancellationToken cancellationToken)
     {
         if (await FindAsync(id, cancellationToken).ConfigureAwait(false) is not { } row)
@@ -388,6 +395,32 @@ internal sealed class ScimUserService(IdentityDbContext context, UnitOfWork<Iden
         }
 
         var now = timeProvider.GetUtcNow();
+        var owned = await workspaces.OwnedAloneAsync(row.User.Id.Value, cancellationToken).ConfigureAwait(false);
+        if (owned.Count > 0)
+        {
+            if (row.User.IsPlatformAdmin && !await UserAdministration.AnotherAdministratorAsync(context, row.User.Id, cancellationToken).ConfigureAwait(false))
+            {
+                return ScimOutcome.Of(ScimError.From(UserAdministration.LastPlatformAdmin));
+            }
+
+            var deactivated = row.User.Status == UserStatus.Active;
+            if (deactivated)
+            {
+                row.User.Disable();
+                await UserAdministration.EndSessionsAsync(context, row.User.Id, now, cancellationToken).ConfigureAwait(false);
+                var stopped = await unit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                if (stopped.IsFailure)
+                {
+                    return ScimOutcome.Of(ScimError.From(stopped.Error));
+                }
+            }
+
+            var names = string.Join(", ", owned.Select(name => $"\"{name}\""));
+            var refusal = ScimOutcome.Of(new ScimError(409, null,
+                $"The user is the only owner of {names} and was not deleted; the account is deactivated and signs in no more. Make another member the owner of each, or delete them, then delete the user again."));
+            return refusal with { DeactivatedOwnerOf = deactivated ? owned : null };
+        }
+
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var deleted = await UserAdministration.DeleteAsync(context, row.User.Id, now, cancellationToken).ConfigureAwait(false);
         if (deleted.IsFailure)

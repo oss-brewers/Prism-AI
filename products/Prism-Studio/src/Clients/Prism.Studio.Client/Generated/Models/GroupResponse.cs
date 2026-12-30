@@ -34,6 +34,14 @@ namespace Prism.Studio.Client.Generated.Models
         public Guid? Id { get; set; }
         /// <summary>The memberCount property</summary>
         public int? MemberCount { get; set; }
+        /// <summary>The roles property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Prism.Studio.Client.Generated.Models.GroupWorkspaceRole>? Roles { get; set; }
+#nullable restore
+#else
+        public List<global::Prism.Studio.Client.Generated.Models.GroupWorkspaceRole> Roles { get; set; }
+#endif
         /// <summary>
         /// Instantiates a new <see cref="global::Prism.Studio.Client.Generated.Models.GroupResponse"/> and sets the default values.
         /// </summary>
@@ -63,6 +71,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "externalId", n => { ExternalId = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "memberCount", n => { MemberCount = n.GetIntValue(); } },
+                { "roles", n => { Roles = n.GetCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.GroupWorkspaceRole>(global::Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.CreateFromDiscriminatorValue)?.AsList(); } },
             };
         }
         /// <summary>
@@ -76,6 +85,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteStringValue("externalId", ExternalId);
             writer.WriteGuidValue("id", Id);
             writer.WriteIntValue("memberCount", MemberCount);
+            writer.WriteCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.GroupWorkspaceRole>("roles", Roles);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

@@ -426,6 +426,81 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "People\u0027s requests, the newest first: each with its kind, its subject, its state, who asked and when.",
+        "operationId": "ListPrivacyRequests",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfPrivacyRequestView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/workspaces/{workspace}/privacy/requests/{id}": {
@@ -1909,6 +1984,90 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace}/search": {
+      "get": {
+        "tags": [
+          "Workspaces"
+        ],
+        "summary": "The workspace\u0027s objects the caller may read that match a text by name, slug or description, and a run by its identifier: exact and prefix matches first.",
+        "operationId": "SearchWorkspace",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kinds",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfSearchHit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9265,6 +9424,148 @@
         }
       }
     },
+    "/api/v1/admin/health": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Whether the product is well, for the deployment\u0027s operator: each component, the audit outbox, the artefact reader; no workspace\u0027s own checks.",
+        "operationId": "AdminGetHealth",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemHealthView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/components": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "The deployment\u0027s components, with their versions and whether this Studio supports them, for the deployment\u0027s operator.",
+        "operationId": "AdminListComponents",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfComponentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/evaluation-sets": {
       "get": {
         "tags": [
@@ -9734,6 +10035,107 @@
       }
     },
     "/api/v1/workspaces/{workspace}/evaluation-sets/{set}/cases/{key}": {
+      "put": {
+        "tags": [
+          "Operate"
+        ],
+        "summary": "Puts a case, {\u0022id\u0022, \u0022input\u0022, \u0022history\u0022, \u0022tags\u0022, \u0022expect\u0022, \u0022enabled\u0022}, in the place of one the set has; enabled switches it on or off.",
+        "operationId": "ReplaceEvaluationCase",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "set",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/JsonElement"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationCaseView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Operate"
@@ -10480,7 +10882,7 @@
         "tags": [
           "Catalogue"
         ],
-        "summary": "The workspace\u0027s sandbox profiles, each with whether the policy in force still allows it.",
+        "summary": "The workspace\u0027s sandbox profiles, each with whether the policy in force still allows it and the live versions that pin it.",
         "operationId": "ListSandboxProfiles",
         "parameters": [
           {
@@ -10597,7 +10999,7 @@
         "tags": [
           "Catalogue"
         ],
-        "summary": "Deletes a sandbox profile.",
+        "summary": "Deletes a sandbox profile that no live version pins.",
         "operationId": "DeleteSandboxProfile",
         "parameters": [
           {
@@ -10621,8 +11023,28 @@
           "204": {
             "description": "No Content"
           },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -13656,6 +14078,171 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/context-bindings/{binding}": {
+      "patch": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Changes a binding\u0027s name, its address, within the operator\u0027s list, or its credential; a new address or credential is checked anew.",
+        "operationId": "UpdateContextBinding",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "binding",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ContextBindingPatchBody"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextBindingView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Removes a binding that no context layer\u0027s draft names and no version in use was published through; what Prism-RAG holds stays.",
+        "operationId": "DeleteContextBinding",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "binding",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/context-bindings/{binding}:check": {
       "post": {
         "tags": [
@@ -14922,6 +15509,73 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/history/{revision}": {
+      "get": {
+        "tags": [
+          "Design"
+        ],
+        "summary": "One save of the draft\u0027s history, with its document, to open, compare with the draft and restore.",
+        "operationId": "GetDraftHistoryEntry",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "solution",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "design",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftHistoryEntryView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace}/solutions/{solution}/designs/{design}/draft/events": {
       "get": {
         "tags": [
@@ -16103,7 +16757,7 @@
         "tags": [
           "Publishing"
         ],
-        "summary": "Publishes a design\u0027s draft as its next version, or answers the latest when the draft equals it.",
+        "summary": "Publishes a design\u0027s draft as its next version, or answers the latest when the draft equals it; with setLive, sets the apps named live on the version in the same transaction, or publishes nothing.",
         "operationId": "PublishDesign",
         "parameters": [
           {
@@ -18452,6 +19106,77 @@
         }
       }
     },
+    "/api/v1/admin/scim": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "The address of the SCIM endpoints, for an identity provider\u0027s settings.",
+        "operationId": "GetScimSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimSettingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/scim/tokens": {
       "get": {
         "tags": [
@@ -18748,10 +19473,763 @@
           }
         }
       }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Every account of the deployment, by name: searched by name or address, with its state, second factors, last sign-in and workspaces.",
+        "operationId": "AdminListUsers",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfAdminUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user}": {
+      "get": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "One account, with its state, second factors, last sign-in and workspaces.",
+        "operationId": "AdminGetUser",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Deletes an account: it stops at once, and the person is erased in each of their workspaces. Refused for the operator\u0027s own account, the last active operator\u0027s, and the only owner of a workspace.",
+        "operationId": "AdminDeleteUser",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user}:disable": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Stops an account signing in and ends its sessions; never the operator\u0027s own, nor the last active operator\u0027s.",
+        "operationId": "AdminDisableUser",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user}:enable": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Lets a disabled account sign in again.",
+        "operationId": "AdminEnableUser",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user}:reset-mfa": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Removes every second factor of an account whose person lost them, and ends its sessions; never the operator\u0027s own.",
+        "operationId": "AdminResetUserMfa",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user}:end-sessions": {
+      "post": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Ends every session of an account, on every host; the account may sign in again.",
+        "operationId": "AdminEndUserSessions",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/users/{user}/operator": {
+      "put": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Makes an account an operator of the deployment; its sessions end, so that it signs in again as one.",
+        "operationId": "AdminGrantOperator",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Administration"
+        ],
+        "summary": "Makes an account no longer an operator and ends its sessions; never the operator\u0027s own, nor the last active operator\u0027s.",
+        "operationId": "AdminRevokeOperator",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccessRules": {
+        "type": "object",
+        "properties": {
+          "requireSecondFactor": {
+            "type": "boolean",
+            "description": "Whether a person reaches the workspace only in a session opened with a second factor (an authenticator app\u0027s code, a passkey\r\n            or a recovery code). Keys and embed tokens are not people and are not asked."
+          }
+        },
+        "description": "What a workspace asks of the people who use it, beyond their membership. A rule is false where a level does not ask it; it holds\r\n            when the deployment or the workspace asks it, so a workspace can add a rule and never lift the deployment\u0027s."
+      },
       "ActivateBody": {
         "type": "object",
         "properties": {
@@ -18839,6 +20317,71 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AdminUserView": {
+        "required": [
+          "id",
+          "name",
+          "email",
+          "state",
+          "isOperator",
+          "mfa",
+          "createdAt",
+          "workspaces"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "isOperator": {
+            "type": "boolean"
+          },
+          "mfa": {
+            "$ref": "#/components/schemas/MfaSummary"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserWorkspace"
+            }
+          },
+          "lastSignInAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "emailConfirmed": {
+            "type": "boolean"
+          },
+          "provisioned": {
+            "type": "boolean"
+          },
+          "sessions": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -19207,9 +20750,94 @@
               "format": "uuid"
             },
             "description": "The evaluation sets whose latest run against a version must have passed before the version is made live (T11.5)."
+          },
+          "input": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The input the live version takes, for a form that starts a run: a flow\u0027s Start form. Absent when the app is not live, when its\r\n            design declares no form, and in a list of apps: one app\u0027s reading (\u0060GET \u2026/apps/{app}\u0060) gives it.",
+                "$ref": "#/components/schemas/AppInputView"
+              }
+            ]
           }
         },
         "description": "An app as the apps area lists it (L09, section 3.5; design 08, section 2.4): its live version, the latest version of its design, and\r\n            whether they differ."
+      },
+      "AppInputFieldView": {
+        "required": [
+          "name",
+          "type",
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name: the property of \u0060input.fields\u0060 that holds its value."
+          },
+          "type": {
+            "type": "string",
+            "description": "Its type: text, paragraph, dropdown, number, boolean, file or json."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether a run must give it."
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the form calls it, when the design says."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is for, when the design says."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The choices of a dropdown."
+          }
+        },
+        "description": "A field of an app\u0027s input (design 04, section 5.3): a value of \u0060input.fields\u0060 by its name."
+      },
+      "AppInputView": {
+        "required": [
+          "version",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The version the description is of: the app\u0027s live version.",
+            "format": "int32"
+          },
+          "mode": {
+            "type": "string",
+            "description": "How the Start node takes a run: conversational, task or webhook."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppInputFieldView"
+            },
+            "description": "The fields, in the order the design declares them."
+          }
+        },
+        "description": "The input an app\u0027s live version takes, for a form that starts a run (\u0060POST \u2026/apps/{app}/runs\u0060): the form its design declares on\r\n            its Start node, as the version that is live holds it. Each field is a property of the run\u0027s \u0060input.fields\u0060."
       },
       "AppPersonView": {
         "required": [
@@ -20689,6 +22317,29 @@
           }
         }
       },
+      "ContextBindingPatchBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "credentialSecret": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ContextBindingView": {
         "required": [
           "id",
@@ -21012,6 +22663,10 @@
           "allowUnsignedWebhooks": {
             "type": "boolean",
             "description": "Whether a webhook may be unsigned."
+          },
+          "access": {
+            "description": "What every workspace asks of the people who use it: a rule set here holds in every workspace, and none can lift it.",
+            "$ref": "#/components/schemas/AccessRules"
           }
         },
         "description": "The deployment\u0027s policy (L08, section 4.1): \u0060Prism:Studio:Policy\u0060, validated at start-up. Every workspace\u0027s policy can only\r\n            narrow it. A null list means \u0022no narrowing at this level\u0022; an empty list means \u0022nothing\u0022."
@@ -21241,6 +22896,49 @@
             "items": {
               "$ref": "#/components/schemas/FindingView"
             }
+          }
+        }
+      },
+      "DraftHistoryEntryView": {
+        "required": [
+          "revision",
+          "documentHash",
+          "updatedAt",
+          "updatedBy",
+          "kind",
+          "document"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "documentHash": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "$ref": "#/components/schemas/PersonView"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CanvasKind"
+          },
+          "document": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "upgradedFrom": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -21647,6 +23345,10 @@
           "buildersMayDecideOwnTests": {
             "type": "boolean",
             "description": "Whether a builder may decide the approvals of their own tests."
+          },
+          "requireSecondFactor": {
+            "type": "boolean",
+            "description": "Whether a person reaches the workspace only in a session opened with a second factor: the deployment asks it, or the workspace\r\n            does. In the deployment\u0027s bounds it is true where the deployment asks it of every workspace, which none can lift."
           }
         },
         "description": "The policy in force in a workspace: the deployment\u0027s and the workspace\u0027s combined (L08, section 4.2). No value is left to a level:\r\n            a list is null only where neither level narrows it, which means \u0022every one\u0022."
@@ -22700,6 +24402,15 @@
               "string"
             ],
             "format": "int32"
+          },
+          "roles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GroupWorkspaceRole"
+            }
           }
         }
       },
@@ -22741,6 +24452,29 @@
             }
           }
         }
+      },
+      "GroupWorkspaceRole": {
+        "required": [
+          "workspace",
+          "name",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "description": "The workspace\u0027s identifier: its slug."
+          },
+          "name": {
+            "type": "string",
+            "description": "The workspace\u0027s name."
+          },
+          "role": {
+            "type": "string",
+            "description": "The role the group\u0027s members hold there: \u0060viewer\u0060, \u0060builder\u0060 or \u0060admin\u0060."
+          }
+        },
+        "description": "The role a directory group holds in a workspace, as the operator\u0027s list of groups shows it."
       },
       "GuardrailChoiceBody": {
         "type": "object",
@@ -22866,7 +24600,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "The check: \u0060provisioning\u0060, \u0060audit-outbox\u0060, \u0060artefact-reader\u0060, \u0060scheduler\u0060."
+            "description": "The check: \u0060provisioning\u0060, \u0060audit-outbox\u0060, \u0060artefact-reader\u0060, \u0060scheduler\u0060; on the operator\u0027s page,\r\n            \u0060workspace-provisioning\u0060 in place of one workspace\u0027s \u0060provisioning\u0060."
           },
           "status": {
             "description": "How it stands.",
@@ -25035,6 +26769,43 @@
           }
         }
       },
+      "PageOfAdminUserView": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserView"
+            },
+            "description": "The items of this page, in order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cursor to send for the next page, or null when this is the last page."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of items in the whole list. Only set when the caller asked for it, because counting costs a query.",
+            "format": "int64"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "True when another page follows."
+          }
+        },
+        "description": "One page of a list."
+      },
       "PageOfAppInfoView": {
         "required": [
           "items"
@@ -25627,6 +27398,43 @@
         },
         "description": "One page of a list."
       },
+      "PageOfPrivacyRequestView": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyRequestView"
+            },
+            "description": "The items of this page, in order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cursor to send for the next page, or null when this is the last page."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of items in the whole list. Only set when the caller asked for it, because counting costs a query.",
+            "format": "int64"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "True when another page follows."
+          }
+        },
+        "description": "One page of a list."
+      },
       "PageOfScheduleView": {
         "required": [
           "items"
@@ -25637,6 +27445,43 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ScheduleView"
+            },
+            "description": "The items of this page, in order."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The cursor to send for the next page, or null when this is the last page."
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The number of items in the whole list. Only set when the caller asked for it, because counting costs a query.",
+            "format": "int64"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "True when another page follows."
+          }
+        },
+        "description": "One page of a list."
+      },
+      "PageOfSearchHit": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
             },
             "description": "The items of this page, in order."
           },
@@ -26564,6 +28409,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26973,6 +28824,45 @@
         },
         "description": "The body of \u0060POST /public/apps/{token}/messages\u0060: a turn, as in L09, section 3.1, with its session in the body."
       },
+      "PublicationLiveView": {
+        "required": [
+          "id",
+          "app",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The app.",
+            "format": "uuid"
+          },
+          "app": {
+            "type": "string",
+            "description": "Its slug."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The version that is live now: the publication\u0027s.",
+            "format": "int32"
+          },
+          "from": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The version that was live before; absent when the app was not live.",
+            "format": "int32"
+          }
+        },
+        "description": "An app whose live version a publication set (\u0060setLive\u0060)."
+      },
       "PublicationView": {
         "required": [
           "version",
@@ -27021,6 +28911,16 @@
               "type": "string"
             },
             "description": "The apps of this design, which the client offers to make live."
+          },
+          "live": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PublicationLiveView"
+            },
+            "description": "The apps the publication set live on the version, when the request named any (\u0060setLive\u0060): every one of them, since the\r\n            version and the switches are committed together. Absent when the request named none."
           }
         },
         "description": "A publication\u0027s answer (L09, section 2.3)."
@@ -27041,6 +28941,16 @@
               "string"
             ],
             "description": "What the version brings, for the version panel."
+          },
+          "setLive": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The apps of the design to set live on the version, by identifier or slug: the version and every app\u0027s switch are committed in one\r\n            transaction, or nothing is. Absent or empty, no app\u0027s live version changes."
           }
         },
         "description": "A request to publish a design\u0027s draft (L09, section 2.3)."
@@ -28213,6 +30123,15 @@
             "items": {
               "type": "string"
             }
+          },
+          "usedBy": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -28498,6 +30417,17 @@
         },
         "description": "A schedule as its routes give it."
       },
+      "ScimSettingsResponse": {
+        "required": [
+          "scimBaseUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "scimBaseUrl": {
+            "type": "string"
+          }
+        }
+      },
       "ScimTokenResponse": {
         "required": [
           "id",
@@ -28547,6 +30477,118 @@
           }
         }
       },
+      "SearchHit": {
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "One of SearchKinds."
+          },
+          "id": {
+            "type": "string",
+            "description": "Its identifier."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name; a run\u0027s is its identifier."
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its slug; a run has none."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is for, when it says."
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is within its kind: a design\u0027s kind (\u0060agent\u0060, \u0060team\u0060, \u0060flow\u0060, \u0060context\u0060), an app\u0027s (\u0060chat\u0060,\r\n            \u0060api\u0060, \u2026), a tool\u0027s source, a run\u0027s status."
+          },
+          "solution": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The solution a design or an app is in.",
+                "$ref": "#/components/schemas/SearchReference"
+              }
+            ]
+          },
+          "design": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The design an app serves.",
+                "$ref": "#/components/schemas/SearchReference"
+              }
+            ]
+          },
+          "app": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The app a run is of.",
+                "$ref": "#/components/schemas/SearchReference"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When it last changed, when the source knows.",
+            "format": "date-time"
+          }
+        },
+        "description": "An object of a workspace that a search found, with what the web client needs to show it and to build its address (L10, section 8):\r\n            a solution at \u0060solutions/{slug}\u0060, a design at \u0060solutions/{solution.slug}/designs/{slug}\u0060, an app at \u0060apps/{slug}\u0060, a catalogue\r\n            item at its list\u0027s \u0060{slug}\u0060, a run at \u0060runs/{id}\u0060."
+      },
+      "SearchReference": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its identifier."
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its slug, by which the web client addresses it."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its name."
+          }
+        },
+        "description": "An object that a found object belongs to, or that it is of: a design\u0027s solution, an app\u0027s design and solution, a run\u0027s app. Each of\r\n            its parts is given when the source knows it."
+      },
       "SecretBody": {
         "type": "object",
         "properties": {
@@ -28567,6 +30609,34 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SecretManager": {
+        "required": [
+          "kind",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "app": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -28613,6 +30683,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "managedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SecretManager"
+              }
+            ]
           }
         }
       },
@@ -29580,6 +31660,12 @@
           },
           "operation": {
             "type": "string"
+          },
+          "server": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -31657,6 +33743,10 @@
           "buildersMayDecideOwnTests": {
             "type": "boolean",
             "description": "Whether a builder may decide the approvals of their own tests."
+          },
+          "access": {
+            "description": "What the workspace asks of the people who use it. A policy stored without it asks nothing.",
+            "$ref": "#/components/schemas/AccessRules"
           }
         },
         "description": "A workspace\u0027s policy (L08, section 4.1), stored in \u0060workspace_policies\u0060."

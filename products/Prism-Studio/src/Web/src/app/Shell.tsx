@@ -1,5 +1,6 @@
 // The shell with its data (design 12, section 4.1; L10, sections 8 and 9): the navigation the person may use, their workspaces and the
-// current one's state, the inbox's count, the banners, the account menu with theme and density, the global commands, the palette and `?`.
+// current one's state, the inbox's count, the person's notifications behind the bell, the banners, the account menu with theme and density,
+// the global commands, the palette and `?`.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowSwapRegular, KeyboardRegular, PersonRegular, SignOutRegular } from '@fluentui/react-icons';
 import { lazy, Suspense } from 'react';
@@ -7,7 +8,9 @@ import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
+import { notificationsQuery } from '@/api/notifications';
 import type { Workspace } from '@/api/pending';
+import { loadAreaTexts } from '@/i18n/i18n';
 import { usePreferences, type Density, type ThemeChoice } from '@/lib/preferences';
 import { AppShell, type NavItem, type WorkspaceOption } from '@/ui/AppShell';
 import type { PaletteEntry } from '@/ui/CommandPalette';
@@ -16,14 +19,16 @@ import { useNotify } from '@/ui/Toaster';
 import { areaOfPath, areas, canUse, hrefOf } from './areas';
 import { Banners } from './Banners';
 import { availableCommands, useCommands, usePaletteState, type Command } from './commands';
-import { cachedObjects } from './paletteObjects';
 import { useCapabilities, useSignedIn, useWorkspace, useWorkspaces } from './session';
 
 export const paletteShortcut = '$mod+k';
 
-// The palette and the shortcuts dialog load when first opened, so that the shell's chunk keeps to its budget (L10, section 13).
-const CommandPalette = lazy(() => import('@/ui/CommandPalette').then((m) => ({ default: m.CommandPalette })));
+// The palette and the shortcuts dialog load when first opened, so that the shell's chunk keeps to its budget (L10, section 13). The palette
+// comes with the workspace's search and the words for what it finds, which are the areas' texts.
+const WorkspacePalette = lazy(() => Promise.all([import('./WorkspacePalette'), loadAreaTexts()]).then(([m]) => ({ default: m.WorkspacePalette })));
 const ShortcutsDialog = lazy(() => import('@/ui/ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })));
+// The bell's panel is the inbox's, and says its words with the areas' texts: both arrive when the bell first opens.
+const NotificationsPanel = lazy(() => Promise.all([import('@/features/inbox/NotificationsPanel'), loadAreaTexts()]).then(([m]) => m));
 export const inboxIntervalMs = 30_000;
 
 const themeChoices: readonly ThemeChoice[] = ['system', 'light', 'dark', 'high-contrast'];
@@ -35,7 +40,6 @@ function PaletteHost() {
   const setOpen = usePaletteState((s) => s.setPalette);
   const recent = usePreferences((s) => s.recent);
   const addRecent = usePreferences((s) => s.addRecent);
-  const client = useQueryClient();
   const navigate = useNavigate();
   const workspace = useWorkspace();
   if (!open) return null;
@@ -47,12 +51,9 @@ function PaletteHost() {
     id: c.id, title: c.title, ...(c.keywords ? { keywords: c.keywords } : {}), ...(c.shortcut ? { shortcut: c.shortcut } : {}), run: c.run,
   }));
   const recentEntries: PaletteEntry[] = recent.map((r) => ({ id: r.id, title: r.title, run: () => go(r.href, r) }));
-  const findObjects = (query: string): PaletteEntry[] => (workspace === null ? [] : cachedObjects(client, workspace.slug)).map((o) => ({
-    id: o.id, title: o.title, ...(o.subtitle ? { subtitle: o.subtitle } : {}), run: () => go(o.href, { id: o.id, title: o.title, kind: o.kind }),
-  })).filter(() => query !== '');
   return (
     <Suspense fallback={null}>
-      <CommandPalette open onClose={() => setOpen(false)} actions={actions} recent={recentEntries} findObjects={findObjects} />
+      <WorkspacePalette workspace={workspace?.slug ?? null} actions={actions} recent={recentEntries} onOpen={go} onClose={() => setOpen(false)} />
     </Suspense>
   );
 }
@@ -94,6 +95,12 @@ export function Shell() {
     enabled: workspace !== null,
     queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/inbox', { signal, params: { path: { workspace: workspace!.slug } } })).data?.items.length ?? 0,
     refetchInterval: inboxIntervalMs,
+  });
+
+  // A person's notifications are theirs: a key has none, the read is refused, and the bell is left out.
+  const notifications = useQuery({
+    ...notificationsQuery(workspace?.slug ?? '-'), enabled: workspace !== null,
+    refetchInterval: (query) => (query.state.status === 'error' ? false : inboxIntervalMs),
   });
 
   const access = { role: workspace?.role, capabilities: capabilities.data, isOperator: me.isOperator === true };
@@ -153,6 +160,9 @@ export function Shell() {
         onOpenPalette={() => setPalette(true)}
         paletteShortcut={paletteShortcut}
         {...(workspace !== null && inbox.data !== undefined ? { inbox: { count: inbox.data, href: `/w/${workspace.slug}/inbox` } } : {})}
+        {...(workspace !== null && notifications.data !== undefined ? {
+          notifications: { unread: notifications.data.unread, panel: (close: () => void) => <NotificationsPanel workspace={workspace.slug} onClose={close} /> },
+        } : {})}
         help={[{ id: 'shortcuts', label: t('command.shortcuts'), icon: <KeyboardRegular />, shortcut: '[Shift]+?', onSelect: () => setShortcuts(true) }]}
         account={{
           name: me.name,

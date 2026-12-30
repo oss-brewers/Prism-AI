@@ -1,1 +1,395 @@
 #nullable enable
+Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.PageOfComponentItem?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.SystemHealthView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Scim.ScimRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.ScimSettingsResponse?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Scim.ScimRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Scim.ScimRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Scim.ScimRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder.DeleteAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.AdminUserView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder.PutAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.AdminUserView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder.ToDeleteRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder.ToPutRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder.DeleteAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.AdminUserView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder.ToDeleteRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.PageOfAdminUserView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.Cursor.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.Cursor.set -> void
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.Limit.get -> int?
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.Limit.set -> void
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.Search.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.Search.set -> void
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.State.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.State.set -> void
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilderGetQueryParameters.UsersRequestBuilderGetQueryParameters() -> void
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.WithUserDisable(string! user) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserDisable.WithUserDisableRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.WithUserEnable(string! user) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEnable.WithUserEnableRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.WithUserEndSessions(string! user) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEndSessions.WithUserEndSessionsRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.WithUserResetMfa(string! user) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserResetMfa.WithUserResetMfaRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserDisable.WithUserDisableRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserDisable.WithUserDisableRequestBuilder.PostAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.AdminUserView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserDisable.WithUserDisableRequestBuilder.ToPostRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserDisable.WithUserDisableRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserDisable.WithUserDisableRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEnable.WithUserEnableRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEnable.WithUserEnableRequestBuilder.PostAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.AdminUserView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEnable.WithUserEnableRequestBuilder.ToPostRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEnable.WithUserEnableRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEnable.WithUserEnableRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEndSessions.WithUserEndSessionsRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEndSessions.WithUserEndSessionsRequestBuilder.PostAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.AdminUserView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEndSessions.WithUserEndSessionsRequestBuilder.ToPostRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEndSessions.WithUserEndSessionsRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEndSessions.WithUserEndSessionsRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserResetMfa.WithUserResetMfaRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserResetMfa.WithUserResetMfaRequestBuilder.PostAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.AdminUserView?>!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserResetMfa.WithUserResetMfaRequestBuilder.ToPostRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserResetMfa.WithUserResetMfaRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserResetMfa.WithUserResetMfaRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder.DeleteAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder.PatchAsync(Prism.Studio.Client.Generated.Models.ContextBindingPatchBody! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.ContextBindingView?>!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder.ToDeleteRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder.ToPatchRequestInformation(Prism.Studio.Client.Generated.Models.ContextBindingPatchBody! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.EvaluationSets.Item.Cases.Item.WithKeyItemRequestBuilder.PutAsync(Prism.Studio.Client.Generated.Models.JsonElement! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.EvaluationCaseView?>!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.EvaluationSets.Item.Cases.Item.WithKeyItemRequestBuilder.ToPutRequestInformation(Prism.Studio.Client.Generated.Models.JsonElement! body, System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView?>!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters.Cursor.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters.Cursor.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters.Limit.get -> int?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters.Limit.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters.RequestsRequestBuilderGetQueryParameters() -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters.Subject.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters.Subject.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Privacy.Requests.RequestsRequestBuilder.RequestsRequestBuilderGetQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.PageOfSearchHit?>!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.Cursor.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.Cursor.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.Kinds.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.Kinds.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.Limit.get -> int?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.Limit.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.Q.get -> string?
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.Q.set -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters.SearchRequestBuilderGetQueryParameters() -> void
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilderGetQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder.GetAsync(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Prism.Studio.Client.Generated.Models.DraftHistoryEntryView?>!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder.ToGetRequestInformation(System.Action<Microsoft.Kiota.Abstractions.RequestConfiguration<Microsoft.Kiota.Abstractions.DefaultQueryParameters!>!>? requestConfiguration = null) -> Microsoft.Kiota.Abstractions.RequestInformation!
+Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder.WithUrl(string! rawUrl) -> Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder!
+Prism.Studio.Client.Generated.Models.AccessRules
+Prism.Studio.Client.Generated.Models.AccessRules.AccessRules() -> void
+Prism.Studio.Client.Generated.Models.AccessRules.RequireSecondFactor.get -> bool?
+Prism.Studio.Client.Generated.Models.AccessRules.RequireSecondFactor.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView
+Prism.Studio.Client.Generated.Models.AdminUserView.AdminUserView() -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.CreatedAt.get -> System.DateTimeOffset?
+Prism.Studio.Client.Generated.Models.AdminUserView.CreatedAt.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.Email.get -> string?
+Prism.Studio.Client.Generated.Models.AdminUserView.Email.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.EmailConfirmed.get -> bool?
+Prism.Studio.Client.Generated.Models.AdminUserView.EmailConfirmed.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.Id.get -> System.Guid?
+Prism.Studio.Client.Generated.Models.AdminUserView.Id.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.IsOperator.get -> bool?
+Prism.Studio.Client.Generated.Models.AdminUserView.IsOperator.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.LastSignInAt.get -> System.DateTimeOffset?
+Prism.Studio.Client.Generated.Models.AdminUserView.LastSignInAt.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.Mfa.get -> Prism.Studio.Client.Generated.Models.MfaSummary?
+Prism.Studio.Client.Generated.Models.AdminUserView.Mfa.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.Name.get -> string?
+Prism.Studio.Client.Generated.Models.AdminUserView.Name.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.Provisioned.get -> bool?
+Prism.Studio.Client.Generated.Models.AdminUserView.Provisioned.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.Sessions.get -> int?
+Prism.Studio.Client.Generated.Models.AdminUserView.Sessions.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.State.get -> string?
+Prism.Studio.Client.Generated.Models.AdminUserView.State.set -> void
+Prism.Studio.Client.Generated.Models.AdminUserView.Workspaces.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.UserWorkspace!>?
+Prism.Studio.Client.Generated.Models.AdminUserView.Workspaces.set -> void
+Prism.Studio.Client.Generated.Models.AppInfoView.Input.get -> Prism.Studio.Client.Generated.Models.AppInputView?
+Prism.Studio.Client.Generated.Models.AppInfoView.Input.set -> void
+Prism.Studio.Client.Generated.Models.AppInputFieldView
+Prism.Studio.Client.Generated.Models.AppInputFieldView.AppInputFieldView() -> void
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Description.get -> string?
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Description.set -> void
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Label.get -> string?
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Label.set -> void
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Name.get -> string?
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Name.set -> void
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Options.get -> System.Collections.Generic.List<string!>?
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Options.set -> void
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Required.get -> bool?
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Required.set -> void
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Type.get -> string?
+Prism.Studio.Client.Generated.Models.AppInputFieldView.Type.set -> void
+Prism.Studio.Client.Generated.Models.AppInputView
+Prism.Studio.Client.Generated.Models.AppInputView.AppInputView() -> void
+Prism.Studio.Client.Generated.Models.AppInputView.Fields.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.AppInputFieldView!>?
+Prism.Studio.Client.Generated.Models.AppInputView.Fields.set -> void
+Prism.Studio.Client.Generated.Models.AppInputView.Mode.get -> string?
+Prism.Studio.Client.Generated.Models.AppInputView.Mode.set -> void
+Prism.Studio.Client.Generated.Models.AppInputView.Version.get -> int?
+Prism.Studio.Client.Generated.Models.AppInputView.Version.set -> void
+Prism.Studio.Client.Generated.Models.AuthOptionsResponse.Bootstrap.get -> bool?
+Prism.Studio.Client.Generated.Models.AuthOptionsResponse.Bootstrap.set -> void
+Prism.Studio.Client.Generated.Models.AuthOptionsResponse.Registration.get -> string?
+Prism.Studio.Client.Generated.Models.AuthOptionsResponse.Registration.set -> void
+Prism.Studio.Client.Generated.Models.ContextBindingPatchBody
+Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.ContextBindingPatchBody() -> void
+Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.CredentialSecret.get -> string?
+Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.CredentialSecret.set -> void
+Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.Name.get -> string?
+Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.Name.set -> void
+Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.Url.get -> string?
+Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.Url.set -> void
+Prism.Studio.Client.Generated.Models.DeploymentPolicy.Access.get -> Prism.Studio.Client.Generated.Models.AccessRules?
+Prism.Studio.Client.Generated.Models.DeploymentPolicy.Access.set -> void
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.Document.get -> Microsoft.Kiota.Abstractions.Serialization.UntypedNode?
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.Document.set -> void
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.DocumentHash.get -> string?
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.DocumentHash.set -> void
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.DraftHistoryEntryView() -> void
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.Kind.get -> Prism.Studio.Client.Generated.Models.CanvasKind?
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.Kind.set -> void
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.Revision.get -> long?
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.Revision.set -> void
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.UpdatedAt.get -> System.DateTimeOffset?
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.UpdatedAt.set -> void
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.UpdatedBy.get -> Prism.Studio.Client.Generated.Models.PersonView?
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.UpdatedBy.set -> void
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.UpgradedFrom.get -> string?
+Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.UpgradedFrom.set -> void
+Prism.Studio.Client.Generated.Models.EffectivePolicy.RequireSecondFactor.get -> bool?
+Prism.Studio.Client.Generated.Models.EffectivePolicy.RequireSecondFactor.set -> void
+Prism.Studio.Client.Generated.Models.GroupResponse.Roles.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.GroupWorkspaceRole!>?
+Prism.Studio.Client.Generated.Models.GroupResponse.Roles.set -> void
+Prism.Studio.Client.Generated.Models.GroupWorkspaceRole
+Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.GroupWorkspaceRole() -> void
+Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.Name.get -> string?
+Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.Name.set -> void
+Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.Role.get -> string?
+Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.Role.set -> void
+Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.Workspace.get -> string?
+Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.Workspace.set -> void
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.HasMore.get -> bool?
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.HasMore.set -> void
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.Items.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.AdminUserView!>?
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.Items.set -> void
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.NextCursor.get -> string?
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.NextCursor.set -> void
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.PageOfAdminUserView() -> void
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.Total.get -> long?
+Prism.Studio.Client.Generated.Models.PageOfAdminUserView.Total.set -> void
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.HasMore.get -> bool?
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.HasMore.set -> void
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.Items.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.PrivacyRequestView!>?
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.Items.set -> void
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.NextCursor.get -> string?
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.NextCursor.set -> void
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.PageOfPrivacyRequestView() -> void
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.Total.get -> long?
+Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.Total.set -> void
+Prism.Studio.Client.Generated.Models.PageOfSearchHit
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.HasMore.get -> bool?
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.HasMore.set -> void
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.Items.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.SearchHit!>?
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.Items.set -> void
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.NextCursor.get -> string?
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.NextCursor.set -> void
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.PageOfSearchHit() -> void
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.Total.get -> long?
+Prism.Studio.Client.Generated.Models.PageOfSearchHit.Total.set -> void
+Prism.Studio.Client.Generated.Models.PrivacyRequestView.RequestedBy.get -> string?
+Prism.Studio.Client.Generated.Models.PrivacyRequestView.RequestedBy.set -> void
+Prism.Studio.Client.Generated.Models.PublicationLiveView
+Prism.Studio.Client.Generated.Models.PublicationLiveView.App.get -> string?
+Prism.Studio.Client.Generated.Models.PublicationLiveView.App.set -> void
+Prism.Studio.Client.Generated.Models.PublicationLiveView.From.get -> int?
+Prism.Studio.Client.Generated.Models.PublicationLiveView.From.set -> void
+Prism.Studio.Client.Generated.Models.PublicationLiveView.Id.get -> System.Guid?
+Prism.Studio.Client.Generated.Models.PublicationLiveView.Id.set -> void
+Prism.Studio.Client.Generated.Models.PublicationLiveView.PublicationLiveView() -> void
+Prism.Studio.Client.Generated.Models.PublicationLiveView.Version.get -> int?
+Prism.Studio.Client.Generated.Models.PublicationLiveView.Version.set -> void
+Prism.Studio.Client.Generated.Models.PublicationView.Live.get -> System.Collections.Generic.List<Prism.Studio.Client.Generated.Models.PublicationLiveView!>?
+Prism.Studio.Client.Generated.Models.PublicationView.Live.set -> void
+Prism.Studio.Client.Generated.Models.PublishBody.SetLive.get -> System.Collections.Generic.List<string!>?
+Prism.Studio.Client.Generated.Models.PublishBody.SetLive.set -> void
+Prism.Studio.Client.Generated.Models.SandboxProfileView.UsedBy.get -> System.Collections.Generic.List<string!>?
+Prism.Studio.Client.Generated.Models.SandboxProfileView.UsedBy.set -> void
+Prism.Studio.Client.Generated.Models.ScimSettingsResponse
+Prism.Studio.Client.Generated.Models.ScimSettingsResponse.ScimBaseUrl.get -> string?
+Prism.Studio.Client.Generated.Models.ScimSettingsResponse.ScimBaseUrl.set -> void
+Prism.Studio.Client.Generated.Models.ScimSettingsResponse.ScimSettingsResponse() -> void
+Prism.Studio.Client.Generated.Models.SearchHit
+Prism.Studio.Client.Generated.Models.SearchHit.App.get -> Prism.Studio.Client.Generated.Models.SearchReference?
+Prism.Studio.Client.Generated.Models.SearchHit.App.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.Description.get -> string?
+Prism.Studio.Client.Generated.Models.SearchHit.Description.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.Design.get -> Prism.Studio.Client.Generated.Models.SearchReference?
+Prism.Studio.Client.Generated.Models.SearchHit.Design.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.Id.get -> string?
+Prism.Studio.Client.Generated.Models.SearchHit.Id.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.Kind.get -> string?
+Prism.Studio.Client.Generated.Models.SearchHit.Kind.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.Name.get -> string?
+Prism.Studio.Client.Generated.Models.SearchHit.Name.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.SearchHit() -> void
+Prism.Studio.Client.Generated.Models.SearchHit.Slug.get -> string?
+Prism.Studio.Client.Generated.Models.SearchHit.Slug.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.Solution.get -> Prism.Studio.Client.Generated.Models.SearchReference?
+Prism.Studio.Client.Generated.Models.SearchHit.Solution.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.Type.get -> string?
+Prism.Studio.Client.Generated.Models.SearchHit.Type.set -> void
+Prism.Studio.Client.Generated.Models.SearchHit.UpdatedAt.get -> System.DateTimeOffset?
+Prism.Studio.Client.Generated.Models.SearchHit.UpdatedAt.set -> void
+Prism.Studio.Client.Generated.Models.SearchReference
+Prism.Studio.Client.Generated.Models.SearchReference.Id.get -> string?
+Prism.Studio.Client.Generated.Models.SearchReference.Id.set -> void
+Prism.Studio.Client.Generated.Models.SearchReference.Name.get -> string?
+Prism.Studio.Client.Generated.Models.SearchReference.Name.set -> void
+Prism.Studio.Client.Generated.Models.SearchReference.SearchReference() -> void
+Prism.Studio.Client.Generated.Models.SearchReference.Slug.get -> string?
+Prism.Studio.Client.Generated.Models.SearchReference.Slug.set -> void
+Prism.Studio.Client.Generated.Models.SecretManager
+Prism.Studio.Client.Generated.Models.SecretManager.App.get -> System.Guid?
+Prism.Studio.Client.Generated.Models.SecretManager.App.set -> void
+Prism.Studio.Client.Generated.Models.SecretManager.Id.get -> string?
+Prism.Studio.Client.Generated.Models.SecretManager.Id.set -> void
+Prism.Studio.Client.Generated.Models.SecretManager.Kind.get -> string?
+Prism.Studio.Client.Generated.Models.SecretManager.Kind.set -> void
+Prism.Studio.Client.Generated.Models.SecretManager.Name.get -> string?
+Prism.Studio.Client.Generated.Models.SecretManager.Name.set -> void
+Prism.Studio.Client.Generated.Models.SecretManager.SecretManager() -> void
+Prism.Studio.Client.Generated.Models.SecretView.ManagedBy.get -> Prism.Studio.Client.Generated.Models.SecretManager?
+Prism.Studio.Client.Generated.Models.SecretView.ManagedBy.set -> void
+Prism.Studio.Client.Generated.Models.ToolOriginView.Server.get -> string?
+Prism.Studio.Client.Generated.Models.ToolOriginView.Server.set -> void
+Prism.Studio.Client.Generated.Models.WorkspacePolicy.Access.get -> Prism.Studio.Client.Generated.Models.AccessRules?
+Prism.Studio.Client.Generated.Models.WorkspacePolicy.Access.set -> void
+static Prism.Studio.Client.Generated.Models.AdminUserView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.AdminUserView!
+static Prism.Studio.Client.Generated.Models.AppInputFieldView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.AppInputFieldView!
+static Prism.Studio.Client.Generated.Models.AppInputView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.AppInputView!
+static Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.ContextBindingPatchBody!
+static Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.DraftHistoryEntryView!
+static Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.GroupWorkspaceRole!
+static Prism.Studio.Client.Generated.Models.PageOfAdminUserView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfAdminUserView!
+static Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView!
+static Prism.Studio.Client.Generated.Models.PageOfSearchHit.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PageOfSearchHit!
+static Prism.Studio.Client.Generated.Models.PublicationLiveView.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.PublicationLiveView!
+static Prism.Studio.Client.Generated.Models.ScimSettingsResponse.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.ScimSettingsResponse!
+static Prism.Studio.Client.Generated.Models.SearchHit.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.SearchHit!
+static Prism.Studio.Client.Generated.Models.SearchReference.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.SearchReference!
+static Prism.Studio.Client.Generated.Models.SecretManager.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode! parseNode) -> Prism.Studio.Client.Generated.Models.SecretManager!
+virtual Prism.Studio.Client.Generated.Models.AdminUserView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.AdminUserView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.AppInputFieldView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.AppInputFieldView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.AppInputView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.AppInputView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.PageOfAdminUserView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.PageOfAdminUserView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.PageOfSearchHit.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.PageOfSearchHit.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.PublicationLiveView.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.PublicationLiveView.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.ScimSettingsResponse.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.ScimSettingsResponse.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.SearchHit.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.SearchHit.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.SearchReference.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.SearchReference.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+virtual Prism.Studio.Client.Generated.Models.SecretManager.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string!, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode!>!>!
+virtual Prism.Studio.Client.Generated.Models.SecretManager.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter! writer) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.AdminRequestBuilder.Components.get -> Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder
+~Prism.Studio.Client.Generated.Api.V1.Admin.AdminRequestBuilder.Health.get -> Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder
+~Prism.Studio.Client.Generated.Api.V1.Admin.AdminRequestBuilder.Users.get -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder
+~Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder.ComponentsRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder.ComponentsRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder.HealthRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder.HealthRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder.OperatorRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder.OperatorRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder.Operator.get -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.Operator.OperatorRequestBuilder
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder.WithUserItemRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder.WithUserItemRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.UsersRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder.this[string position].get -> Prism.Studio.Client.Generated.Api.V1.Admin.Users.Item.WithUserItemRequestBuilder
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserDisable.WithUserDisableRequestBuilder.WithUserDisableRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter, string user = "") -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserDisable.WithUserDisableRequestBuilder.WithUserDisableRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEnable.WithUserEnableRequestBuilder.WithUserEnableRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter, string user = "") -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEnable.WithUserEnableRequestBuilder.WithUserEnableRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEndSessions.WithUserEndSessionsRequestBuilder.WithUserEndSessionsRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter, string user = "") -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserEndSessions.WithUserEndSessionsRequestBuilder.WithUserEndSessionsRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserResetMfa.WithUserResetMfaRequestBuilder.WithUserResetMfaRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter, string user = "") -> void
+~Prism.Studio.Client.Generated.Api.V1.Admin.Users.WithUserResetMfa.WithUserResetMfaRequestBuilder.WithUserResetMfaRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.ContextBindingsRequestBuilder.this[string position].get -> Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder.WithBindingItemRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder.WithBindingItemRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder.SearchRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.HistoryRequestBuilder.this[long position].get -> Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder.WithRevisionItemRequestBuilder(System.Collections.Generic.Dictionary<string, object> pathParameters, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder.WithRevisionItemRequestBuilder(string rawUrl, Microsoft.Kiota.Abstractions.IRequestAdapter requestAdapter) -> void
+~Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.WithWorkspaceItemRequestBuilder.Search.get -> Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder
+~Prism.Studio.Client.Generated.Models.AccessRules.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.AccessRules.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.AdminUserView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.AdminUserView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.AppInputFieldView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.AppInputFieldView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.AppInputView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.AppInputView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.ContextBindingPatchBody.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.DraftHistoryEntryView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.GroupWorkspaceRole.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.PageOfAdminUserView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.PageOfAdminUserView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.PageOfPrivacyRequestView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.PageOfSearchHit.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.PageOfSearchHit.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.PublicationLiveView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.PublicationLiveView.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.ScimSettingsResponse.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.ScimSettingsResponse.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.SearchHit.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.SearchHit.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.SearchReference.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.SearchReference.AdditionalData.set -> void
+~Prism.Studio.Client.Generated.Models.SecretManager.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
+~Prism.Studio.Client.Generated.Models.SecretManager.AdditionalData.set -> void
+~static Prism.Studio.Client.Generated.Models.AccessRules.CreateFromDiscriminatorValue(Microsoft.Kiota.Abstractions.Serialization.IParseNode parseNode) -> Prism.Studio.Client.Generated.Models.AccessRules
+~virtual Prism.Studio.Client.Generated.Models.AccessRules.GetFieldDeserializers() -> System.Collections.Generic.IDictionary<string, System.Action<Microsoft.Kiota.Abstractions.Serialization.IParseNode>>
+~virtual Prism.Studio.Client.Generated.Models.AccessRules.Serialize(Microsoft.Kiota.Abstractions.Serialization.ISerializationWriter writer) -> void

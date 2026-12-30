@@ -74,6 +74,7 @@ export function asPublication(p: Schemas['PublicationView']): Publication {
       ...(w.nodeId ? { nodeId: w.nodeId } : {}), ...(w.pointer !== null && w.pointer !== undefined ? { pointer: w.pointer } : {}),
     })),
     liveIn: p.liveIn,
+    ...(p.live ? { live: p.live.map((l) => ({ app: l.app, version: Number(l.version), ...(l.from !== null && l.from !== undefined ? { from: Number(l.from) } : {}) })) } : {}),
   };
 }
 

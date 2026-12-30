@@ -1,6 +1,7 @@
 // Sandbox profiles (design 12, section 6.9): a profile added and changed within the policy in force, whose widest limits are shown beside each
 // field and refused beyond; the server's "outside policy" placed on its field; a profile's isolation checked; a profile deleted after a
-// confirmation; a builder reads the profiles and changes nothing.
+// confirmation; a profile's live versions shown on its card, named before it is deleted, and named again by the server's refusal; a builder
+// reads the profiles and changes nothing.
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -105,6 +106,36 @@ describe('SandboxProfiles', () => {
     await user.click(within(confirm).getByRole('button', { name: 'Delete profile' }));
     await waitFor(() => expect(screen.queryByRole('region', { name: 'networked' })).not.toBeInTheDocument());
     expect(db.list('sandboxes').some((x) => x.slug === 'networked')).toBe(false);
+  });
+
+  it('shows the live versions that use a profile, names them before deleting, and shows the refusal with its versions', async () => {
+    const { user } = renderApp('/w/default/catalogue/sandboxes');
+    const standard = await screen.findByRole('region', { name: 'standard' });
+    expect(standard).toHaveTextContent('Live versions use it: support/refund-agent@3');
+    expect(within(standard).getByRole('link', { name: 'support/refund-agent@3' })).toHaveAttribute('href', '/w/default/solutions/support/designs/refund-agent');
+    expect(screen.getByRole('region', { name: 'networked' })).toHaveTextContent('No live version uses it.');
+
+    await user.click(within(standard).getByRole('button', { name: 'Delete standard' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete standard?' });
+    expect(confirm).toHaveTextContent("It can't be deleted while a live version uses it. Set another version live first: support/refund-agent@3");
+    expect(within(confirm).queryByRole('alert')).not.toBeInTheDocument();
+    // Another version went live with it since the list was read: the refusal's versions are the ones named.
+    db.update('sandboxes', 'sbx_std', { usedBy: ['support/refund-agent@3', 'invoices/invoice-flow@2'] });
+    await user.click(within(confirm).getByRole('button', { name: 'Delete profile' }));
+    expect(await within(confirm).findByRole('alert')).toBeInTheDocument();
+    expect(within(confirm).getByRole('link', { name: 'invoices/invoice-flow@2' })).toHaveAttribute('href', '/w/default/solutions/invoices/designs/invoice-flow');
+    expect(within(confirm).getByRole('link', { name: 'support/refund-agent@3' })).toBeInTheDocument();
+    expect(db.find('sandboxes', 'sbx_std')).toBeDefined();
+    // The list is read again, so the card behind the dialog names them too.
+    await waitFor(() => expect(within(screen.getByRole('region', { name: 'standard', hidden: true })).getByRole('link', { name: 'invoices/invoice-flow@2', hidden: true })).toBeInTheDocument());
+  });
+
+  it('leaves out what uses a profile where the server did not read it', async () => {
+    db.update('sandboxes', 'sbx_net', { usedBy: undefined });
+    renderApp('/w/default/catalogue/sandboxes');
+    const networked = await screen.findByRole('region', { name: 'networked' });
+    expect(networked).not.toHaveTextContent('No live version uses it.');
+    expect(networked).not.toHaveTextContent('Live versions use it');
   });
 
   it('lets a builder read the profiles and change, check or try none', async () => {

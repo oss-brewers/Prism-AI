@@ -56,6 +56,11 @@ public sealed class EvaluationEndpoints : IEndpointModule
             })
             .WithName("AddEvaluationCase").WithSummary("Adds a case, {\"id\", \"input\", \"history\", \"tags\", \"expect\"}, after the set's last.")
             .Produces<EvaluationCaseView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status409Conflict);
+        sets.MapPut("/{set}/cases/{key}", async (EvaluationService evaluation, string set, string key, [FromBody] JsonElement? body, CancellationToken ct) =>
+                (await evaluation.ReplaceCaseAsync(set, key, body, ct)).ToHttpResult())
+            .WithName("ReplaceEvaluationCase").WithSummary("Puts a case, {\"id\", \"input\", \"history\", \"tags\", \"expect\", \"enabled\"}, in the place of one the set has; enabled switches it on or off.")
+            .Produces<EvaluationCaseView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         sets.MapDelete("/{set}/cases/{key}", async (EvaluationService evaluation, string set, string key, CancellationToken ct) =>
             {
                 var deleted = await evaluation.DeleteCaseAsync(set, key, ct);

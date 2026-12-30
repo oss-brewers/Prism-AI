@@ -75,7 +75,8 @@ export function placementText(p: CredentialPlacement): string {
 export interface ToolDetail extends ToolEntry {
   sharing: string;
   settings: Record<string, unknown>;
-  origin?: { kind: string; document: string; operation: string };
+  /** Where an imported tool came from: the description, the operation and, where it was recorded, the server it was registered with. */
+  origin?: { kind: string; document: string; operation: string; server?: string };
   credentialKind?: string;
   modelName: string;
   timeoutSeconds: number;
@@ -93,7 +94,7 @@ export function asToolDetail(t: Schemas['ToolView']): ToolDetail {
     ...asTool(t), sharing: sharing ?? 'workspace', settings: isRecord(t.settings) ? t.settings : {},
     modelName: descriptor?.name ?? t.slug.replace(/-/g, '_'),
     timeoutSeconds: Number(descriptor?.timeoutSeconds ?? 60), maxResultBytes: Number(descriptor?.maxResultBytes ?? 65536),
-    ...(t.origin ? { origin: { kind: t.origin.kind, document: t.origin.document, operation: t.origin.operation } } : {}),
+    ...(t.origin ? { origin: { kind: t.origin.kind, document: t.origin.document, operation: t.origin.operation, ...(t.origin.server ? { server: t.origin.server } : {}) } } : {}),
     ...(t.credentialKind ? { credentialKind: t.credentialKind } : {}),
     ...(t.updatedAt ? { updatedAt: t.updatedAt } : {}),
   };
@@ -106,6 +107,8 @@ export interface ToolChange {
   risk: Risk | string;
   /** An http tool's own request; an imported tool's request comes from its description. */
   request?: { method: string; url: string };
+  /** An imported tool's server: one of its description's, or another address in its place. Left out, the tool keeps the one it has. */
+  server?: string;
   credential: string;
   placement: CredentialPlacement;
   timeoutSeconds: number;
@@ -114,7 +117,8 @@ export interface ToolChange {
 }
 
 /** The body of `PUT /tools/{slug}`: the registration whole, from the tool as read and the page's changes. An imported tool names its description
- *  and operation again; an http tool its request with the parts the page does not show; another source its settings. */
+ *  and operation again, with the server it was registered with or the one the page chose (never the description's first by default); an http
+ *  tool its request with the parts the page does not show; another source its settings. */
 export function toolBody(tool: ToolDetail, change: ToolChange): Schemas['ToolBody'] {
   const { testArguments, ...settings } = tool.settings;
   const placement = change.credential ? placementText(change.placement) : undefined;
@@ -124,7 +128,11 @@ export function toolBody(tool: ToolDetail, change: ToolChange): Schemas['ToolBod
     ...(isRecord(testArguments) ? { testArguments } : {}),
   };
   if (tool.origin?.kind === 'openapi') {
-    return { ...common, source: 'openapi', document: tool.origin.document, operation: tool.origin.operation, ...(placement ? { request: { credentialPlacement: placement } } : {}) };
+    const server = change.server?.trim() || tool.origin.server;
+    return {
+      ...common, source: 'openapi', document: tool.origin.document, operation: tool.origin.operation, ...(server ? { server } : {}),
+      ...(placement ? { request: { credentialPlacement: placement } } : {}),
+    };
   }
   if (tool.source === 'http') {
     const text = (name: string) => { const v = settings[name]; return typeof v === 'string' ? v : undefined; };

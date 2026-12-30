@@ -2,10 +2,13 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using Prism.Studio.Client.Generated.Api.V1.Admin.Components;
 using Prism.Studio.Client.Generated.Api.V1.Admin.Groups;
+using Prism.Studio.Client.Generated.Api.V1.Admin.Health;
 using Prism.Studio.Client.Generated.Api.V1.Admin.Policy;
 using Prism.Studio.Client.Generated.Api.V1.Admin.Scim;
 using Prism.Studio.Client.Generated.Api.V1.Admin.Usage;
+using Prism.Studio.Client.Generated.Api.V1.Admin.Users;
 using Prism.Studio.Client.Generated.Api.V1.Admin.Workspaces;
 using System.Collections.Generic;
 using System.IO;
@@ -19,10 +22,20 @@ namespace Prism.Studio.Client.Generated.Api.V1.Admin
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class AdminRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The components property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder Components
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Admin.Components.ComponentsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The groups property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Admin.Groups.GroupsRequestBuilder Groups
         {
             get => new global::Prism.Studio.Client.Generated.Api.V1.Admin.Groups.GroupsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The health property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder Health
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Admin.Health.HealthRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The policy property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Admin.Policy.PolicyRequestBuilder Policy
@@ -38,6 +51,11 @@ namespace Prism.Studio.Client.Generated.Api.V1.Admin
         public global::Prism.Studio.Client.Generated.Api.V1.Admin.Usage.UsageRequestBuilder Usage
         {
             get => new global::Prism.Studio.Client.Generated.Api.V1.Admin.Usage.UsageRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The users property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder Users
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Admin.Users.UsersRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The workspaces property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Admin.Workspaces.WorkspacesRequestBuilder Workspaces

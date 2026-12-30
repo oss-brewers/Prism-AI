@@ -68,6 +68,16 @@ The gallery's settings: the files of templates an operator adds, `Prism:Studio:G
 | `Prism:Studio:Host:KeyRing:CertificateFile` | text | — | — |
 | `Prism:Studio:Host:KeyRing:CertificatePasswordFile` | text | — | — |
 
+## `Prism:Studio:Http:ForwardedHeaders`
+
+
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `Prism:Studio:Http:ForwardedHeaders:KnownProxies` | list of text | — | — |
+| `Prism:Studio:Http:ForwardedHeaders:KnownNetworks` | list of text | — | — |
+| `Prism:Studio:Http:ForwardedHeaders:ForwardLimit` | whole number | `1` | — |
+
 ## `Prism:Studio:Http:Outbound`
 
 The limits of the outbound calls of tools and nodes (STU-SEC-3): the hosts allowed on private networks, the time a call may take, the redirects it may follow and the most bytes of an answer it reads.
@@ -160,6 +170,7 @@ The deployment's policy (L08, section 4.1): `Prism:Studio:Policy`, validated at 
 | `Prism:Studio:Policy:AllowContentCapture` | true or false | `false` | Whether a workspace may keep the content of runs. |
 | `Prism:Studio:Policy:AllowAnonymousApps` | true or false | `true` | Whether an app may be open to anyone. |
 | `Prism:Studio:Policy:AllowUnsignedWebhooks` | true or false | `false` | Whether a webhook may be unsigned. |
+| `Prism:Studio:Policy:Access:RequireSecondFactor` | true or false | `false` | Whether a person reaches the workspace only in a session opened with a second factor (an authenticator app's code, a passkey or a recovery code). Keys and embed tokens are not people and are not asked. |
 
 ## `Prism:Studio:Retention`
 

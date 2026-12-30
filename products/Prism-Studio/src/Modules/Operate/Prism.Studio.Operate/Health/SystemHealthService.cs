@@ -50,8 +50,10 @@ public sealed record ComponentItem(string Id, string Name, bool Available, bool 
 }
 
 /// <summary>Reads whether the product is well (L11, section 4): each plane's health, asked in parallel and bounded by <see cref="Timeout"/>, and
-/// each module's checks. Any member reads it; a key does not.</summary>
-public sealed class SystemHealthService(IServiceProvider services, IEnumerable<ISystemHealthContributor> contributors, IWorkspaceContext workspace, TimeProvider time)
+/// each module's checks. Any member reads it; a key does not. The deployment's operator, who may belong to no workspace, reads the same page
+/// without a workspace's own checks (design 12, section 6.13).</summary>
+public sealed class SystemHealthService(IServiceProvider services, IEnumerable<ISystemHealthContributor> contributors, IWorkspaceContext workspace, TimeProvider time,
+    IEnumerable<IDeploymentHealthContributor>? deployment = null)
 {
     /// <summary>How long a plane may take to answer before it counts as not reachable.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
@@ -73,8 +75,7 @@ public sealed class SystemHealthService(IServiceProvider services, IEnumerable<I
             checks.AddRange(await contributor.ReadAsync(ws, ct));
         }
 
-        var status = HealthStates.Worst(components.Select(c => c.Required ? c.Status : Min(c.Status, HealthState.Degraded)).Concat(checks.Select(c => c.Status)));
-        return new SystemHealthView(status, components, checks) { CheckedAt = time.GetUtcNow() };
+        return new SystemHealthView(StatusOf(components, checks), components, checks) { CheckedAt = time.GetUtcNow() };
     }
 
     /// <summary>The components of the deployment, with their versions.</summary>
@@ -87,8 +88,25 @@ public sealed class SystemHealthService(IServiceProvider services, IEnumerable<I
         }
 
         var components = await ComponentsAsync(ct);
-        return Result.Success<IReadOnlyList<ComponentItem>>([.. components.Select(c => new ComponentItem(c.Name, NameOf(c.Name), true, c.Reachable, c.Supported) { Version = c.Version })]);
+        return Result.Success<IReadOnlyList<ComponentItem>>([.. components.Select(Item)]);
     }
+
+    /// <summary>The operator's page: each component, and the checks of the deployment as a whole (the audit outbox, this host's artefact
+    /// reader). A workspace's own checks, such as its provisioning, are on that workspace's page. The route admits the operator only.</summary>
+    public async Task<SystemHealthView> ReadDeploymentAsync(CancellationToken ct)
+    {
+        var components = await ComponentsAsync(ct);
+        var checks = new List<HealthCheckView>();
+        foreach (var contributor in deployment ?? [])
+        {
+            checks.AddRange(await contributor.ReadAsync(ct));
+        }
+
+        return new SystemHealthView(StatusOf(components, checks), components, checks) { CheckedAt = time.GetUtcNow() };
+    }
+
+    /// <summary>The components of the deployment, with their versions, for the operator. The route admits the operator only.</summary>
+    public async Task<IReadOnlyList<ComponentItem>> ListDeploymentAsync(CancellationToken ct) => [.. (await ComponentsAsync(ct)).Select(Item)];
 
     /// <summary>What a person cannot do while a component is unwell.</summary>
     public static IReadOnlyList<string> AffectsOf(string component) => component switch
@@ -144,6 +162,12 @@ public sealed class SystemHealthService(IServiceProvider services, IEnumerable<I
             ? StudioErrors.Create(StudioErrors.AuthForbidden, "The health page is for the workspace's members.")
             : true;
     }
+
+    // The worst of the required components and the checks; the context layer makes it degraded at worst.
+    private static HealthState StatusOf(IReadOnlyList<HealthComponentView> components, IReadOnlyList<HealthCheckView> checks) =>
+        HealthStates.Worst(components.Select(c => c.Required ? c.Status : Min(c.Status, HealthState.Degraded)).Concat(checks.Select(c => c.Status)));
+
+    private static ComponentItem Item(HealthComponentView c) => new(c.Name, NameOf(c.Name), true, c.Reachable, c.Supported) { Version = c.Version };
 
     private static HealthState Min(HealthState a, HealthState b) => a < b ? a : b;
 

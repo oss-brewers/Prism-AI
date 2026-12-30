@@ -1,1 +1,2 @@
 #nullable enable
+const Prism.Studio.StudioErrors.WorkspaceSecondFactorRequired = "studio.workspace.second_factor_required" -> string!

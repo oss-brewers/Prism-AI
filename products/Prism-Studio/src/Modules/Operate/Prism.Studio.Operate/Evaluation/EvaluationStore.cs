@@ -383,6 +383,87 @@ public sealed class EvaluationStore(StudioDataSource source)
         return (added, null);
     }
 
+    /// <summary>A case of a set, by its key or by its identifier; null when the set has none.</summary>
+    public async ValueTask<EvaluationCaseRow?> FindCaseAsync(WorkspaceId workspace, Guid set, string key, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var read = tx.Command("""
+            SELECT id, set_id, ordinal, key, input, history::text, tags, expect::text, enabled, source_run, created_at FROM prism_studio.evaluation_cases
+             WHERE set_id = @set AND (key = @key OR id::text = @key) ORDER BY (key = @key) DESC LIMIT 1
+            """);
+        read.Parameters.AddWithValue("set", set);
+        read.Parameters.AddWithValue("key", key);
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct))
+        {
+            return null;
+        }
+
+        var history = JsonSerializer.Deserialize<List<EvaluationTurn>>(reader.GetString(5), Web) ?? [];
+        JsonElement? expect = reader.IsDBNull(7) ? null : JsonElement.Parse(reader.GetString(7));
+        return new EvaluationCaseRow(reader.GetGuid(0), reader.GetGuid(1), reader.GetInt32(2),
+            new EvaluationCaseForm(reader.GetString(3), reader.GetString(4)) { History = history, Tags = reader.GetFieldValue<string[]>(6), Expect = expect })
+        {
+            Enabled = reader.GetBoolean(8),
+            SourceRun = reader.IsDBNull(9) ? null : reader.GetString(9),
+            CreatedAt = reader.GetFieldValue<DateTimeOffset>(10),
+        };
+    }
+
+    /// <summary>Puts a case in the place of one the set has: its key, its input, its history, its tags, what is expected and whether a run runs it.
+    /// Its identifier, its place in the set and the run it was saved from stay.</summary>
+    /// <returns><c>replaced</c>; <c>missing</c> when the case has gone; <c>taken</c> when another case of the set has the new key.</returns>
+    public async ValueTask<string> ReplaceCaseAsync(WorkspaceId workspace, Guid set, Guid id, EvaluationCaseForm form, bool enabled, DateTimeOffset at, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using (var lockSet = tx.Command("SELECT id FROM prism_studio.evaluation_sets WHERE id = @set FOR UPDATE"))
+        {
+            lockSet.Parameters.AddWithValue("set", set);
+            await lockSet.ExecuteNonQueryAsync(ct);
+        }
+
+        await using (var other = tx.Command("SELECT 1 FROM prism_studio.evaluation_cases WHERE set_id = @set AND key = @key AND id <> @id"))
+        {
+            other.Parameters.AddWithValue("set", set);
+            other.Parameters.AddWithValue("key", form.Key);
+            other.Parameters.AddWithValue("id", id);
+            if (await other.ExecuteScalarAsync(ct) is not null)
+            {
+                return "taken";
+            }
+        }
+
+        await using (var update = tx.Command("""
+            UPDATE prism_studio.evaluation_cases SET key = @key, input = @input, history = @history::jsonb, tags = @tags, expect = @expect::jsonb, enabled = @enabled
+             WHERE set_id = @set AND id = @id
+            """))
+        {
+            update.Parameters.AddWithValue("set", set);
+            update.Parameters.AddWithValue("id", id);
+            update.Parameters.AddWithValue("key", form.Key);
+            update.Parameters.AddWithValue("input", form.Input);
+            update.Parameters.AddWithValue("history", JsonSerializer.Serialize(form.History, Web));
+            update.Parameters.AddWithValue("tags", form.Tags.ToArray());
+            update.Parameters.Add(new NpgsqlParameter("expect", NpgsqlDbType.Text) { Value = form.Expect is { } expect ? expect.GetRawText() : DBNull.Value });
+            update.Parameters.AddWithValue("enabled", enabled);
+            if (await update.ExecuteNonQueryAsync(ct) != 1)
+            {
+                return "missing";
+            }
+        }
+
+        await using (var touch = tx.Command("UPDATE prism_studio.evaluation_sets SET updated_at = @at WHERE id = @set"))
+        {
+            touch.Parameters.AddWithValue("set", set);
+            touch.Parameters.AddWithValue("at", at);
+            await touch.ExecuteNonQueryAsync(ct);
+        }
+
+        await tx.CommitAsync(ct);
+        return "replaced";
+    }
+
     /// <summary>Deletes a case by its key.</summary>
     public async ValueTask<bool> DeleteCaseAsync(WorkspaceId workspace, Guid set, string key, CancellationToken ct)
     {

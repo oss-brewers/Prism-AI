@@ -50,6 +50,20 @@ public sealed record PrivacyPart(string Part, int Count)
     public string? Error { get; init; }
 }
 
+/// <summary>A run a person started, as Studio links it to its component.</summary>
+/// <param name="Run">The run.</param>
+/// <param name="Component"><c>agents</c> or <c>workflow</c>.</param>
+/// <param name="StartedAt">When it started.</param>
+public sealed record SubjectRun(string Run, string Component, DateTimeOffset StartedAt);
+
+/// <summary>The runs a person started, from the module that links runs to their components: what a component's part of a person's export reads
+/// the component's records by, since no component lists a person's runs itself.</summary>
+public interface ISubjectRuns
+{
+    /// <summary>The runs the subject started in the workspace, the newest first, at most <paramref name="limit"/>.</summary>
+    ValueTask<IReadOnlyList<SubjectRun>> ListAsync(WorkspaceId workspace, string subject, int limit, CancellationToken ct);
+}
+
 /// <summary>A module's or a component's part of a person's request (T11.6): its records of the subject exported or deleted. Audit records are
 /// not a part: they stay for their period, with the subject's identifier and nothing of their content.</summary>
 public interface IPrivacyParticipant

@@ -1,5 +1,6 @@
 // Publishing and versions against the mock server (design 12, section 6.4): Publish disabled while the checklist has an error; the policy's
-// findings named with their rules; a version published and set live in the apps chosen; and a version's difference from the draft, restored.
+// findings named with their rules; a version published and set live in the apps chosen, in one call; an app that evaluation gates guard not
+// offered; a refusal about an app said in the dialog with nothing published; and a version's difference from the draft, restored.
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -54,8 +55,14 @@ describe('Publish', () => {
     expect(within(dialog).getByRole('button', { name: 'Publish' })).toBeDisabled();
   });
 
-  it('publishes a version with a note and sets it live in the apps chosen', async () => {
+  it('publishes a version with a note and sets it live in the apps chosen, in one call', async () => {
     const { user } = await open(flow);
+    const calls: { method: string; path: string; body?: unknown }[] = [];
+    server.events.on('request:start', ({ request }) => {
+      const path = new URL(request.url).pathname;
+      if (request.method === 'POST' && path.endsWith(':publish')) void request.clone().json().then((body: unknown) => calls.push({ method: 'POST', path, body }));
+      if (request.method === 'PUT' && path.endsWith('/live')) calls.push({ method: 'PUT', path });
+    });
     const dialog = await openPublish(user);
     expect(within(dialog).getByText('The checklist has no errors.')).toBeInTheDocument();
     await user.type(within(dialog).getByRole('textbox', { name: /Note for this version/ }), 'Greets the customer.');
@@ -67,8 +74,97 @@ describe('Publish', () => {
     expect(done).toHaveTextContent('Live in Support chat.');
     expect(db.find('apps', 'support-chat')!.liveVersion).toBe(9);
     expect(db.list('versions').find((v) => v.number === 9)!.notes).toBe('Greets the customer.');
+    server.events.removeAllListeners();
+    // The apps travel with the publication: no call sets an app live after it.
+    expect(calls).toEqual([{ method: 'POST', path: '/api/v1/workspaces/default/solutions/support/designs/intake:publish', body: { draftHash: 'h-intake-63', notes: 'Greets the customer.', setLive: ['support-chat'] } }]);
     await user.click(within(done).getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('sets the apps live on the latest version when nothing changed since it', async () => {
+    const { user } = await open(flow);
+    let dialog = await openPublish(user);
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Publish' })).toBeEnabled());
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await user.click(within(await screen.findByRole('dialog', { name: 'Published' })).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(db.find('apps', 'support-chat')!.liveVersion).toBe(8);
+
+    dialog = await openPublish(user);
+    await user.click(await within(dialog).findByRole('checkbox', { name: 'Support chat (live now: version 8)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    const done = await screen.findByRole('dialog', { name: 'Published' });
+    expect(done).toHaveTextContent('Nothing changed since version 9, so no new version was made.');
+    expect(done).toHaveTextContent('Live in Support chat.');
+    expect(db.find('apps', 'support-chat')!.liveVersion).toBe(9);
+    expect(db.list('versions').filter((v) => v.design === 'dsg_intake').map((v) => v.number).sort()).toEqual([7, 8, 9]);
+  });
+
+  it('does not offer an app that evaluation gates guard, and says why', async () => {
+    db.update('apps', 'app_chat', { evaluationGates: ['0190f0aa-0000-7000-8000-0000000000e1'] });
+    const { user } = await open(flow);
+    const dialog = await openPublish(user);
+    const gated = await within(dialog).findByRole('checkbox', { name: 'Support chat (live now: version 8)' });
+    expect(gated).toBeDisabled();
+    expect(gated).not.toBeChecked();
+    expect(gated).toHaveAccessibleDescription(/Evaluation gates guard this app's live version.*Set it live from the app's page after its evaluation passes\./);
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByRole('dialog', { name: 'Published' })).toHaveTextContent('Version 9 is published.');
+    expect(db.find('apps', 'support-chat')!.liveVersion).toBe(8);
+  });
+
+  it('says which app an evaluation gate refused, publishes nothing, and no longer offers it', async () => {
+    const { user } = await open(flow);
+    const dialog = await openPublish(user);
+    await user.click(await within(dialog).findByRole('checkbox', { name: 'Support chat (live now: version 8)' }));
+    // A gate is set on the app while the dialog is open.
+    db.update('apps', 'app_chat', { evaluationGates: ['0190f0aa-0000-7000-8000-0000000000e1'] });
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    expect(await within(dialog).findByText('Nothing was published')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Support chat can't go live on this version, because its evaluation has not passed it. Gate: 0190f0aa-0000-7000-8000-0000000000e1. Result: missing.");
+    expect(screen.getByRole('dialog', { name: 'Publish this design' })).toBeInTheDocument();
+    expect(db.list('versions').some((v) => v.number === 9)).toBe(false);
+    expect(db.find('apps', 'support-chat')!.liveVersion).toBe(8);
+    await waitFor(() => expect(within(dialog).getByRole('checkbox', { name: 'Support chat (live now: version 8)' })).toBeDisabled());
+    expect(within(dialog).getByRole('checkbox', { name: 'Support chat (live now: version 8)' })).not.toBeChecked();
+  });
+
+  it('says so when the person may not set an app live, and publishes without it once it is unticked', async () => {
+    const sent: unknown[] = [];
+    server.use(http.post(/\/designs\/intake:publish$/, async ({ request }) => {
+      const body = await request.clone().json() as { setLive?: string[] };
+      sent.push(body);
+      if (!body.setLive?.length) return undefined;
+      return HttpResponse.json({ type: 'about:blank', title: 'Forbidden', status: 403, code: 'studio.auth.forbidden', detail: 'This needs the permission app.set_live.', details: { permission: 'app.set_live', app: 'support-chat' } },
+        { status: 403, headers: { 'Content-Type': 'application/problem+json' } });
+    }));
+    const { user } = await open(flow);
+    const dialog = await openPublish(user);
+    await user.click(await within(dialog).findByRole('checkbox', { name: 'Support chat (live now: version 8)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    expect(await within(dialog).findByText('Nothing was published')).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("You don't have permission to set Support chat live. Untick it to publish without setting it live, or ask someone who may.");
+    expect(db.list('versions').some((v) => v.number === 9)).toBe(false);
+
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Support chat (live now: version 8)' }));
+    expect(within(dialog).queryByText('Nothing was published')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByRole('dialog', { name: 'Published' })).toHaveTextContent('Version 9 is published.');
+    expect(sent).toEqual([{ draftHash: 'h-intake-63', setLive: ['support-chat'] }, { draftHash: 'h-intake-63' }]);
+  });
+
+  it('says that the apps are set live when a second person approves the publication', async () => {
+    const policy = db.find('policies', 'default')!;
+    db.update('policies', policy.id, { policy: { ...(policy.policy as Record<string, unknown>), publishing: { secondApprover: true } } });
+    const { user } = await open(flow);
+    const dialog = await openPublish(user);
+    await user.click(await within(dialog).findByRole('checkbox', { name: 'Support chat (live now: version 8)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    const waiting = await screen.findByRole('dialog', { name: 'Waiting for approval' });
+    expect(waiting).toHaveTextContent('It waits in the inbox, and is published when an approver approves it.');
+    expect(waiting).toHaveTextContent('Support chat is set live when it is approved.');
+    expect(db.list('versions').some((v) => v.number === 9)).toBe(false);
+    expect(db.find('apps', 'support-chat')!.liveVersion).toBe(8);
   });
 });
 

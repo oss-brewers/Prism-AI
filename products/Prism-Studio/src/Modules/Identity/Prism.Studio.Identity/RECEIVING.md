@@ -18,3 +18,12 @@ Prism-RAG keeps until its C3.4 deletes it. Namespaces renamed (`PrismRag.Identit
 `Prism.Studio.Kernel` and `Prism.Studio.Infrastructure`, and the code adapted to Studio (STATUS, section 5, T4.1). What waits for T4.2 (workspaces,
 members, invitations, user administration, account deletion, group roles) is in `Received/T4.2`; the grants and the permission service for T4.3
 are in `Received/T4.3`; neither is compiled. The API keys and embed tokens, Studio's own since T4.7, and the knowledge bridge were not kept.
+
+## User administration (2026-12-30)
+
+The operator's user administration of `Received/T4.2` (`UserAdministration.cs`, `UserAdministrationEndpoints.cs`) is Studio's own now:
+`Application/AccountAdministration.cs` and `Endpoints/AccountAdministrationEndpoints.cs` map `/api/v1/admin/users`. The received files stay
+uncompiled, as a record: they read workspaces and memberships from the Identity context, which the Workspaces module keeps in Studio (it answers
+`IAccountWorkspaces`), delete through a job Studio does not have (an account's deletion is announced by `identity.user_deleted`, as SCIM's), and
+create accounts and set passwords, which an operator of Studio does not do. The received routes over workspaces are `AdminWorkspaces` in the
+Workspaces module since T4.2.

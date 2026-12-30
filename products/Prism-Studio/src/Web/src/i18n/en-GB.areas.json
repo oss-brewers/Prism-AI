@@ -116,6 +116,7 @@
     "keys": "Keys and embed tokens",
     "policy": "Policy",
     "retention": "Retention",
+    "privacy": "Privacy",
     "workspacePage": {
       "title": "Workspace",
       "name": "Name",
@@ -161,10 +162,33 @@
       "newKey": "Your new key",
       "newToken": "Your new embed token",
       "stale": "Stale",
+      "permissions": "What it may do",
+      "permissionsHint": "A key reaches only apps and their runs. It can do no more than the role of the person who makes it allows, now or later.",
+      "permission": {
+        "useApps": "Use apps",
+        "readRuns": "Read runs",
+        "readRunContent": "Read what runs said",
+        "read": "See the apps"
+      },
+      "permissionHint": {
+        "useApps": "Start runs and chats, answer a run's questions and cancel runs.",
+        "readRuns": "List the runs of its apps and read their traces.",
+        "readRunContent": "See the inputs and answers of the runs it reads.",
+        "read": "List the apps and read their details."
+      },
+      "permissionShort": {
+        "useApps": "use apps",
+        "readRuns": "read runs",
+        "readRunContent": "read what runs said",
+        "read": "see the apps"
+      },
+      "permissionNeeded": "Choose at least one.",
+      "permissionBeyond": "Your role doesn't allow a key to {{permission}}, so a key you make can't either.",
+      "mayDo": "may {{permissions}}",
       "scope": "Apps it may call",
-      "scopeHint": "None chosen means every app of the workspace.",
-      "scopeApps": "for {{apps}}",
-      "scopeWorkspace": "for every app",
+      "scopeHint": "A key reaches the apps that any key may call. Tick an app to let this key call it too.",
+      "scopeApps": "for {{apps}}, and apps any key may call",
+      "scopeWorkspace": "for apps any key may call",
       "lastUsed": "used {{when}}",
       "neverUsed": "never used",
       "expires": "expires {{when}}",
@@ -183,6 +207,10 @@
       "runsDays": "Keep runs for (days)",
       "sessionsDays": "Keep sessions for (days)",
       "transcriptsDays": "Keep transcripts for (days)",
+      "uploadsDays": "Keep uploaded files for (days)",
+      "draftHistoryDays": "Keep the saved revisions of drafts for (days)",
+      "webhookCallsDays": "Keep the record of webhook calls for (days)",
+      "versionsDays": "Keep published versions nothing uses for (days)",
       "hint": "Empty keeps them until they are deleted.",
       "invalid": "Enter a whole number of days, at least 1.",
       "save": "Save",
@@ -221,6 +249,14 @@
       "captureContent": "Keep the content of runs",
       "testsObeyPolicy": "Tests obey the policy",
       "buildersDecideTests": "Builders decide the approvals of their own tests",
+      "access": "Access",
+      "secondFactor": "Members sign in with a second factor",
+      "secondFactorHint": "A person reaches the workspace only in a session opened with an authenticator app's code, a passkey or a recovery code. API keys and embed tokens are not people and are not asked.",
+      "secondFactorStarts": "Once this is saved, members who have no second factor are refused until they set one up in their account.",
+      "secondFactorSelf": "You have no second factor yourself, so you will be refused too.",
+      "secondFactorSetUp": "Set one up in your account first",
+      "required": "required",
+      "notRequired": "not required",
       "noNarrowing": "No narrowing",
       "any": "Any",
       "anyPublic": "Any public host",
@@ -259,7 +295,7 @@
         "action": "Add binding",
         "title": "Connect to the context component",
         "submit": "Connect",
-        "intro": "Studio makes the workspace's place in Prism-RAG when it connects. A binding can't be changed or removed here afterwards.",
+        "intro": "Studio makes the workspace's place in Prism-RAG when it connects. The identifier and how it connects can't be changed afterwards.",
         "name": "Name",
         "nameNeeded": "A binding needs a name.",
         "nameTooLong": "A name has at most 100 characters.",
@@ -278,6 +314,28 @@
         "credentialHint": "A secret of the workspace that holds the key Prism-RAG shares with Studio.",
         "noCredential": "None",
         "added": "Connected {{name}}. Check it to see that it answers."
+      },
+      "edit": {
+        "action": "Edit {{name}}",
+        "title": "Change {{name}}",
+        "submit": "Save",
+        "intro": "Its identifier, {{id}}, and how it connects can't be changed.",
+        "introInprocess": "Its identifier, {{id}}, and how it connects can't be changed. A binding in process has no address and no credential.",
+        "recheck": "With a new address or credential, the binding shows as not checked until you check it again.",
+        "saved": "{{name}} saved.",
+        "savedRecheck": "{{name}} saved. Check it to see that it answers."
+      },
+      "remove": {
+        "action": "Remove {{name}}",
+        "title": "Remove {{name}}?",
+        "confirm": "Remove binding",
+        "body": "Context layers can no longer name this binding, and Studio no longer reaches Prism-RAG through it.",
+        "kept": "Nothing in Prism-RAG is erased: the datasets and documents reached through it stay there.",
+        "inUse": "It is still in use. Take it out of these first.",
+        "drafts": "Drafts that name it:",
+        "versions": "Versions published through it:",
+        "apps": "Apps that run them:",
+        "removed": "{{name}} removed."
       }
     }
   },
@@ -292,6 +350,12 @@
     "emptyBody": "Invite people to work in this workspace.",
     "remove": "Remove from workspace",
     "ownerStays": "The owner can't be removed. Transfer ownership first.",
+    "makeOwner": "Make an owner",
+    "makeOwnerTitle": "Make {{name}} an owner?",
+    "makeOwnerBody": "An owner can delete the workspace and make or unmake its owners. {{name}} becomes an owner beside you; you stay one.",
+    "makeOwnerConfirm": "Make owner",
+    "madeOwner": "{{name}} is now an owner",
+    "unmakeOwner": "Make an administrator",
     "removeTitle": "Remove {{name}}?",
     "removeBody": "{{name}} loses access to this workspace's designs and apps at once. Their designs stay.",
     "removeConfirm": "Remove member",
@@ -397,7 +461,17 @@
     "recoveryNeedsFactor": "Set up an authenticator app or a passkey first.",
     "newCodes": "Make new codes",
     "newCodesTitle": "Make new recovery codes?",
-    "newCodesBody": "Your current recovery codes stop working. Save the new ones somewhere safe."
+    "newCodesBody": "Your current recovery codes stop working. Save the new ones somewhere safe.",
+    "notifications": {
+      "title": "Notifications",
+      "intro": "The bell shows what waits for you in a workspace: an approval or a question that is for you, your group or your role. Choose where Studio also emails you when something new waits. An email names the item and links to the inbox; it never holds the request itself.",
+      "none": "You are in no workspace yet.",
+      "workspaces": "Email by workspace",
+      "email": "Email me",
+      "emailFor": "Email me about what waits in {{name}}",
+      "on": "Studio emails you about what waits in {{name}}.",
+      "off": "Studio no longer emails you about {{name}}."
+    }
   },
   "home": {
     "greeting": "Good to see you, {{name}}",
@@ -1011,6 +1085,21 @@
       "warning": "Warning"
     }
   },
+  "paletteSearch": {
+    "searching": "Searching the workspace…",
+    "kind": {
+      "solution": "Solution",
+      "design": "Design",
+      "app": "App",
+      "tool": "Tool",
+      "mcp_server": "MCP server",
+      "skill": "Skill",
+      "prompt": "Prompt",
+      "run": "Run"
+    },
+    "in": "{{kind}} in {{parent}}",
+    "runOf": "Run of {{app}}"
+  },
   "publish": {
     "publish": "Publish",
     "title": "Publish this design",
@@ -1031,7 +1120,17 @@
     "liveIn": "Live in {{apps}}.",
     "warnings": "Warnings",
     "waitingTitle": "Waiting for approval",
-    "waiting": "The workspace asks a second person to approve each publication. It waits in the inbox, and is published when an approver approves it."
+    "waiting": "The workspace asks a second person to approve each publication. It waits in the inbox, and is published when an approver approves it.",
+    "waitingLive_one": "{{apps}} is set live when it is approved.",
+    "waitingLive_other": "{{apps}} are set live when it is approved.",
+    "setLiveHint": "The version is published and set live in the apps you tick together: in all of them, or nothing is published.",
+    "gated": "Not offered here. Evaluation gates guard this app's live version, and a version has no evaluation run when it is published. Set it live from the app's page after its evaluation passes.",
+    "refused": {
+      "title": "Nothing was published",
+      "forbidden": "You don't have permission to set {{app}} live. Untick it to publish without setting it live, or ask someone who may.",
+      "gone": "The app {{app}} doesn't exist any more. The apps are listed again.",
+      "gate": "{{app}} can't go live on this version, because its evaluation has not passed it. Gate: {{set}}. Result: {{result}}. Set it live from the app's page after its evaluation passes."
+    }
   },
   "versions": {
     "title": "Versions",
@@ -1073,9 +1172,18 @@
       "loading": "Loading the draft's saves",
       "none": "No saves yet",
       "noneBody": "The draft's history begins with its first save.",
-      "intro": "The draft's saves, one a minute, kept for 30 days.",
+      "intro": "The draft's saves, one a minute, kept for 30 days. Choose one to see what changed since, or to restore it.",
       "list": "Saves of the draft",
-      "revision": "Save {{revision}}"
+      "revision": "Save {{revision}}",
+      "choose": "Choose a save to compare it with the draft.",
+      "opening": "Opening the save",
+      "against": "Save {{revision}} against the draft",
+      "same": "The draft is the same as this save.",
+      "gone": "The history no longer keeps save {{revision}}.",
+      "upgraded": "This save was made in the older format {{from}}. It is shown in the current one.",
+      "restoreTitle": "Restore save {{revision}}?",
+      "restoreBody": "The draft becomes save {{revision}}'s document. You can undo this.",
+      "restored": "Save {{revision}} restored to the draft."
     }
   },
   "team": {
@@ -1247,7 +1355,13 @@
       "revoke": "Revoke",
       "revokeNamed": "Revoke {{name}}",
       "revokeTitle": "Revoke {{name}}?",
-      "revokeBody": "Anything using it stops working at once. This can't be undone."
+      "revokeBody": "Anything using it stops working at once. This can't be undone.",
+      "launcher": {
+        "title": "Chat button for your site",
+        "withPlaceholder": "Put this before the closing body tag of each page that should have the button, with an embed token's value in place of {{placeholder}}. A token's value is shown once, when it is made.",
+        "withToken": "Put this before the closing body tag of each page that should have the button. It carries the new token, so copy it now.",
+        "options": "It works on the sites the token names. To put the button on the left, add data-position=\"left\"; to open the chat at once, add data-open=\"true\"."
+      }
     },
     "delete": {
       "action": "Delete",
@@ -1273,7 +1387,17 @@
       "steps": "Steps",
       "waiting": "The run is waiting for a person. Its question or approval is in the inbox.",
       "noAnswer": "The run finished without a written answer.",
-      "failed": "The run failed ({{code}})."
+      "failed": "The run failed ({{code}}).",
+      "form": "Fields",
+      "formOf": "The form of version {{version}}, which is live.",
+      "choose": "Choose…",
+      "fileLeftOut": "A file. A run started here can't carry a file, so this field is left out.",
+      "fileRequired": "A file, which the app requires. A run started here can't carry a file, so this run will fail at the app's Start step.",
+      "problem": {
+        "required": "Give {{label}}.",
+        "notNumber": "{{label}} is a number, such as 12 or 0.5.",
+        "notJson": "{{label}} is JSON, such as [1, 2] or { \"order\": \"A-1009\" }."
+      }
     },
     "triggers": {
       "save": "Save",
@@ -1506,6 +1630,178 @@
       "deleteTitle": "Delete the webhook to {{url}}?",
       "deleteBody": "Studio stops calling the address, and its secrets and deliveries are deleted. This can't be undone."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read: {{title}}",
+    "unread": "Unread",
+    "done": "No longer waiting",
+    "none": "Nothing has waited for you yet",
+    "noneBody": "An approval or a question that is for you, your group or your role shows here.",
+    "openInbox": "Open the inbox",
+    "settings": "Email settings"
+  },
+  "sharing": {
+    "share": "Share",
+    "title": "Share {{name}}",
+    "heading": "People and groups",
+    "intro": {
+      "solution": "The people and groups here hold a role on this solution, its designs and its apps, beside their role in the workspace.",
+      "design": "The people and groups here hold a role on this design, beside their role in the workspace. A role on its solution reaches it too.",
+      "app": "The people and groups here hold a role on this app, beside their role in the workspace. A role on its solution reaches it too.",
+      "context_binding": "Every member reads the workspace's context, and a builder changes it. An Editor or Owner here changes it through this binding whatever their role in the workspace."
+    },
+    "list": "Who holds a role on {{name}}",
+    "none": "No one holds a role here by name yet.",
+    "person": "Person",
+    "group": "Group",
+    "since": "shared {{when}}",
+    "roleOf": "Role of {{name}}",
+    "role": {
+      "reader": "Reader",
+      "editor": "Editor",
+      "owner": "Owner"
+    },
+    "roleHint": {
+      "reader": "Reads it and uses it.",
+      "editor": "Reads, uses, edits, tests and publishes it.",
+      "owner": "Everything an editor does, and deletes it, sets a version live and shares it."
+    },
+    "remove": "Remove {{name}}",
+    "removed": "{{name}} no longer holds a role on {{resource}}",
+    "addTitle": "Share with a person or a group",
+    "subject": "Person or group",
+    "subjectHint": "A person must be a member of the workspace.",
+    "everyone": "Every member and group already holds a role here.",
+    "choose": "Choose…",
+    "people": "People",
+    "groups": "Groups",
+    "personOption": "{{name}} ({{email}})",
+    "roleLabel": "Role",
+    "add": "Share",
+    "added": "{{name}} is now {{role}}",
+    "changed": "{{name}} is now {{role}}",
+    "notAllowed": "Only an administrator, the owner, or someone who holds Owner here sees and changes who it is shared with."
+  },
+  "package": {
+    "title": "The workspace as a package",
+    "intro": "A package holds the workspace's solutions, its catalogue, its policy and its retention in one file. Export it to move the workspace to another deployment, or import one here.",
+    "noSecrets": "A package never holds the value of a secret or a credential, only its name.",
+    "export": "Export the workspace",
+    "exporting": "Exporting…",
+    "exported": "Exported {{name}}",
+    "importAction": "Import a package",
+    "importTitle": "Import a workspace's package",
+    "importIntro": "Its solutions arrive with their designs as drafts, its catalogue items are added where the workspace lacks them, and its policy and retention replace this workspace's.",
+    "import": "Import",
+    "importAgain": "Import with this mapping",
+    "dropToImport": "Drop to import this package",
+    "choosePackage": "Choose a package",
+    "chosen": "Ready to import {{name}}",
+    "taken": "A solution of the package is here already",
+    "mapping": "What the package needs",
+    "mappingIntro": "The package names things this workspace doesn't have. Choose what the workspace uses in place of each, then import again.",
+    "choose": "Choose…",
+    "mapModel": "Model {{name}}",
+    "mapModelHint": "The model of this workspace the designs use in its place.",
+    "defaultModel": "The workspace's default model",
+    "mapCredential": "Credential or secret {{name}}",
+    "mapCredentialHint": "The credential or secret of this workspace used in its place.",
+    "noCredentials": "The workspace has no credential or secret yet. Add one in the catalogue, then import again.",
+    "cannotMap": "This deployment doesn't offer what the package needs, and no mapping changes that:",
+    "missing": {
+      "model": "The model {{name}}",
+      "credential": "The credential or secret {{name}}",
+      "binding": "The context binding {{name}}: this deployment has no context layers",
+      "capability": "The capability {{name}}",
+      "toolSource": "Tools of the source {{name}}",
+      "guardrail": "The guardrail {{name}}"
+    },
+    "imported": "Imported {{name}}",
+    "madeSolutions_one": "It made {{count}} solution",
+    "madeSolutions_other": "It made {{count}} solutions",
+    "madeDesigns_one": "with {{count}} design, a draft to publish under this workspace's policy.",
+    "madeDesigns_other": "with {{count}} designs, each a draft to publish under this workspace's policy.",
+    "solutionsMade": "The solutions made",
+    "designsOf_one": "{{count}} design",
+    "designsOf_other": "{{count}} designs",
+    "catalogueMade_one": "It added {{count}} catalogue item:",
+    "catalogueMade_other": "It added {{count}} catalogue items:",
+    "catalogueNone": "It added no catalogue item.",
+    "catalogueKept_one": "It kept {{count}} the workspace had already:",
+    "catalogueKept_other": "It kept {{count}} the workspace had already:",
+    "settingsApplied": "The package's policy and retention are now this workspace's."
+  },
+  "secondFactor": {
+    "title": "This workspace asks for a second factor",
+    "body": "{{name}} lets its members in only when they have signed in with a second factor: an authenticator app, a passkey or a recovery code. Set one up in your account, then come back.",
+    "bodyEnrolled": "{{name}} lets its members in only when they have signed in with a second factor. You have one, but this session was opened without it: sign in again and give it.",
+    "setUp": "Set up a second factor",
+    "signInAgain": "Sign in again"
+  },
+  "privacy": {
+    "title": "A person's data",
+    "intro": "Export or delete what this workspace holds of one person, across Studio and every component it runs on. Every request is recorded in the audit trail.",
+    "who": "Whose data",
+    "choose": "Choose a person…",
+    "member": "{{name}} ({{email}})",
+    "visitor": "A visitor of a shared app…",
+    "visitorId": "Visitor's identifier",
+    "visitorHint": "The identifier the app knows the visitor by, without spaces.",
+    "visitorInvalid": {
+      "space": "An identifier has no spaces.",
+      "long": "An identifier has at most 200 characters."
+    },
+    "export": "Export their data",
+    "delete": "Delete their data",
+    "deleteTitle": "Delete the data of {{name}}?",
+    "deleteBody": "This removes what the workspace holds of them, and it can't be undone:",
+    "goes": {
+      "sessions": "Their sessions and messages in the workspace's apps",
+      "memory": "What Prism-Agents and the context layers hold of them: runs, memory and records",
+      "inbox": "Their notifications of the inbox",
+      "access": "Their grants and their membership of this workspace; an owner stays a member"
+    },
+    "started": {
+      "export": "The export of {{name}}'s data has started.",
+      "delete": "The deletion of {{name}}'s data has started."
+    },
+    "requests": "Requests",
+    "requestsNote": "This server keeps no list of requests: these are the ones asked from this browser. Every request is also in the audit trail.",
+    "noRequestsHere": "No request has been asked from this browser.",
+    "noRequests": "No request has been asked in this workspace.",
+    "noneForPerson": "No request has been asked for this person.",
+    "shown": "Show the requests for",
+    "everyone": "Everyone",
+    "shownVisitorId": "Identifier of the visitor to show",
+    "account": "the account {{id}}",
+    "exportFor": "Export for {{name}}",
+    "deletionFor": "Deletion for {{name}}",
+    "part": {
+      "workspaces": "Membership and grants",
+      "apps": "Sessions and messages",
+      "inbox": "Notifications",
+      "prismAgents": "Prism-Agents",
+      "prismRag": "Prism-RAG"
+    },
+    "partLine": "{{part}}: {{outcome}}",
+    "partFailed": "{{part}}: {{error}}",
+    "exported_one": "{{count}} record exported",
+    "exported_other": "{{count}} records exported",
+    "removed_one": "{{count}} record removed",
+    "removed_other": "{{count}} records removed",
+    "download": "Download the export",
+    "retried": "Studio takes a failed request up again by itself, five times in all.",
+    "checkAgain": "Check again",
+    "forget": "Remove from this list",
+    "forgetNamed": "Remove from this list: {{title}}",
+    "lacks": "What the export does not include",
+    "lacksNamed": "What it does not include: {{title}}",
+    "asked": "Asked {{when}}",
+    "askedBy": "Asked {{when}} by {{who}}",
+    "bySystem": "Studio, when their account was deleted",
+    "ended": "ended {{when}}"
   },
   "inbox": {
     "items": "Waiting for a decision",
@@ -1772,6 +2068,10 @@
       "builtin": "Built in",
       "sourceBuiltin": "Built into Studio: it can be switched on or off, not changed.",
       "sourceOpenApi": "From an OpenAPI description: the operation {{operation}}",
+      "sourceOpenApiAt": "From an OpenAPI description: the operation {{operation}}, at the server {{server}}",
+      "server": "Server",
+      "serverHint": "The address the tool calls: one of the description's servers, or another address in its place.",
+      "serverRule": "Give the server's address, starting with http:// or https://.",
       "sourceRequest": "From one HTTP request",
       "sourceOther": "From the source {{kind}}",
       "readsCredential": "Reads the credential {{name}} unless a design names another",
@@ -2043,6 +2343,9 @@
       "deleteTitle": "Delete {{name}}?",
       "delete": "Delete profile",
       "deleteBody": "Agents that use this profile can no longer run code in it, and designs that name it won't publish until they name another.",
+      "usedBy": "Live versions use it:",
+      "unused": "No live version uses it.",
+      "inUse": "It can't be deleted while a live version uses it. Set another version live first:",
       "deleted": "{{name}} deleted"
     },
     "skillPage": {
@@ -2152,7 +2455,16 @@
       "deleteNamed": "Delete {{name}}",
       "deleteTitle": "Delete {{name}}?",
       "deleteBody": "Anything that uses it stops working.",
-      "inUse": "Still used by {{users}}. Change those first."
+      "inUse": "Something still uses this secret. Change that first.",
+      "managedBy": "Managed by",
+      "managedThere": ". Change or delete it there.",
+      "manager": {
+        "webhook": "the webhook of {{name}}",
+        "channel": "the channel {{name}}",
+        "outbound": "the outbound webhook {{name}}",
+        "outboundUnnamed": "an outbound webhook"
+      },
+      "managedRefused": "A webhook or a channel keeps this secret for itself. Change it where that is set up."
     }
   },
   "operate": {
@@ -2315,6 +2627,11 @@
         "tagsHint": "Separated by commas.",
         "exists": "This set already has a case with this identifier.",
         "added": "Case {{key}} added.",
+        "editTitle": "Edit case {{key}}",
+        "editNamed": "Edit case {{key}}",
+        "save": "Save",
+        "changed": "Case {{key}} saved.",
+        "runNamed": "Run case {{key}}",
         "notRun": "Not run",
         "deleteNamed": "Delete case {{key}}",
         "after_one": "After {{count}} earlier message",
@@ -2466,8 +2783,12 @@
   "admin": {
     "tab": {
       "workspaces": "Workspaces",
+      "users": "Users",
       "policy": "Deployment policy",
-      "usage": "Usage"
+      "usage": "Usage",
+      "health": "Health",
+      "groups": "Groups",
+      "provisioning": "Provisioning"
     },
     "workspaces": "Workspaces",
     "none": "Nothing here yet",
@@ -2477,6 +2798,8 @@
       "owners": "Owners",
       "members": "Members",
       "usage": "Use this month",
+      "calls": "Calls",
+      "tokens": "Tokens",
       "actions": "Actions"
     },
     "suspend": "Suspend",
@@ -2497,7 +2820,129 @@
     "policy": "The deployment's policy",
     "policyIntro": "Read-only: it is the deployment's configuration. Every workspace's policy is kept within it.",
     "usage": "Usage across workspaces",
-    "unknownCost": "unknown ({{calls}} calls unpriced)"
+    "unknownCost": "unknown ({{calls}} calls unpriced)",
+    "health": {
+      "through": "Read through {{name}}, because this server is older and has no health for an operator alone. The components are the deployment's; Studio's own checks are this workspace's.",
+      "noWorkspace": "Health is read through a workspace",
+      "noWorkspaceBody": "This server is older: it reports health to the members of a workspace, and you belong to none. Join one, or ask its owner to add you, to read health here."
+    },
+    "users": {
+      "title": "Accounts",
+      "intro": "Every account of this deployment. People register, are invited or are provisioned by your identity provider: an operator doesn't make accounts or set passwords.",
+      "search": "Search by name or address",
+      "state": "State",
+      "count_one": "{{count}} account",
+      "count_other": "{{count}} accounts",
+      "name": "Name",
+      "email": "Address",
+      "operator": "Operator",
+      "secondFactor": "Second factor",
+      "lastSignIn": "Last sign-in",
+      "workspaces": "Workspaces",
+      "you": "You",
+      "provisioned": "Provisioned",
+      "unconfirmed": "Address not confirmed",
+      "deleted": "Deleted",
+      "never": "Never",
+      "none": "None",
+      "method": {
+        "totp": "Authenticator app",
+        "passkey": "Passkey",
+        "recovery": "Recovery codes"
+      },
+      "back": "All accounts",
+      "created": "Account made",
+      "sessions": "Open sessions",
+      "workspacesOf": "Workspaces of {{name}}",
+      "workspace": "Workspace",
+      "role": "Role",
+      "noWorkspaces": "Belongs to no workspace",
+      "provisionedHint": "Your identity provider provisions this account, and may change it again the next time it synchronises.",
+      "ownHint": "This is your own account. Another operator disables it, resets its second factor, removes it as an operator or deletes it.",
+      "deletedHint": "This account is deleted. It can't sign in, and the person's data is erased in each of their workspaces.",
+      "action": {
+        "disable": "Disable account",
+        "enable": "Enable account",
+        "resetMfa": "Reset second factor",
+        "endSessions": "End sessions",
+        "makeOperator": "Make operator",
+        "removeOperator": "Remove as operator",
+        "delete": "Delete account"
+      },
+      "ask": {
+        "disable": "Disable {{name}}'s account?",
+        "resetMfa": "Reset {{name}}'s second factor?",
+        "endSessions": "End {{name}}'s sessions?",
+        "makeOperator": "Make {{name}} an operator?",
+        "removeOperator": "Remove {{name}} as an operator?",
+        "delete": "Delete {{name}}'s account?"
+      },
+      "body": {
+        "disable": "{{name}} can't sign in until the account is enabled again, and their open sessions end now. Their work and their place in workspaces stay.",
+        "resetMfa": "Their authenticator app, passkeys and recovery codes stop working, and their open sessions end now. They sign in with their password and set a second factor up again. Do this only for someone who has lost theirs, once you are sure who is asking.",
+        "endSessions": "{{name}} is signed out on every device now, and can sign in again.",
+        "endOwnSessions": "You are signed out on every device now, this one included, and sign in again.",
+        "makeOperator": "An operator reaches Admin: every workspace and account, the deployment's policy, usage and health. Their open sessions end now, so that they sign in again as an operator.",
+        "removeOperator": "{{name}} no longer reaches Admin. Their open sessions end now, and they sign in again. Their place in workspaces stays.",
+        "delete": "The account stops working at once, and {{name}}'s data is erased in each of their workspaces. This can't be undone. Type the account's address to confirm."
+      },
+      "done": {
+        "disable": "{{name}} can no longer sign in",
+        "enable": "{{name}} can sign in again",
+        "resetMfa": "Removed {{name}}'s second factors",
+        "endSessions": "Ended {{name}}'s sessions",
+        "makeOperator": "{{name}} is now an operator",
+        "removeOperator": "{{name}} is no longer an operator",
+        "delete": "Deleted {{name}}'s account"
+      },
+      "ownsWorkspaces": "This account can't be deleted yet",
+      "ownsWorkspacesBody": "It is the only owner of a workspace. Make another member the owner, or delete the workspace, first."
+    },
+    "groups": {
+      "title": "Directory groups",
+      "intro": "The groups your identity provider sent, at sign-in or through provisioning, and those made in Studio, with the role each holds in a workspace. An administrator of a workspace gives a group a role there, in Settings, under Members.",
+      "name": "Group",
+      "source": "From",
+      "externalId": "Identity provider's name for it",
+      "members": "Members",
+      "roles": "Roles",
+      "roleIn": "{{role}} in {{workspace}}",
+      "noRole": "No role yet",
+      "empty": "No groups yet",
+      "emptyBody": "A group appears here when your identity provider sends it, or when a workspace maps one to a role."
+    },
+    "tokens": {
+      "title": "Provisioning tokens",
+      "intro": "Your identity provider uses a provisioning token to add, change and remove people and groups here through SCIM. Make one for each identity provider, and give it the token together with the SCIM address shown here.",
+      "make": "Make a token",
+      "makeSubmit": "Make token",
+      "name": "Name",
+      "nameHint": "Such as the identity provider's name.",
+      "prefix": "Starts with {{prefix}}",
+      "state": "State",
+      "created": "Made",
+      "expires": "Stops working",
+      "never": "Never",
+      "lastUsed": "Last used",
+      "neverUsed": "Not used yet",
+      "revoked": "Revoked",
+      "expiresOn": "Stops working after",
+      "expiresHint": "Leave empty for a token that works until it is revoked.",
+      "expiresInvalid": "Choose a date.",
+      "newTitle": "Your new provisioning token",
+      "address": "SCIM address",
+      "addressHint": "Enter it as the SCIM base address in your identity provider, with the token as the bearer token.",
+      "copyAddress": "Copy the SCIM address",
+      "addressCopied": "Copied the SCIM address",
+      "revoke": "Revoke token",
+      "alreadyRevoked": "This token is revoked already.",
+      "revokeTitle": "Revoke {{name}}?",
+      "revokeBody": "The identity provider that uses it can no longer add, change or remove people and groups. Those it made already stay. This can't be undone.",
+      "revokeConfirm": "Revoke token",
+      "revokedDone": "{{name}} revoked",
+      "empty": "No provisioning tokens",
+      "emptyBody": "Make one to let your identity provider add and remove people and groups."
+    }
   },
   "context": {
     "binding": "Binding",

@@ -46,7 +46,12 @@ public interface ICataloguePackaging
     /// <summary>The guardrails the deployment offers.</summary>
     IReadOnlySet<string> Guardrails();
 
+    /// <summary>Why <see cref="ImportAsync"/> would refuse the items, without writing anything: an item of a kind the deployment does not know, or
+    /// items the workspace lacks that the caller may not add. Null when it would start writing them.</summary>
+    ValueTask<Error?> CheckAsync(IReadOnlyList<CataloguePackageItem> items, CancellationToken ct) => ValueTask.FromResult<Error?>(null);
+
     /// <summary>Writes the items into the workspace of the request, an item whose slug the workspace has already kept as it is; a credential's or
-    /// a secret's name is replaced by the mapping's when it has one.</summary>
+    /// a secret's name is replaced by the mapping's when it has one. Each item is written by its own service, so an item that is refused leaves
+    /// those before it: the refusal names them in its details (<c>created</c>, as <c>kind:slug</c> joined by commas).</summary>
     ValueTask<Result<CatalogueImportOutcome>> ImportAsync(IReadOnlyList<CataloguePackageItem> items, IReadOnlyDictionary<string, string> credentials, CancellationToken ct);
 }

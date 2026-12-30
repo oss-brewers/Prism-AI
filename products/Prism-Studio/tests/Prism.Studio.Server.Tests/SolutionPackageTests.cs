@@ -197,4 +197,26 @@ public sealed class SolutionPackageTests(PostgreSqlFixture postgres)
         (await rig.SendAsync(HttpMethod.Post, "solutions:import", ServerRig.Viewer, new { blob = Convert.ToBase64String(package) })).Response.StatusCode
             .Should().Be(HttpStatusCode.Forbidden, "a viewer makes no design");
     }
+
+    [Fact]
+    public async Task An_import_refused_after_its_checks_says_exactly_what_it_left_in_the_workspace()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+
+        // Another builder's private solution holds the slug: the importer cannot see it, so only the solution's own service refuses it.
+        var (bea, beaId) = await WorkspaceRoutesTests.SignUpAsync(rig, "Bea");
+        await WorkspaceRoutesTests.MemberAsync(rig, beaId, "builder");
+        (await bea.SendAsync(HttpMethod.Post, "/api/v1/workspaces/acme/solutions", new { slug = "research", name = "Bea's research" })).Response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var package = PackageArchive.Write(new PackageManifest
+        {
+            CreatedAt = DateTimeOffset.UtcNow,
+            Solutions = [new PackageSolution("research", "Research", [])],
+        }, new Dictionary<string, byte[]>());
+
+        var (refused, problem) = await rig.SendAsync(HttpMethod.Post, "solutions:import", ServerRig.Builder, new { blob = Convert.ToBase64String(package) });
+
+        refused.StatusCode.Should().Be(HttpStatusCode.BadRequest, problem.ToString());
+        problem.GetProperty("detail").GetString().Should().EndWith("Nothing of the package was imported.");
+        (await rig.SendAsync(HttpMethod.Get, "solutions", ServerRig.Builder)).Body.GetProperty("items").GetArrayLength().Should().Be(0, "the importer sees no solution: none was made");
+    }
 }

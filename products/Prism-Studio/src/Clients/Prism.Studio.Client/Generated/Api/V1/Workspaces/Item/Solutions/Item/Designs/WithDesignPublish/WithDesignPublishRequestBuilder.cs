@@ -36,7 +36,7 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.De
         {
         }
         /// <summary>
-        /// Publishes a design&apos;s draft as its next version, or answers the latest when the draft equals it.
+        /// Publishes a design&apos;s draft as its next version, or answers the latest when the draft equals it; with setLive, sets the apps named live on the version in the same transaction, or publishes nothing.
         /// </summary>
         /// <returns>A <see cref="global::Prism.Studio.Client.Generated.Models.PublicationView"/></returns>
         /// <param name="body">The request body</param>
@@ -69,7 +69,7 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.De
             return await RequestAdapter.SendAsync<global::Prism.Studio.Client.Generated.Models.PublicationView>(requestInfo, global::Prism.Studio.Client.Generated.Models.PublicationView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Publishes a design&apos;s draft as its next version, or answers the latest when the draft equals it.
+        /// Publishes a design&apos;s draft as its next version, or answers the latest when the draft equals it; with setLive, sets the apps named live on the version in the same transaction, or publishes nothing.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

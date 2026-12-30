@@ -47,6 +47,13 @@ export function tabsOf(app: App): readonly TabId[] {
   return tabs.filter((tab) => (tab !== 'sessions' || app.kind === 'chat') && (tab !== 'triggers' || hasTriggers(app)) && (tab !== 'channels' || app.kind === 'channel'));
 }
 
+type AppView = ReturnType<typeof asApp>;
+
+/** The answer of a change of the app carries no form (`input`): the one read with the app stays until the app is read again. */
+function keepInput(updated: AppView): (old: AppView | undefined) => AppView {
+  return (old) => (old?.input && old.liveVersion === updated.liveVersion ? { ...updated, input: old.input } : updated);
+}
+
 function useApp(ws: string, app: string) {
   return useQuery({
     queryKey: key(ws, 'apps', 'item', app),
@@ -163,7 +170,7 @@ function Settings({ app, ws, canBuild }: { app: App; ws: string; canBuild: boole
   const patch = useMutation({
     mutationFn: async (changes: { name?: string; enabled?: boolean }) => asApp((await api.PATCH('/api/v1/workspaces/{workspace}/apps/{app}', { params: { path: { workspace: ws, app: app.slug } }, body: changes })).data!),
     onSuccess: (updated) => {
-      client.setQueryData(key(ws, 'apps', 'item', app.slug), updated);
+      client.setQueryData(key(ws, 'apps', 'item', app.slug), keepInput(updated));
       void client.invalidateQueries({ queryKey: areaKey(ws, 'apps') });
       notify.success(t('apps.settings.saved'));
     },
@@ -203,7 +210,7 @@ export function AppPage() {
   const a = app.data;
   const toggle = async () => {
     const updated = asApp((await api.PATCH('/api/v1/workspaces/{workspace}/apps/{app}', { params: { path: { workspace: ws, app: a.slug } }, body: { enabled: !a.enabled } })).data!);
-    client.setQueryData(key(ws, 'apps', 'item', a.slug), updated);
+    client.setQueryData(key(ws, 'apps', 'item', a.slug), keepInput(updated));
     void client.invalidateQueries({ queryKey: areaKey(ws, 'apps') });
   };
   const remove = async () => {

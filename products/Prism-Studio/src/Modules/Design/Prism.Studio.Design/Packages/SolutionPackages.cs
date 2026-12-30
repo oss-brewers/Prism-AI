@@ -222,53 +222,33 @@ public sealed class SolutionPackages(SolutionService solutions, DraftService dra
             };
         }
 
-        // A solution's slug that is taken refuses the import before anything is made.
+        // Everything that can be judged without writing is judged first, so that a package that is refused changes nothing: every solution's slug
+        // (taken in the workspace, or twice in the package) and name, every design's kind, slug and document, the catalogue items the caller may
+        // add, and the settings against the target deployment.
+        var prepared = new List<PreparedSolution>();
         foreach (var solution in manifest.Solutions)
         {
             var slug = manifest.Kind == "solution" ? solutionSlug ?? solution.Slug : solution.Slug;
-            if ((await solutions.GetSolutionAsync(slug, ct)).IsSuccess)
+            if ((await solutions.GetSolutionAsync(slug, ct)).IsSuccess || prepared.Any(p => p.Body.Slug == slug))
             {
                 return new Error("studio.validation", $"The workspace has a solution '{slug}' already: import under another slug.", ErrorKind.Validation)
                 {
                     Fields = [new FieldError("solution", "taken", $"The workspace has a solution '{slug}' already.")],
                 };
             }
-        }
 
-        if (withSettings && manifest.Settings is { } settingsPath)
-        {
-            var applied = await settings.ImportAsync(content.Json(settingsPath), ct);
-            if (!applied.IsSuccess)
-            {
-                return applied.Error;
-            }
-        }
-
-        var credentials = mapping.Credentials ?? new Dictionary<string, string>();
-        var imported = await catalogue.ImportAsync(content.CatalogueItems(), credentials, ct);
-        if (!imported.IsSuccess)
-        {
-            return imported.Error;
-        }
-
-        var made = new List<string>();
-        var designs = new List<string>();
-        foreach (var solution in manifest.Solutions)
-        {
-            var slug = manifest.Kind == "solution" ? solutionSlug ?? solution.Slug : solution.Slug;
-            var created = await solutions.CreateSolutionAsync(new SolutionBody
+            var body = new SolutionBody
             {
                 Slug = slug,
                 Name = manifest.Kind == "solution" ? solutionName ?? solution.Name : solution.Name,
                 Description = solution.Description,
-            }, ct);
-            if (!created.IsSuccess)
+            };
+            if (solutions.CheckSolution(body) is { } refused)
             {
-                return created.Error;
+                return refused with { Message = $"The solution '{slug}' would be refused: {refused.Message}" };
             }
 
-            made.Add(created.Value.Slug);
-            var row = await solutions.SolutionRowAsync(created.Value.Slug, ct);
+            var designs = new List<PreparedDesign>();
             foreach (var design in solution.Designs)
             {
                 if (Kinds.Parse(design.Kind) is not { } kind)
@@ -276,33 +256,178 @@ public sealed class SolutionPackages(SolutionService solutions, DraftService dra
                     return StudioErrors.Create(StudioErrors.DesignUnreadable, $"The design '{design.Slug}' is of a kind this Studio does not know: '{design.Kind}'.");
                 }
 
-                var document = Rewrite(content.Json(design.Document), mapping);
-                var reading = CanvasReader.Read(document);
-                if (!reading.IsReadable)
+                if (!Slugs.IsValid(design.Slug, Slugs.Design) || design.Name is not { Length: >= 1 and <= 100 } || designs.Any(d => d.Design.Slug == design.Slug))
                 {
-                    return StudioErrors.Create(StudioErrors.DesignUnreadable, $"The design '{design.Slug}' cannot be read: {reading.Problem.Message}");
+                    return StudioErrors.Create(StudioErrors.DesignUnreadable,
+                        $"The design '{design.Slug}' of the solution '{slug}' has a slug or a name a design cannot have, or the solution holds it twice.");
                 }
 
-                var inserted = await solutions.InsertDesignAsync(workspace.RequirePrincipal(), row, kind, design.Slug, design.Name,
-                    JsonSerializer.SerializeToElement(reading.Json), ct);
-                if (!inserted.IsSuccess)
+                JsonElement document;
+                try
                 {
-                    return inserted.Error;
+                    var reading = CanvasReader.Read(Rewrite(content.Json(design.Document), mapping));
+                    if (!reading.IsReadable)
+                    {
+                        return StudioErrors.Create(StudioErrors.DesignUnreadable, $"The design '{design.Slug}' cannot be read: {reading.Problem.Message}");
+                    }
+
+                    document = JsonSerializer.SerializeToElement(reading.Json);
+                }
+                catch (Exception exception) when (exception is InvalidDataException or JsonException)
+                {
+                    return StudioErrors.Create(StudioErrors.DesignUnreadable, $"The design '{design.Slug}' cannot be read: {exception.Message}");
                 }
 
-                if (design.Notes is { Length: > 0 } notes)
-                {
-                    await solutions.RenameDesignAsync(created.Value.Slug, design.Slug, new RenameBody { Description = notes }, ct);
-                }
-
-                designs.Add($"{created.Value.Slug}/{design.Slug}");
+                designs.Add(new PreparedDesign(design, kind, document));
             }
 
-            await AuditAsync("studio.solution.imported", DesignResources.Solution, created.Value.Slug, ct);
+            prepared.Add(new PreparedSolution(body, designs));
         }
 
-        return new ImportResultView(made.FirstOrDefault(), made, designs, imported.Value);
+        IReadOnlyList<CataloguePackageItem> items;
+        JsonElement? packed = null;
+        try
+        {
+            items = content.CatalogueItems();
+            if (withSettings && manifest.Settings is { } settingsPath)
+            {
+                packed = content.Json(settingsPath);
+            }
+        }
+        catch (Exception exception) when (exception is InvalidDataException or JsonException)
+        {
+            return StudioErrors.Create(StudioErrors.DesignUnreadable, $"The package cannot be read: {exception.Message}");
+        }
+
+        if (await catalogue.CheckAsync(items, ct) is { } notAdded)
+        {
+            return notAdded;
+        }
+
+        if (packed is { } judged && await settings.CheckAsync(judged, ct) is { } notSet)
+        {
+            return notSet;
+        }
+
+        // Then it is written: the catalogue, the solutions with their designs, and the settings last, so that the workspace's policy and
+        // retention change only when everything else is in. Each part is written by its own service (a catalogue item and a policy are handed
+        // to the components as they are saved), so the whole is not one transaction: a part that is refused after the checks above, by a change
+        // made meanwhile or by a rule only its service knows, refuses the import with exactly what was written before it.
+        var credentials = mapping.Credentials ?? new Dictionary<string, string>();
+        var imported = await catalogue.ImportAsync(items, credentials, ct);
+        if (!imported.IsSuccess)
+        {
+            var before = imported.Error.Details.TryGetValue("created", out var createdItems) && createdItems.Length > 0 ? createdItems.Split(',') : [];
+            return Partly(imported.Error, before, [], settingsApplied: null, withSettings && packed is not null);
+        }
+
+        var made = new List<string>();
+        var drafts = new List<string>();
+        foreach (var solution in prepared)
+        {
+            var failure = await ImportSolutionAsync(solution, made, drafts, ct);
+            if (failure is not null)
+            {
+                // The solutions this import made are taken out again, so that the designs are in whole or not at all; the catalogue items stay.
+                var left = new List<string>();
+                foreach (var slug in made)
+                {
+                    if (!(await solutions.DeleteSolutionAsync(slug, ct)).IsSuccess)
+                    {
+                        left.Add(slug);
+                    }
+                }
+
+                return Partly(failure, imported.Value.Created, left, settingsApplied: null, withSettings && packed is not null);
+            }
+        }
+
+        if (packed is { } applying)
+        {
+            var applied = await settings.ImportAsync(applying, ct);
+            if (!applied.IsSuccess)
+            {
+                return Partly(applied.Error, imported.Value.Created, made, applied.Error.Details.TryGetValue("applied", out var part) ? part : null, settingsAsked: true);
+            }
+        }
+
+        return new ImportResultView(made.FirstOrDefault(), made, drafts, imported.Value);
     }
+
+    // One solution with its designs as drafts; the error that stopped it, when one did. The solution is in 'made' once it exists.
+    private async Task<Error?> ImportSolutionAsync(PreparedSolution solution, List<string> made, List<string> drafts, CancellationToken ct)
+    {
+        var created = await solutions.CreateSolutionAsync(solution.Body, ct);
+        if (!created.IsSuccess)
+        {
+            return created.Error;
+        }
+
+        made.Add(created.Value.Slug);
+        var row = await solutions.SolutionRowAsync(created.Value.Slug, ct);
+        foreach (var (design, kind, document) in solution.Designs)
+        {
+            var inserted = await solutions.InsertDesignAsync(workspace.RequirePrincipal(), row, kind, design.Slug, design.Name, document, ct);
+            if (!inserted.IsSuccess)
+            {
+                return inserted.Error;
+            }
+
+            if (design.Notes is { Length: > 0 } notes)
+            {
+                await solutions.RenameDesignAsync(created.Value.Slug, design.Slug, new RenameBody { Description = notes }, ct);
+            }
+
+            drafts.Add($"{created.Value.Slug}/{design.Slug}");
+        }
+
+        await AuditAsync("studio.solution.imported", DesignResources.Solution, created.Value.Slug, ct);
+        return null;
+    }
+
+    // A refusal after something was written: the error that stopped the import, with exactly what the import left in the workspace, in words and
+    // in its details (catalogue: the items added, as kind:slug; solutions: those that could not be taken out again; settings: the part in force).
+    private static Error Partly(Error error, IReadOnlyList<string> catalogueItems, List<string> solutionsLeft, string? settingsApplied, bool settingsAsked)
+    {
+        var left = new List<string>();
+        if (catalogueItems.Count > 0)
+        {
+            left.Add($"the catalogue items {string.Join(", ", catalogueItems)} were added and stay");
+        }
+
+        if (solutionsLeft.Count > 0)
+        {
+            left.Add($"the solutions {string.Join(", ", solutionsLeft)} were imported and stay");
+        }
+
+        if (settingsApplied is not null)
+        {
+            left.Add($"of the settings, the {settingsApplied} was applied");
+        }
+        else if (settingsAsked)
+        {
+            left.Add("the settings were not applied");
+        }
+
+        var details = new Dictionary<string, string>(error.Details)
+        {
+            ["appliedCatalogue"] = string.Join(",", catalogueItems),
+            ["appliedSolutions"] = string.Join(",", solutionsLeft),
+            ["appliedSettings"] = settingsApplied ?? string.Empty,
+        };
+        details.Remove("created");
+        details.Remove("applied");
+        var nothing = catalogueItems.Count == 0 && solutionsLeft.Count == 0 && settingsApplied is null;
+        return error with
+        {
+            Message = nothing ? $"{error.Message} Nothing of the package was imported." : $"{error.Message} Of the package, {string.Join("; ", left)}; nothing else was imported.",
+            Details = details,
+        };
+    }
+
+    private sealed record PreparedDesign(PackageDesign Design, CanvasKind Kind, JsonElement Document);
+
+    private sealed record PreparedSolution(SolutionBody Body, IReadOnlyList<PreparedDesign> Designs);
 
     // Every requirement the target lacks, after the mapping: one field error each, as kind:name with the reason.
     private async Task<List<FieldError>> MissingAsync(PackageRequirements requires, PackageMapping mapping, CancellationToken ct)

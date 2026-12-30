@@ -179,25 +179,15 @@ public sealed class RetentionService(RetentionStore store, IWorkspaceContext wor
     /// <summary>Changes the workspace's settings.</summary>
     public async Task<Result<RetentionView>> SetAsync(RetentionView? body, CancellationToken ct)
     {
-        if (Refused() is { } refused)
+        if (Check(body) is { } refused)
         {
             return refused;
         }
 
-        if (body is null)
-        {
-            return Invalid("body", "The retention is an object of days.");
-        }
+        // The check refuses a missing body.
+        ArgumentNullException.ThrowIfNull(body);
 
         var settings = body.ToSettings();
-        foreach (var (field, days) in Fields(settings))
-        {
-            if (days is { } value && (value < 1 || value > bounds.Value.MaxDays))
-            {
-                return Invalid(field, $"{field} is a number of days from 1 to {bounds.Value.MaxDays}, or null to keep until deleted.");
-            }
-        }
-
         var ws = workspace.RequireWorkspace();
         await store.SetAsync(ws, settings, time.GetUtcNow(), ct);
         var (kind, actor) = AuditActors.Of(workspace.RequirePrincipal());
@@ -212,6 +202,31 @@ public sealed class RetentionService(RetentionStore store, IWorkspaceContext wor
         }
 
         return RetentionView.Of(settings);
+    }
+
+    /// <summary>Why the caller may not set a retention, without setting it: who they are and the deployment's bounds, as <see cref="SetAsync"/>
+    /// refuses them. Null when it would be set.</summary>
+    public Error? Check(RetentionView? body)
+    {
+        if (Refused() is { } refused)
+        {
+            return refused;
+        }
+
+        if (body is null)
+        {
+            return Invalid("body", "The retention is an object of days.");
+        }
+
+        foreach (var (field, days) in Fields(body.ToSettings()))
+        {
+            if (days is { } value && (value < 1 || value > bounds.Value.MaxDays))
+            {
+                return Invalid(field, $"{field} is a number of days from 1 to {bounds.Value.MaxDays}, or null to keep until deleted.");
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Each setting with its field's name.</summary>
@@ -258,6 +273,10 @@ public sealed class RetentionEndpoints : IEndpointModule
             })
             .WithName("RequestPrivacy").WithSummary("Exports or deletes a person's data across Studio and every component, as an operation.")
             .Produces<PrivacyRequestView>(StatusCodes.Status202Accepted).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden);
+        privacy.MapGet("/", async (PrivacyService service, string? subject, string? cursor, int? limit, CancellationToken ct) =>
+                (await service.ListAsync(subject, cursor, Math.Clamp(limit ?? 50, 1, 200), ct)).ToHttpResult())
+            .WithName("ListPrivacyRequests").WithSummary("People's requests, the newest first: each with its kind, its subject, its state, who asked and when.")
+            .Produces<Prism.Studio.Kernel.Paging.Page<PrivacyRequestView>>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden);
         privacy.MapGet("/{id:guid}", async (PrivacyService service, Guid id, CancellationToken ct) => (await service.GetAsync(id, ct)).ToHttpResult())
             .WithName("GetPrivacyRequest").WithSummary("A person's request: its state, what each part did and, for an export, what it holds.")
             .Produces<PrivacyRequestView>().ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound);
