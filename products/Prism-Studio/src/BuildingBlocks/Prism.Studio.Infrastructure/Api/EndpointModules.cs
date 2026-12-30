@@ -50,12 +50,35 @@ public static class EndpointModuleExtensions
     }
 
     /// <summary>The group of a module's routes in a workspace: <c>/api/v1/workspaces/{workspace}/…</c>. The workspace middleware has opened the
-    /// scope by the time a handler runs.</summary>
+    /// scope by the time a handler runs, and every registered <see cref="IWorkspaceRouteGate"/> has let the caller reach the route.</summary>
     public static RouteGroupBuilder MapWorkspaceGroup(this IEndpointRouteBuilder endpoints, string prefix, string tag)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
-        return endpoints.MapApiGroup($"workspaces/{{{WorkspaceRouteValue}}}/{prefix.TrimStart('/')}".TrimEnd('/'), tag);
+        return endpoints.MapApiGroup($"workspaces/{{{WorkspaceRouteValue}}}/{prefix.TrimStart('/')}".TrimEnd('/'), tag).AddEndpointFilter(GateAsync);
     }
+
+    // The gates of a workspace's routes, asked where the route runs, so that they hold whatever the order of the host's pipeline.
+    private static async ValueTask<object?> GateAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        foreach (var gate in invocation.HttpContext.RequestServices.GetServices<IWorkspaceRouteGate>())
+        {
+            if (gate.Check(invocation.HttpContext) is { } refused)
+            {
+                return refused.ToProblem();
+            }
+        }
+
+        return await next(invocation).ConfigureAwait(false);
+    }
+}
+
+/// <summary>Decides, before the handler of a workspace's route runs, whether its caller reaches the route at all (L08, section 3): the route is the
+/// request's endpoint, and the caller the ambient workspace scope's. The Workspaces module's gate closes to an API key every route that is not
+/// open to keys, and every route whose permission the key's scope does not hold.</summary>
+public interface IWorkspaceRouteGate
+{
+    /// <summary>The refusal to answer with, or null to let the request reach its handler.</summary>
+    Prism.Studio.Error? Check(HttpContext context);
 }
 
 /// <summary>Answers a component's refusal, thrown by a plane, as its problem (L09, section 6): the component's code passes through.</summary>

@@ -1,19 +1,22 @@
 // The workspace's policy (design 12, section 6.12; L08, sections 4 and 5): a form by section, each field with the deployment's bound beside
 // it and values beyond the bound unselectable; the policy in force beside each field; each component's state, "not yet in effect" with its
 // reason; the history of versions with what each changed; and Save, which lists first the live apps the change would affect. A refusal for a
-// rule lands on its field; a version changed meanwhile asks to review.
+// rule lands on its field; a version changed meanwhile asks to review. The section Access asks a second factor of the people who use the
+// workspace: a deployment that asks it everywhere cannot be undone here; asking it refuses the members who have none until they set one up,
+// which the section and Save both say first, and say of the person themselves when they have none.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link as RouterLink } from 'react-router';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
 import type { components } from '@/api/schema.gen';
 import { isApiError } from '@/api/problems';
 import { fieldProblems } from '@/forms/serverErrors';
 import { formatRelative } from '@/lib/format';
-import { atLeast, useRequiredWorkspace } from '@/lib/session';
+import { atLeast, useRequiredWorkspace, useSignedIn } from '@/lib/session';
 import { ConfirmDialog } from '@/ui/Dialogs';
-import { Button, Caption1, Card, Field, Input, makeStyles, Select, Subtitle2, Switch, Text, Textarea, tokens } from '@/ui/primitives';
+import { Button, Caption1, Card, Field, Input, makeStyles, MessageBar, MessageBarBody, Select, Subtitle2, Switch, Text, Textarea, tokens } from '@/ui/primitives';
 import { StatusBadge } from '@/ui/StatusBadge';
 import { ErrorState, SkeletonBlock } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
@@ -33,7 +36,8 @@ const useStyles = makeStyles({
 });
 
 export const risks = ['ReadOnly', 'StateChanging', 'Destructive'] as const;
-export const isolations = ['process', 'container', 'vm'] as const;
+// The server's levels, weakest first (Policies.cs, SandboxIsolation.All).
+export const isolations = ['SharedKernel', 'UserSpaceKernel', 'VirtualMachine'] as const;
 const limitNames = ['maxSteps', 'maxTokens', 'maxCost', 'maxDepth', 'maxAgents'] as const;
 type LimitName = (typeof limitNames)[number];
 
@@ -80,6 +84,7 @@ export default function PolicyPage() {
   const client = useQueryClient();
   const notify = useNotify();
   const workspace = useRequiredWorkspace();
+  const me = useSignedIn();
   const ws = workspace.slug;
   const canChange = atLeast(workspace.role, 'admin');
   const view = useQuery({ queryKey: key(ws, 'policy', 'view'), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/policy', { signal, params: { path: { workspace: ws } } })).data! });
@@ -121,6 +126,19 @@ export default function PolicyPage() {
   const list = (v: string[] | null | undefined) => (v ?? []).join('\n');
   const parseList = (text: string) => { const l = text.split(/[\n,]/).map((x) => x.trim()).filter(Boolean); return l.length > 0 ? l : null; };
   const blocked = Object.keys(errors).length > 0;
+  // A second factor: the deployment may ask it of every workspace, which none lifts; the workspace may ask it of its own members.
+  const factorBound = deployment?.requireSecondFactor === true;
+  const factorAsked = factorBound || policy.access?.requireSecondFactor === true;
+  // Saving would start asking it: the members who have none are refused from then on, and so is the person saving, when they have none.
+  const factorStarts = factorAsked && effective?.requireSecondFactor !== true;
+  const factorWarning = factorStarts && (
+    <MessageBar intent="warning" layout="multiline">
+      <MessageBarBody>
+        {t('settings.policyPage.secondFactorStarts')}
+        {!me.mfa.enrolled && <> <Text weight="semibold">{t('settings.policyPage.secondFactorSelf')}</Text> <RouterLink to="/me">{t('settings.policyPage.secondFactorSetUp')}</RouterLink></>}
+      </MessageBarBody>
+    </MessageBar>
+  );
 
   return (
     <div className={styles.layout}>
@@ -206,6 +224,15 @@ export default function PolicyPage() {
             <Row label={t('settings.policyPage.testsObeyPolicy')}><Switch checked={policy.testsObeyPolicy !== false} onChange={(_, d) => change({ testsObeyPolicy: d.checked })} /></Row>
             <Row label={t('settings.policyPage.buildersDecideTests')}><Switch checked={policy.buildersMayDecideOwnTests !== false} onChange={(_, d) => change({ buildersMayDecideOwnTests: d.checked })} /></Row>
           </Card>
+          <Card className={styles.card}>
+            <Subtitle2 as="h2">{t('settings.policyPage.access')}</Subtitle2>
+            <Row label={t('settings.policyPage.secondFactor')} bound={factorBound ? t('settings.policyPage.alwaysRequired') : undefined}
+              inForce={t(effective?.requireSecondFactor === true ? 'settings.policyPage.required' : 'settings.policyPage.notRequired')}>
+              <Switch checked={factorAsked} disabled={factorBound} onChange={(_, d) => change({ access: { ...policy.access, requireSecondFactor: d.checked } })} />
+            </Row>
+            <Caption1>{t('settings.policyPage.secondFactorHint')}</Caption1>
+            {factorWarning}
+          </Card>
         </fieldset>
         {save.error && !isApiError(save.error, 'studio.policy.exceeds_deployment') && (
           <ErrorState error={save.error} compact onRetry={() => { setDraft(null); save.reset(); void view.refetch(); }} />
@@ -255,6 +282,7 @@ export default function PolicyPage() {
             <ul aria-label={t('settings.policyPage.affected')}>{preview.map((a) => <li key={`${a.app}-${a.version}`}><Text>{t('settings.policyPage.affectedApp', { app: a.app, version: String(a.version), rule: a.rule })}</Text></li>)}</ul>
           </>
         ) : <Text>{t('settings.policyPage.affectsNone')}</Text>}
+        {factorWarning}
       </ConfirmDialog>
     </div>
   );

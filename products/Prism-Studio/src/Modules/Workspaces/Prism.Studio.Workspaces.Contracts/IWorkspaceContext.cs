@@ -18,6 +18,10 @@ public interface IWorkspaceContext
     /// <summary>The apps a key is scoped to, beyond those open to keys; empty for a member.</summary>
     IReadOnlyList<Guid> KeyApps => [];
 
+    /// <summary>What a key may do (<see cref="KeyScopes"/>): the permissions of its scope, capped by the role of the person it acts for or
+    /// who made it; the default scope for a key that names none; empty for anything that is not a key.</summary>
+    IReadOnlySet<Permission> KeyPermissions => IsKey ? KeyScopes.Default : KeyScopes.None;
+
     /// <summary>Whether the work acts for a key rather than a person.</summary>
     bool IsKey => Principal is { Kind: PrincipalKind.Service } p && p.Subject.StartsWith("key:", StringComparison.Ordinal);
 

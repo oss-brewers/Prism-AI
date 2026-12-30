@@ -1,7 +1,8 @@
 // The workspace switcher's panel (design 12, section 4.1): a search over the person's workspaces and the list, each with its state. Loaded
-// when the switcher first opens, so that the shell's chunk does not carry the search field.
-import { Button, Input, makeStyles, Text, tokens } from '@fluentui/react-components';
-import { CheckmarkRegular, SearchRegular } from '@fluentui/react-icons';
+// when the switcher first opens, so that the shell's chunk does not carry the search field. Beneath the list: every workspace, and creating
+// one for a person who may (design 12, section 6.1), which the shell otherwise reaches only before a workspace is chosen.
+import { Button, Divider, Input, makeStyles, Text, tokens } from '@fluentui/react-components';
+import { AddRegular, CheckmarkRegular, GridRegular, SearchRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchScore } from '@/lib/match';
@@ -13,9 +14,13 @@ const useStyles = makeStyles({
   item: { width: '100%', justifyContent: 'flex-start', gap: tokens.spacingHorizontalS },
   text: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   spacer: { width: '20px' },
+  actions: { display: 'grid', gap: tokens.spacingVerticalXXS },
 });
 
-export default function WorkspaceList({ workspaces, current, onChoose }: { workspaces: readonly WorkspaceOption[]; current: WorkspaceOption | undefined; onChoose: (slug: string) => void }) {
+export default function WorkspaceList({ workspaces, current, onChoose, onAll, onCreate }: {
+  workspaces: readonly WorkspaceOption[]; current: WorkspaceOption | undefined; onChoose: (slug: string) => void;
+  onAll?: () => void; onCreate?: () => void;
+}) {
   const { t } = useTranslation();
   const styles = useStyles();
   const [query, setQuery] = useState('');
@@ -37,6 +42,15 @@ export default function WorkspaceList({ workspaces, current, onChoose }: { works
         ))}
         {shown.length === 0 && <li><Text>{t('shell.workspace.none')}</Text></li>}
       </ul>
+      {(onAll ?? onCreate) && (
+        <>
+          <Divider />
+          <div className={styles.actions}>
+            {onAll && <Button className={styles.item} appearance="subtle" icon={<GridRegular />} onClick={onAll}>{t('shell.workspace.all')}</Button>}
+            {onCreate && <Button className={styles.item} appearance="subtle" icon={<AddRegular />} onClick={onCreate}>{t('shell.workspace.create')}</Button>}
+          </div>
+        </>
+      )}
     </>
   );
 }

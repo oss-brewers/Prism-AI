@@ -183,6 +183,24 @@ public sealed class CataloguePackaging(StudioDataSource source, IWorkspaceContex
         return items;
     }
 
+    private static readonly string[] Kinds = ["tool", "mcp-server", "prompt", "guardrail", "sandbox", "skill"];
+
+    /// <inheritdoc />
+    public async ValueTask<Error?> CheckAsync(IReadOnlyList<CataloguePackageItem> items, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var existing = await ExistingAsync(ct);
+        var fresh = items.Where(i => !existing.Contains($"{i.Kind}:{i.Slug}")).ToList();
+        if (fresh.FirstOrDefault(i => !Kinds.Contains(i.Kind)) is { } unknown)
+        {
+            return StudioErrors.Create(StudioErrors.DesignUnreadable, $"The package holds a catalogue item of a kind this deployment does not know: '{unknown.Kind}'.");
+        }
+
+        return fresh.Count > 0 && (workspace.Principal is null || workspace.IsKey || workspace.IsEmbed || !workspace.Holds(Permission.ManageCatalogue))
+            ? StudioErrors.Create(StudioErrors.AuthForbidden, $"The package brings catalogue items this workspace does not have ({string.Join(", ", fresh.Select(f => $"{f.Kind} '{f.Slug}'"))}): only an administrator or the owner adds them.")
+            : null;
+    }
+
     /// <inheritdoc />
     public async ValueTask<Result<CatalogueImportOutcome>> ImportAsync(IReadOnlyList<CataloguePackageItem> items, IReadOnlyDictionary<string, string> credentials, CancellationToken ct)
     {
@@ -250,7 +268,12 @@ public sealed class CataloguePackaging(StudioDataSource source, IWorkspaceContex
 
             if (failure is not null)
             {
-                return failure with { Message = $"The {item.Kind} '{item.Slug}' could not be added: {failure.Message}" };
+                // The items before it were written by their own services and stay: the refusal names them.
+                return failure with
+                {
+                    Message = $"The {item.Kind} '{item.Slug}' could not be added: {failure.Message}",
+                    Details = new Dictionary<string, string>(failure.Details) { ["created"] = string.Join(",", created) },
+                };
             }
 
             created.Add($"{item.Kind}:{item.Slug}");

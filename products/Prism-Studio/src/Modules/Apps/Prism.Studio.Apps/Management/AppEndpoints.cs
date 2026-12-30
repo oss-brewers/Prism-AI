@@ -89,8 +89,17 @@ public static class AppManagementServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IEvaluationResults, NoEvaluationResults>();
         services.TryAddScoped<AppService>();
+
+        // The apps a grant names (L08, section 3.2).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Workspaces.IResourceDirectory, AppResourceDirectory>());
+
+        // The module's part of the search of a workspace (L10, section 8).
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Workspaces.IWorkspaceSearchSource, AppSearchSource>());
         services.TryAddScoped<LiveVersions>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<Publishing.IPendingChanges, LiveVersions>());
+
+        // A publication that names apps to set live makes each change through the same service, in its own transaction.
+        services.TryAddScoped<Publishing.IPublicationLive>(sp => sp.GetRequiredService<LiveVersions>());
         services.AddEndpointModule<AppEndpoints>();
 
         // Schedules, webhooks, events and outbound webhooks (T9.4).

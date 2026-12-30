@@ -1,6 +1,6 @@
 // The workspace (design 12, section 6.12): its name; its state and provisioning by component, a component not yet in effect with its reason
-// and Retry; and, for the owner, Delete: a dialog that names what goes, asks for the workspace's name, and then follows the deletion as an
-// operation until the workspace is gone.
+// and Retry; the workspace as a package, exported and imported by an administrator or the owner (WorkspacePackage); and, for the owner, Delete:
+// a dialog that names what goes, asks for the workspace's name, and then follows the deletion as an operation until the workspace is gone.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowClockwiseRegular, DeleteRegular } from '@fluentui/react-icons';
 import { useEffect, useState } from 'react';
@@ -16,6 +16,7 @@ import { Button, Caption1, Card, Field, Input, makeStyles, MessageBar, MessageBa
 import { asStatus, StatusBadge } from '@/ui/StatusBadge';
 import { ErrorState, SkeletonBlock } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { WorkspacePackage } from './WorkspacePackage';
 
 const useStyles = makeStyles({
   grid: { display: 'grid', gap: tokens.spacingHorizontalL, gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', alignItems: 'start' },
@@ -116,6 +117,7 @@ export default function WorkspacePage() {
         )}
         {canChange && pending.length > 0 && <span><Button icon={<ArrowClockwiseRegular />} disabled={retry.isPending} onClick={() => retry.mutate()}>{t('settings.workspacePage.retry')}</Button></span>}
       </Card>
+      {canChange && <WorkspacePackage workspace={ws} />}
       {isOwner && (
         <Card className={styles.card}>
           <Subtitle2 as="h2">{t('settings.workspacePage.danger')}</Subtitle2>

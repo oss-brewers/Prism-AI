@@ -1,6 +1,7 @@
 // Admin (design 12, section 6.13), for an operator only (the area's guard): every workspace with its state, owners, members and use, with
-// Suspend, Resume and Delete; the deployment's policy, read-only because it is configuration; and use across workspaces, an unknown cost
-// shown as such.
+// Suspend, Resume and Delete; every account, and one account's page; the deployment's policy, read-only because it is configuration; use
+// across workspaces, an unknown cost shown as such; health; and the directory (L08, section 3.2): the groups the identity providers sent,
+// and the provisioning tokens they call Studio with.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,10 @@ import { Button, Caption1, makeStyles, Tab, TabList, Text, tokens } from '@/ui/p
 import { asStatus, StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, ErrorState, SkeletonBlock } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { AdminHealth } from './AdminHealth';
+import { AdminUserPage, AdminUsers } from './AdminUsers';
+import { DirectoryGroups } from './DirectoryGroups';
+import { ProvisioningTokens } from './ProvisioningTokens';
 
 const useStyles = makeStyles({
   tabs: { marginBlockEnd: tokens.spacingVerticalL },
@@ -102,15 +107,18 @@ function DeploymentPolicy() {
 
 function UsageAcross() {
   const { t } = useTranslation();
-  const usage = useQuery({ queryKey: key(outsideWorkspace, 'usage', 'admin'), queryFn: async ({ signal }) => (await api.GET('/api/v1/admin/usage', { signal })).data!.items.map(asUsageSum) });
-  const columns: DataColumn<UsageSum>[] = [
+  // Each sum in the currency the gateway's ledger gave it; the calls and tokens beside the cost, so that a cost that is not known still says how much was used.
+  const usage = useQuery({ queryKey: key(outsideWorkspace, 'usage', 'admin'), queryFn: async ({ signal }) => (await api.GET('/api/v1/admin/usage', { signal })).data!.items.map((sum): UsageSum & { currency: string } => ({ ...asUsageSum(sum), currency: sum.currency ?? 'USD' })) });
+  const columns: DataColumn<UsageSum & { currency: string }>[] = [
     { id: 'workspace', header: t('admin.column.name'), cell: (r) => r.label, sortValue: (r) => r.label },
-    { id: 'cost', header: t('admin.column.usage'), cell: (r) => cost({ cost: r.cost ?? null, currency: 'GBP' }, r.unpricedCalls, t as never), align: 'end', sortValue: (r) => Number(r.cost ?? -1) },
+    { id: 'calls', header: t('admin.column.calls'), cell: (r) => formatNumber(r.calls), align: 'end', sortValue: (r) => r.calls },
+    { id: 'tokens', header: t('admin.column.tokens'), cell: (r) => formatNumber(r.inputTokens + r.outputTokens), align: 'end', sortValue: (r) => r.inputTokens + r.outputTokens },
+    { id: 'cost', header: t('admin.column.usage'), cell: (r) => cost({ cost: r.cost ?? null, currency: r.currency }, r.unpricedCalls, t as never), align: 'end', sortValue: (r) => Number(r.cost ?? -1) },
   ];
-  return <DataTable label={t('admin.usage')} columns={columns} rows={usage.data} getRowId={(r) => r.key} isLoading={usage.isPending} error={usage.error} empty={<EmptyState title={t('admin.none')} compact />} />;
+  return <DataTable label={t('admin.usage')} columns={columns} rows={usage.data} getRowId={(r) => r.key} isLoading={usage.isPending} error={usage.error} onRetry={() => void usage.refetch()} empty={<EmptyState title={t('admin.none')} compact />} />;
 }
 
-const tabs = ['workspaces', 'policy', 'usage'] as const;
+const tabs = ['workspaces', 'users', 'policy', 'usage', 'health', 'groups', 'provisioning'] as const;
 
 export default function AdminArea() {
   const { t } = useTranslation();
@@ -126,8 +134,13 @@ export default function AdminArea() {
       <Routes>
         <Route index element={<Navigate to="workspaces" replace />} />
         <Route path="workspaces" element={<Workspaces />} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="users/:user" element={<AdminUserPage />} />
         <Route path="policy" element={<DeploymentPolicy />} />
         <Route path="usage" element={<UsageAcross />} />
+        <Route path="health" element={<AdminHealth />} />
+        <Route path="groups" element={<DirectoryGroups />} />
+        <Route path="provisioning" element={<ProvisioningTokens />} />
       </Routes>
     </Page>
   );

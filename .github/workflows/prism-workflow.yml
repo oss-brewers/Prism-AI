@@ -1,0 +1,121 @@
+# The pipeline of Prism AI Workflow in the suite's repository. The code is in products/Prism-Workflow; the workflows under its own .github are
+# those of the repository it was first published from, and GitHub runs only this folder's.
+#
+# Prism AI Workflow takes Prism Gateway as packages, through its nuget.config, from products/Prism-Gateway/build/local-feed. Prism Gateway
+# commits there the packages that lock files across the repository pin, and they are every Gateway package Prism AI Workflow uses, so no step
+# packs the gateway again (a fresh pack differs in its bytes).
+#
+#   Pull request / push to master   the build (Release, warnings as errors as its Directory.Build.props sets), every test project with the
+#   Nightly (03:00 UTC)             containers its suites need (Redis, RabbitMQ, SQL Server, PostgreSQL), the packages, and the service host's
+#                                   image built and started
+#
+# The version is Directory.Build.props', as everywhere in the suite; the packages are an artifact only. Publishing stays with a release.
+
+name: Prism AI Workflow
+
+on:
+  pull_request:
+    paths:
+      - 'products/Prism-Workflow/**'
+      - 'products/Prism-Gateway/build/local-feed/**'
+      - '.github/workflows/prism-workflow.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'products/Prism-Workflow/**'
+      - 'products/Prism-Gateway/build/local-feed/**'
+      - '.github/workflows/prism-workflow.yml'
+  schedule:
+    - cron: '0 3 * * *'   # nightly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prism-workflow-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+
+defaults:
+  run:
+    shell: bash
+    working-directory: products/Prism-Workflow
+
+jobs:
+  build-test:
+    name: Build, test and pack
+    runs-on: ubuntu-latest   # Docker is available for the suites' containers
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-workflow-${{ runner.os }}-${{ hashFiles('products/Prism-Workflow/**/*.csproj', 'products/Prism-Workflow/Directory.Build.props', 'products/Prism-Gateway/build/local-feed/*.nupkg') }}
+          restore-keys: nuget-workflow-${{ runner.os }}-
+      - name: restore
+        run: dotnet restore Prism.Workflows.slnx
+      - name: build
+        run: dotnet build Prism.Workflows.slnx --configuration Release --no-restore
+      # The broker and store suites run their containers through Testcontainers and skip themselves when no container runtime answers: right
+      # on a laptop, wrong here. A runner without Docker fails at this step, and PRISM_REQUIRE_DOCKER below turns a skip into a failure.
+      - name: container runtime
+        run: |
+          docker version
+          docker info --format 'storage driver: {{.Driver}}, containers: {{.Containers}}'
+      # Pulled first, so that a slow or limited pull fails as a pull rather than as a container's start timing out inside a test. The images
+      # of tests/Prism.Workflows.BrokerTests/BrokerFixtures.cs, tests/Prism.Workflows.StoreTests/SqlServerFixture.cs and the PostgreSQL suite.
+      - name: test containers' images
+        run: |
+          docker pull redis:7-alpine
+          docker pull rabbitmq:4-alpine
+          docker pull mcr.microsoft.com/mssql/server:2022-latest
+          docker pull postgres:17-alpine
+      - name: test
+        # A test that hangs fails after ten minutes with a dump of its host, rather than holding the job until its timeout.
+        run: dotnet test Prism.Workflows.slnx --configuration Release --no-build --collect:"XPlat Code Coverage" --logger trx --results-directory TestResults --blame-hang-timeout 10m
+        env:
+          PRISM_REQUIRE_DOCKER: 'true'
+          TESTCONTAINERS_RYUK_DISABLED: 'false'
+      - name: pack
+        run: dotnet pack Prism.Workflows.slnx --configuration Release --no-build --output artifacts/packages
+      - name: upload test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-workflow-test-results
+          path: products/Prism-Workflow/TestResults
+          if-no-files-found: ignore
+      - name: upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: prism-workflow-packages
+          path: products/Prism-Workflow/artifacts/packages/*.nupkg
+
+  image:
+    name: Service host image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: build (Prism Gateway's committed packages as the gateway-feed context, as the Dockerfile asks)
+        run: docker build --build-context gateway-feed=../Prism-Gateway/build/local-feed --tag prism-workflow:ci .
+      # Development: in-memory stores, and the routes open without an authorisation policy (the shell host registers no authentication).
+      - name: start and answer ready
+        run: |
+          docker run --detach --name workflow --publish 127.0.0.1:8084:8080 --env ASPNETCORE_ENVIRONMENT=Development prism-workflow:ci
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8084/health/ready; then echo; echo "ready"; exit 0; fi
+            sleep 2
+          done
+          docker logs workflow
+          exit 1

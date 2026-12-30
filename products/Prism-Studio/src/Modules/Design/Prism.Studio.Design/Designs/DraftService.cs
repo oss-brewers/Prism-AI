@@ -429,6 +429,46 @@ public sealed class DraftService(StudioDataSource source, IWorkspaceContext cont
         return new Page<DraftHistoryView>([.. rows.Select(r => new DraftHistoryView(r.Revision, r.Hash, r.At, SolutionService.Person(r.By, names)))]);
     }
 
+    /// <summary>One save of the draft's history, with its document: what the canvas opens to look at an earlier save, to compare it with the draft
+    /// and to restore it, by saving it as the draft. Whoever may read the design reads its saves; a save the history no longer keeps is not
+    /// found. A stored document of an older schema is answered upgraded, with <c>upgradedFrom</c> and the hash of what is answered.</summary>
+    public async Task<Result<DraftHistoryEntryView>> HistoryEntryAsync(string solution, string design, long revision, CancellationToken ct)
+    {
+        var found = await solutions.FindDesignAsync(solution, design, Permission.Read, ct);
+        if (!found.IsSuccess)
+        {
+            return found.Error;
+        }
+
+        JsonNode document;
+        string hash;
+        DateTimeOffset at;
+        Guid by;
+        await using (var tx = await source.BeginForAsync(context.RequirePrincipal().Workspace, ct))
+        {
+            await using var read = tx.Command("SELECT document, document_hash, saved_at, saved_by FROM prism_studio.draft_history WHERE design_id = @id AND revision = @revision");
+            read.Parameters.AddWithValue("id", found.Value.Id);
+            read.Parameters.AddWithValue("revision", revision);
+            await using var reader = await read.ExecuteReaderAsync(ct);
+            if (!await reader.ReadAsync(ct))
+            {
+                return StudioErrors.Create(StudioErrors.NotFound, "The draft's history has no such save.");
+            }
+
+            (document, hash, at, by) = (JsonNode.Parse(reader.GetString(0))!, reader.GetString(1), reader.GetFieldValue<DateTimeOffset>(2), reader.GetGuid(3));
+        }
+
+        string? upgradedFrom = null;
+        if (document["schemaVersion"] is JsonValue v && v.TryGetValue<string>(out var version) && version != CanvasDocument.CurrentSchemaVersion
+            && CanvasUpgrade.ToCurrent(document) is { Document: { } upgraded })
+        {
+            (document, hash, upgradedFrom) = (upgraded, CanvasWriter.Hash(upgraded), version);
+        }
+
+        var names = await solutions.NamesAsync([by], ct);
+        return new DraftHistoryEntryView(revision, hash, at, SolutionService.Person(by, names), found.Value.Kind, JsonSerializer.SerializeToElement(document)) { UpgradedFrom = upgradedFrom };
+    }
+
     /// <summary>The design a stream of events is for, when the caller may read it.</summary>
     public async Task<Result<Guid>> StreamableAsync(string solution, string design, CancellationToken ct)
     {

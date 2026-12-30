@@ -68,8 +68,10 @@ public sealed record PromptSuggestion(string Text);
 public sealed record PromptDiffLine(string Kind, string Text);
 
 /// <summary>A workspace's prompts (T8.5): text with declared variables, in numbered versions, a difference between two, and a model's help to draft
-/// or improve one, through the model plane with the feature <c>studio.prompt.assist</c>. A builder makes them.</summary>
-public sealed partial class PromptService(StudioDataSource source, IWorkspaceContext workspace, IEnumerable<IModelPlane> models, TimeProvider time)
+/// or improve one, through the model plane with the feature <c>studio.prompt.assist</c>. A builder makes them; a new version of a prompt is added
+/// by whoever made it, by an administrator or the owner, or by one who holds a grant of editor or owner on it (L08, section 3.2).</summary>
+public sealed partial class PromptService(StudioDataSource source, IWorkspaceContext workspace, IEnumerable<IModelPlane> models, TimeProvider time,
+    IPermissionService? permissions = null)
 {
     /// <summary>The feature a prompt's assistance is recorded under in the gateway's ledger.</summary>
     public const string AssistFeature = "studio.prompt.assist";
@@ -127,14 +129,29 @@ public sealed partial class PromptService(StudioDataSource source, IWorkspaceCon
     /// <summary>Adds a version, making the prompt with its first; refused when the text uses a variable it does not declare.</summary>
     public async Task<Result<PromptVersionView>> AddVersionAsync(string slug, PromptVersionBody? body, CancellationToken ct)
     {
-        if (Builder() is { } refused)
+        if (Member() is { } refused)
         {
             return refused;
         }
 
         if (!Slug().IsMatch(slug))
         {
-            return Invalid("slug", "A slug is lower-case letters, digits and hyphens, starting with a letter.");
+            return Builder() ?? Invalid("slug", "A slug is lower-case letters, digits and hyphens, starting with a letter.");
+        }
+
+        // A new prompt is a builder's to make; a prompt that is there is changed by whoever made it, by a role that edits anyone's, or by a grant
+        // on it (L08, section 3.2).
+        if (await MadeByAsync(slug, ct) is not { } made)
+        {
+            if (Builder() is { } notBuilder)
+            {
+                return notBuilder;
+            }
+        }
+        else if (!await CatalogueResources.MayAsync(workspace, permissions, Permission.Edit, CatalogueResources.Of(ResourceKinds.Prompt, made.Id, made.By), made.By, ct))
+        {
+            return StudioErrors.Create(StudioErrors.AuthForbidden,
+                "Only whoever made the prompt, an administrator, the owner, or one granted editor or owner on it adds a version to it.");
         }
 
         if (body?.Text is not { Length: > 0 and <= 100_000 } text)
@@ -314,6 +331,16 @@ public sealed partial class PromptService(StudioDataSource source, IWorkspaceCon
         return await reader.ReadAsync(ct)
             ? Version(reader.GetInt32(0), reader.GetString(1), reader.GetFieldValue<string[]>(2), reader.GetString(3), reader.GetFieldValue<DateTimeOffset>(4))
             : null;
+    }
+
+    // The prompt of a slug and the subject that made it; null when the workspace has none.
+    private async Task<(Guid Id, string By)?> MadeByAsync(string slug, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace.RequireWorkspace(), ct);
+        await using var read = tx.Command("SELECT id, created_by FROM prism_studio.prompts WHERE workspace_id = prism_studio.current_workspace() AND slug = @slug");
+        read.Parameters.AddWithValue("slug", slug);
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct) ? (reader.GetGuid(0), reader.GetString(1)) : null;
     }
 
     private static PromptVersionView Version(int number, string text, IReadOnlyList<string> variables, string by, DateTimeOffset at) =>

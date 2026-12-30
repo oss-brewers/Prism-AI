@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Prism.Studio.Identity.Contracts;
 using Prism.Studio.Infrastructure.Api;
 using Prism.Studio.Infrastructure.Health;
 using Prism.Studio.Infrastructure.Operations;
@@ -13,7 +14,8 @@ using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Operate;
 
-/// <summary>The audit trail, operations and health routes of a workspace (design 08, section 2.5; T11.4).</summary>
+/// <summary>The audit trail, operations and health routes of a workspace (design 08, section 2.5; T11.4), and the health of the deployment for
+/// its operator (design 12, section 6.13).</summary>
 public sealed class OperateEndpoints : IEndpointModule
 {
     /// <inheritdoc />
@@ -86,5 +88,28 @@ public sealed class OperateEndpoints : IEndpointModule
             })
             .WithName("ListSystemComponents").WithSummary("The deployment's components, with their versions and whether this Studio supports them.")
             .Produces<Page<ComponentItem>>().ProducesProblem(StatusCodes.Status403Forbidden);
+
+        // The deployment's operator (L08, section 2), who may belong to no workspace: the same page, without a workspace's own checks.
+        var admin = endpoints.MapApiGroup("admin", "Administration").Protected().AddEndpointFilter(OperatorOnlyAsync);
+        admin.MapGet("/health", async (SystemHealthService health, CancellationToken ct) => Results.Ok(await health.ReadDeploymentAsync(ct)))
+            .WithName("AdminGetHealth").WithSummary("Whether the product is well, for the deployment's operator: each component, the audit outbox, the artefact reader; no workspace's own checks.")
+            .Produces<SystemHealthView>();
+        admin.MapGet("/components", async (SystemHealthService health, CancellationToken ct) => Results.Ok(new Page<ComponentItem>(await health.ListDeploymentAsync(ct))))
+            .WithName("AdminListComponents").WithSummary("The deployment's components, with their versions and whether this Studio supports them, for the deployment's operator.")
+            .Produces<Page<ComponentItem>>();
+    }
+
+    // The deployment's operator, signed in with a session (L08, section 2); a key, a provisioning token or a member is refused.
+    private static async ValueTask<object?> OperatorOnlyAsync(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        var user = invocation.HttpContext.User;
+        if (user.Identity?.IsAuthenticated != true || !user.HasClaim(IdentityClaimTypes.Credential, CredentialKinds.Session))
+        {
+            return StudioErrors.Create(StudioErrors.AuthRequired, "Sign in first.").ToProblem();
+        }
+
+        return user.HasClaim(IdentityClaimTypes.Operator, "true")
+            ? await next(invocation)
+            : StudioErrors.Create(StudioErrors.AuthForbidden, "Only the deployment's operator may do this.").ToProblem();
     }
 }

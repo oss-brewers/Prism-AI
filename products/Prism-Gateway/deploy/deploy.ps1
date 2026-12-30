@@ -1,4 +1,5 @@
 #!/usr/bin/env pwsh
+#Requires -Version 7.0
 <#
 .SYNOPSIS
     Deploys and operates Prism Gateway on one machine with Docker Compose: PostgreSQL, the schema migration, the gateway and its console.
@@ -91,7 +92,10 @@ function Invoke-Compose {
     $settings = Get-Settings
     $auth = if ((Get-Setting $settings 'PRISM_JWT_AUTHORITY') -ne '') { 'auth-oidc.yaml' } else { 'auth-local.yaml' }
     $profiles = @((Get-Setting $settings 'PRISM_PROFILES') -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { '--profile', $_ })
-    & docker compose --project-directory $Root --env-file $EnvFile -f (Join-Path $Root 'compose.yaml') -f (Join-Path $Root $auth) @profiles @Arguments
+    # Compose files a larger deployment adds after these, such as the Prism AI suite's shared database (deploy/deploy.ps1 at the repository's
+    # root): PRISM_COMPOSE_OVERRIDES in the environment, separated as PATH is.
+    $overrides = @("$env:PRISM_COMPOSE_OVERRIDES" -split [IO.Path]::PathSeparator | Where-Object { $_ } | ForEach-Object { '-f', $_ })
+    & docker compose --project-directory $Root --env-file $EnvFile -f (Join-Path $Root 'compose.yaml') -f (Join-Path $Root $auth) @overrides @profiles @Arguments
     if ($LASTEXITCODE -ne 0) { throw "docker compose $($Arguments -join ' ') failed with exit code $LASTEXITCODE" }
 }
 

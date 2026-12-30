@@ -115,7 +115,9 @@ public sealed class PolicyRoutesTests(PostgreSqlFixture postgres)
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var count = new NpgsqlCommand("SELECT count(*) FROM prism_studio.workspace_policies WHERE workspace_id = 'acme'", connection);
         ((long)(await count.ExecuteScalarAsync(TestContext.Current.CancellationToken))!).Should().Be(1);
-        (await rig.SendAsync(HttpMethod.Get, "/api/v1/workspaces/globex/policy", ServerRig.OtherKey)).Response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await rig.SendAsync(HttpMethod.Get, "/api/v1/workspaces/globex/policy", ServerRig.OtherKey)).Body.GetProperty("version").GetInt32().Should().Be(0);
+        (await rig.SendAsync(HttpMethod.Get, "/api/v1/workspaces/globex/policy", ServerRig.GlobexAdmin)).Response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await rig.SendAsync(HttpMethod.Get, "/api/v1/workspaces/globex/policy", ServerRig.GlobexAdmin)).Body.GetProperty("version").GetInt32().Should().Be(0);
+        (await rig.SendAsync(HttpMethod.Get, "/api/v1/workspaces/globex/policy", ServerRig.OtherKey)).Response.StatusCode.Should().Be(HttpStatusCode.Forbidden,
+            "a key reads no policy: the route is not open to keys");
     }
 }

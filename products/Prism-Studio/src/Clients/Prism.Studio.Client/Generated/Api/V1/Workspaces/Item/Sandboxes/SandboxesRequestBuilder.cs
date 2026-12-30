@@ -49,7 +49,7 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Sandboxes
         {
         }
         /// <summary>
-        /// The workspace&apos;s sandbox profiles, each with whether the policy in force still allows it.
+        /// The workspace&apos;s sandbox profiles, each with whether the policy in force still allows it and the live versions that pin it.
         /// </summary>
         /// <returns>A List&lt;global::Prism.Studio.Client.Generated.Models.SandboxProfileView&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -68,7 +68,7 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Sandboxes
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// The workspace&apos;s sandbox profiles, each with whether the policy in force still allows it.
+        /// The workspace&apos;s sandbox profiles, each with whether the policy in force still allows it and the live versions that pin it.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

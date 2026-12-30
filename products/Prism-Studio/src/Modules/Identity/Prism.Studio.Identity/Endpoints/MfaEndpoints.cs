@@ -166,8 +166,14 @@ internal static class MfaEndpoints
         }
 
         context.SetAuditTarget(user.ToString());
-        var result = await mfa.DisableTotpAsync(user, context.RequestAborted).ConfigureAwait(false);
-        return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
+        var result = await mfa.DisableTotpAsync(user, context.RequestAborted, SessionCookies.CurrentSessionId(context)).ConfigureAwait(false);
+        if (result.IsFailure)
+        {
+            return result.Error.ToProblem();
+        }
+
+        await ReopenWithoutSecondFactorAsync(context, result.Value).ConfigureAwait(false);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> RegenerateAsync(HttpContext context, MfaService mfa)
@@ -225,10 +231,21 @@ internal static class MfaEndpoints
             new RegisteredPasskey(passkey.Id, passkey.Name, passkey.CreatedAt, passkey.LastUsedAt) { RecoveryCodes = result.Value.RecoveryCodes });
     }
 
-    private static async Task<IResult> RemovePasskeyAsync(Guid passkey, HttpContext context, MfaService mfa) =>
-        UserOf(context) is { } user
-            ? Done(await mfa.RemovePasskeyAsync(user, passkey, context.RequestAborted).ConfigureAwait(false))
-            : Unauthenticated();
+    private static async Task<IResult> RemovePasskeyAsync(Guid passkey, HttpContext context, MfaService mfa)
+    {
+        if (UserOf(context) is not { } user)
+        {
+            return Unauthenticated();
+        }
+
+        var result = await mfa.RemovePasskeyAsync(user, passkey, context.RequestAborted, SessionCookies.CurrentSessionId(context)).ConfigureAwait(false);
+        if (result.IsSuccess)
+        {
+            await ReopenWithoutSecondFactorAsync(context, result.Value).ConfigureAwait(false);
+        }
+
+        return Done(result);
+    }
 
     // L09: { method: totp | recovery, code } or { method: passkey, assertion }, against the sign-in waiting in this browser.
     private static async Task<IResult> SecondFactorAsync(StudioSecondFactorRequest request, HttpContext context, MfaService mfa, SignInThrottle throttle)
@@ -307,6 +324,24 @@ internal static class MfaEndpoints
         var claims = context.User.Claims.Where(claim => claim.Type != IdentityClaimTypes.AuthenticationMethod).ToList();
         var methods = context.User.FindAll(IdentityClaimTypes.AuthenticationMethod).Select(claim => claim.Value).Where(method => method != AuthenticationMethods.MultiFactor).DefaultIfEmpty(AuthenticationMethods.Password).ToList();
         claims.AddRange(methods.Append(AuthenticationMethods.MultiFactor).Select(method => new Claim(IdentityClaimTypes.AuthenticationMethod, method)));
+        await AuthEndpoints.SignInPrincipalAsync(context, claims, context.RequestAborted).ConfigureAwait(false);
+    }
+
+    // Removing the last second factor takes it from the session it was removed in too (the account's other sessions were ended): a
+    // workspace whose policy asks for a second factor no longer admits the session.
+    private static async Task ReopenWithoutSecondFactorAsync(HttpContext context, bool secondFactorLeft)
+    {
+        if (secondFactorLeft || !context.User.HasClaim(IdentityClaimTypes.AuthenticationMethod, AuthenticationMethods.MultiFactor))
+        {
+            return;
+        }
+
+        var claims = context.User.Claims.Where(claim => claim.Type != IdentityClaimTypes.AuthenticationMethod || claim.Value != AuthenticationMethods.MultiFactor).ToList();
+        if (!claims.Exists(claim => claim.Type == IdentityClaimTypes.AuthenticationMethod))
+        {
+            claims.Add(new Claim(IdentityClaimTypes.AuthenticationMethod, AuthenticationMethods.Password));
+        }
+
         await AuthEndpoints.SignInPrincipalAsync(context, claims, context.RequestAborted).ConfigureAwait(false);
     }
 

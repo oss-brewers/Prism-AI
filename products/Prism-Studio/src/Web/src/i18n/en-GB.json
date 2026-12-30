@@ -27,6 +27,8 @@
     "palette": "Search or run a command…",
     "inbox_one": "Inbox: {{count}} item waiting",
     "inbox_other": "Inbox: {{count}} items waiting",
+    "notifications": "Notifications: {{count}} unread",
+    "notificationsTitle": "Notifications",
     "navCount": "{{label}}, {{count}} waiting",
     "help": "Help",
     "account": "Account of {{name}}",
@@ -36,7 +38,9 @@
       "switch": "Workspace: {{name}}. Switch workspace",
       "choose": "Choose a workspace",
       "search": "Find a workspace",
-      "none": "No workspace matches."
+      "none": "No workspace matches.",
+      "all": "All workspaces",
+      "create": "Create workspace"
     }
   },
   "area": {
@@ -144,7 +148,9 @@
     "passwordMismatch": "Your current password isn't right.",
     "lastOperator": "Studio must keep an active operator. Make someone else one first.",
     "userNotFound": "This account doesn't exist.",
+    "ownAccount": "This is your own account. Another operator makes this change.",
     "workspaceNotActive": "This workspace is {{state}}.",
+    "secondFactorRequired": "This workspace asks for a second factor. Set one up in your account.",
     "workspaceLastOwner": "A workspace keeps an owner: make another member an owner first.",
     "invitationInvalid": "This invitation has expired, was revoked or was already used. Ask for a new one.",
     "notFound": "This doesn't exist, or you can't see it.",
@@ -162,7 +168,7 @@
     "contextNotInstalled": "This deployment has no context layer service.",
     "contextUnavailable": "The context layer service isn't answering. Your work is safe.",
     "contextRejected": "The context layer service refused these settings.",
-    "catalogueInUse": "A live version uses this, so it can't be deleted.",
+    "catalogueInUse": "This is still in use, so it can't be deleted.",
     "outsidePolicy": "This is outside the workspace's policy: {{rule}}",
     "mcpToolsChanged": "The server's tools have changed since they were accepted.",
     "exceedsDeployment": "This goes beyond what the deployment allows: {{rule}}",
@@ -265,7 +271,8 @@
     "secret": {
       "once": "Copy it now. You will not see it again.",
       "value": "Value",
-      "acknowledge": "I have copied it"
+      "acknowledge": "I have copied it",
+      "download": "Download"
     }
   },
   "inlineEdit": {
@@ -340,6 +347,7 @@
   "banner": {
     "degraded": "Some parts of Studio aren't working: {{components}}",
     "degradedBody": "Work that needs them may fail until they recover.",
+    "seeHealth": "See what's affected",
     "offline": "You're offline",
     "offlineBody": "Changes are kept on this device and saved when you're back.",
     "workspace": {

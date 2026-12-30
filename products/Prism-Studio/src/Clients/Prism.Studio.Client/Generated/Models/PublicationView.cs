@@ -31,6 +31,14 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public global::Prism.Studio.Client.Generated.Models.EntryView Entry { get; set; }
 #endif
+        /// <summary>The apps the publication set live on the version, when the request named any (`setLive`): every one of them, since the            version and the switches are committed together. Absent when the request named none.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Prism.Studio.Client.Generated.Models.PublicationLiveView>? Live { get; set; }
+#nullable restore
+#else
+        public List<global::Prism.Studio.Client.Generated.Models.PublicationLiveView> Live { get; set; }
+#endif
         /// <summary>The apps of this design, which the client offers to make live.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -92,6 +100,7 @@ namespace Prism.Studio.Client.Generated.Models
             {
                 { "artefacts", n => { Artefacts = n.GetCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.ArtefactView>(global::Prism.Studio.Client.Generated.Models.ArtefactView.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "entry", n => { Entry = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.EntryView>(global::Prism.Studio.Client.Generated.Models.EntryView.CreateFromDiscriminatorValue); } },
+                { "live", n => { Live = n.GetCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.PublicationLiveView>(global::Prism.Studio.Client.Generated.Models.PublicationLiveView.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "liveIn", n => { LiveIn = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "pins", n => { Pins = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
                 { "unchanged", n => { Unchanged = n.GetBoolValue(); } },
@@ -108,6 +117,7 @@ namespace Prism.Studio.Client.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.ArtefactView>("artefacts", Artefacts);
             writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.EntryView>("entry", Entry);
+            writer.WriteCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.PublicationLiveView>("live", Live);
             writer.WriteCollectionOfPrimitiveValues<string>("liveIn", LiveIn);
             writer.WriteObjectValue<UntypedNode>("pins", Pins);
             writer.WriteBoolValue("unchanged", Unchanged);

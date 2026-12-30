@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Prism AI Workflow's schema, applied once before its host starts, under the database's owner: the separate migration step that
+       Prism.Workflows.Stores.PostgreSql's README asks for outside a single-process host. It runs the package's own WorkflowMigrator. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The Workflow source sits at /src in the image's build (deploy/workflow/migrator/Dockerfile). -->
+    <ProjectReference Include="/src/src/Prism.Workflows.Stores.PostgreSql/Prism.Workflows.Stores.PostgreSql.csproj" />
+  </ItemGroup>
+</Project>

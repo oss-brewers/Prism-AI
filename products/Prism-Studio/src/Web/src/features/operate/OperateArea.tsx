@@ -2,24 +2,28 @@
 // and an export; the audit records with filters, an export followed as an operation, and verification of the chain; evaluation sets with
 // runs in progress, results case by case and a comparison of two runs; and health by component with what a degraded one affects.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownloadRegular, CheckmarkCircleRegular, PlayRegular, ShieldCheckmarkRegular } from '@fluentui/react-icons';
+import { AddRegular, ArrowDownloadRegular, BeakerRegular, PlayRegular, ShieldCheckmarkRegular, StopRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { Navigate, Route, Link as RouterLink, Routes, useLocation, useNavigate } from 'react-router';
 import { api } from '@/api/client';
+import { useSystemComponents, useSystemHealth } from '@/api/hooks/system';
 import { key } from '@/api/keys';
 import { asUsagePoint, asUsageSums } from '@/api/usage';
 import type { UsageSum } from '@/api/pending';
 import { asEvaluationComparison, asEvaluationRun, asEvaluationSet, hasEnded, type EvaluationRun } from '@/api/evaluation';
 import type { components } from '@/api/schema.gen';
-import { formatDateTime, formatNumber, formatPercent, formatRelative } from '@/lib/format';
+import { formatBytes, formatDateTime, formatNumber, formatPercent, formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { useUrlState } from '@/lib/urlState';
 import { DataTable, type DataColumn } from '@/ui/DataTable';
+import { ConfirmDialog } from '@/ui/Dialogs';
 import { Page } from '@/ui/Page';
 import { Badge, Button, Caption1, Card, Field, Input, Link, makeStyles, MessageBar, MessageBarBody, ProgressBar, Select, Subtitle2, Tab, TabList, Text, tokens } from '@/ui/primitives';
-import { asStatus, StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, ErrorState, SkeletonBlock, SkeletonRows } from '@/ui/States';
+import { SystemHealth } from '@/ui/SystemHealth';
+import { fileNameOf, saveBlob } from './download';
+import { EvaluationSetPage, SetDialog } from './EvaluationSets';
 import { money, UsageChart } from './UsageChart';
 
 const useStyles = makeStyles({
@@ -137,7 +141,15 @@ function Audit() {
     { id: 'outcome', header: t('operate.audit.outcome'), cell: (r) => r.outcome },
     { id: 'details', header: t('operate.audit.details'), cell: (r) => Object.entries(r.details ?? {}).map(([k, v]) => `${k}: ${v}`).join(', ') },
   ];
-  const result = operation.data?.result as { link?: string } | undefined;
+  const result = operation.data?.result as { link?: string; sizeBytes?: number | string | null; expiresAt?: string | null } | undefined;
+  // The export's file is fetched through the client, with its headers, so that an expired one says so in words rather than as a page of JSON.
+  const download = useMutation({
+    mutationFn: async (link: string) => {
+      const file = link.slice(link.lastIndexOf('/') + 1);
+      const answer = await api.GET('/api/v1/workspaces/{workspace}/exports/{file}', { params: { path: { workspace: ws, file } }, parseAs: 'blob' });
+      saveBlob(fileNameOf(answer.response, `audit-${ws}-${file}`), answer.data as Blob);
+    },
+  });
   return (
     <div>
       <div className={styles.filters} role="group" aria-label={t('operate.audit.filters')}>
@@ -150,12 +162,24 @@ function Audit() {
         <MessageBar intent={operation.data?.state === 'succeeded' ? 'success' : operation.data?.state === 'failed' ? 'error' : 'info'} layout="multiline">
           <MessageBarBody>
             {operation.data?.state === 'succeeded'
-              ? <>{t('operate.audit.exported')} {result?.link && <Link href={result.link}>{t('operate.audit.download')}</Link>}</>
+              ? (
+                <>
+                  {t('operate.audit.exported')}{' '}
+                  {result?.link && (
+                    <Link href={result.link} aria-disabled={download.isPending || undefined}
+                      onClick={(e) => { e.preventDefault(); if (!download.isPending) download.mutate(result.link!); }}>{t('operate.audit.download')}</Link>
+                  )}
+                  {(result?.sizeBytes !== undefined && result.sizeBytes !== null) || result?.expiresAt
+                    ? <Caption1 block>{[result.sizeBytes !== undefined && result.sizeBytes !== null ? formatBytes(Number(result.sizeBytes)) : '', result.expiresAt ? t('operate.audit.until', { when: formatDateTime(result.expiresAt) }) : ''].filter(Boolean).join(' · ')}</Caption1>
+                    : null}
+                </>
+              )
               : operation.data?.state === 'failed' ? (operation.data.error?.message ?? t('operate.audit.exportFailed'))
                 : <><Text>{t('operate.audit.exporting')}</Text><ProgressBar value={Number(operation.data?.progress ?? 0)} max={1} aria-label={t('operate.audit.exportProgress')} /></>}
           </MessageBarBody>
         </MessageBar>
       )}
+      {download.error && <ErrorState error={download.error} compact />}
       {verify.data && (
         <MessageBar intent={verify.data.valid ? 'success' : 'error'} role="status">
           <MessageBarBody>{verify.data.valid ? t('operate.audit.intact', { count: verify.data.checked }) : t('operate.audit.broken', { at: verify.data.firstBreak ?? '', count: verify.data.checked })}</MessageBarBody>
@@ -169,11 +193,12 @@ function Audit() {
   );
 }
 
-function RunResults({ ws, set, run }: { ws: string; set: string; run: EvaluationRun }) {
+function RunResults({ ws, set, run, canCancel }: { ws: string; set: string; run: EvaluationRun; canCancel: boolean }) {
   const { t } = useTranslation();
   const runOf = (r: EvaluationRun) => (r.version === undefined ? t('operate.eval.runOfDraft') : t('operate.eval.runOf', { version: r.version }));
   const styles = useStyles();
   const client = useQueryClient();
+  const [cancelling, setCancelling] = useState(false);
   const detail = useQuery({
     queryKey: key(ws, 'evaluation', set, run.id),
     queryFn: async ({ signal }) => asEvaluationRun((await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}', { signal, params: { path: { workspace: ws, set, run: run.id } } })).data!),
@@ -189,6 +214,18 @@ function RunResults({ ws, set, run }: { ws: string; set: string; run: Evaluation
           ? <ProgressBar value={r.progress} max={1} aria-label={t('operate.eval.progress')} style={{ maxWidth: 200 }} />
           : <Text>{t('operate.eval.passed', { passed: r.passed, total: r.total, percent: formatPercent(r.total ? r.passed / r.total : 0) })}</Text>}
       </div>
+      {r.state === 'cancelled' && <Caption1>{t('operate.eval.state.cancelled')}</Caption1>}
+      {canCancel && !hasEnded(r.state) && (
+        <span><Button icon={<StopRegular />} onClick={() => setCancelling(true)}>{t('operate.eval.cancel')}</Button></span>
+      )}
+      <ConfirmDialog open={cancelling} title={t('operate.eval.cancelTitle')} confirmLabel={t('operate.eval.cancel')} danger onClose={() => setCancelling(false)}
+        onConfirm={async () => {
+          const cancelled = asEvaluationRun((await api.POST('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/runs/{run}:cancel', { params: { path: { workspace: ws, set, run: r.id } } })).data!);
+          client.setQueryData(key(ws, 'evaluation', set, r.id), (before: EvaluationRun | undefined) => ({ ...before, ...cancelled, cases: cancelled.cases ?? before?.cases }));
+          void client.invalidateQueries({ queryKey: key(ws, 'evaluation', set, 'runs') });
+        }}>
+        <Text>{t('operate.eval.cancelBody')}</Text>
+      </ConfirmDialog>
       {(r.cases ?? []).length > 0 && (
         <ul className={styles.list} aria-label={t('operate.eval.cases')}>
           {r.cases!.map((c) => (
@@ -214,7 +251,10 @@ function Evaluation() {
     queryKey: key(ws, 'evaluation', 'sets'),
     queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets', { signal, params: { path: { workspace: ws } } })).data!.items.map(asEvaluationSet),
   });
-  const [chosen, setChosen] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const canBuild = atLeast(workspace.role, 'builder');
+  const [chosen, setChosen] = useUrlState('set');
+  const [making, setMaking] = useState(false);
   const set = sets.data?.find((s) => s.slug === chosen) ?? sets.data?.[0];
   const runs = useQuery({
     queryKey: key(ws, 'evaluation', set?.slug ?? '', 'runs'),
@@ -233,19 +273,32 @@ function Evaluation() {
     enabled: set !== undefined && compare !== null && compare.from !== compare.to,
     queryFn: async ({ signal }) => asEvaluationComparison((await api.GET('/api/v1/workspaces/{workspace}/evaluation-sets/{set}/comparison', { signal, params: { path: { workspace: ws, set: set!.slug }, query: compare! } })).data!),
   });
+  const newSet = making && <SetDialog set={null} onClose={() => setMaking(false)} onSaved={(made) => void navigate(`/w/${ws}/operate/evaluation/${made.slug}`)} />;
   if (sets.isPending) return <SkeletonRows rows={2} label={t('app.loading')} />;
-  if (sets.error) return <ErrorState error={sets.error} />;
-  if (!set) return <EmptyState title={t('operate.eval.none')} compact />;
+  if (sets.error) return <ErrorState error={sets.error} onRetry={() => void sets.refetch()} />;
+  if (!set) {
+    return (
+      <>
+        <EmptyState icon={BeakerRegular} title={t('operate.eval.none')} body={t('operate.eval.noneBody')} compact
+          action={canBuild ? <Button appearance="primary" icon={<AddRegular />} onClick={() => setMaking(true)}>{t('operate.eval.new')}</Button> : undefined} />
+        {newSet}
+      </>
+    );
+  }
   const list = [...(runs.data ?? [])].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const current = list.find((r) => r.id === selected) ?? list[0];
   return (
     <div className={styles.grid}>
       <Card className={styles.card}>
-        <Field label={t('operate.eval.set')}>
-          <Select value={set.slug} onChange={(_, d) => { setChosen(d.value); setSelected(null); setCompare(null); }}>{sets.data!.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</Select>
-        </Field>
+        <div className={styles.filters} style={{ marginBlockEnd: 0 }}>
+          <Field label={t('operate.eval.set')}>
+            <Select value={set.slug} onChange={(_, d) => { setChosen(d.value); setSelected(null); setCompare(null); }}>{sets.data!.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}</Select>
+          </Field>
+          {canBuild && <Button icon={<AddRegular />} onClick={() => setMaking(true)}>{t('operate.eval.new')}</Button>}
+        </div>
         <Caption1>{t('operate.eval.setLine', { design: set.design, cases: set.cases })}</Caption1>
-        {atLeast(workspace.role, 'builder') && (
+        <span><RouterLink to={`/w/${ws}/operate/evaluation/${set.slug}`}>{canBuild ? t('operate.eval.openSet') : t('operate.eval.viewSet')}</RouterLink></span>
+        {canBuild && (
           <div className={styles.filters}>
             <Field label={t('operate.eval.version')}><Input type="number" min={1} value={version} onChange={(_, d) => setVersion(d.value)} /></Field>
             <Button icon={<PlayRegular />} disabled={!version || start.isPending} onClick={() => start.mutate()}>{t('operate.eval.run')}</Button>
@@ -277,34 +330,22 @@ function Evaluation() {
           </ul>
         )}
       </Card>
-      {current && <RunResults key={current.id} ws={ws} set={set.slug} run={current} />}
+      {current && <RunResults key={current.id} ws={ws} set={set.slug} run={current} canCancel={canBuild} />}
+      {start.error && <ErrorState error={start.error} compact />}
+      {newSet}
     </div>
   );
 }
 
+/** Health (design 12, section 6.11): the deployment's components and Studio's own checks, read through this workspace. */
 function Health() {
-  const { t } = useTranslation();
-  const styles = useStyles();
   const ws = useRequiredWorkspace().slug;
-  const health = useQuery({ queryKey: key(ws, 'system', 'health'), queryFn: async ({ signal }) => (await api.GET('/api/v1/workspaces/{workspace}/system/health', { signal, params: { path: { workspace: ws } } })).data! });
-  if (health.isPending) return <SkeletonRows rows={4} label={t('app.loading')} />;
-  if (health.error) return <ErrorState error={health.error} onRetry={() => void health.refetch()} />;
+  const health = useSystemHealth(ws);
+  const listed = useSystemComponents(ws);
   return (
-    <ul className={styles.list} aria-label={t('operate.health.components')}>
-      {health.data!.components.map((c) => (
-        <li key={c.name}>
-          <Card className={styles.card} role="group" aria-label={c.name}>
-            <div className={styles.item}>
-              <Text weight="semibold">{c.name}</Text>
-              {asStatus(c.status) && <StatusBadge status={asStatus(c.status)!} />}
-            </div>
-            <Caption1>{[c.reachable ? t('operate.health.reachable') : t('operate.health.unreachable'), c.version ? t('operate.health.version', { version: c.version }) : '', c.supported ? t('operate.health.supported') : t('operate.health.unsupported')].filter(Boolean).join(' · ')}</Caption1>
-            {(c.affects ?? []).length > 0 && <Text>{t('operate.health.affects', { what: (c.affects ?? []).join(', ') })}</Text>}
-            {c.status === 'healthy' && <Caption1 className={styles.muted}><CheckmarkCircleRegular aria-hidden /> {t('operate.health.ok')}</Caption1>}
-          </Card>
-        </li>
-      ))}
-    </ul>
+    <SystemHealth data={health.data} isLoading={health.isPending} error={health.error ?? undefined} onRetry={() => void health.refetch()}
+      refreshing={health.isFetching} onRefresh={() => { void health.refetch(); void listed.refetch(); }}
+      nameOf={(id) => listed.data?.find((c) => c.id === id)?.name ?? id} namesError={listed.error ?? undefined} />
   );
 }
 
@@ -328,6 +369,7 @@ export default function OperateArea() {
         <Route path="usage" element={<Usage />} />
         <Route path="audit" element={<Audit />} />
         <Route path="evaluation" element={<Evaluation />} />
+        <Route path="evaluation/:set" element={<EvaluationSetPage />} />
         <Route path="health" element={<Health />} />
       </Routes>
     </Page>

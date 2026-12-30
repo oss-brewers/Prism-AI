@@ -1,0 +1,4 @@
+# Added by deploy.ps1 with shared-database-studio.yaml to Studio's standard profile: its runtime instances reach the suite's PostgreSQL too.
+services:
+  runtime:
+    networks: [backend, database]

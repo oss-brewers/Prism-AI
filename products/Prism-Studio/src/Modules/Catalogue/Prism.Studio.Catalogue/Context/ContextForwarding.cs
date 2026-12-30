@@ -168,7 +168,7 @@ public sealed class ContextForwarding(ContextBindingService bindings, IPermissio
 }
 
 /// <summary>The routes of context bindings and of forwarding (L09; design 08, section 2.3): <c>GET</c> and <c>POST /context-bindings</c>,
-/// <c>POST /context-bindings/{binding}:check</c>, and <c>/context/{binding}/{**path}</c>, which Prism-RAG's own description describes.</summary>
+/// <c>PATCH</c> and <c>DELETE /context-bindings/{binding}</c>, <c>POST /context-bindings/{binding}:check</c>, and <c>/context/{binding}/{**path}</c>, which Prism-RAG's own description describes.</summary>
 public sealed class ContextEndpoints : IEndpointModule
 {
     /// <inheritdoc />
@@ -186,6 +186,16 @@ public sealed class ContextEndpoints : IEndpointModule
             .WithName("CreateContextBinding").WithSummary("Connects the workspace to Prism-RAG, in process or at an address of the operator's list, and makes its tenant there.")
             .Produces<ContextBindingView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        bindings.MapPatch("/{binding}", async (ContextBindingService service, string binding, [FromBody] ContextBindingPatchBody? body, CancellationToken ct) =>
+                (await service.UpdateAsync(binding, body, ct)).ToHttpResult())
+            .WithName("UpdateContextBinding").WithSummary("Changes a binding's name, its address, within the operator's list, or its credential; a new address or credential is checked anew.")
+            .Produces<ContextBindingView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        bindings.MapDelete("/{binding}", async (ContextBindingService service, string binding, CancellationToken ct) =>
+                await service.DeleteAsync(binding, ct) is { IsSuccess: false } failed ? failed.Error!.ToProblem() : Results.NoContent())
+            .WithName("DeleteContextBinding").WithSummary("Removes a binding that no context layer's draft names and no version in use was published through; what Prism-RAG holds stays.")
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
         bindings.MapPost("/{binding}:check", async (ContextBindingService service, string binding, CancellationToken ct) => (await service.CheckAsync(binding, ct)).ToHttpResult())
             .WithName("CheckContextBinding").WithSummary("Checks a binding against Prism-RAG's health and API version, and records its state.")
             .Produces<ContextBindingCheckView>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);

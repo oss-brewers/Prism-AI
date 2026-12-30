@@ -55,7 +55,9 @@ public sealed record ApiKeyBody
     /// <summary>A name for people.</summary>
     public string? Name { get; init; }
 
-    /// <summary>The permissions of its scope.</summary>
+    /// <summary>The permissions of its scope, by name (<c>useApps</c>, <c>readRuns</c>, <c>readRunContent</c>, <c>read</c>, …): what the key may
+    /// do on the routes open to keys, and never more than its maker's role holds. Without any, the key uses the apps open to it and reads
+    /// their runs.</summary>
     public IReadOnlyList<string>? Permissions { get; init; }
 
     /// <summary>The apps of its scope, beyond those open to keys.</summary>
@@ -84,7 +86,30 @@ public sealed record EmbedTokenBody
 /// <summary>The caller a credential names: a key, or an embed token with its one app.</summary>
 /// <param name="Principal">The key's or the token's principal: <c>key:&lt;prefix&gt;</c> or <c>embed:&lt;prefix&gt;</c>.</param>
 /// <param name="Apps">The apps it may reach beyond those open to keys; the one app of an embed token.</param>
-public sealed record CredentialCaller(Principal Principal, IReadOnlyList<Guid> Apps);
+public sealed record CredentialCaller(Principal Principal, IReadOnlyList<Guid> Apps)
+{
+    /// <summary>The state of the workspace the credential belongs to: <c>active</c>, or the state that closes it to keys.</summary>
+    public string WorkspaceState { get; init; } = CredentialStore.Active;
+
+    /// <summary>The permissions of the key's scope, as they were written when it was made.</summary>
+    public IReadOnlyList<string> Permissions { get; init; } = [];
+
+    /// <summary>Who made the key, as the principal's subject of the time.</summary>
+    public string? CreatedBy { get; init; }
+
+    /// <summary>The person the key acts for, when one was set: their role caps the key's permissions (L08, section 1.2).</summary>
+    public Guid? User { get; init; }
+
+    /// <summary>The person whose role caps the key: the one it acts for, else the member who made it; null for a key made by no member (the
+    /// implicit owner of single mode, a development caller), which its scope alone limits.</summary>
+    public Guid? CappedBy { get; init; }
+
+    /// <summary>That person's role in the workspace today; null when they are no longer a member, and the key then holds nothing.</summary>
+    public WorkspaceRole? CapRole { get; init; }
+
+    /// <summary>What the key may do: its scope's permissions, within what the person who caps it still holds (<see cref="KeyScopes.Effective"/>).</summary>
+    public IReadOnlySet<Permission> EffectivePermissions => KeyScopes.Effective(Permissions, CappedBy is not null, CapRole);
+}
 
 /// <summary>What an embed token presented to a public route names (T9.2): its principal in its app's workspace, its one app, and the origins of the
 /// pages that may embed it.</summary>
@@ -104,11 +129,15 @@ public sealed class CredentialStore(StudioDataSource source, TimeProvider time)
 {
     private readonly Stores.PostgreSql.Security.EmbedTokenDirectory _directory = new(source);
 
+    /// <summary>The state of a workspace that serves keys (L08, section 2, step 3).</summary>
+    public const string Active = "active";
+
     /// <summary>How long without use before a key is flagged.</summary>
     public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(90);
 
     /// <summary>The caller a presented credential names in a workspace, or the error to answer: <c>studio.auth.required</c> for any credential
-    /// that is not valid there, without saying why.</summary>
+    /// that is not valid there, without saying why. The caller carries the workspace's state, which its user of the credential checks: only a
+    /// valid credential learns it.</summary>
     public async ValueTask<Result<CredentialCaller>> ResolveAsync(WorkspaceId workspace, string presented, string? origin, CancellationToken ct)
     {
         if (CredentialFormat.Parse(presented) is not { } parsed)
@@ -119,13 +148,25 @@ public sealed class CredentialStore(StudioDataSource source, TimeProvider time)
         var embed = parsed.Kind == CredentialFormat.EmbedToken;
         await using var tx = await source.BeginForAsync(workspace, ct);
         await using var read = tx.Command(embed
-            ? "SELECT id, hash, expires_at, revoked_at, last_used_at, ARRAY[app_id], origins FROM prism_studio.embed_tokens WHERE workspace_id = @w AND prefix = @p"
-            : "SELECT id, hash, expires_at, revoked_at, last_used_at, apps, NULL::text[] FROM prism_studio.api_keys WHERE workspace_id = @w AND prefix = @p");
+            ? """
+              SELECT id, hash, expires_at, revoked_at, last_used_at, ARRAY[app_id], origins, (SELECT state FROM prism_studio.workspaces WHERE id = @w),
+                     NULL::text[], NULL::text, NULL::uuid
+                FROM prism_studio.embed_tokens WHERE workspace_id = @w AND prefix = @p
+              """
+            : """
+              SELECT id, hash, expires_at, revoked_at, last_used_at, apps, NULL::text[], (SELECT state FROM prism_studio.workspaces WHERE id = @w),
+                     permissions, created_by, user_id
+                FROM prism_studio.api_keys WHERE workspace_id = @w AND prefix = @p
+              """);
         read.Parameters.AddWithValue("w", workspace.Value);
         read.Parameters.AddWithValue("p", parsed.Prefix);
         Guid id;
         Guid[] apps;
         DateTimeOffset? lastUsed;
+        string state;
+        string[] permissions;
+        string? createdBy;
+        Guid? user;
         await using (var reader = await read.ExecuteReaderAsync(ct))
         {
             if (!await reader.ReadAsync(ct) || !CredentialFormat.Matches(presented, reader.GetFieldValue<byte[]>(1))
@@ -142,6 +183,22 @@ public sealed class CredentialStore(StudioDataSource source, TimeProvider time)
             id = reader.GetGuid(0);
             apps = reader.GetFieldValue<Guid[]>(5);
             lastUsed = reader.IsDBNull(4) ? null : reader.GetFieldValue<DateTimeOffset>(4);
+            state = reader.IsDBNull(7) ? "unknown" : reader.GetString(7);
+            permissions = reader.IsDBNull(8) ? [] : reader.GetFieldValue<string[]>(8);
+            createdBy = reader.IsDBNull(9) ? null : reader.GetString(9);
+            user = reader.IsDBNull(10) ? null : reader.GetGuid(10);
+        }
+
+        // A key does no more than the person it acts for, or the member who made it, still may (L08, section 1.2): their role is read with each
+        // request, so that a demotion or a removal takes effect at once.
+        var cappedBy = embed ? null : user ?? PersonOf(createdBy);
+        WorkspaceRole? capRole = null;
+        if (cappedBy is { } person)
+        {
+            await using var role = tx.Command("SELECT prism_studio.role_of(@u, @w)");
+            role.Parameters.AddWithValue("u", person);
+            role.Parameters.AddWithValue("w", workspace.Value);
+            capRole = await role.ExecuteScalarAsync(ct) is string held && WorkspaceRoles.TryParse(held, out var parsedRole) ? parsedRole : null;
         }
 
         var now = time.GetUtcNow();
@@ -154,11 +211,20 @@ public sealed class CredentialStore(StudioDataSource source, TimeProvider time)
             await tx.CommitAsync(ct);
         }
 
-        return new CredentialCaller(new Principal(workspace, (embed ? "embed:" : "key:") + parsed.Prefix, PrincipalKind.Service), apps);
+        return new CredentialCaller(new Principal(workspace, (embed ? "embed:" : "key:") + parsed.Prefix, PrincipalKind.Service), apps)
+        {
+            WorkspaceState = state,
+            Permissions = permissions,
+            CreatedBy = createdBy,
+            User = user,
+            CappedBy = cappedBy,
+            CapRole = capRole,
+        };
     }
 
     /// <summary>The app an embed token presented to a public route opens, in whichever workspace holds it (T9.2; L08, section 2: the workspace is the
-    /// app's, and the path does not name one), or <c>studio.auth.required</c> for any token that is not valid, without saying why. The origin of the
+    /// app's, and the path does not name one), or <c>studio.auth.required</c> for any token that is not valid, without saying why: a token of a
+    /// workspace that is not active is no token at all (<see cref="Stores.PostgreSql.Security.EmbedTokenDirectory"/>), on every public route. The origin of the
     /// request is checked by the caller against <see cref="EmbedCaller.Origins"/>.</summary>
     public async ValueTask<Result<EmbedCaller>> ResolveEmbedAsync(string presented, CancellationToken ct)
     {
@@ -342,6 +408,11 @@ public sealed class CredentialStore(StudioDataSource source, TimeProvider time)
         await tx.CommitAsync(ct);
         return prefix;
     }
+
+    // The member a creator's subject names (user:<id>); null for any other subject.
+    private static Guid? PersonOf(string? subject) =>
+        subject is not null && subject.StartsWith(Members.SessionPrincipals.Prefix, StringComparison.Ordinal)
+        && Guid.TryParse(subject.AsSpan(Members.SessionPrincipals.Prefix.Length), out var person) ? person : null;
 
     private static Error Invalid() => StudioErrors.Create(StudioErrors.AuthRequired, "The credential is not valid.");
 }

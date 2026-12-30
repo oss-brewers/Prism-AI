@@ -32,7 +32,7 @@ public sealed partial class EvaluationService(EvaluationStore store, IWorkspaceC
     /// <summary>The audit action of a deleted set.</summary>
     public const string SetDeletedAction = "studio.evaluation.set_deleted";
 
-    /// <summary>The audit action of cases added, imported, saved from a run or deleted.</summary>
+    /// <summary>The audit action of cases added, imported, saved from a run, edited, switched on or off, or deleted.</summary>
     public const string CasesChangedAction = "studio.evaluation.cases_changed";
 
     /// <summary>The audit action of a run started.</summary>
@@ -236,6 +236,85 @@ public sealed partial class EvaluationService(EvaluationStore store, IWorkspaceC
 
         var added = await AddAsync(set, [form], replace: false, null, "added", ct);
         return added.IsSuccess ? View(added.Value![0]) : added.Error!;
+    }
+
+    /// <summary>Puts a case in the place of one the set has, named by its identifier within the set: the same body as adding one, checked the same way,
+    /// with <c>enabled</c> beside it to switch the case on or off. Without <c>id</c> the case keeps its identifier; without <c>enabled</c>, whether
+    /// it runs. Its place in the set and the run it was saved from stay.</summary>
+    public async Task<Result<EvaluationCaseView>> ReplaceCaseAsync(string set, string key, JsonElement? body, CancellationToken ct)
+    {
+        if (body is not { ValueKind: JsonValueKind.Object } given)
+        {
+            return Field("id", "A case is a JSON object: {\"id\", \"input\", \"history\", \"tags\", \"expect\", \"enabled\"}.");
+        }
+
+        bool? enabled = null;
+        if (given.TryGetProperty("enabled", out var flag))
+        {
+            if (flag.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            {
+                return Field("enabled", "enabled is true or false: whether a run of the set runs the case.");
+            }
+
+            enabled = flag.GetBoolean();
+        }
+
+        var found = await FindAsync(set, Permission.RunTests, ct);
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var workspace = context.RequireWorkspace();
+        if (await store.FindCaseAsync(workspace, found.Value!.Id, key, ct) is not { } existing)
+        {
+            return StudioErrors.Create(StudioErrors.NotFound, "The set has no such case.");
+        }
+
+        // The case in the component's form: the body without Studio's own key, and with the identifier the case has when the body names none.
+        var caseJson = new System.Text.Json.Nodes.JsonObject();
+        foreach (var property in given.EnumerateObject().Where(p => p.Name != "enabled"))
+        {
+            caseJson[property.Name] = System.Text.Json.Nodes.JsonNode.Parse(property.Value.GetRawText());
+        }
+
+        if (!caseJson.ContainsKey("id"))
+        {
+            caseJson["id"] = existing.Form.Key;
+        }
+
+        EvaluationCaseForm form;
+        try
+        {
+            form = EvaluationForms.ParseCase(JsonSerializer.SerializeToElement(caseJson));
+        }
+        catch (InvalidDataException invalid)
+        {
+            return Invalid(invalid.Message);
+        }
+
+        var switchedOn = enabled ?? existing.Enabled;
+        switch (await store.ReplaceCaseAsync(workspace, found.Value.Id, existing.Id, form, switchedOn, time.GetUtcNow(), ct))
+        {
+            case "taken":
+                return new Error("studio.evaluation.case_exists", $"The set has a case '{form.Key}' already.", ErrorKind.Conflict)
+                {
+                    Details = new Dictionary<string, string> { ["case"] = form.Key },
+                };
+            case "missing":
+                return StudioErrors.Create(StudioErrors.NotFound, "The set has no such case.");
+            default:
+                break;
+        }
+
+        await AuditAsync(CasesChangedAction, found.Value.Id, new Dictionary<string, string>
+        {
+            ["slug"] = found.Value.Slug,
+            ["change"] = "edited",
+            ["case"] = form.Key,
+            ["enabled"] = switchedOn ? "true" : "false",
+        }, ct);
+        return View(existing with { Form = form, Enabled = switchedOn });
     }
 
     /// <summary>Deletes a case by its identifier within the set.</summary>

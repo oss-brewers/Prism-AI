@@ -2,6 +2,7 @@
 // its own, loaded only when there is something to say.
 import { Button, MessageBar, MessageBarActions, MessageBarBody, MessageBarTitle } from '@fluentui/react-components';
 import { DismissRegular } from '@fluentui/react-icons';
+import type { ReactNode } from 'react';
 
 export interface BannerProps {
   intent: 'info' | 'warning' | 'error';
@@ -10,14 +11,17 @@ export interface BannerProps {
   /** Present when the banner does not block work and may be dismissed. */
   onDismiss?: () => void;
   dismissLabel?: string;
+  /** Where to go to see more: a link after the body ("See what's affected"). */
+  action?: ReactNode;
 }
 
-export default function Banner({ intent, title, body, onDismiss, dismissLabel }: BannerProps) {
+export default function Banner({ intent, title, body, onDismiss, dismissLabel, action }: BannerProps) {
   return (
     <MessageBar intent={intent} layout="multiline">
       <MessageBarBody>
         <MessageBarTitle>{title}</MessageBarTitle>
         {body}
+        {action !== undefined && <> {action}</>}
       </MessageBarBody>
       {onDismiss && (
         <MessageBarActions containerAction={

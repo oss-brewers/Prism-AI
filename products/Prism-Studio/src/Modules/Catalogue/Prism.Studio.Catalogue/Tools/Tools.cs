@@ -30,7 +30,12 @@ namespace Prism.Studio.Catalogue.Tools;
 /// <param name="Kind"><c>openapi</c>.</param>
 /// <param name="Document">The description's blob hash.</param>
 /// <param name="Operation">The operation's identifier.</param>
-public sealed record ToolOriginView(string Kind, string Document, string Operation);
+public sealed record ToolOriginView(string Kind, string Document, string Operation)
+{
+    /// <summary>The server of the description the tool was registered with: one of the description's, or the address given in its place. Absent for
+    /// a tool registered before it was recorded; an update that leaves the server out keeps the one the tool has.</summary>
+    public string? Server { get; init; }
+}
 
 /// <summary>An <c>http</c> tool's request, as the catalogue's page shows it.</summary>
 /// <param name="Method">The method.</param>
@@ -138,7 +143,8 @@ public sealed record ToolBody
     /// <summary>For <c>openapi</c>: the operation.</summary>
     public string? Operation { get; init; }
 
-    /// <summary>For <c>openapi</c>: the server's address, when not the description's first.</summary>
+    /// <summary>For <c>openapi</c>: the server's address, when not the description's first. Left out of an update, the server the tool was
+    /// registered with is kept.</summary>
     public string? Server { get; init; }
 
     /// <summary>The name the model calls; the slug with underscores when absent.</summary>
@@ -201,7 +207,9 @@ public sealed record OpenApiReadView(string Document, string? Title, IReadOnlyLi
 
 /// <summary>A workspace's tools (T8.2): registered from a request, from an imported OpenAPI description, or from a source's settings, each validated
 /// against its source's schema and checks; built-in tools seeded and only switched on or off; tried without code; and refused deletion while a live
-/// version pins them. A builder reads and tries them, an administrator changes them (design 08, section 3).</summary>
+/// version pins them. A builder reads and tries them, an administrator registers them and switches them on and off (design 08, section 3); one is
+/// changed by an administrator or the owner, by whoever made it, or by one granted editor on it, and deleted by them or one granted owner on it
+/// (L08, section 3.2). A private tool is read by whoever made it, by an administrator or the owner, and by one granted a role on it.</summary>
 public sealed partial class ToolService(StudioDataSource source, ToolStore store, IWorkspaceContext workspace, IPolicyReader policies, IStudioAuditor audit,
     TimeProvider time, IServiceProvider services)
 {
@@ -233,7 +241,16 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
         var principal = workspace.RequirePrincipal();
         var policy = await policies.GetEffectiveAsync(ct);
         var rows = await store.ReadAsync(principal.Workspace, null, ct);
-        return new Page<ToolView>([.. rows.Where(r => r.SharedWith(principal.Subject)).Select(r => View(r, policy))]);
+        var seen = new List<ToolView>();
+        foreach (var row in rows)
+        {
+            if (await CatalogueResources.SeesAsync(workspace, Permissions, row, ct))
+            {
+                seen.Add(View(row, policy));
+            }
+        }
+
+        return new Page<ToolView>(seen);
     }
 
     /// <summary>A tool.</summary>
@@ -296,14 +313,19 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
     /// <summary>Changes a tool's registration; a built-in tool is not edited.</summary>
     public async Task<Result<ToolView>> UpdateAsync(string slug, ToolBody? body, CancellationToken ct)
     {
-        if (Administrator() is { } refused)
+        if (Member() is { } refused)
         {
             return refused;
         }
 
         if (await FindAsync(slug, ct) is not { } existing)
         {
-            return NotFound();
+            return Administrator() ?? NotFound();
+        }
+
+        if (!await CatalogueResources.MayAsync(workspace, Permissions, Permission.Edit, CatalogueResources.Of(existing), existing.CreatedBy, ct))
+        {
+            return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator, the owner, whoever made the tool, or one granted editor or owner on it changes it.");
         }
 
         if (existing.Builtin)
@@ -311,7 +333,7 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
             return Invalid("source", "A built-in tool is not edited: switch it off instead.");
         }
 
-        var made = await RegistrationAsync(slug, body, ct);
+        var made = await RegistrationAsync(slug, body, ct, existing);
         if (!made.IsSuccess)
         {
             return made.Error;
@@ -366,14 +388,19 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
     /// <summary>Deletes a tool: refused while a live version pins it (<c>studio.catalogue.in_use</c>, with the versions), and for a built-in tool.</summary>
     public async Task<Result<bool>> DeleteAsync(string slug, CancellationToken ct)
     {
-        if (Administrator() is { } refused)
+        if (Member() is { } refused)
         {
             return refused;
         }
 
         if (await FindAsync(slug, ct) is not { } existing)
         {
-            return NotFound();
+            return Administrator() ?? NotFound();
+        }
+
+        if (!await CatalogueResources.MayAsync(workspace, Permissions, Permission.Delete, CatalogueResources.Of(existing), existing.CreatedBy, ct))
+        {
+            return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator, the owner, whoever made the tool, or one granted owner on it deletes it.");
         }
 
         if (existing.Builtin)
@@ -392,9 +419,14 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
                 };
             }
 
-            await using var delete = tx.Command("DELETE FROM prism_studio.tools WHERE workspace_id = prism_studio.current_workspace() AND slug = @slug");
-            delete.Parameters.AddWithValue("slug", slug);
-            await delete.ExecuteNonQueryAsync(ct);
+            await using (var delete = tx.Command("DELETE FROM prism_studio.tools WHERE workspace_id = prism_studio.current_workspace() AND slug = @slug"))
+            {
+                delete.Parameters.AddWithValue("slug", slug);
+                await delete.ExecuteNonQueryAsync(ct);
+            }
+
+            // The grants on it go with it (L08, section 3.2: no grant names what is not there).
+            await ResourceGrantRows.RemoveAsync(tx, workspace.RequireWorkspace(), ResourceKinds.Tool, [existing.Id.ToString("D")], ct);
             await tx.CommitAsync(ct);
         }
 
@@ -516,7 +548,7 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
     internal async Task<ToolRow?> FindAsync(string slug, CancellationToken ct)
     {
         var principal = workspace.RequirePrincipal();
-        return (await store.ReadAsync(principal.Workspace, slug, ct)).FirstOrDefault(r => r.SharedWith(principal.Subject));
+        return (await store.ReadAsync(principal.Workspace, slug, ct)) is [var row, ..] && await CatalogueResources.SeesAsync(workspace, Permissions, row, ct) ? row : null;
     }
 
     internal static ToolView View(ToolRow row, EffectivePolicy policy)
@@ -555,8 +587,9 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
     private sealed record Registration(string Slug, string Name, string Description, string SourceKind, JsonElement Settings, ToolDescriptorPlan Descriptor,
         string RegistrationHash, JsonElement? Origin, string? CredentialKind, string? Credential, string Sharing);
 
-    // A registration from a body: its source's kind and settings, checked against the source's schema and its own checks, and the descriptor.
-    private async Task<Result<Registration>> RegistrationAsync(string? slug, ToolBody? body, CancellationToken ct)
+    // A registration from a body: its source's kind and settings, checked against the source's schema and its own checks, and the descriptor. An
+    // update gives the tool as it is, so that an imported tool keeps the server it was registered with when the body names none.
+    private async Task<Result<Registration>> RegistrationAsync(string? slug, ToolBody? body, CancellationToken ct, ToolRow? existing = null)
     {
         if (slug is null || !Slug().IsMatch(slug))
         {
@@ -588,11 +621,15 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
                 return Invalid("document", "The workspace has no such description: import it again.");
             }
 
-            var (tool, problem) = OpenApiImport.Tool(document, operation, body.Server);
+            // The server: the one the body names; on an update that names none, the one the tool was registered with; otherwise the description's first.
+            var server = body.Server is { Length: > 0 } named ? named : RegisteredServer(existing, document, operation);
+            var (tool, problem) = OpenApiImport.Tool(document, operation, server);
             if (tool is null)
             {
                 return Invalid(problem!.StartsWith("The description names no", StringComparison.Ordinal) ? "server" : "operation", problem);
             }
+
+            server ??= OpenApiImport.Servers(document) is [var first, ..] ? first : null;
 
             kind = "http";
             settings = WithTestArguments(tool.Settings, body.TestArguments);
@@ -606,7 +643,7 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
             description ??= tool.Description;
             schema ??= tool.ParameterSchema;
             risk ??= tool.Operation.Risk;
-            origin = JsonSerializer.SerializeToElement(new ToolOriginView("openapi", blob, tool.Operation.Id), PlanJson.Options);
+            origin = JsonSerializer.SerializeToElement(new ToolOriginView("openapi", blob, tool.Operation.Id) { Server = server }, PlanJson.Options);
         }
         else if (body?.Request is { } request)
         {
@@ -728,6 +765,26 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
 
         return new Registration(slug, name, descriptor.Description, kind, settings, descriptor, ToolStore.HashOf(kind, settings, descriptor), origin, credentialKind,
             body.Credential, sharing);
+    }
+
+    // The server an imported tool was registered with: the one its origin records, or, for a tool registered before the server was recorded, the
+    // one its address shows when it is the same operation's.
+    private static string? RegisteredServer(ToolRow? existing, JsonObject document, string operation)
+    {
+        if (existing?.Origin is not { ValueKind: JsonValueKind.Object } stored || stored.Deserialize<ToolOriginView>(PlanJson.Options) is not { Kind: "openapi" } origin)
+        {
+            return null;
+        }
+
+        if (origin.Server is { Length: > 0 } recorded)
+        {
+            return recorded;
+        }
+
+        return origin.Operation == operation && existing.Settings.ValueKind == JsonValueKind.Object && existing.Settings.TryGetProperty("url", out var url)
+            && url.ValueKind == JsonValueKind.String
+            ? OpenApiImport.ServerOf(document, operation, url.GetString()!)
+            : null;
     }
 
     private static string? KindOfPlacement(JsonElement settings) =>
@@ -881,6 +938,9 @@ public sealed partial class ToolService(StudioDataSource source, ToolStore store
     private static string? Slugify(string? name) => name is null ? null : NotSlug().Replace(name.Trim().ToLowerInvariant(), "-").Trim('-') is { Length: > 0 } s
         ? (char.IsAsciiLetter(s[0]) ? s : "t-" + s)[..Math.Min(63, (char.IsAsciiLetter(s[0]) ? s : "t-" + s).Length)].TrimEnd('-')
         : null;
+
+    // The check of L08, section 3.1, when the host has one: without it the role and the making decide.
+    private IPermissionService? Permissions => services.GetService<IPermissionService>();
 
     private Error? Member() => workspace.Principal is null || workspace.IsKey || workspace.IsEmbed
         ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only a member reads the workspace's tools.")

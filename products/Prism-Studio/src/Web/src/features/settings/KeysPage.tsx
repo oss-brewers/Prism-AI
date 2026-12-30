@@ -1,13 +1,16 @@
 // Keys and embed tokens (design 12, section 6.12): a key's name, prefix, scope, last use, expiry, and "Stale" when unused for 90 days; an
 // embed token's app and origins. Make shows the value once, in its dialog alone, and it is dropped when the dialog closes (L10, section 12);
-// Revoke asks first.
+// Revoke asks first. A key's scope is what it may do and the apps it reaches (L08, section 1.2): a key reaches only apps and their runs, the
+// person making it chooses among the permissions that open those routes, and the key never does more than its maker's role allows.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AddRegular, DeleteRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
 import { key } from '@/api/keys';
+import { isApiError } from '@/api/problems';
 import { useApps } from '@/api/hooks/solutions';
+import { fieldProblems } from '@/forms/serverErrors';
 import { formatDate, formatRelative } from '@/lib/format';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { ConfirmDialog, FormDialog, OneTimeSecretDialog } from '@/ui/Dialogs';
@@ -20,6 +23,8 @@ const useStyles = makeStyles({
   head: { display: 'flex', gap: tokens.spacingHorizontalS, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
   list: { listStyleType: 'none', margin: 0, padding: 0, display: 'grid', gap: tokens.spacingVerticalS },
   muted: { color: tokens.colorNeutralForeground3 },
+  // Under a checkbox's label, in line with it.
+  hint: { color: tokens.colorNeutralForeground3, paddingInlineStart: '32px', marginBlockStart: `calc(-1 * ${tokens.spacingVerticalXS})` },
 });
 
 export const staleAfterDays = 90;
@@ -31,6 +36,38 @@ export function isStale(k: { lastUsedAt?: string | null; createdAt: string }, no
 }
 
 const origin = /^https?:\/\/[^\s/]+$/;
+
+/** The permissions of a key's scope that open a route to a key (KeyRoutes on the server), in the order they are offered: using apps (starting,
+ *  answering and cancelling runs, and chat), listing runs and reading their traces, reading what a run said, and seeing the apps. */
+export const keyPermissions = ['useApps', 'readRuns', 'readRunContent', 'read'] as const;
+export type KeyPermission = (typeof keyPermissions)[number];
+
+/** The scope of a key made without naming permissions (KeyScopes.Default on the server), and what a new key is offered with. */
+export const defaultKeyPermissions: readonly KeyPermission[] = ['useApps', 'readRuns', 'readRunContent'];
+
+const permissionLabel = {
+  useApps: 'settings.keysPage.permission.useApps', readRuns: 'settings.keysPage.permission.readRuns',
+  readRunContent: 'settings.keysPage.permission.readRunContent', read: 'settings.keysPage.permission.read',
+} as const;
+// The same in a key's line of the list, after "may".
+const permissionShort = {
+  useApps: 'settings.keysPage.permissionShort.useApps', readRuns: 'settings.keysPage.permissionShort.readRuns',
+  readRunContent: 'settings.keysPage.permissionShort.readRunContent', read: 'settings.keysPage.permissionShort.read',
+} as const;
+const permissionHint = {
+  useApps: 'settings.keysPage.permissionHint.useApps', readRuns: 'settings.keysPage.permissionHint.readRuns',
+  readRunContent: 'settings.keysPage.permissionHint.readRunContent', read: 'settings.keysPage.permissionHint.read',
+} as const;
+
+/** A permission's name as this page knows it, whatever its case; undefined for one it does not offer. */
+function asKeyPermission(name: string): KeyPermission | undefined {
+  return keyPermissions.find((p) => p.toLowerCase() === name.toLowerCase());
+}
+
+/** The permissions a key holds, as its scope names them: the default when it names none. */
+export function permissionsOf(k: { permissions?: readonly string[] | null }): readonly string[] {
+  return k.permissions && k.permissions.length > 0 ? k.permissions : defaultKeyPermissions;
+}
 
 export default function KeysPage() {
   const { t } = useTranslation();
@@ -46,6 +83,8 @@ export default function KeysPage() {
   const [making, setMaking] = useState<'key' | 'token' | null>(null);
   const [name, setName] = useState('');
   const [scope, setScope] = useState<Set<string>>(new Set());
+  const [may, setMay] = useState<Set<KeyPermission>>(new Set(defaultKeyPermissions));
+  const [mayProblem, setMayProblem] = useState<string | undefined>(undefined);
   const [app, setApp] = useState('');
   const [origins, setOrigins] = useState('');
   const [problem, setProblem] = useState<string | undefined>(undefined);
@@ -57,7 +96,7 @@ export default function KeysPage() {
   const make = useMutation({
     mutationFn: async () => {
       if (making === 'key') {
-        const made = (await api.POST('/api/v1/workspaces/{workspace}/keys', { params: { path: { workspace: ws } }, body: { name: name.trim(), apps: [...scope] } })).data!;
+        const made = (await api.POST('/api/v1/workspaces/{workspace}/keys', { params: { path: { workspace: ws } }, body: { name: name.trim(), apps: [...scope], permissions: keyPermissions.filter((p) => may.has(p)) } })).data!;
         return { title: t('settings.keysPage.newKey'), value: made.value, area: 'keys' as const };
       }
       const list = origins.split(/[\n,]/).map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
@@ -66,7 +105,8 @@ export default function KeysPage() {
     },
     onSuccess: (made) => { setSecret({ title: made.title, value: made.value }); void client.invalidateQueries({ queryKey: key(ws, made.area) }); },
   });
-  const open = (kind: 'key' | 'token') => { setName(''); setScope(new Set()); setApp(apps.data?.items.find((a) => a.kind === 'chat')?.id ?? ''); setOrigins(''); setProblem(undefined); setMaking(kind); };
+  const permissionText = (name: string) => { const known = asKeyPermission(name); return known ? t(permissionShort[known]) : name; };
+  const open = (kind: 'key' | 'token') => { setName(''); setScope(new Set()); setMay(new Set(defaultKeyPermissions)); setMayProblem(undefined); setApp(apps.data?.items.find((a) => a.kind === 'chat')?.id ?? ''); setOrigins(''); setProblem(undefined); setMaking(kind); };
 
   return (
     <div className={styles.grid}>
@@ -82,7 +122,8 @@ export default function KeysPage() {
                 <span>
                   <Text weight="semibold">{k.name}</Text> {isStale(k, now) && <Badge appearance="tint" color="warning">{t('settings.keysPage.stale')}</Badge>}
                   <Caption1 block className={styles.muted}>
-                    {[`${k.prefix}…`, (k.apps ?? []).length > 0 ? t('settings.keysPage.scopeApps', { apps: (k.apps ?? []).map(appName).join(', ') }) : t('settings.keysPage.scopeWorkspace'),
+                    {[`${k.prefix}…`, t('settings.keysPage.mayDo', { permissions: permissionsOf(k).map(permissionText).join(', ') }),
+                      (k.apps ?? []).length > 0 ? t('settings.keysPage.scopeApps', { apps: (k.apps ?? []).map(appName).join(', ') }) : t('settings.keysPage.scopeWorkspace'),
                       k.lastUsedAt ? t('settings.keysPage.lastUsed', { when: formatRelative(k.lastUsedAt) }) : t('settings.keysPage.neverUsed'),
                       k.expiresAt ? t('settings.keysPage.expires', { when: formatDate(k.expiresAt) }) : t('settings.keysPage.noExpiry')].join(' · ')}
                   </Caption1>
@@ -116,18 +157,44 @@ export default function KeysPage() {
             const list = origins.split(/[\n,]/).map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
             if (list.length === 0 || list.some((o) => !origin.test(o))) { setProblem(t('settings.keysPage.originsInvalid')); return false; }
           }
-          await make.mutateAsync();
+          // A key that named no permission would get the default scope, not none: one is chosen here.
+          if (making === 'key' && may.size === 0) { setMayProblem(t('settings.keysPage.permissionNeeded')); return false; }
+          try {
+            await make.mutateAsync();
+          } catch (error) {
+            if (making !== 'key') throw error;
+            // A name the server does not know is the permissions' problem; so is one the maker's own role does not hold, which the server names.
+            const unknown = fieldProblems(error).find((p) => p.field === 'permissions');
+            const beyond = isApiError(error, 'studio.auth.forbidden') ? error.problem.details?.permission : undefined;
+            if (!unknown && !beyond) throw error;
+            setMayProblem(unknown?.message ?? t('settings.keysPage.permissionBeyond', { permission: permissionText(beyond!) }));
+            return false;
+          }
           return true;
         }}>
         <Field label={t('settings.keysPage.name')} required><Input value={name} onChange={(_, d) => setName(d.value)} /></Field>
         {making === 'key' ? (
-          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend><Text weight="semibold">{t('settings.keysPage.scope')}</Text></legend>
-            <Caption1 block>{t('settings.keysPage.scopeHint')}</Caption1>
-            {(apps.data?.items ?? []).map((a) => (
-              <Checkbox key={a.id} label={a.name} checked={scope.has(a.id)} onChange={(_, d) => setScope((s) => { const n = new Set(s); if (d.checked === true) n.add(a.id); else n.delete(a.id); return n; })} />
-            ))}
-          </fieldset>
+          <>
+            <fieldset style={{ border: 0, padding: 0, margin: 0 }} aria-describedby="key-permissions-hint">
+              <legend><Text weight="semibold">{t('settings.keysPage.permissions')}</Text></legend>
+              <Caption1 block id="key-permissions-hint">{t('settings.keysPage.permissionsHint')}</Caption1>
+              {keyPermissions.map((p) => (
+                <div key={p}>
+                  <Checkbox checked={may.has(p)} label={t(permissionLabel[p])} aria-describedby={`key-permission-${p}`}
+                    onChange={(_, d) => { setMayProblem(undefined); setMay((s) => { const n = new Set(s); if (d.checked === true) n.add(p); else n.delete(p); return n; }); }} />
+                  <Caption1 block id={`key-permission-${p}`} className={styles.hint}>{t(permissionHint[p])}</Caption1>
+                </div>
+              ))}
+              {mayProblem && <Text role="alert" block>{mayProblem}</Text>}
+            </fieldset>
+            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend><Text weight="semibold">{t('settings.keysPage.scope')}</Text></legend>
+              <Caption1 block>{t('settings.keysPage.scopeHint')}</Caption1>
+              {(apps.data?.items ?? []).map((a) => (
+                <Checkbox key={a.id} label={a.name} checked={scope.has(a.id)} onChange={(_, d) => setScope((s) => { const n = new Set(s); if (d.checked === true) n.add(a.id); else n.delete(a.id); return n; })} />
+              ))}
+            </fieldset>
+          </>
         ) : (
           <>
             <Field label={t('settings.keysPage.app')}>

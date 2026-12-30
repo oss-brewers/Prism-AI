@@ -79,7 +79,44 @@ public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext
     /// deployment's (<c>studio.policy.exceeds_deployment</c>, each rule named), or when <paramref name="expectedVersion"/> is stale.</summary>
     public async Task<Result<PolicyView>> PutAsync(WorkspacePolicy? policy, int? expectedVersion, CancellationToken ct)
     {
-        if (workspace.Principal is not { } principal || !workspace.Holds(Permission.ManagePolicy))
+        if (Check(policy) is { } refused)
+        {
+            return refused;
+        }
+
+        // The check refuses a missing policy and a caller who is no person.
+        ArgumentNullException.ThrowIfNull(policy);
+        var principal = workspace.RequirePrincipal();
+
+        var (before, _) = await store.GetWorkspacePolicyAsync(ct);
+        var saved = await store.SaveAsync(principal.Workspace, policy, expectedVersion, principal.Subject, time.GetUtcNow(), ct);
+        if (saved.IsFailure)
+        {
+            return saved.Error!;
+        }
+
+        // The record of the change: the version and a JSON Patch of the policy, which holds no secret (L08, section 7; T4.8).
+        var (actorKind, actorId) = Infrastructure.Audit.AuditActors.Of(principal);
+        var patch = PolicyPatch.Diff(System.Text.Json.JsonSerializer.SerializeToNode(before, PolicyJson.Options), System.Text.Json.JsonSerializer.SerializeToNode(policy, PolicyJson.Options));
+        await audit.RecordAsync(principal.Workspace, new AuditEntry(actorKind, actorId, "studio.policy.changed", "workspace", principal.Workspace.Value, "success", time.GetUtcNow())
+        {
+            Details = new Dictionary<string, string> { ["version"] = saved.Value.ToString(CultureInfo.InvariantCulture), ["patch"] = patch.ToJsonString() },
+        }, ct);
+
+        // The components are told after the commit; one that fails is left to the retry, and the view says it is not yet in effect (T4.6).
+        foreach (var trigger in triggers)
+        {
+            await trigger.ApplyAsync(principal.Workspace, Lifecycle.ProjectionVersions.PolicyTargets, ct);
+        }
+
+        return await GetAsync(ct);
+    }
+
+    /// <summary>Why the caller may not save a policy, without saving it: who they are, the policy's own rules and the deployment's ceiling, as
+    /// <see cref="PutAsync"/> refuses them. Null when it would be saved, unless another change comes first.</summary>
+    public Error? Check(WorkspacePolicy? policy)
+    {
+        if (workspace.Principal is null || !workspace.Holds(Permission.ManagePolicy))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner changes the workspace's policy.");
         }
@@ -104,28 +141,7 @@ public sealed class PolicyService(PostgreSqlPolicyStore store, IWorkspaceContext
             };
         }
 
-        var (before, _) = await store.GetWorkspacePolicyAsync(ct);
-        var saved = await store.SaveAsync(principal.Workspace, policy, expectedVersion, principal.Subject, time.GetUtcNow(), ct);
-        if (saved.IsFailure)
-        {
-            return saved.Error!;
-        }
-
-        // The record of the change: the version and a JSON Patch of the policy, which holds no secret (L08, section 7; T4.8).
-        var (actorKind, actorId) = Infrastructure.Audit.AuditActors.Of(principal);
-        var patch = PolicyPatch.Diff(System.Text.Json.JsonSerializer.SerializeToNode(before, PolicyJson.Options), System.Text.Json.JsonSerializer.SerializeToNode(policy, PolicyJson.Options));
-        await audit.RecordAsync(principal.Workspace, new AuditEntry(actorKind, actorId, "studio.policy.changed", "workspace", principal.Workspace.Value, "success", time.GetUtcNow())
-        {
-            Details = new Dictionary<string, string> { ["version"] = saved.Value.ToString(CultureInfo.InvariantCulture), ["patch"] = patch.ToJsonString() },
-        }, ct);
-
-        // The components are told after the commit; one that fails is left to the retry, and the view says it is not yet in effect (T4.6).
-        foreach (var trigger in triggers)
-        {
-            await trigger.ApplyAsync(principal.Workspace, Lifecycle.ProjectionVersions.PolicyTargets, ct);
-        }
-
-        return await GetAsync(ct);
+        return null;
     }
 
     /// <summary>Every version, newest first; administrators and the owner only.</summary>

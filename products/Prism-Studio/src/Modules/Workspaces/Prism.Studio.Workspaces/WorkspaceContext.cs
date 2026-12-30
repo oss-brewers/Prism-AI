@@ -25,6 +25,12 @@ public sealed class WorkspaceContext : IWorkspaceContext
     /// <inheritdoc />
     public IReadOnlyList<Guid> KeyApps => _current.Value?.KeyApps ?? [];
 
+    /// <inheritdoc />
+    public IReadOnlySet<Permission> KeyPermissions =>
+        _current.Value is { Principal: { Kind: PrincipalKind.Service } principal } frame && principal.Subject.StartsWith("key:", StringComparison.Ordinal)
+            ? frame.KeyPermissions ?? KeyScopes.Default
+            : KeyScopes.None;
+
     /// <summary>Opens the scope. Dispose it to close it; scopes close in the reverse order of opening. A person given with a role takes the
     /// role's permissions in every component when given none (<see cref="PermissionMap"/>), and carries the role as the group
     /// <c>role:&lt;role&gt;</c> (<see cref="WorkspaceRoles.ToGroup"/>), by which an approval assigned to the role is decided here and in the
@@ -32,8 +38,12 @@ public sealed class WorkspaceContext : IWorkspaceContext
     /// <exception cref="InvalidOperationException">A scope of another workspace is open and no system scope is.</exception>
     public static IDisposable Begin(Principal principal, WorkspaceRole? role = null) => Begin(principal, role, []);
 
-    /// <summary>Opens the scope of a key, with the apps it is scoped to.</summary>
-    public static IDisposable Begin(Principal principal, WorkspaceRole? role, IReadOnlyList<Guid> keyApps)
+    /// <summary>Opens the scope of a key, with the apps it is scoped to and the default permissions of a key (<see cref="KeyScopes.Default"/>).</summary>
+    public static IDisposable Begin(Principal principal, WorkspaceRole? role, IReadOnlyList<Guid> keyApps) => Begin(principal, role, keyApps, keyPermissions: null);
+
+    /// <summary>Opens the scope of a key, with the apps it is scoped to and what its scope lets it do; the default permissions of a key when
+    /// none are given.</summary>
+    public static IDisposable Begin(Principal principal, WorkspaceRole? role, IReadOnlyList<Guid> keyApps, IReadOnlySet<Permission>? keyPermissions)
     {
         ArgumentNullException.ThrowIfNull(keyApps);
         ArgumentNullException.ThrowIfNull(principal);
@@ -53,7 +63,7 @@ public sealed class WorkspaceContext : IWorkspaceContext
 
         var store = WorkspaceScope.Begin(principal.Workspace, role: role);
         var parent = _current.Value;
-        var frame = new Frame(principal, role, keyApps, parent);
+        var frame = new Frame(principal, role, keyApps, parent) { KeyPermissions = keyPermissions };
         _current.Value = frame;
         Activity.Current?.SetTag(TenantAttribute, principal.Workspace.Value);
         return new Scope(frame, store);
@@ -67,7 +77,10 @@ public sealed class WorkspaceContext : IWorkspaceContext
         return role is { } r ? [.. own, r.ToGroup()] : [.. own];
     }
 
-    private sealed record Frame(Principal Principal, WorkspaceRole? Role, IReadOnlyList<Guid> KeyApps, Frame? Parent);
+    private sealed record Frame(Principal Principal, WorkspaceRole? Role, IReadOnlyList<Guid> KeyApps, Frame? Parent)
+    {
+        public IReadOnlySet<Permission>? KeyPermissions { get; init; }
+    }
 
     private sealed class Scope(Frame frame, IDisposable store) : IDisposable
     {

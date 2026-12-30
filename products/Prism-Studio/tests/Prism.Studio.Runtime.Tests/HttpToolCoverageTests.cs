@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Prism.Agents.Tools;
+using Prism.Studio.Extensions;
 using Prism.Studio.Runtime.Tools;
 
 namespace Prism.Studio.Runtime.Tests;
@@ -67,6 +68,34 @@ public sealed class HttpToolCoverageTests(NodeHttpStub stub) : IClassFixture<Nod
         var answer = await Http.CallAsync(tool, new { }, activation);
 
         answer.GetProperty("idempotency").GetString().Should().HaveLength(32);
+    }
+
+    [Fact]
+    public async Task A_host_the_workspaces_policy_does_not_allow_is_refused_before_anything_is_sent()
+    {
+        var asked = new List<(WorkspaceId Workspace, string Host)>();
+        ToolActivation Activation(bool allows) => new(new WorkspaceId("acme"),
+            new ServiceCollection().AddSingleton<Prism.Studio.Runtime.Flows.IFlowHostPolicy>(new RecordingHosts(asked, allows)).BuildServiceProvider());
+        var tool = Http.Tool(new { method = "GET", url = Url("/echo"), query = new Dictionary<string, object> { ["who"] = "{who}" } }, parameters: Parameters("who"));
+
+        var refused = await FluentActions.Awaiting(() => Http.CallAsync(tool, new { who = "ann" }, Activation(allows: false))).Should().ThrowAsync<ToolException>();
+
+        refused.Which.Code.Should().Be("http.blocked", "a host the policy refuses is answered as an address the outbound guard blocks");
+        refused.Which.Message.Should().Contain(stub.Address.Host);
+        asked.Should().Equal((new WorkspaceId("acme"), stub.Address.Host));
+
+        // The same call where the policy allows the host goes through; and a host that answers no policy question is asked nothing.
+        (await Http.CallAsync(tool, new { who = "ann" }, Activation(allows: true))).GetProperty("query").GetProperty("who").GetString().Should().Be("ann");
+        (await Http.CallAsync(tool, new { who = "ann" })).GetProperty("query").GetProperty("who").GetString().Should().Be("ann");
+    }
+
+    private sealed class RecordingHosts(List<(WorkspaceId Workspace, string Host)> asked, bool allows) : Prism.Studio.Runtime.Flows.IFlowHostPolicy
+    {
+        public ValueTask<bool> AllowsAsync(WorkspaceId workspace, string host, CancellationToken ct)
+        {
+            asked.Add((workspace, host));
+            return ValueTask.FromResult(allows);
+        }
     }
 
     [Fact]

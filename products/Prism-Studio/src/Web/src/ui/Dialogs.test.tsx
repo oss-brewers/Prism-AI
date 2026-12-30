@@ -42,7 +42,7 @@ describe('ConfirmDialog', () => {
     const { user } = renderUi(<Opener onConfirm={() => Promise.reject(new ApiError({ status: 409, code: 'studio.catalogue.in_use', title: 'In use', retryable: false }))} />);
     await user.click(screen.getByRole('button', { name: 'Revoke' }));
     await user.click(await screen.findByRole('button', { name: 'Revoke key' }));
-    expect(await screen.findByText("A live version uses this, so it can't be deleted.")).toBeInTheDocument();
+    expect(await screen.findByText("This is still in use, so it can't be deleted.")).toBeInTheDocument();
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   });
 

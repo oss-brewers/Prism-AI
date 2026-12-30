@@ -39,6 +39,7 @@ public static class IdentityModule
         services.AddSingleton<RegistrationPolicy>();
         services.TryAddSingleton<Contracts.IRegistrationInvitations, NoInvitations>();
         services.TryAddSingleton<Contracts.IUserWorkspaces, NoUserWorkspaces>();
+        services.TryAddSingleton<Contracts.IAccountWorkspaces, NoAccountWorkspaces>();
         services.AddScoped<Contracts.IUserDirectory, UserDirectory>();
         services.AddSingleton<Contracts.IInvitationMail, InvitationMail>();
         services.AddScoped<Contracts.IInboxMail, InboxMail>();
@@ -71,6 +72,10 @@ public static class IdentityModule
         services.AddModulePasskeys();
         services.AddScoped<ScimUserService>();
         services.AddScoped<ScimGroupService>();
+        services.AddScoped<AccountAdministration>();
+
+        // The end of an account's deletion: its row erased once the person is erased in their workspaces (T11.6).
+        services.TryAddSingleton<Contracts.IDeletedAccounts, AccountErasure>();
         services.AddHttpContextAccessor();
         services.AddEndpointModule<IdentityEndpointModule>();
 
@@ -115,7 +120,8 @@ public static class IdentityModule
         return services;
     }
 
-    /// <summary>Maps <c>/api/v1/auth/*</c>, <c>/api/v1/me</c>, <c>/api/v1/me/mfa</c> and <c>/scim/v2/*</c>.</summary>
+    /// <summary>Maps <c>/api/v1/auth/*</c>, <c>/api/v1/me</c>, <c>/api/v1/me/mfa</c>, <c>/scim/v2/*</c> and the operator's <c>/api/v1/admin/users</c>,
+    /// <c>/admin/groups</c> and <c>/admin/scim</c>.</summary>
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
@@ -132,6 +138,7 @@ internal sealed class IdentityEndpointModule : IEndpointModule
         AuthEndpoints.Map(endpoints);
         MfaEndpoints.Map(endpoints);
         ScimEndpoints.Map(endpoints);
+        AccountAdministrationEndpoints.Map(endpoints);
     }
 }
 

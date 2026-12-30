@@ -27,6 +27,26 @@ public sealed record SecretView(string Name, string Kind, int Version, DateTimeO
 
     /// <summary>When its value last changed.</summary>
     public DateTimeOffset? UpdatedAt { get; init; }
+
+    /// <summary>What keeps the secret for itself, when Studio made it for an app's webhook, an outbound webhook or a channel that still exists;
+    /// absent for a secret a person wrote. A managed secret is written, rotated and deleted where its owner is, never through the secrets'
+    /// routes.</summary>
+    public SecretManager? ManagedBy { get; init; }
+}
+
+/// <summary>What keeps a secret for itself (L08, section 5): the webhook of an app, an outbound webhook of the workspace, or a channel.</summary>
+/// <param name="Kind"><c>webhook</c>, <c>webhook_subscription</c> or <c>channel</c>.</param>
+/// <param name="Id">Its identifier: the app's for a webhook, the subscription's, the channel's.</param>
+public sealed record SecretManager(string Kind, string Id)
+{
+    /// <summary>The kinds.</summary>
+    public const string Webhook = "webhook", WebhookSubscription = "webhook_subscription", Channel = "channel";
+
+    /// <summary>A name for people: the app's for a webhook, the subscription's description when it has one, the channel's.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>The app a webhook or a channel belongs to.</summary>
+    public Guid? App { get; init; }
 }
 
 /// <summary>The body of <c>PUT /secrets/{name}</c>.</summary>
@@ -71,8 +91,31 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
             return Invalid("expiresAt", "A key expires in the future.");
         }
 
+        // The scope's permissions (L08, section 1.2), kept by their names: each is a permission, and none is more than its maker's role holds.
+        var scope = new List<string>();
+        foreach (var named in body.Permissions ?? [])
+        {
+            if (!KeyScopes.TryParse(named, out var permission))
+            {
+                return Invalid("permissions", $"'{named}' is not a permission of a key's scope. The permissions are {string.Join(", ", KeyScopes.Names)}.");
+            }
+
+            if (workspace.Role is not { } role || !RolePermissions.Of(role).Contains(permission))
+            {
+                return StudioErrors.Create(StudioErrors.AuthForbidden, $"A key's scope holds no more than its maker may do, and the maker's role does not hold {KeyScopes.NameOf(permission)}.") with
+                {
+                    Details = new Dictionary<string, string> { ["permission"] = KeyScopes.NameOf(permission) },
+                };
+            }
+
+            if (!scope.Contains(KeyScopes.NameOf(permission)))
+            {
+                scope.Add(KeyScopes.NameOf(permission));
+            }
+        }
+
         var principal = workspace.RequirePrincipal();
-        var made = await store.CreateKeyAsync(principal.Workspace, name, body.Permissions ?? [], body.Apps ?? [], body.ExpiresAt, principal.Subject, ct);
+        var made = await store.CreateKeyAsync(principal.Workspace, name, scope, body.Apps ?? [], body.ExpiresAt, principal.Subject, ct);
         await AuditAsync("studio.key.created", "api_key", made.Credential.Prefix, new() { ["prefix"] = made.Credential.Prefix, ["scope"] = string.Join(' ', made.Credential.Permissions) }, ct);
         return made;
     }
@@ -184,6 +227,11 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
         }
 
         var principal = workspace.RequirePrincipal();
+        if (await ListSecretsCoreAsync(principal.Workspace, ct, name) is [{ ManagedBy: { } manager }, ..])
+        {
+            return Managed(name, manager, "its value changes there");
+        }
+
         var now = time.GetUtcNow();
         bool created;
         await using (var tx = await source.BeginForAsync(principal.Workspace, ct))
@@ -213,7 +261,8 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
     public async Task<Result<IReadOnlyList<SecretView>>> ListSecretsAsync(CancellationToken ct) =>
         Creator() is { } refused ? refused : Result.Success(await ListSecretsCoreAsync(workspace.RequireWorkspace(), ct));
 
-    /// <summary>Deletes a secret; a tool credential that names it stops it.</summary>
+    /// <summary>Deletes a secret; a tool credential that names it stops it, and so does the webhook, the outbound webhook or the channel that
+    /// keeps it for itself, while that exists.</summary>
     public async Task<Result<bool>> DeleteSecretAsync(string name, CancellationToken ct)
     {
         if (Catalogue() is { } refused)
@@ -222,6 +271,11 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
         }
 
         var ws = workspace.RequireWorkspace();
+        if (await ListSecretsCoreAsync(ws, ct, name) is [{ ManagedBy: { } manager }, ..])
+        {
+            return Managed(name, manager, "it is deleted with it");
+        }
+
         foreach (var writer in writers.Where(w => w.CanWrite))
         {
             await writer.DeleteAsync(ws, name, ct);
@@ -249,11 +303,32 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
         return true;
     }
 
-    private async Task<IReadOnlyList<SecretView>> ListSecretsCoreAsync(WorkspaceId ws, CancellationToken ct)
+    // The secrets, or the one of a name, each with what keeps it for itself: a secret a trigger or a channel made is named by its row (the
+    // current secret, or the one before a rotation while both sign), so that it is marked exactly while its owner exists.
+    private async Task<IReadOnlyList<SecretView>> ListSecretsCoreAsync(WorkspaceId ws, CancellationToken ct, string? only = null)
     {
         await using var tx = await source.BeginForAsync(ws, ct);
-        await using var read = tx.Command("SELECT name, kind, version, created_at, created_by, description, updated_at FROM prism_studio.secrets WHERE workspace_id = @w ORDER BY name");
+        await using var read = tx.Command("""
+            SELECT s.name, s.kind, s.version, s.created_at, s.created_by, s.description, s.updated_at, o.kind, o.id, o.name, o.app
+              FROM prism_studio.secrets s
+              LEFT JOIN LATERAL (
+                    SELECT 'webhook' AS kind, w.app_id::text AS id, a.name AS name, w.app_id AS app
+                      FROM prism_studio.webhooks w JOIN prism_studio.apps a ON a.id = w.app_id
+                     WHERE w.workspace_id = s.workspace_id AND s.name IN (w.secret_name, w.previous_secret_name)
+                    UNION ALL
+                    SELECT 'webhook_subscription', ws.id::text, ws.description, NULL::uuid
+                      FROM prism_studio.webhook_subscriptions ws
+                     WHERE ws.workspace_id = s.workspace_id AND s.name IN (ws.secret_name, ws.previous_secret_name)
+                    UNION ALL
+                    SELECT 'channel', c.id::text, c.name, c.app_id
+                      FROM prism_studio.channels c
+                     WHERE c.workspace_id = s.workspace_id AND c.secret_name = s.name
+                     LIMIT 1) o ON true
+             WHERE s.workspace_id = @w AND (@only::text IS NULL OR s.name = @only)
+             ORDER BY s.name
+            """);
         read.Parameters.AddWithValue("w", ws.Value);
+        read.Parameters.Add(new Npgsql.NpgsqlParameter("only", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)only ?? DBNull.Value });
         await using var reader = await read.ExecuteReaderAsync(ct);
         var secrets = new List<SecretView>();
         while (await reader.ReadAsync(ct))
@@ -262,6 +337,11 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
             {
                 Description = reader.IsDBNull(5) ? null : reader.GetString(5),
                 UpdatedAt = reader.IsDBNull(6) ? null : reader.GetFieldValue<DateTimeOffset>(6),
+                ManagedBy = reader.IsDBNull(7) ? null : new SecretManager(reader.GetString(7), reader.GetString(8))
+                {
+                    Name = reader.IsDBNull(9) ? null : reader.GetString(9),
+                    App = reader.IsDBNull(10) ? null : reader.GetGuid(10),
+                },
             });
         }
 
@@ -277,6 +357,21 @@ public sealed partial class CredentialService(CredentialStore store, StudioDataS
             Details = details,
             TraceId = System.Diagnostics.Activity.Current?.TraceId.ToString(),
         }, ct);
+    }
+
+    // A secret that a webhook, an outbound webhook or a channel keeps for itself is not the secrets' routes' to change (studio.catalogue.in_use).
+    private static Error Managed(string name, SecretManager manager, string where)
+    {
+        var owner = manager.Kind switch
+        {
+            SecretManager.Webhook => $"the webhook of the app '{manager.Name ?? manager.Id}'",
+            SecretManager.WebhookSubscription => $"the outbound webhook {manager.Id}",
+            _ => $"the channel '{manager.Name ?? manager.Id}'",
+        };
+        return StudioErrors.Create(StudioErrors.CatalogueInUse, $"The secret '{name}' belongs to {owner}: {where}.") with
+        {
+            Details = new Dictionary<string, string> { ["managedBy"] = manager.Kind, ["id"] = manager.Id },
+        };
     }
 
     private Error? Keys() => Refused(Permission.ManageKeys, "Only an administrator or the owner manages API keys.");
@@ -449,11 +544,13 @@ public sealed class CredentialEndpoints : IEndpointModule
             .WithName("GetJwks").WithTags("Keys").WithSummary("The public keys that verify Studio's service tokens.").AllowAnonymous();
 
         // The discovery document of the issuer of service tokens (T12.3), so that a component's host validates them by configuration alone: its
-        // bearer scheme's Authority is the design part's address, and it finds the keys above through this document. Not part of Studio's API.
-        endpoints.MapGet(DiscoveryPath, (ServiceTokenOptions options) => Results.Text(new JsonObject
+        // bearer scheme's Authority is the design part's address, and it finds the keys above through this document. The issuer is the public
+        // address the tokens name; the keys are at the address the caller reached, which a component in another container can reach where it
+        // cannot reach the public one (http://localhost:8080 is the component itself there). Not part of Studio's API.
+        endpoints.MapGet(DiscoveryPath, (HttpRequest request, ServiceTokenOptions options) => Results.Text(new JsonObject
         {
             ["issuer"] = options.Issuer,
-            ["jwks_uri"] = options.Issuer.TrimEnd('/') + JwksPath,
+            ["jwks_uri"] = $"{request.Scheme}://{request.Host}{request.PathBase}{JwksPath}",
             ["id_token_signing_alg_values_supported"] = new JsonArray("ES256"),
             ["response_types_supported"] = new JsonArray("token"),
             ["subject_types_supported"] = new JsonArray("public"),

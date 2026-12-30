@@ -35,6 +35,9 @@ public sealed record DeploymentPolicy
 
     /// <summary>Whether a webhook may be unsigned.</summary>
     public bool AllowUnsignedWebhooks { get; init; }
+
+    /// <summary>What every workspace asks of the people who use it: a rule set here holds in every workspace, and none can lift it.</summary>
+    public AccessRules Access { get; init; } = new();
 }
 
 /// <summary>A workspace's policy (L08, section 4.1), stored in <c>workspace_policies</c>.</summary>
@@ -69,6 +72,18 @@ public sealed record WorkspacePolicy
 
     /// <summary>Whether a builder may decide the approvals of their own tests.</summary>
     public bool BuildersMayDecideOwnTests { get; init; } = true;
+
+    /// <summary>What the workspace asks of the people who use it. A policy stored without it asks nothing.</summary>
+    public AccessRules Access { get; init; } = new();
+}
+
+/// <summary>What a workspace asks of the people who use it, beyond their membership. A rule is false where a level does not ask it; it holds
+/// when the deployment or the workspace asks it, so a workspace can add a rule and never lift the deployment's.</summary>
+public sealed record AccessRules
+{
+    /// <summary>Whether a person reaches the workspace only in a session opened with a second factor (an authenticator app's code, a passkey
+    /// or a recovery code). Keys and embed tokens are not people and are not asked.</summary>
+    public bool RequireSecondFactor { get; init; }
 }
 
 /// <summary>The models and connections permitted.</summary>
@@ -232,6 +247,10 @@ public sealed record EffectivePolicy(int Version)
 
     /// <summary>Whether a builder may decide the approvals of their own tests.</summary>
     public bool BuildersMayDecideOwnTests { get; init; } = true;
+
+    /// <summary>Whether a person reaches the workspace only in a session opened with a second factor: the deployment asks it, or the workspace
+    /// does. In the deployment's bounds it is true where the deployment asks it of every workspace, which none can lift.</summary>
+    public bool RequireSecondFactor { get; init; }
 }
 
 /// <summary>The tool risk classes, lowest first.</summary>

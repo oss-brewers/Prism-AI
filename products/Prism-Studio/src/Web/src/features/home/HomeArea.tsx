@@ -19,6 +19,7 @@ import { Badge, Button, Card, CardHeader, Field, Input, makeStyles, Subtitle1, T
 import { StatusBadge } from '@/ui/StatusBadge';
 import { EmptyState, Loadable } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { isWorkspaceTemplate, RemoveTemplateButton, RemoveTemplateDialog, WorkspaceTemplateBadge } from '@/forms/GalleryTemplates';
 import { mappingOf, TemplateShortForm } from '@/forms/TemplateShortForm';
 
 const useStyles = makeStyles({
@@ -216,7 +217,7 @@ function MyApps({ workspace }: { workspace: string }) {
   );
 }
 
-function Gallery({ workspace, canBuild }: { workspace: string; canBuild: boolean }) {
+function Gallery({ workspace, canBuild, canManage }: { workspace: string; canBuild: boolean; canManage: boolean }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const navigate = useNavigate();
@@ -226,6 +227,7 @@ function Gallery({ workspace, canBuild }: { workspace: string; canBuild: boolean
   const [name, setName] = useState('');
   const [model, setModel] = useState('');
   const [binding, setBinding] = useState('');
+  const [removing, setRemoving] = useState<GalleryTemplate | null>(null);
   return (
     <section className={styles.section} aria-labelledby="gallery-heading">
       <Subtitle1 as="h2" id="gallery-heading">{t('home.gallery.title')}</Subtitle1>
@@ -235,15 +237,18 @@ function Gallery({ workspace, canBuild }: { workspace: string; canBuild: boolean
             {page.items.map((template) => (
               <li key={template.id}>
                 <Card className={styles.card}>
-                  <DesignKindLabel kind={template.kind} />
+                  <span><DesignKindLabel kind={template.kind} /> <WorkspaceTemplateBadge template={template} /></span>
                   <Text weight="semibold">{template.name}</Text>
                   <Text size={200} className={styles.muted}>{template.description}</Text>
-                  {canBuild && (
+                  {(canBuild || (canManage && isWorkspaceTemplate(template))) && (
                     <span>
-                      <Button icon={<SparkleRegular />} onClick={() => { setName(template.name); setModel(''); setBinding(''); setChosen(template); }}
-                        aria-label={t('home.gallery.useNamed', { name: template.name })}>
-                        {t('home.gallery.use')}
-                      </Button>
+                      {canBuild && (
+                        <Button icon={<SparkleRegular />} onClick={() => { setName(template.name); setModel(''); setBinding(''); setChosen(template); }}
+                          aria-label={t('home.gallery.useNamed', { name: template.name })}>
+                          {t('home.gallery.use')}
+                        </Button>
+                      )}
+                      {canManage && isWorkspaceTemplate(template) && <RemoveTemplateButton template={template} onRemove={setRemoving} />}
                     </span>
                   )}
                 </Card>
@@ -265,6 +270,7 @@ function Gallery({ workspace, canBuild }: { workspace: string; canBuild: boolean
         </Field>
         <TemplateShortForm workspace={workspace} template={chosen} model={model} binding={binding} onModel={setModel} onBinding={setBinding} />
       </FormDialog>
+      <RemoveTemplateDialog workspace={workspace} template={removing} onClose={() => setRemoving(null)} />
     </section>
   );
 }
@@ -275,6 +281,7 @@ export default function HomeArea() {
   const me = useSignedIn();
   const workspace = useRequiredWorkspace();
   const canBuild = atLeast(workspace.role, 'builder');
+  const canManage = atLeast(workspace.role, 'admin');
   const first = me.name.split(' ')[0] ?? me.name;
   return (
     <Page title={t('area.home.title')}>
@@ -284,7 +291,7 @@ export default function HomeArea() {
         <WaitingForMe workspace={workspace.slug} />
         <Recent workspace={workspace.slug} />
         <MyApps workspace={workspace.slug} />
-        <Gallery workspace={workspace.slug} canBuild={canBuild} />
+        <Gallery workspace={workspace.slug} canBuild={canBuild} canManage={canManage} />
       </div>
     </Page>
   );

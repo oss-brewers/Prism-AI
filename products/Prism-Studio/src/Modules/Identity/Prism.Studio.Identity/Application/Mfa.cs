@@ -211,8 +211,9 @@ internal sealed class MfaService(
         return new MfaEnrolmentResponse(codes);
     }
 
-    /// <summary>Removes the authenticator app; with no passkey left, the recovery codes go too.</summary>
-    public async Task<Kernel.Result<bool>> DisableTotpAsync(UserId id, CancellationToken cancellationToken)
+    /// <summary>Removes the authenticator app; with no passkey left, the recovery codes go too, and the account's other sessions end
+    /// (<see cref="LastRemovedAsync"/>). The value says whether a second factor is left.</summary>
+    public async Task<Kernel.Result<bool>> DisableTotpAsync(UserId id, CancellationToken cancellationToken, string? keepSession = null)
     {
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         if (user is null)
@@ -220,10 +221,17 @@ internal sealed class MfaService(
             return IdentityErrors.UserNotFound;
         }
 
+        var had = user.Mfa.TotpEnabled;
         var references = user.DisableTotp();
-        if (!await context.Passkeys.AnyAsync(passkey => passkey.UserId == id, cancellationToken).ConfigureAwait(false))
+        var left = await context.Passkeys.AnyAsync(passkey => passkey.UserId == id, cancellationToken).ConfigureAwait(false);
+        if (!left)
         {
-            user.IssueRecoveryCodes([], timeProvider.GetUtcNow());
+            var now = timeProvider.GetUtcNow();
+            user.IssueRecoveryCodes([], now);
+            if (had)
+            {
+                await LastRemovedAsync(user, now, keepSession, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         var saved = await unit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -233,7 +241,7 @@ internal sealed class MfaService(
         }
 
         await DeleteSecretsAsync(references, cancellationToken).ConfigureAwait(false);
-        return true;
+        return left;
     }
 
     /// <summary>New recovery codes, which replace the earlier ones; only for a user with a second factor.</summary>
@@ -305,8 +313,9 @@ internal sealed class MfaService(
         return saved.IsFailure ? saved.Error : new MfaEnrolmentResponse(codes, Response(passkey));
     }
 
-    /// <summary>Removes a passkey; with no second factor left, the recovery codes go too.</summary>
-    public async Task<Kernel.Result<bool>> RemovePasskeyAsync(UserId id, Guid passkeyId, CancellationToken cancellationToken)
+    /// <summary>Removes a passkey; with no second factor left, the recovery codes go too, and the account's other sessions end
+    /// (<see cref="LastRemovedAsync"/>). The value says whether a second factor is left.</summary>
+    public async Task<Kernel.Result<bool>> RemovePasskeyAsync(UserId id, Guid passkeyId, CancellationToken cancellationToken, string? keepSession = null)
     {
         var user = await LoadAsync(id, cancellationToken).ConfigureAwait(false);
         var passkey = await context.Passkeys.SingleOrDefaultAsync(candidate => candidate.Id == passkeyId && candidate.UserId == id, cancellationToken).ConfigureAwait(false);
@@ -316,13 +325,16 @@ internal sealed class MfaService(
         }
 
         context.Passkeys.Remove(passkey);
-        if (!user.Mfa.TotpEnabled && !await context.Passkeys.AnyAsync(candidate => candidate.UserId == id && candidate.Id != passkeyId, cancellationToken).ConfigureAwait(false))
+        var left = user.Mfa.TotpEnabled || await context.Passkeys.AnyAsync(candidate => candidate.UserId == id && candidate.Id != passkeyId, cancellationToken).ConfigureAwait(false);
+        if (!left)
         {
-            user.IssueRecoveryCodes([], timeProvider.GetUtcNow());
+            var now = timeProvider.GetUtcNow();
+            user.IssueRecoveryCodes([], now);
+            await LastRemovedAsync(user, now, keepSession, cancellationToken).ConfigureAwait(false);
         }
 
         var saved = await unit.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return saved.IsFailure ? saved.Error : true;
+        return saved.IsFailure ? saved.Error : left;
     }
 
     /// <summary>
@@ -530,6 +542,17 @@ internal sealed class MfaService(
         }
 
         return codes;
+    }
+
+    // The last second factor gone: every other session of the account ends, as each was opened with a second factor the account no longer
+    // has, and a workspace whose policy asks for one would go on admitting it. The session it was removed in stays, and the caller marks it
+    // as having none.
+    private async Task LastRemovedAsync(User user, DateTimeOffset now, string? keepSession, CancellationToken cancellationToken)
+    {
+        await foreach (var session in context.Sessions.Where(session => session.UserId == user.Id && session.RevokedAt == null && session.Id != keepSession).AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            session.Revoke(now);
+        }
     }
 
     private async Task<IReadOnlyList<PasskeyResponse>> PasskeysOfAsync(UserId id, CancellationToken cancellationToken) =>

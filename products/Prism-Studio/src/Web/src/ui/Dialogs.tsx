@@ -4,7 +4,7 @@
 import {
   Button, Checkbox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Input, makeStyles, Text, tokens,
 } from '@fluentui/react-components';
-import { CopyRegular } from '@fluentui/react-icons';
+import { ArrowDownloadRegular, CopyRegular } from '@fluentui/react-icons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErrorState } from './States';
@@ -186,9 +186,23 @@ export interface OneTimeSecretDialogProps {
   /** The value, shown once. It lives in this dialog's props alone; the caller drops it on close. */
   value: string;
   onClose: () => void;
+  /** Offers Download beside Copy: the file's name and its text (recovery codes one to a line, say). */
+  download?: { fileName: string; text: string };
+  /** What goes with the value and is as hard to find again: the address to give with it, the snippet that carries it. */
+  children?: ReactNode;
 }
 
-export function OneTimeSecretDialog({ open, title, value, onClose }: OneTimeSecretDialogProps) {
+/** Saves a text as a file of the browser's downloads. */
+function saveText(fileName: string, text: string) {
+  if (typeof URL.createObjectURL !== 'function') return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+export function OneTimeSecretDialog({ open, title, value, onClose, download, children }: OneTimeSecretDialogProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const [copied, setCopied] = useState(false);
@@ -215,7 +229,11 @@ export function OneTimeSecretDialog({ open, title, value, onClose }: OneTimeSecr
               }}>
                 {copied ? t('common.copied') : t('common.copy')}
               </Button>
+              {download !== undefined && (
+                <Button icon={<ArrowDownloadRegular />} onClick={() => saveText(download.fileName, download.text)}>{t('dialog.secret.download')}</Button>
+              )}
             </div>
+            {children}
             <Checkbox checked={acknowledged} onChange={(_, d) => setAcknowledged(d.checked === true)} label={t('dialog.secret.acknowledge')} />
           </DialogContent>
           <DialogActions>
@@ -283,16 +301,18 @@ export interface WideDialogProps {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  /** `medium` for a list with a short form (who a thing is shared with); `wide`, the default, for an editor with a pane beside it. */
+  size?: 'wide' | 'medium';
 }
 
-/** A wide working dialog (an editor with a pane beside it): no verb, only Close; what it changes is changed as it is typed. */
-export function WideDialog({ open, title, children, onClose }: WideDialogProps) {
+/** A working dialog (an editor with a pane beside it, a list changed in place): no verb, only Close; what it changes is changed as it is typed. */
+export function WideDialog({ open, title, children, onClose, size = 'wide' }: WideDialogProps) {
   const { t } = useTranslation();
   const styles = useStyles();
   const focusRef = useDialogFocus(open);
   return (
     <Dialog open={open} onOpenChange={(_, d) => { if (!d.open) onClose(); }}>
-      <DialogSurface ref={focusRef} style={{ maxWidth: 'min(1200px, 96vw)', width: '96vw' }}>
+      <DialogSurface ref={focusRef} style={size === 'medium' ? { maxWidth: 'min(720px, 96vw)', width: '96vw' } : { maxWidth: 'min(1200px, 96vw)', width: '96vw' }}>
         <DialogBody>
           <DialogTitle>{title}</DialogTitle>
           <DialogContent className={styles.content}>{children}</DialogContent>

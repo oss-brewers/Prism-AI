@@ -76,6 +76,14 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
                     return;
                 }
 
+                // A key holds no role (L08, section 2, step 3): only an active workspace serves it, where a suspended one still lets an
+                // administrator read. The answer is the one a member's session gets.
+                if (ClosedToKeys(resolved.Value.WorkspaceState) is { } closedToKey)
+                {
+                    await RefuseAsync(context, closedToKey);
+                    return;
+                }
+
                 // A key's requests are limited across the instances (L08, section 6; T4.8).
                 if (resolved.Value.Principal.Subject.StartsWith("key:", StringComparison.Ordinal)
                     && context.RequestServices.GetService(typeof(Infrastructure.Limits.IRateLimiter)) is Infrastructure.Limits.IRateLimiter limiter)
@@ -88,7 +96,9 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
                     }
                 }
 
-                using (WorkspaceContext.Begin(resolved.Value.Principal, role: null, resolved.Value.Apps))
+                // The key's scope goes with the request (L08, section 1.2): the gate of the workspace's routes (KeyRouteGate) lets it reach
+                // only the routes open to keys whose permission its scope holds.
+                using (WorkspaceContext.Begin(resolved.Value.Principal, role: null, resolved.Value.Apps, resolved.Value.EffectivePermissions))
                 {
                     await next(context);
                 }
@@ -152,6 +162,17 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
             return;
         }
 
+        // The policy in force may let a person in only with a second factor (the deployment's rule, or the workspace's own): a session opened
+        // without one is refused on every route of the workspace, and the routes of the account, where one is set up, are not the
+        // workspace's. The policy is read only for such a session. A key and an embed token are not people and never come here.
+        if (!HasSecondFactor(context.User)
+            && context.RequestServices.GetService(typeof(Policy.PostgreSqlPolicyStore)) is Policy.PostgreSqlPolicyStore policies
+            && (await policies.GetEffectiveAsync(workspace, context.RequestAborted)).RequireSecondFactor)
+        {
+            await RefuseAsync(context, SecondFactorRequired());
+            return;
+        }
+
         // The person's role gives the permissions in each component (PermissionMap); their directory groups go with them.
         var groups = await memberships.GroupsOfAsync(person, workspace, context.RequestAborted);
         using (WorkspaceContext.Begin(Members.SessionPrincipals.For(workspace, person) with { Groups = groups }, membership.Role))
@@ -190,6 +211,12 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
                 return;
             }
 
+            if (ClosedToKeys(resolved.Value.WorkspaceState) is { } closedToKey)
+            {
+                await OpenAiErrors.WriteAsync(context, closedToKey);
+                return;
+            }
+
             Activity.Current?.SetTag(StudioTelemetry.TenantAttribute, workspace.Value);
             using var logScope = logger.BeginScope(StudioTelemetry.LogScope(workspace.Value));
             if (context.RequestServices.GetService(typeof(Infrastructure.Limits.IRateLimiter)) is Infrastructure.Limits.IRateLimiter limiter)
@@ -202,7 +229,15 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
                 }
             }
 
-            using (WorkspaceContext.Begin(resolved.Value.Principal, role: null, resolved.Value.Apps))
+            // The OpenAI form uses apps: a key whose scope does not hold that is refused here, since these routes are no workspace's group.
+            var scope = resolved.Value.EffectivePermissions;
+            if (!scope.Contains(Permission.UseApps))
+            {
+                await OpenAiErrors.WriteAsync(context, Credentials.KeyRoutes.Refused([Permission.UseApps]));
+                return;
+            }
+
+            using (WorkspaceContext.Begin(resolved.Value.Principal, role: null, resolved.Value.Apps, scope))
             {
                 await next(context);
             }
@@ -251,6 +286,25 @@ public sealed class WorkspaceRequestMiddleware(RequestDelegate next, StudioTenan
         };
         return admitted ? null : StudioErrors.Create(StudioErrors.WorkspaceNotActive, $"The workspace is {membership.State}.");
     }
+
+    /// <summary>Whether a session was opened with a second factor (the claim <c>amr</c> holds <c>mfa</c>): the person gave an authenticator
+    /// app's code, a passkey or a recovery code when they signed in, or set a second factor up in this session. A person who has none signs in
+    /// without one, and a person who has one cannot sign in without giving it, so the session says both.</summary>
+    public static bool HasSecondFactor(System.Security.Claims.ClaimsPrincipal user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        return user.HasClaim(IdentityClaimTypes.AuthenticationMethod, AuthenticationMethods.MultiFactor);
+    }
+
+    /// <summary>The refusal of a session without a second factor where the policy in force asks one
+    /// (<c>studio.workspace.second_factor_required</c>): the client sends the person to set one up in their account.</summary>
+    public static Error SecondFactorRequired() => StudioErrors.Create(StudioErrors.WorkspaceSecondFactorRequired,
+        "The workspace's policy asks for a second factor: set one up in your account, or sign in again with the one you have.");
+
+    /// <summary>Whether a workspace's state closes it to a key, which holds no role: every state but <c>active</c> does, with the error a
+    /// member's session is answered (<see cref="Admits"/>). An embed token of such a workspace is not found at all, on its public routes.</summary>
+    public static Error? ClosedToKeys(string state) =>
+        state == Credentials.CredentialStore.Active ? null : StudioErrors.Create(StudioErrors.WorkspaceNotActive, $"The workspace is {state}.");
 
     // A session rides on cookies: a state-changing request needs HTTPS outside development and the forgery token (design 07, section 2).
     private static async Task<Error?> ProtectAsync(HttpContext context)

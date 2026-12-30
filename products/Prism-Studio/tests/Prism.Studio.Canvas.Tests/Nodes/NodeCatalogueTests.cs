@@ -42,6 +42,16 @@ public sealed class NodeCatalogueTests
     }
 
     [Fact]
+    public void Only_a_retrieval_strategy_of_a_context_layer_is_marked_as_one()
+    {
+        // The retrieval lane holds more than strategies; a client that may not know node types by name tells a strategy by this hint.
+        var context = Catalogue.Of(CanvasKind.Context);
+        context.Where(d => d.UiHints.GetValueOrDefault("lane") == "retrieval").Select(d => d.TypeId).Should().BeEquivalentTo("strategy", "answer-settings", "memory");
+        context.Where(d => d.UiHints.GetValueOrDefault("strategy") == "true").Select(d => d.TypeId).Should().Equal("strategy");
+        new[] { CanvasKind.Agent, CanvasKind.Team, CanvasKind.Flow }.SelectMany(Catalogue.Of).Should().NotContain(d => d.UiHints.ContainsKey("strategy"));
+    }
+
+    [Fact]
     public void A_type_that_requires_context_is_absent_without_the_context_plane()
     {
         var withoutContext = new HashSet<string> { NodeCapabilities.Sandbox };

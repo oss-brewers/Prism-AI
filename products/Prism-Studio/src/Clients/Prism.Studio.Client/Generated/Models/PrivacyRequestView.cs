@@ -52,6 +52,14 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public List<global::Prism.Studio.Client.Generated.Models.PrivacyPart> Report { get; set; }
 #endif
+        /// <summary>The requestedBy property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? RequestedBy { get; set; }
+#nullable restore
+#else
+        public string RequestedBy { get; set; }
+#endif
         /// <summary>The state property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -100,6 +108,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
                 { "report", n => { Report = n.GetCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.PrivacyPart>(global::Prism.Studio.Client.Generated.Models.PrivacyPart.CreateFromDiscriminatorValue)?.AsList(); } },
+                { "requestedBy", n => { RequestedBy = n.GetStringValue(); } },
                 { "state", n => { State = n.GetStringValue(); } },
                 { "subject", n => { Subject = n.GetStringValue(); } },
             };
@@ -118,6 +127,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("kind", Kind);
             writer.WriteCollectionOfObjectValues<global::Prism.Studio.Client.Generated.Models.PrivacyPart>("report", Report);
+            writer.WriteStringValue("requestedBy", RequestedBy);
             writer.WriteStringValue("state", State);
             writer.WriteStringValue("subject", Subject);
             writer.WriteAdditionalData(AdditionalData);

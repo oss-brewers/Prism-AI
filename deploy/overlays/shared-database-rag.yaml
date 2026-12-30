@@ -1,0 +1,22 @@
+# Added by deploy.ps1 to Prism-RAG's minimal profile when it runs as its own deployment: it uses the suite's PostgreSQL (deploy/database), in the
+# database `prismrag` with pgvector that deploy.ps1 made for its owner login, instead of its own server, which is left out.
+services:
+  postgres:
+    profiles: [own-database]
+  migrator:
+    depends_on: !reset {}
+    environment:
+      Prism__Rag__Database__Host: prism-postgres
+    networks: [backend, database]
+  prismrag:
+    depends_on: !override
+      migrator: { condition: service_completed_successfully }
+      volumes-init: { condition: service_completed_successfully }
+    environment:
+      Prism__Rag__Database__Host: prism-postgres
+    networks: [backend, database]
+
+networks:
+  database:
+    name: prism-suite-database
+    external: true

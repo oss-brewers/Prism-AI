@@ -56,6 +56,37 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.EvaluationSets.It
             await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
+        /// Puts a case, {&quot;id&quot;, &quot;input&quot;, &quot;history&quot;, &quot;tags&quot;, &quot;expect&quot;, &quot;enabled&quot;}, in the place of one the set has; enabled switches it on or off.
+        /// </summary>
+        /// <returns>A <see cref="global::Prism.Studio.Client.Generated.Models.EvaluationCaseView"/></returns>
+        /// <param name="body">The request body</param>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 400 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 403 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 404 status code</exception>
+        /// <exception cref="global::Prism.Studio.Client.Generated.Models.ProblemDetails">When receiving a 409 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<global::Prism.Studio.Client.Generated.Models.EvaluationCaseView?> PutAsync(global::Prism.Studio.Client.Generated.Models.JsonElement body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<global::Prism.Studio.Client.Generated.Models.EvaluationCaseView> PutAsync(global::Prism.Studio.Client.Generated.Models.JsonElement body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = ToPutRequestInformation(body, requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "400", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "403", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "404", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "409", global::Prism.Studio.Client.Generated.Models.ProblemDetails.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::Prism.Studio.Client.Generated.Models.EvaluationCaseView>(requestInfo, global::Prism.Studio.Client.Generated.Models.EvaluationCaseView.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
+        /// <summary>
         /// Deletes a case by its identifier within the set.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
@@ -72,6 +103,28 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.EvaluationSets.It
             var requestInfo = new RequestInformation(Method.DELETE, UrlTemplate, PathParameters);
             requestInfo.Configure(requestConfiguration);
             requestInfo.Headers.TryAdd("Accept", "application/problem+json");
+            return requestInfo;
+        }
+        /// <summary>
+        /// Puts a case, {&quot;id&quot;, &quot;input&quot;, &quot;history&quot;, &quot;tags&quot;, &quot;expect&quot;, &quot;enabled&quot;}, in the place of one the set has; enabled switches it on or off.
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="body">The request body</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToPutRequestInformation(global::Prism.Studio.Client.Generated.Models.JsonElement body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToPutRequestInformation(global::Prism.Studio.Client.Generated.Models.JsonElement body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = new RequestInformation(Method.PUT, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            requestInfo.SetContentFromParsable(RequestAdapter, "application/json", body);
             return requestInfo;
         }
         /// <summary>

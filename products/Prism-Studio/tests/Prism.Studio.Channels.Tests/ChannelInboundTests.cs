@@ -96,6 +96,44 @@ public sealed class ChannelInboundTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task A_message_that_answers_a_waiting_question__is_admitted_under_the_limits_of_a_message_that_starts_a_run()
+    {
+        await using var rig = await ChannelRig.CreateAsync(postgres);
+        var app = await rig.ChannelAppAsync("triage", "support--triage");
+        var limiter = new CountingLimiter();
+        var runs = new Prism.Studio.Apps.Running.ChannelRuns(rig.Apps, rig.Sessions, rig.Links, rig.Runner, rig.Components, new Prism.Studio.Apps.Streams.RunStreams(rig.Components),
+            TimeProvider.System, limiter);
+        var asked = await runs.TurnAsync(new Prism.Studio.Apps.ChannelTurn(ChannelRig.Acme, app.Id, "600", "Where is my order?", "m-1"), Ct);
+        asked.IsSuccess.Should().BeTrue(asked.Error?.ToString());
+        await rig.Follower.FollowAsync(new Prism.Studio.Apps.Following.FollowedRun(ChannelRig.Acme, asked.Value!.Run, app.Id, asked.Value.Session), Ct);
+        var answer = new Prism.Studio.Apps.ChannelTurn(ChannelRig.Acme, app.Id, "600", "A-7", "m-2") { Session = asked.Value.Session };
+
+        limiter.Refuse = true;
+        var refused = await runs.TurnAsync(answer, Ct);
+        limiter.Refuse = false;
+        var answered = await runs.TurnAsync(answer, Ct);
+
+        refused.Error!.Code.Should().Be(StudioErrors.RateLimited, "the answer starts no run, and is still a request of the app");
+        answered.Value!.Answered.Should().BeTrue();
+        answered.Value.Run.Should().Be(asked.Value.Run);
+        limiter.Taken.Should().Contain("app").And.Contain("app-caller");
+    }
+
+    private sealed class CountingLimiter : Infrastructure.Limits.IRateLimiter
+    {
+        public bool Refuse { get; set; }
+
+        public List<string> Taken { get; } = [];
+
+        public ValueTask<Infrastructure.Limits.RateDecision> TryAcquireAsync(Infrastructure.Limits.RateLimit limit, string key, CancellationToken ct)
+        {
+            Taken.Add(limit.Name);
+            var now = DateTimeOffset.UtcNow;
+            return ValueTask.FromResult(Refuse ? Infrastructure.Limits.RateDecision.Refuse(now.AddSeconds(30), now) : Infrastructure.Limits.RateDecision.Admit(now.AddSeconds(30)));
+        }
+    }
+
+    [Fact]
     public async Task An_approval__shows_the_inbox_s_link__and_a_run_that_cannot_start_is_a_short_apology_with_its_code()
     {
         await using var rig = await ChannelRig.CreateAsync(postgres);

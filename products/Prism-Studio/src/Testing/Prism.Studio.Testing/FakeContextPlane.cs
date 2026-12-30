@@ -15,6 +15,10 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     /// <inheritdoc />
     public override string Component => "prism-rag";
 
+    /// <summary>What a forwarded request answers, by its binding and the request; without it, or when it answers null, Prism-RAG has no such
+    /// route (404).</summary>
+    public Func<string, ForwardedRequest, ForwardedResponse?>? Forwarded { get; set; }
+
     /// <summary>The catalogue every binding answers.</summary>
     public ContextCatalogue Catalogue { get; set; } = new();
 
@@ -403,6 +407,6 @@ public sealed class FakeContextPlane : FakePlane, IContextPlane
     public ValueTask<ForwardedResponse> ForwardAsync(Principal by, string binding, ForwardedRequest request, CancellationToken ct)
     {
         Call(nameof(ForwardAsync), by, binding);
-        return ValueTask.FromResult(new ForwardedResponse(404));
+        return ValueTask.FromResult(Forwarded?.Invoke(binding, request) ?? new ForwardedResponse(404));
     }
 }

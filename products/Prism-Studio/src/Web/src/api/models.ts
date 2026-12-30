@@ -16,7 +16,10 @@ export function asModelEntry(m: Schemas['ModelEntryView']): ModelEntry {
 export function asModelSettings(s: Schemas['ModelSettingsView']): ModelSettings {
   return {
     version: Number(s.version ?? 0),
-    connections: (s.connections ?? []).map((c) => ({ name: c.name, provider: c.provider, endpoint: c.endpoint, credentialSet: c.credentialSet })),
+    connections: (s.connections ?? []).map((c) => ({
+      name: c.name, provider: c.provider, endpoint: c.endpoint, credentialSet: c.credentialSet,
+      ...(c.allowInsecureTransport !== undefined ? { allowInsecureTransport: c.allowInsecureTransport } : {}),
+    })),
     defaults: s.defaults ?? {},
     routes: (s.routes ?? []).map((r) => ({ name: r.name, models: r.models })),
     quotas: (s.quotas ?? []).map((q) => ({ name: q.name, limit: Number(q.limit), used: Number(q.used), unit: q.unit })),

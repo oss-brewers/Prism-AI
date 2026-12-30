@@ -1,7 +1,12 @@
-// The objects the command palette finds (L10, section 8). Until `GET /search` exists, it searches the lists already in the cache for the
-// workspace: what the person has seen is what they can jump to.
+// The objects the command palette finds (L10, section 8): those of the lists already in the cache for the workspace, which show at once
+// (what the person has seen is what they can jump to at once), and those the workspace's search finds (`GET /search`), each at its address
+// in the client. An older server has no search: the cached lists are then all there is.
 import type { QueryClient } from '@tanstack/react-query';
 import type { Area } from '@/api/keys';
+import type { components } from '@/api/schema.gen';
+
+/** An object the workspace's search found. */
+export type SearchHit = components['schemas']['SearchHit'];
 
 export interface FoundObject {
   id: string;
@@ -42,4 +47,26 @@ export function cachedObjects(client: QueryClient, workspace: string): FoundObje
     }
   }
   return [...found.values()];
+}
+
+const part = encodeURIComponent;
+
+/** Where a found object is in the client, by its kind: by slug where it has one. A prompt opens the prompts, which have no page for one. */
+const addressOf: Record<string, { area: Area; href: (workspace: string, hit: SearchHit) => string | null }> = {
+  solution: { area: 'solutions', href: (ws, h) => `/w/${ws}/solutions/${part(h.slug ?? h.id)}` },
+  design: { area: 'designs', href: (ws, h) => (h.solution?.slug ? `/w/${ws}/solutions/${part(h.solution.slug)}/designs/${part(h.slug ?? h.id)}` : null) },
+  app: { area: 'apps', href: (ws, h) => `/w/${ws}/apps/${part(h.slug ?? h.id)}` },
+  tool: { area: 'tools', href: (ws, h) => `/w/${ws}/catalogue/tools/${part(h.slug ?? h.id)}` },
+  mcp_server: { area: 'mcp-servers', href: (ws, h) => `/w/${ws}/catalogue/mcp/${part(h.slug ?? h.id)}` },
+  skill: { area: 'skills', href: (ws, h) => `/w/${ws}/catalogue/skills/${part(h.slug ?? h.id)}` },
+  prompt: { area: 'prompts', href: (ws) => `/w/${ws}/catalogue/prompts` },
+  run: { area: 'runs', href: (ws, h) => `/w/${ws}/runs/${part(h.id)}` },
+};
+
+/** A found object as the palette lists it; null for a kind this client has no address for (a newer server's), or a design whose solution
+ *  the search did not give. Its identifier is the cached lists' (`area:id`), so that the same object is one recent item however it was found. */
+export function foundObject(workspace: string, hit: SearchHit): FoundObject | null {
+  const address = addressOf[hit.kind];
+  const href = address?.href(workspace, hit) ?? null;
+  return address && href !== null ? { id: `${address.area}:${hit.id}`, title: hit.name, href, kind: address.area } : null;
 }

@@ -45,6 +45,10 @@ public sealed record SandboxProfileView(Guid Id, string Slug, string Isolation, 
 
     /// <summary>The rules it is outside, when it is.</summary>
     public IReadOnlyList<string> OutsideRules { get; init; } = [];
+
+    /// <summary>The live versions that pin the profile, each as <c>solution/design@number</c>: the version an app runs, or a design's live version.
+    /// While there is one the profile is not deleted. Null where it was not read.</summary>
+    public IReadOnlyList<string>? UsedBy { get; init; }
 }
 
 /// <summary>The body of <c>PUT /sandboxes/{slug}</c>.</summary>
@@ -91,7 +95,10 @@ public sealed partial class SandboxProfileService(StudioDataSource source, IPoli
         }
 
         var policy = await policies.GetEffectiveAsync(ct);
-        return Result.Success<IReadOnlyList<SandboxProfileView>>([.. (await ReadProfilesAsync(workspace.RequireWorkspace(), ct)).Select(p => WithPolicy(p, policy))]);
+        var ws = workspace.RequireWorkspace();
+        var users = await UsersAsync(ws, ct);
+        return Result.Success<IReadOnlyList<SandboxProfileView>>([.. (await ReadProfilesAsync(ws, ct))
+            .Select(p => WithPolicy(p, policy) with { UsedBy = users.GetValueOrDefault(p.Slug) ?? [] })]);
     }
 
     /// <summary>Saves a profile, refused when it is outside the policy in force (<c>studio.catalogue.outside_policy</c>, each rule named).</summary>
@@ -168,10 +175,13 @@ public sealed partial class SandboxProfileService(StudioDataSource source, IPoli
 
         await AuditAsync(slug, profile.RegistrationHash, ct);
         await projection.ChangedAsync(principal.Workspace, ["agents"], ct);
-        return (await ReadProfilesAsync(principal.Workspace, ct)).Single(p => p.Slug == slug);
+        return (await ReadProfilesAsync(principal.Workspace, ct)).Single(p => p.Slug == slug) with
+        {
+            UsedBy = (await UsersAsync(principal.Workspace, ct)).GetValueOrDefault(slug) ?? [],
+        };
     }
 
-    /// <summary>Deletes a profile.</summary>
+    /// <summary>Deletes a profile: refused while a live version pins it (<c>studio.catalogue.in_use</c>, with the versions), as a tool is.</summary>
     public async Task<Result<bool>> DeleteAsync(string slug, CancellationToken ct)
     {
         if (Admin() is { } refused)
@@ -182,6 +192,25 @@ public sealed partial class SandboxProfileService(StudioDataSource source, IPoli
         var ws = workspace.RequireWorkspace();
         await using (var tx = await source.BeginForAsync(ws, ct))
         {
+            await using (var exists = tx.Command("SELECT 1 FROM prism_studio.sandbox_profiles WHERE workspace_id = @w AND slug = @slug FOR UPDATE"))
+            {
+                exists.Parameters.AddWithValue("w", ws.Value);
+                exists.Parameters.AddWithValue("slug", slug);
+                if (await exists.ExecuteScalarAsync(ct) is null)
+                {
+                    return StudioErrors.Create(StudioErrors.NotFound, "There is no such profile.");
+                }
+            }
+
+            var live = await Tools.ToolService.LiveVersionsAsync(tx, slug, ct, "sandboxes");
+            if (live.Count > 0)
+            {
+                return StudioErrors.Create(StudioErrors.CatalogueInUse, $"Live versions use the sandbox profile '{slug}': {string.Join(", ", live)}.") with
+                {
+                    Details = new Dictionary<string, string> { ["sandbox"] = slug, ["versions"] = string.Join(",", live) },
+                };
+            }
+
             await using var delete = tx.Command("DELETE FROM prism_studio.sandbox_profiles WHERE workspace_id = @w AND slug = @slug");
             delete.Parameters.AddWithValue("w", ws.Value);
             delete.Parameters.AddWithValue("slug", slug);
@@ -328,6 +357,36 @@ public sealed partial class SandboxProfileService(StudioDataSource source, IPoli
         return profiles;
     }
 
+    // The live versions that pin each profile, by the profile's slug: the version an app runs, or a design's live version, as
+    // solution/design@number; the same versions that refuse a deletion.
+    private async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> UsersAsync(WorkspaceId ws, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(ws, ct);
+        await using var read = tx.Command("""
+            SELECT p.slug, s.slug, d.slug, v.number FROM prism_studio.design_versions v
+              JOIN prism_studio.designs d ON d.id = v.design_id AND d.deleted_at IS NULL
+              JOIN prism_studio.solutions s ON s.id = d.solution_id
+              JOIN prism_studio.sandbox_profiles p ON p.workspace_id = v.workspace_id AND v.pins -> 'sandboxes' ? p.slug
+             WHERE v.workspace_id = @w
+               AND (d.live_version = v.number OR EXISTS (SELECT 1 FROM prism_studio.apps a WHERE a.design_id = v.design_id AND a.live_version = v.number))
+             ORDER BY p.slug, s.slug, d.slug, v.number
+            """);
+        read.Parameters.AddWithValue("w", ws.Value);
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        var users = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        while (await reader.ReadAsync(ct))
+        {
+            if (!users.TryGetValue(reader.GetString(0), out var versions))
+            {
+                users[reader.GetString(0)] = versions = [];
+            }
+
+            versions.Add(string.Create(CultureInfo.InvariantCulture, $"{reader.GetString(1)}/{reader.GetString(2)}@{reader.GetInt32(3)}"));
+        }
+
+        return users.ToDictionary(u => u.Key, u => (IReadOnlyList<string>)u.Value, StringComparer.Ordinal);
+    }
+
     private IAgentPlane Agents() => agents.FirstOrDefault()
         ?? throw new PlaneException(StudioErrors.Create(StudioErrors.PlaneUnsupported, "Sandboxes are tried where the runtime is in process; this host has no agent plane."));
 
@@ -365,14 +424,15 @@ public sealed class SandboxEndpoints : IEndpointModule
     {
         var sandboxes = endpoints.MapWorkspaceGroup("sandboxes", "Catalogue");
         sandboxes.MapGet("/", async (SandboxProfileService service, CancellationToken ct) => (await service.ListAsync(ct)).ToHttpResult())
-            .WithName("ListSandboxProfiles").WithSummary("The workspace's sandbox profiles, each with whether the policy in force still allows it.")
+            .WithName("ListSandboxProfiles").WithSummary("The workspace's sandbox profiles, each with whether the policy in force still allows it and the live versions that pin it.")
             .Produces<IReadOnlyList<SandboxProfileView>>();
         sandboxes.MapPut("/{slug}", async (SandboxProfileService service, string slug, [FromBody] SandboxProfileBody? body, CancellationToken ct) => (await service.PutAsync(slug, body, ct)).ToHttpResult())
             .WithName("PutSandboxProfile").WithSummary("Saves a sandbox profile, which must be within the workspace's policy.")
             .Produces<SandboxProfileView>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status422UnprocessableEntity);
         sandboxes.MapDelete("/{slug}", async (SandboxProfileService service, string slug, CancellationToken ct) =>
-                await service.DeleteAsync(slug, ct) is { IsSuccess: true } ? Results.NoContent() : StudioErrors.Create(StudioErrors.NotFound, "There is no such profile.").ToProblem())
-            .WithName("DeleteSandboxProfile").WithSummary("Deletes a sandbox profile.").Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+                await service.DeleteAsync(slug, ct) is { IsSuccess: false } failed ? failed.Error!.ToProblem() : Results.NoContent())
+            .WithName("DeleteSandboxProfile").WithSummary("Deletes a sandbox profile that no live version pins.").Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
         sandboxes.MapPost("/{slug}:probe", async (SandboxProfileService service, string slug, CancellationToken ct) => (await service.ProbeAsync(slug, ct)).ToHttpResult())
             .WithName("ProbeSandboxProfile").WithSummary("The isolation the provider gives, against the profile's.")
             .Produces<SandboxProbeResult>().ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status501NotImplemented);

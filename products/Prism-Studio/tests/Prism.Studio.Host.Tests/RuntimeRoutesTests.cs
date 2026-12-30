@@ -82,10 +82,11 @@ public sealed class RuntimeRoutesTests(PostgreSqlFixture postgres)
         host.Services.GetRequiredService<Infrastructure.Audit.IStudioAuditor>().Should().BeOfType<OutboxAuditor>("audit travels through the outbox to the runtime host");
         host.Services.GetService<Prism.Agents.IAgentRunner>().Should().BeNull();
 
-        using var discovery = await host.GetTestClient().GetAsync(new Uri("/.well-known/openid-configuration", UriKind.Relative), Ct);
+        // A component reaches the design part at an address of its own network, not the public one the tokens name: the keys are found there.
+        using var discovery = await host.GetTestClient().GetAsync(new Uri("http://design-part:8080/.well-known/openid-configuration"), Ct);
         var document = System.Text.Json.JsonElement.Parse(await discovery.Content.ReadAsStringAsync(Ct));
         document.GetProperty("issuer").GetString().Should().Be("https://studio.example");
-        document.GetProperty("jwks_uri").GetString().Should().Be("https://studio.example/.well-known/jwks.json");
+        document.GetProperty("jwks_uri").GetString().Should().Be("http://design-part:8080/.well-known/jwks.json");
     }
 
     [Fact]

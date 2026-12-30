@@ -54,6 +54,12 @@ export interface AuthOptions {
   password: boolean;
   passkeys: boolean;
   providers: { id: string; name: string }[];
+  /** Who may register an account themselves (Prism:Studio:Identity:Registration). Studio does not send it yet: absent, sign-in offers no
+   *  sign-up, and the sign-up page and an invitation still work, the host refusing what its setting does not allow. */
+  registration?: 'closed' | 'open' | 'invitation';
+  /** Whether the first administrator can still be set up (no account exists yet). Studio does not send it yet: absent, sign-in links to
+   *  the set-up page, which says so when it is too late. */
+  bootstrap?: boolean;
 }
 
 /** A password accepted, with the second factor still to give: the session can reach only the second-factor routes. */
@@ -223,7 +229,7 @@ export interface Retention {
 /** The workspace's model settings (design 12, section 6.9): its version guards a concurrent edit. A connection's credential is never read back. */
 export interface ModelSettings {
   version: number;
-  connections: { name: string; provider: string; endpoint: string; credentialSet: boolean }[];
+  connections: { name: string; provider: string; endpoint: string; credentialSet: boolean; allowInsecureTransport?: boolean }[];
   defaults: Record<string, string>;
   routes: { name: string; models: string[] }[];
   quotas: { name: string; limit: number; used: number; unit: string }[];
@@ -232,7 +238,7 @@ export interface ModelSettings {
 /** What a change of the model settings sends: the version it was made against, and a credential only when one is set or replaced. */
 export interface ModelSettingsChange {
   version: number;
-  connections?: { name: string; provider: string; endpoint: string; credential?: string }[];
+  connections?: { name: string; provider: string; endpoint: string; credential?: string; allowInsecureTransport?: boolean }[];
   defaults?: Record<string, string>;
   routes?: { name: string; models: string[] }[];
 }
@@ -318,6 +324,8 @@ export interface Publication {
   pins: Record<string, unknown>;
   warnings: Finding[];
   liveIn: string[];
+  /** The apps the publication set live on the version (`setLive`), by slug: every one it named, or none was published. */
+  live?: { app: string; version: number; from?: number }[];
 }
 
 /** L09, section 2.4. */

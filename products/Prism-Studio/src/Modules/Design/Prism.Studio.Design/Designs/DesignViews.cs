@@ -75,6 +75,20 @@ public sealed record DraftSavedView(long Revision, string DocumentHash, DateTime
 /// <summary>A save of the history: at most one a minute, kept for 30 days.</summary>
 public sealed record DraftHistoryView(long Revision, string DocumentHash, DateTimeOffset UpdatedAt, PersonView UpdatedBy);
 
+/// <summary>One save of the history with its document (<c>GET …/draft/history/{revision}</c>): what the canvas opens, compares with the draft and
+/// restores by saving it as the draft.</summary>
+/// <param name="Revision">The draft's revision the save made.</param>
+/// <param name="DocumentHash">The hash of the document answered.</param>
+/// <param name="UpdatedAt">When it was saved.</param>
+/// <param name="UpdatedBy">Who saved it.</param>
+/// <param name="Kind">The design's kind.</param>
+/// <param name="Document">The document as it was saved.</param>
+public sealed record DraftHistoryEntryView(long Revision, string DocumentHash, DateTimeOffset UpdatedAt, PersonView UpdatedBy, CanvasKind Kind, JsonElement Document)
+{
+    /// <summary>The schema version the stored save had, when it was upgraded as it was read.</summary>
+    public string? UpgradedFrom { get; init; }
+}
+
 /// <summary>The counts of findings by severity.</summary>
 public sealed record FindingCounts(int Error, int Warning, int Info);
 

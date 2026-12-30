@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item;
 using Prism.Studio.Client.Generated.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +18,18 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.De
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class HistoryRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>Gets an item from the Prism.Studio.Client.Generated.api.v1.workspaces.item.solutions.item.designs.item.draft.history.item collection</summary>
+        /// <param name="position">Unique identifier of the item</param>
+        /// <returns>A <see cref="global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder"/></returns>
+        public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder this[long position]
+        {
+            get
+            {
+                var urlTplParams = new Dictionary<string, object>(PathParameters);
+                urlTplParams.Add("revision", position);
+                return new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.Item.WithRevisionItemRequestBuilder(urlTplParams, RequestAdapter);
+            }
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Solutions.Item.Designs.Item.Draft.History.HistoryRequestBuilder"/> and sets the default values.
         /// </summary>

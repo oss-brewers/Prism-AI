@@ -250,6 +250,19 @@ public sealed class AuthEndpointsTests(PostgresFixture server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Options__say_who_may_register_and_that_bootstrap_is_over_once_users_exist()
+    {
+        using var browser = await BrowserAsync();
+
+        var response = await browser.GetAsync("/api/v1/auth/options");
+        var options = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(Cancellation);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        options.GetProperty("registration").GetString().Should().Be("open", "the host is started with Registration Open");
+        options.GetProperty("bootstrap").GetBoolean().Should().BeFalse("users exist, so the web client offers no first-administrator page");
+    }
+
+    [Fact]
     public async Task PlainHttp__is_refused_outside_development()
     {
         using var client = _app.GetTestClient();

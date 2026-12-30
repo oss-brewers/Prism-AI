@@ -1,8 +1,9 @@
 // Members and groups (design 12, section 6.12; STU-WSP-9, STU-WSP-10): the workspace's members with their roles, invitations, and identity
 // provider groups mapped to roles. A role change shows at once and rolls back with a message if Studio refuses it (design 12, section 5.8);
-// removing a member is confirmed, naming what they lose; revoking an invitation or a mapping is done at once with Undo.
+// removing a member is confirmed, naming what they lose; revoking an invitation or a mapping is done at once with Undo. Only the owner
+// makes or unmakes an owner (L08, section 3.2): making one is confirmed, saying what an owner may do, and the last owner stays one.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DeleteRegular, MailRegular, PeopleTeamRegular, PersonAddRegular } from '@fluentui/react-icons';
+import { DeleteRegular, MailRegular, PeopleTeamRegular, PersonAddRegular, PersonStarRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -39,12 +40,13 @@ function splitEmails(text: string): string[] {
   return text.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
 }
 
-function Members({ workspace, canManage }: { workspace: string; canManage: boolean }) {
+function Members({ workspace, canManage, canTransfer }: { workspace: string; canManage: boolean; canTransfer: boolean }) {
   const { t } = useTranslation();
   const styles = useStyles();
   const client = useQueryClient();
   const notify = useNotify();
   const [removing, setRemoving] = useState<Member | null>(null);
+  const [promoting, setPromoting] = useState<Member | null>(null);
   const listKey = key(workspace, 'members', 'list');
   const members = useQuery({
     queryKey: listKey,
@@ -72,6 +74,13 @@ function Members({ workspace, canManage }: { workspace: string; canManage: boole
     await client.invalidateQueries({ queryKey: listKey });
     notify.success(t('members.removed', { name: member.person.name }));
   };
+
+  const makeOwner = async (member: Member) => {
+    await api.PATCH('/api/v1/workspaces/{workspace}/members/{member}', { params: { path: { workspace, member: member.id } }, body: { role: 'owner' } });
+    await client.invalidateQueries({ queryKey: listKey });
+    notify.success(t('members.madeOwner', { name: member.person.name }));
+  };
+  const owners = (members.data?.items ?? []).filter((m) => m.role === 'owner').length;
 
   const columns: DataColumn<Member>[] = [
     {
@@ -103,11 +112,20 @@ function Members({ workspace, canManage }: { workspace: string; canManage: boole
         isLoading={members.isPending} error={members.error ?? undefined} onRetry={() => void members.refetch()} rowLabel={(m) => m.person.name}
         empty={<EmptyState icon={PeopleTeamRegular} title={t('members.empty')} body={t('members.emptyBody')} compact />}
         {...(canManage ? {
-          rowActions: (m: Member) => [{
-            id: 'remove', label: t('members.remove'), icon: <DeleteRegular />, danger: true, onSelect: () => setRemoving(m),
-            disabled: m.role === 'owner', ...(m.role === 'owner' ? { disabledReason: t('members.ownerStays') } : {}),
-          }],
+          rowActions: (m: Member) => [
+            ...(canTransfer && m.role !== 'owner' ? [{ id: 'make-owner', label: t('members.makeOwner'), icon: <PersonStarRegular />, onSelect: () => setPromoting(m) }] : []),
+            // An owner is unmade while another stays: the role shows at once, and goes back with the reason if Studio refuses.
+            ...(canTransfer && m.role === 'owner' && owners > 1 ? [{ id: 'unmake-owner', label: t('members.unmakeOwner'), onSelect: () => changeRole.mutate({ member: m, role: 'admin' }) }] : []),
+            {
+              id: 'remove', label: t('members.remove'), icon: <DeleteRegular />, danger: true, onSelect: () => setRemoving(m),
+              disabled: m.role === 'owner', ...(m.role === 'owner' ? { disabledReason: t('members.ownerStays') } : {}),
+            },
+          ],
         } : {})} />
+      <ConfirmDialog open={promoting !== null} title={t('members.makeOwnerTitle', { name: promoting?.person.name ?? '' })} confirmLabel={t('members.makeOwnerConfirm')}
+        onConfirm={() => (promoting ? makeOwner(promoting) : undefined)} onClose={() => setPromoting(null)}>
+        <Text>{t('members.makeOwnerBody', { name: promoting?.person.name ?? '' })}</Text>
+      </ConfirmDialog>
       <ConfirmDialog open={removing !== null} title={t('members.removeTitle', { name: removing?.person.name ?? '' })} confirmLabel={t('members.removeConfirm')} danger
         onConfirm={() => (removing ? remove(removing) : undefined)} onClose={() => setRemoving(null)}>
         <Text>{t('members.removeBody', { name: removing?.person.name ?? '' })}</Text>
@@ -272,7 +290,7 @@ export default function MembersPage() {
   const canManage = atLeast(workspace.role, 'admin');
   return (
     <div className={styles.sections}>
-      <Members workspace={slug} canManage={canManage} />
+      <Members workspace={slug} canManage={canManage} canTransfer={atLeast(workspace.role, 'owner')} />
       {canManage && <Invitations workspace={slug} />}
       {canManage && <Groups workspace={slug} />}
     </div>

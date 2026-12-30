@@ -263,6 +263,9 @@
   "studio.user.not_found.title": "The account does not exist.",
   "studio.user.not_found.detail": "There is no account {user}.",
   "studio.user.not_found.next": "Check the account, or invite the person.",
+  "studio.user.own_account.title": "This is your own account.",
+  "studio.user.own_account.detail": "An operator does not disable or delete their own account, remove its second factors, or stop being an operator.",
+  "studio.user.own_account.next": "Ask another operator to make the change.",
   "studio.user.password_mismatch.title": "The current password is not right.",
   "studio.user.password_mismatch.detail": "The current password given does not match.",
   "studio.user.password_mismatch.next": "Type the current password again; use the reset link if it is lost.",
@@ -286,5 +289,8 @@
   "studio.workspace.last_owner.next": "Make another member an owner first.",
   "studio.workspace.not_active.title": "The workspace is not active.",
   "studio.workspace.not_active.detail": "The workspace is {state}.",
-  "studio.workspace.not_active.next": "Wait for provisioning to finish, or ask an operator to resume the workspace."
+  "studio.workspace.not_active.next": "Wait for provisioning to finish, or ask an operator to resume the workspace.",
+  "studio.workspace.second_factor_required.title": "The workspace asks for a second factor.",
+  "studio.workspace.second_factor_required.detail": "The workspace's policy lets a person in only when they signed in with a second factor.",
+  "studio.workspace.second_factor_required.next": "Set up an authenticator app or a passkey in your account; if you have one, sign in again and give it."
 }

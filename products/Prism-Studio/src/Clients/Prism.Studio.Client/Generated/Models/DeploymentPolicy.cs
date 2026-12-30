@@ -13,6 +13,14 @@ namespace Prism.Studio.Client.Generated.Models
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class DeploymentPolicy : IAdditionalDataHolder, IParsable
     {
+        /// <summary>What every workspace asks of the people who use it: a rule set here holds in every workspace, and none can lift it.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Prism.Studio.Client.Generated.Models.AccessRules? Access { get; set; }
+#nullable restore
+#else
+        public global::Prism.Studio.Client.Generated.Models.AccessRules Access { get; set; }
+#endif
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>Whether an app may be open to anyone.</summary>
@@ -94,6 +102,7 @@ namespace Prism.Studio.Client.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "access", n => { Access = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.AccessRules>(global::Prism.Studio.Client.Generated.Models.AccessRules.CreateFromDiscriminatorValue); } },
                 { "allowAnonymousApps", n => { AllowAnonymousApps = n.GetBoolValue(); } },
                 { "allowContentCapture", n => { AllowContentCapture = n.GetBoolValue(); } },
                 { "allowUnsignedWebhooks", n => { AllowUnsignedWebhooks = n.GetBoolValue(); } },
@@ -112,6 +121,7 @@ namespace Prism.Studio.Client.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.AccessRules>("access", Access);
             writer.WriteBoolValue("allowAnonymousApps", AllowAnonymousApps);
             writer.WriteBoolValue("allowContentCapture", AllowContentCapture);
             writer.WriteBoolValue("allowUnsignedWebhooks", AllowUnsignedWebhooks);

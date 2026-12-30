@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { problem } from '@/mocks/handlers';
+import { db } from '@/mocks/db';
+import { mockCode, problem } from '@/mocks/handlers';
 import { expectAccessible } from '@/test/a11y';
 import { setViewport } from '@/test/media';
 import { renderApp } from '@/test/render';
@@ -102,6 +103,63 @@ describe('The shell', () => {
     expect(await screen.findByText("You don't have access to this workspace")).toBeInTheDocument();
   });
 
+  it('says what a workspace that asks for a second factor needs, and opens it once one is set up in the account', async () => {
+    const policy = db.find('policies', 'default')!;
+    db.update('policies', 'default', { policy: { ...(policy.policy as object), access: { requireSecondFactor: true } } });
+    db.update('me', 'usr_dana', { mfa: { enrolled: false, methods: [] } });
+    const { user, router } = renderApp('/w/default/solutions');
+    expect(await screen.findByRole('heading', { name: 'This workspace asks for a second factor' })).toBeInTheDocument();
+    const main = screen.getByRole('main');
+    expect(main).toHaveTextContent('Customer care lets its members in only when they have signed in with a second factor: an authenticator app, a passkey or a recovery code.');
+    // Not the shell with every area failing, and not a generic error.
+    expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(within(main).getByRole('link', { name: 'Choose another workspace' })).toHaveAttribute('href', '/workspaces');
+    await waitFor(() => expect(document.title).toBe('This workspace asks for a second factor · Prism AI Studio'));
+    await expectAccessible(main);
+    // Asking again without one changes nothing.
+    await user.click(within(main).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'This workspace asks for a second factor' })).toBeInTheDocument();
+
+    // The account is not the workspace's: a second factor is set up there, which marks the session.
+    await user.click(within(main).getByRole('link', { name: 'Set up a second factor' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Account' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/me');
+    await user.click(await screen.findByRole('button', { name: 'Set up' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Set up an authenticator app' });
+    await user.type(within(dialog).getByRole('textbox', { name: /Code from the app/ }), mockCode);
+    await user.click(within(dialog).getByRole('button', { name: 'Turn on' }));
+    const codes = await screen.findByRole('alertdialog', { name: 'Your recovery codes' });
+    await user.click(within(codes).getByRole('checkbox', { name: 'I have copied it' }));
+    await user.click(within(codes).getByRole('button', { name: 'Close' }));
+    await router.navigate('/w/default/solutions');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Build' })).toBeInTheDocument();
+    expect(await screen.findByText('Support assistant')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'This workspace asks for a second factor' })).not.toBeInTheDocument();
+  });
+
+  it('sends a person whose session was opened without the second factor they have to sign in again', async () => {
+    server.use(http.get(`${testOrigin}/api/v1/workspaces/:ws/catalog/capabilities`, () => problem('studio.workspace.second_factor_required', "The workspace's policy asks for a second factor.", 403)));
+    const { user, router } = renderApp('/w/default/runs');
+    expect(await screen.findByRole('heading', { name: 'This workspace asks for a second factor' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveTextContent('You have one, but this session was opened without it: sign in again and give it.');
+    expect(screen.queryByRole('link', { name: 'Set up a second factor' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sign in again' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(router.state.location.search).toBe(`?return=${encodeURIComponent('/w/default/runs')}`);
+  });
+
+  it('shows the same screen when the workspace comes to ask for a second factor while the person works', async () => {
+    const { router } = renderApp();
+    await screen.findByRole('heading', { level: 1, name: 'Home' });
+    const policy = db.find('policies', 'default')!;
+    db.update('policies', 'default', { policy: { ...(policy.policy as object), access: { requireSecondFactor: true } } });
+    db.update('me', 'usr_dana', { mfa: { enrolled: false, methods: [] } });
+    // The next page's first read is refused; the guard then asks its own again and shows what the workspace asks.
+    await router.navigate('/w/default/solutions');
+    expect(await screen.findByRole('heading', { name: 'This workspace asks for a second factor' })).toBeInTheDocument();
+  });
+
   it('switches workspace from the switcher, searching by name, and shows a workspace that is not active', async () => {
     const { user, router } = renderApp();
     await screen.findByRole('heading', { level: 1, name: 'Home' });
@@ -113,6 +171,29 @@ describe('The shell', () => {
     await user.click(finance);
     await waitFor(() => expect(router.state.location.pathname).toBe('/w/finance'));
     expect(await screen.findByText(/Finance operations is being set up/)).toBeInTheDocument();
+  });
+
+  it('reaches every workspace and creating one from the switcher, which offers creating only to a person who may', async () => {
+    const { user, router } = renderApp();
+    await screen.findByRole('heading', { level: 1, name: 'Home' });
+    await user.click(screen.getByRole('button', { name: /Workspace: Customer care/ }));
+    await user.click(await screen.findByRole('button', { name: 'Create workspace' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/workspaces/new'));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/workspaces'));
+    await user.click(await screen.findByRole('link', { name: /Customer care/ }));
+    await user.click(await screen.findByRole('button', { name: /Workspace: Customer care/ }));
+    await user.click(await screen.findByRole('button', { name: 'All workspaces' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/workspaces'));
+  });
+
+  it('offers no Create workspace in the switcher to a person who may not create one', async () => {
+    db.update('me', db.list('me')[0]!.id, { canCreateWorkspaces: false });
+    const { user } = renderApp();
+    await screen.findByRole('heading', { level: 1, name: 'Home' });
+    await user.click(screen.getByRole('button', { name: /Workspace: Customer care/ }));
+    expect(await screen.findByRole('button', { name: 'All workspaces' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create workspace' })).not.toBeInTheDocument();
   });
 
   it('shows a degraded component in a banner that can be dismissed', async () => {

@@ -45,7 +45,8 @@ docker compose -f deploy/minimal/compose.yaml up -d --wait
 
 PostgreSQL, the migrator, then one container with every role at `PRISM_STUDIO_PUBLIC_URL` (by default `http://localhost:8080`). The first start writes
 a one-time bootstrap code to the log (`docker compose -f deploy/minimal/compose.yaml logs studio`): the first operator creates their account with it
-in the web client or at `POST /api/v1/auth/bootstrap`. Model providers for the whole deployment go in `minimal/models.env` (from
+in the web client or at `POST /api/v1/auth/bootstrap`. `.env` sets `PRISM_STUDIO_ALLOW_PLAIN_HTTP=true` for that `http://localhost` address. Without it, Studio refuses sign-in outside
+development with `studio.auth.https_required`. Set it to `false` once the deployment is reached over a network with TLS in front. Model providers for the whole deployment go in `minimal/models.env` (from
 `models.env.example`); each workspace may add its own.
 
 With context layers, add the overlay: `docker compose -f deploy/minimal/compose.yaml -f deploy/minimal/compose.context.yaml up -d --wait`. It turns

@@ -35,17 +35,25 @@ public sealed record GrantView(string Id, GrantResource Resource, GrantSubject S
 /// <param name="Role"><c>reader</c>, <c>editor</c> or <c>owner</c>.</param>
 public sealed record NewGrant(string? ResourceKind, string? ResourceId, string? SubjectKind, string? SubjectId, string? Role);
 
-/// <summary>Grants on resources (L08, section 3.2; T4.3): an administrator or the owner grants on anything; whoever holds a grant of owner on a
-/// resource grants on it. A grant to a person needs them to be a member; one to a group needs a directory group.</summary>
+/// <summary>Grants on resources (L08, section 3.2; T4.3): an administrator or the owner grants on anything; whoever made a resource, and whoever
+/// holds a grant of owner on it or on the solution it is in, grants on it. The resource a grant names is the one its module answers
+/// (<see cref="IResourceDirectory"/>), with its owner and its parent, and must exist in the workspace. A grant to a person needs them to be a
+/// member; one to a group needs a directory group.</summary>
 public sealed class GrantService(StudioDataSource source, IWorkspaceContext context, IPermissionService permissions, PermissionService cache, MembershipReader memberships,
-    IUserDirectory directory, IStudioAuditor audit, TimeProvider time)
+    IUserDirectory directory, IStudioAuditor audit, TimeProvider time, IEnumerable<IResourceDirectory> resources)
 {
     private const string Invalid = "studio.validation";
+
+    private readonly IResourceDirectory[] _resources = [.. resources];
 
     /// <summary>The grants, optionally on one resource only.</summary>
     public async Task<Result<ItemsPage<GrantView>>> ListAsync(string? resourceKind, string? resourceId, int limit, CancellationToken ct)
     {
-        var on = resourceKind is { Length: > 0 } && resourceId is { Length: > 0 } ? new ResourceRef(resourceKind, resourceId) : null;
+        // One resource's grants are read by whoever may grant on it: the resource as its module answers it, or, when it is not there any more, by
+        // its name alone, which an administrator and the owner still read.
+        var on = resourceKind is { Length: > 0 } && resourceId?.Trim() is { Length: > 0 and <= 200 } named
+            ? await ResolveAsync(resourceKind, named, ct) ?? new ResourceRef(resourceKind, named)
+            : null;
         if (!await permissions.CheckAsync(context.RequirePrincipal(), Permission.Grant, on, ct))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, on is null
@@ -85,18 +93,35 @@ public sealed class GrantService(StudioDataSource source, IWorkspaceContext cont
     {
         if (body?.ResourceKind is not { } kind || !ResourceKinds.All.Contains(kind))
         {
-            return Field("resourceKind", $"A resource is one of: {string.Join(", ", ResourceKinds.All)}.");
+            return Field("resourceKind", $"A resource is one of: {string.Join(", ", ResourceKinds.Grantable)}.");
         }
 
-        if (body.ResourceId?.Trim() is not { Length: > 0 and <= 200 } id)
+        if (!ResourceKinds.Grantable.Contains(kind))
+        {
+            return Field("resourceKind", "An MCP server and a sandbox profile take no grants: an administrator or the owner manages them, and every member reads them.",
+                "not_grantable");
+        }
+
+        if (body.ResourceId?.Trim() is not { Length: > 0 and <= 200 } named)
         {
             return Field("resourceId", "A resource's id has 1 to 200 characters.");
         }
 
-        if (!await permissions.CheckAsync(context.RequirePrincipal(), Permission.Grant, new ResourceRef(kind, id), ct))
+        // The resource as its module answers it: with its owner, so that whoever made it grants on it, and its parent, so that an owner of a
+        // solution grants on what is in it. One who may not grant is refused the same whether or not the resource exists, so that its existence is
+        // not told (L09, section 6); one who may is told that it does not exist.
+        var found = await ResolveAsync(kind, named, ct);
+        if (!await permissions.CheckAsync(context.RequirePrincipal(), Permission.Grant, found ?? new ResourceRef(kind, named), ct))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator, the owner, or an owner of the resource grants on it.");
         }
+
+        if (found is null)
+        {
+            return Field("resourceId", $"The workspace has no {kind.Replace('_', ' ')} '{named}'.", "unknown");
+        }
+
+        var id = found.Id;
 
         if (body.SubjectKind is not ("user" or "group"))
         {
@@ -189,7 +214,9 @@ public sealed class GrantService(StudioDataSource source, IWorkspaceContext cont
             return notFound;
         }
 
-        if (!await permissions.CheckAsync(context.RequirePrincipal(), Permission.Grant, new ResourceRef(row.Kind, row.Resource), ct))
+        // Whoever may grant on the resource removes a grant on it; a grant on a resource that is not there any more is removed by its name alone.
+        var on = await ResolveAsync(row.Kind, row.Resource, ct) ?? new ResourceRef(row.Kind, row.Resource);
+        if (!await permissions.CheckAsync(context.RequirePrincipal(), Permission.Grant, on, ct))
         {
             return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator, the owner, or an owner of the resource removes a grant on it.");
         }
@@ -204,6 +231,20 @@ public sealed class GrantService(StudioDataSource source, IWorkspaceContext cont
         cache.Forget();
         await AuditAsync("studio.grant.removed", row, ct);
         return true;
+    }
+
+    // The resource a grant names, as the module that owns its kind answers it; null when no module of this host owns the kind, or it has none.
+    private async ValueTask<ResourceRef?> ResolveAsync(string kind, string id, CancellationToken ct)
+    {
+        foreach (var directory in _resources)
+        {
+            if (directory.Kinds.Contains(kind) && await directory.FindAsync(context.RequireWorkspace(), kind, id, ct) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
     }
 
     private async Task AuditAsync(string action, GrantRow row, CancellationToken ct)

@@ -1,19 +1,25 @@
 // The guards of L10, section 9. A guard that fails for permission renders "You don't have access to this", never a blank; an area that needs
 // a wider screen says so and links to the same page (design 12, section 4.2); without the capability `context`, the Context area does not
-// exist, and its chunk is never requested.
+// exist, and its chunk is never requested. A workspace whose policy asks for a second factor refuses a session opened without one on every
+// route: the workspace's guard then shows what to do, with the way to the account, where one is set up.
 import { useQueryClient } from '@tanstack/react-query';
 import { LockClosedRegular, DesktopRegular, DocumentDismissRegular } from '@fluentui/react-icons';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router';
-import { leaveWorkspace } from '@/api/keys';
+import { key, leaveWorkspace } from '@/api/keys';
 import { isApiError } from '@/api/problems';
+import { loadAreaTexts } from '@/i18n/i18n';
 import { usePreferences } from '@/lib/preferences';
+import { secondFactorRequired } from '@/lib/session';
 import { breakpoints, useMinWidth } from '@/ui/media';
 import { Button } from '@/ui/primitives';
 import { EmptyState, ErrorState, SkeletonBlock, useDelayed } from '@/ui/States';
 import { canUse, type Area } from './areas';
 import { MeContext, useCapabilities, useMe, useSignedIn, useWorkspace, useWorkspaces, WorkspaceContext } from './session';
+
+// The screen of a workspace that asks for a second factor, with its words, arrives only when a workspace refuses (L10, section 13).
+const SecondFactorNeeded = lazy(() => Promise.all([import('./SecondFactorNeeded'), loadAreaTexts()]).then(([m]) => m));
 
 export function signInPath(location: { pathname: string; search: string }): string {
   return `/sign-in?return=${encodeURIComponent(location.pathname + location.search)}`;
@@ -55,6 +61,8 @@ export function RequireWorkspace() {
   const setLast = usePreferences((s) => s.setLastWorkspace);
   const previous = useRef<string | undefined>(undefined);
   const membership = me.workspaces.find((w) => w.slug === workspace);
+  // The workspace's first read, which the shell makes too: its refusal for the lack of a second factor is the workspace's.
+  const first = useCapabilities(workspace, membership !== undefined);
 
   useEffect(() => {
     if (!membership) return;
@@ -63,11 +71,21 @@ export function RequireWorkspace() {
     setLast(workspace);
   }, [client, membership, setLast, workspace]);
 
+  // The policy may come to ask for a second factor while the person works: the first read that is refused for it asks the guard's again.
+  useEffect(() => client.getQueryCache().subscribe((e) => {
+    const guard = key(workspace, 'catalog', 'capabilities');
+    if (e.type === 'updated' && e.action.type === 'error' && e.query.queryKey[0] === workspace && isApiError(e.action.error, secondFactorRequired)
+      && client.getQueryState(guard)?.status === 'success') void client.invalidateQueries({ queryKey: guard });
+  }), [client, workspace]);
+
   if (!membership) {
     return (
       <EmptyState icon={LockClosedRegular} title={t('guard.noWorkspaceAccess')} body={t('guard.noWorkspaceAccessBody')}
         action={<Link to="/">{t('guard.chooseWorkspace')}</Link>} />
     );
+  }
+  if (isApiError(first.error, secondFactorRequired)) {
+    return <Suspense fallback={null}><SecondFactorNeeded workspace={membership.name} busy={first.isFetching} onRetry={() => void first.refetch()} /></Suspense>;
   }
   const state = workspaces.data?.find((w) => w.slug === workspace)?.state;
   return (

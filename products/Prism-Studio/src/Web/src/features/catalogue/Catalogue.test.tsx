@@ -1,5 +1,6 @@
 // The catalogue's other screens (design 12, section 6.9): tools with their risk and approval, a tool's Test, a tool from one request, the
-// OpenAPI import, a skill's files and versions, a guardrail's settings from its type, and secrets written and never shown, a used one named.
+// OpenAPI import, a skill's files and versions, a guardrail's settings from its type, and secrets written and never shown, a used one refused in the server's
+// words, and one a webhook or a channel keeps for itself marked, linked to its owner and neither replaced nor deleted here.
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/mocks/db';
@@ -78,7 +79,51 @@ describe('Catalogue', () => {
     await user.click(screen.getByRole('button', { name: 'Delete openai-key' }));
     const confirm = await screen.findByRole('alertdialog', { name: 'Delete openai-key?' });
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
-    expect(await within(confirm).findByText('Still used by Connection openai. Change those first.')).toBeInTheDocument();
+    // The server refuses in a sentence, with no list of users: the sentence is what is shown.
+    expect(await within(confirm).findByText('A tool credential names the secret: remove it first.')).toBeInTheDocument();
     expect(db.find('secrets', 'openai-key')).toBeDefined();
+  });
+
+  it('marks a secret a webhook or a channel keeps for itself, links to where it is managed, and offers neither Replace nor Delete', async () => {
+    renderApp('/w/default/catalogue/secrets');
+    const list = await screen.findByRole('list', { name: 'Secrets' });
+    const row = (name: string) => within(list).getByText(name).closest('li')!;
+    expect(row('webhook-invoice-hook')).toHaveTextContent('Managed by the webhook of Invoice webhook. Change or delete it there.');
+    expect(await within(row('webhook-invoice-hook')).findByRole('link', { name: 'the webhook of Invoice webhook' })).toHaveAttribute('href', '/w/default/apps/invoice-hook/triggers');
+    expect(within(row('channel-finance-slack')).getByRole('link', { name: 'the channel Finance Slack' })).toHaveAttribute('href', '/w/default/apps/invoice-slack/channels');
+    expect(within(row('webhook-out-operations')).getByRole('link', { name: 'the outbound webhook Operations alerts' })).toHaveAttribute('href', '/w/default/settings/webhooks');
+    for (const managed of ['webhook-invoice-hook', 'channel-finance-slack', 'webhook-out-operations']) {
+      expect(within(row(managed)).queryByRole('button', { name: 'Replace' })).not.toBeInTheDocument();
+      expect(within(row(managed)).queryByRole('button', { name: `Delete ${managed}` })).not.toBeInTheDocument();
+    }
+    // A secret a person wrote keeps both.
+    expect(row('crm-token')).not.toHaveTextContent('Managed by');
+    expect(within(row('crm-token')).getByRole('button', { name: 'Replace' })).toBeInTheDocument();
+    expect(within(row('crm-token')).getByRole('button', { name: 'Delete crm-token' })).toBeInTheDocument();
+  });
+
+  it('says whose a managed secret is when its name is given to a new secret, and when it became managed since the list was read', async () => {
+    const { user } = renderApp('/w/default/catalogue/secrets');
+    await screen.findByRole('list', { name: 'Secrets' });
+    await user.click(screen.getByRole('button', { name: 'Add a secret' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add a secret' });
+    await user.type(within(dialog).getByRole('textbox', { name: /^Name/ }), 'channel-finance-slack');
+    await user.type(within(dialog).getByLabelText('Value'), 'hunter2-hunter2');
+    await user.click(within(dialog).getByRole('button', { name: 'Set' }));
+    expect(await within(dialog).findByText("The secret 'channel-finance-slack' belongs to the channel 'Finance Slack': its value changes there.")).toBeInTheDocument();
+    expect(db.find('secrets', 'channel-finance-slack')).toMatchObject({ version: 1 });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    // An outbound webhook took crm-token for itself after the list was read: the deletion is refused in the server's words, and the list marks it.
+    db.update('secrets', 'crm-token', { managedBy: { kind: 'webhook_subscription', id: '0190f0aa-0000-7000-8000-0000000e5b01' } });
+    await user.click(screen.getByRole('button', { name: 'Delete crm-token' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Delete crm-token?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
+    expect(await within(confirm).findByText("The secret 'crm-token' belongs to the outbound webhook 0190f0aa-0000-7000-8000-0000000e5b01: it is deleted with it.")).toBeInTheDocument();
+    expect(db.find('secrets', 'crm-token')).toBeDefined();
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+    const row = (await screen.findByText('crm-token')).closest('li')!;
+    await waitFor(() => expect(row).toHaveTextContent('Managed by an outbound webhook. Change or delete it there.'));
+    expect(within(row).queryByRole('button', { name: 'Delete crm-token' })).not.toBeInTheDocument();
   });
 });

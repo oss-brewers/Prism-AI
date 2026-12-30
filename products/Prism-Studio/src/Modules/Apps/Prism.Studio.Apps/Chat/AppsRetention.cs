@@ -6,7 +6,8 @@ using Prism.Studio.Workspaces;
 
 namespace Prism.Studio.Apps.Chat;
 
-/// <summary>The Apps module's part of the retention (T11.6): run links that have ended, older than the workspace keeps runs; messages older than it
+/// <summary>The Apps module's part of the retention (T11.6): run links that have ended, older than the workspace keeps runs, with the files of
+/// those runs (<c>run_blobs</c>); messages older than it
 /// keeps transcripts, with their sessions' counts; uploads older than it keeps them, with the blobs no one else counts; and webhook calls. Sessions
 /// themselves are <see cref="SessionRetention"/>'s.</summary>
 public sealed class AppsRetention(StudioDataSource source, PostgreSqlAttachmentStore attachments) : IRetentionParticipant
@@ -25,6 +26,17 @@ public sealed class AppsRetention(StudioDataSource source, PostgreSqlAttachmentS
             {
                 removed += await DeleteAsync(tx, workspace, "DELETE FROM prism_studio.run_links WHERE workspace_id = @w AND final_status IS NOT NULL AND started_at < @before",
                     now.AddDays(-runs), ct);
+
+                // The files of runs (run_blobs: large values of a flow's state, generated documents) go with the runs: those older than the
+                // workspace keeps runs, but the files of a run that has not ended, or that a run that has not ended started, since a run that
+                // waits for a person reads its state again when it goes on.
+                removed += await DeleteAsync(tx, workspace, """
+                    DELETE FROM prism_studio.run_blobs b
+                     WHERE b.workspace_id = @w AND b.created_at < @before
+                       AND NOT EXISTS (SELECT 1 FROM prism_studio.run_links l WHERE l.workspace_id = @w AND l.run_id = b.run_id AND l.final_status IS NULL)
+                       AND NOT EXISTS (SELECT 1 FROM prism_studio.run_children c JOIN prism_studio.run_links l ON l.workspace_id = @w AND l.run_id = c.run_id
+                                        WHERE c.workspace_id = @w AND c.child_run_id = b.run_id AND l.final_status IS NULL)
+                    """, now.AddDays(-runs), ct);
                 removed += await DeleteAsync(tx, workspace, "DELETE FROM prism_studio.run_children WHERE workspace_id = @w AND created_at < @before", now.AddDays(-runs), ct);
                 removed += await DeleteAsync(tx, workspace, "DELETE FROM prism_studio.run_passages WHERE workspace_id = @w AND created_at < @before", now.AddDays(-runs), ct);
             }
@@ -205,6 +217,20 @@ public sealed class AppsPrivacy(StudioDataSource source, ISessionStore sessions,
 
         await using (var tx = await source.BeginForAsync(by.Workspace, ct))
         {
+            // The files of those runs, and of the runs they started, before the links that name them go.
+            await using (var files = tx.Command("""
+                DELETE FROM prism_studio.run_blobs b
+                 WHERE b.workspace_id = @w
+                   AND (EXISTS (SELECT 1 FROM prism_studio.run_links l WHERE l.workspace_id = @w AND l.started_by = @s AND l.run_id = b.run_id)
+                     OR EXISTS (SELECT 1 FROM prism_studio.run_children c JOIN prism_studio.run_links l ON l.workspace_id = @w AND l.run_id = c.run_id
+                                 WHERE c.workspace_id = @w AND c.child_run_id = b.run_id AND l.started_by = @s))
+                """))
+            {
+                files.Parameters.AddWithValue("w", by.Workspace.Value);
+                files.Parameters.AddWithValue("s", subject);
+                removed += await files.ExecuteNonQueryAsync(ct);
+            }
+
             await using var delete = tx.Command("DELETE FROM prism_studio.run_links WHERE workspace_id = @w AND started_by = @s");
             delete.Parameters.AddWithValue("w", by.Workspace.Value);
             delete.Parameters.AddWithValue("s", subject);
@@ -227,5 +253,29 @@ public sealed class AppsPrivacy(StudioDataSource source, ISessionStore sessions,
         command.Parameters.AddWithValue("w", workspace.Value);
         command.Parameters.AddWithValue("u", (object?)user ?? DBNull.Value);
         command.Parameters.AddWithValue("v", (object?)visitor ?? DBNull.Value);
+    }
+}
+
+/// <summary>The runs a person started, from the run links (T11.6): what a component's part of a person's export reads the component's records by.</summary>
+public sealed class SubjectRuns(StudioDataSource source) : ISubjectRuns
+{
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<SubjectRun>> ListAsync(WorkspaceId workspace, string subject, int limit, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var read = tx.Command("""
+            SELECT run_id, component, started_at FROM prism_studio.run_links WHERE workspace_id = @w AND started_by = @s ORDER BY started_at DESC, run_id DESC LIMIT @limit
+            """);
+        read.Parameters.AddWithValue("w", workspace.Value);
+        read.Parameters.AddWithValue("s", subject);
+        read.Parameters.AddWithValue("limit", limit);
+        var runs = new List<SubjectRun>();
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            runs.Add(new SubjectRun(reader.GetString(0), reader.GetString(1), reader.GetFieldValue<DateTimeOffset>(2)));
+        }
+
+        return runs;
     }
 }

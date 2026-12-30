@@ -66,6 +66,14 @@ namespace Prism.Studio.Client.Generated.Models
 #else
         public string Slug { get; set; }
 #endif
+        /// <summary>The usedBy property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<string>? UsedBy { get; set; }
+#nullable restore
+#else
+        public List<string> UsedBy { get; set; }
+#endif
         /// <summary>The withinPolicy property</summary>
         public bool? WithinPolicy { get; set; }
         /// <summary>
@@ -101,6 +109,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "outsideRules", n => { OutsideRules = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "registrationHash", n => { RegistrationHash = n.GetStringValue(); } },
                 { "slug", n => { Slug = n.GetStringValue(); } },
+                { "usedBy", n => { UsedBy = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
                 { "withinPolicy", n => { WithinPolicy = n.GetBoolValue(); } },
             };
         }
@@ -119,6 +128,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteCollectionOfPrimitiveValues<string>("outsideRules", OutsideRules);
             writer.WriteStringValue("registrationHash", RegistrationHash);
             writer.WriteStringValue("slug", Slug);
+            writer.WriteCollectionOfPrimitiveValues<string>("usedBy", UsedBy);
             writer.WriteBoolValue("withinPolicy", WithinPolicy);
             writer.WriteAdditionalData(AdditionalData);
         }

@@ -12,7 +12,8 @@ namespace Prism.Studio.Apps.Running;
 /// trigger <c>channel</c>, in the session of its conversation, whose party is the conversation; a message to a session whose run waits on exactly
 /// one question answers it, as a chat's does. The run's events are read as the app.
 /// </summary>
-public sealed class ChannelRuns(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IAppRunner runner, RunComponents components, RunStreams streams, TimeProvider time)
+public sealed class ChannelRuns(IAppStore apps, ISessionStore sessions, IRunLinkStore links, IAppRunner runner, RunComponents components, RunStreams streams, TimeProvider time,
+    Infrastructure.Limits.IRateLimiter? limiter = null)
     : IChannelRuns
 {
     private static readonly string[] WaitingStatuses = ["WaitingForInput", "WaitingForApproval", "Waiting", "Suspended"];
@@ -65,8 +66,14 @@ public sealed class ChannelRuns(IAppStore apps, ISessionStore sessions, IRunLink
     }
 
     // A message to a session whose run is parked: the answer to its one question, written into the transcript as the user's message of that run.
+    // It starts no run, so the runner does not admit it: it is admitted here under the limits of a message that starts one (L08, section 6).
     private async Task<Result<ChannelTurnStarted>> AnswerAsync(App app, Caller caller, Session session, RunId run, string text, CancellationToken ct)
     {
+        if (await AppRunner.AdmitAsync(limiter, app.Id, caller, ct) is { } limited)
+        {
+            return limited;
+        }
+
         var reader = AppRunner.AppPrincipal(app);
         var info = await components.GetRunAsync(reader, run, ct);
         if (info is null || !WaitingStatuses.Contains(info.Status))

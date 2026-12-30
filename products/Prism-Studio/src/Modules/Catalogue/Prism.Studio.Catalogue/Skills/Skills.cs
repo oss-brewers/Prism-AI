@@ -113,7 +113,7 @@ public sealed record SkillImportOutcome(SkillView Skill, SkillVersionView Versio
 /// hashes, so that the same folder imported twice is one version. The files are content-addressed blobs that versions count references to; a
 /// version deleted gives its references back, and a blob nothing refers to any more goes with it. A member reads; an administrator imports and
 /// deletes; a version that a live design version pins is not deleted (<c>studio.catalogue.in_use</c>).</summary>
-public sealed class SkillService(StudioDataSource source, IWorkspaceContext workspace, IStudioAuditor audit, TimeProvider time)
+public sealed class SkillService(StudioDataSource source, IWorkspaceContext workspace, IStudioAuditor audit, TimeProvider time, IPermissionService? permissions = null)
 {
     /// <summary>The skills, each with its latest version, in slug order.</summary>
     public async Task<Result<Page<SkillView>>> ListAsync(CancellationToken ct)
@@ -226,7 +226,7 @@ public sealed class SkillService(StudioDataSource source, IWorkspaceContext work
     /// <summary>An editor's save: the files of the version it started from with the changes applied, imported as any other.</summary>
     public async Task<Result<SkillImportOutcome>> SaveAsync(string slug, SkillVersionBody? body, CancellationToken ct)
     {
-        if (Admin() is { } refused)
+        if (await MayAsync(slug, Permission.Edit, ct) is { } refused)
         {
             return refused;
         }
@@ -291,7 +291,7 @@ public sealed class SkillService(StudioDataSource source, IWorkspaceContext work
     /// <summary>Deletes a version, giving back its blobs' references; deleting a skill's last version deletes the skill.</summary>
     public async Task<Result<bool>> DeleteVersionAsync(string slug, int number, CancellationToken ct)
     {
-        if (Admin() is { } refused)
+        if (await MayAsync(slug, Permission.Delete, ct) is { } refused)
         {
             return refused;
         }
@@ -323,6 +323,17 @@ public sealed class SkillService(StudioDataSource source, IWorkspaceContext work
 
         await DeleteVersionsAsync(tx, ws, skill.Id, [version], ct);
         await RefreshLatestAsync(tx, skill.Id, ct);
+
+        // When its last version took the skill with it, the grants on it go too (L08, section 3.2: no grant names what is not there).
+        await using (var gone = tx.Command("SELECT NOT EXISTS (SELECT 1 FROM prism_studio.skills WHERE id = @id)"))
+        {
+            gone.Parameters.AddWithValue("id", skill.Id);
+            if ((bool)(await gone.ExecuteScalarAsync(ct))!)
+            {
+                await ResourceGrantRows.RemoveAsync(tx, ws, ResourceKinds.Skill, [skill.Id.ToString("D")], ct);
+            }
+        }
+
         await tx.CommitAsync(ct);
         await AuditAsync(slug, $"deleted {number}", ct);
         return true;
@@ -331,7 +342,7 @@ public sealed class SkillService(StudioDataSource source, IWorkspaceContext work
     /// <summary>Deletes a skill with all its versions, unless a live design version pins one.</summary>
     public async Task<Result<bool>> DeleteAsync(string slug, CancellationToken ct)
     {
-        if (Admin() is { } refused)
+        if (await MayAsync(slug, Permission.Delete, ct) is { } refused)
         {
             return refused;
         }
@@ -366,6 +377,8 @@ public sealed class SkillService(StudioDataSource source, IWorkspaceContext work
             await delete.ExecuteNonQueryAsync(ct);
         }
 
+        // The grants on it go with it (L08, section 3.2: no grant names what is not there).
+        await ResourceGrantRows.RemoveAsync(tx, ws, ResourceKinds.Skill, [skill.Id.ToString("D")], ct);
         await tx.CommitAsync(ct);
         await AuditAsync(slug, "deleted", ct);
         return true;
@@ -678,6 +691,40 @@ public sealed class SkillService(StudioDataSource source, IWorkspaceContext work
     private Error? Member() => workspace.Principal is null || workspace.IsKey || workspace.IsEmbed
         ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only a member reads the workspace's skills.")
         : null;
+
+    // Whether the caller may change or delete a skill that is there (L08, section 3.2): an administrator or the owner; whoever imported it, while
+    // their role still edits their own; or one granted editor (to save a version) or owner (to delete) on it. Anyone else is refused as before,
+    // whether or not the workspace has the skill.
+    private async Task<Error?> MayAsync(string slug, Permission permission, CancellationToken ct)
+    {
+        if (Member() is { } refused)
+        {
+            return refused;
+        }
+
+        if (workspace.Holds(Permission.ManageCatalogue))
+        {
+            return null;
+        }
+
+        (Guid Id, string By)? skill = null;
+        await using (var tx = await source.BeginForAsync(workspace.RequireWorkspace(), ct))
+        {
+            await using var read = tx.Command("SELECT id, owner_user_id FROM prism_studio.skills WHERE workspace_id = prism_studio.current_workspace() AND slug = @slug");
+            read.Parameters.AddWithValue("slug", slug);
+            await using var reader = await read.ExecuteReaderAsync(ct);
+            if (await reader.ReadAsync(ct))
+            {
+                skill = (reader.GetGuid(0), reader.GetString(1));
+            }
+        }
+
+        return skill is { } found && await CatalogueResources.MayAsync(workspace, permissions, permission, CatalogueResources.Of(ResourceKinds.Skill, found.Id, found.By), found.By, ct)
+            ? null
+            : StudioErrors.Create(StudioErrors.AuthForbidden, permission == Permission.Delete
+                ? "Only an administrator, the owner, whoever imported the skill, or one granted owner on it deletes it or a version of it."
+                : "Only an administrator, the owner, whoever imported the skill, or one granted editor or owner on it saves a version of it.");
+    }
 
     private Error? Admin() => Member() ?? (!workspace.Holds(Permission.ManageCatalogue)
         ? StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner imports and deletes skills.")

@@ -9,6 +9,7 @@ import { ArrowRedoRegular, ArrowUndoRegular, ChevronDownRegular, ChevronUpRegula
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GalleryTemplate, ModelEntry, NodeDescriptor, Publication } from '@/api/pending';
+import { openStream } from '@/api/sse';
 import { announce } from '@/lib/announce';
 import { useCommands } from '@/lib/commands';
 import { isActive } from '@/lib/runState';
@@ -30,6 +31,7 @@ import { Outline } from './Outline';
 import { Palette } from './Palette';
 import { PublishDialog } from './PublishDialog';
 import { ActivateDialog, SamplePane } from './ContextPanes';
+import { DraftQuestion } from './DraftQuestion';
 import { RetrievalTry } from './RetrievalTry';
 import type { DesignOption } from './SchemaForm';
 import { DesignServiceContext, type DesignService } from './services';
@@ -39,7 +41,7 @@ import { deviceCopy, type LocalCopy, type LocalDraft } from './sync/localCopy';
 import { TestPane, Timeline } from './TestPane';
 import { useRunStream } from '@/lib/useRunStream';
 import { validate } from './validation/validate';
-import { VersionsPanel } from './VersionsPanel';
+import { DraftHistory, VersionsPanel } from './VersionsPanel';
 
 export interface CanvasEditorProps {
   document: CanvasDocument;
@@ -66,9 +68,11 @@ export interface CanvasEditorProps {
   onPublished?: (publication: Publication) => void;
   /** For a context layer, the version whose templates are current. */
   activeVersion?: number | undefined;
+  /** The person holding the draft gave it back: the page may take the lock now. */
+  onUnlocked?: () => void;
 }
 
-type Drawer = 'checklist' | 'test' | 'run' | 'versions' | 'outline' | 'sample' | 'retrieve';
+type Drawer = 'checklist' | 'test' | 'run' | 'versions' | 'history' | 'outline' | 'sample' | 'question' | 'retrieve';
 
 const useStyles = makeStyles({
   root: { display: 'grid', gridTemplateRows: 'auto auto 1fr auto', height: '100%', minHeight: 0 },
@@ -177,7 +181,12 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   const [choosing, setChoosing] = useState(false);
   const [mineFor, setMineFor] = useState<Set<string>>(new Set());
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
+  // A context layer's pinned question: it stays while the drawer's tabs change, to be asked again after each change.
+  const [question, setQuestion] = useState('');
+  const [compare, setCompare] = useState('');
   const syncRef = useRef<DraftSync | null>(null);
+  const onUnlocked = useRef(props.onUnlocked);
+  useEffect(() => { onUnlocked.current = props.onUnlocked; }, [props.onUnlocked]);
   const local = useMemo(() => props.local ?? deviceCopy(), [props.local]);
   const capabilities = useMemo(() => new Set(props.capabilities), [props.capabilities]);
 
@@ -197,6 +206,25 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
   useEffect(() => {
     store.getState().setReadOnly(props.viewOnly ? 'version' : props.heldBy ? 'locked' : !wide ? 'narrow' : running ? 'running' : false);
   }, [props.heldBy, props.viewOnly, store, wide, running]);
+
+  // A canvas open read-only (another person holds the draft, or the person only views it) follows the saves live (design 12, section 6.4): each
+  // save the draft's events announce is read and shown, and the holder giving the lock back lets the page take it.
+  const following = props.service !== undefined && (props.viewOnly === true || props.heldBy !== undefined);
+  useEffect(() => {
+    const service = props.service;
+    if (!following || !service) return undefined;
+    let live = true;
+    const stream = openStream<{ documentHash?: string } | undefined>(() => service.draftEvents(), {
+      onEvent: (e) => {
+        if (e.event === 'draft.unlocked') onUnlocked.current?.();
+        if (e.event !== 'draft.saved' || (e.data?.documentHash !== undefined && e.data.documentHash === syncRef.current?.current.baseHash)) return;
+        void service.currentDraft().then((current) => {
+          if (live && syncRef.current?.follow(current.document, current.documentHash)) announce(t('canvas.followed'));
+        }, () => undefined);
+      },
+    }, { endsOn: () => false });
+    return () => { live = false; stream.close(); };
+  }, [following, props.service, t]);
 
   // After an accepted save the server's passes run on the saved draft (L10, section 6.8); the checklist shows them for that hash.
   useEffect(() => {
@@ -358,7 +386,9 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
             {props.service && <Tab value="test">{t('test.title')}</Tab>}
             {props.service && <Tab value="run">{t('test.timeline.title')}</Tab>}
             {props.service && <Tab value="versions">{t('versions.title')}</Tab>}
+            {props.service && <Tab value="history">{t('versions.history.title')}</Tab>}
             {props.service && kind === 'context' && <Tab value="sample">{t('contextCanvas.sample.title')}</Tab>}
+            {props.service && kind === 'context' && <Tab value="question">{t('contextCanvas.question.title')}</Tab>}
             {props.service && kind === 'context' && <Tab value="retrieve">{t('contextCanvas.retrieve')}</Tab>}
             <Tab value="outline">{t('canvas.outline.title')}</Tab>
           </TabList>
@@ -374,7 +404,9 @@ function Editor(props: CanvasEditorProps & { store: CanvasStore }) {
             {drawer === 'test' && props.service && <TestPane service={props.service} kind={kind} run={run} prepare={prepare} />}
             {drawer === 'run' && <div style={{ padding: tokens.spacingHorizontalM }}><Timeline state={run.state} /></div>}
             {drawer === 'versions' && props.service && <VersionsPanel service={props.service} />}
+            {drawer === 'history' && props.service && <DraftHistory service={props.service} />}
             {drawer === 'sample' && props.service && <SamplePane service={props.service} />}
+            {drawer === 'question' && props.service && <DraftQuestion service={props.service} prepare={prepare} question={question} onQuestion={setQuestion} compare={compare} onCompare={setCompare} />}
             {drawer === 'retrieve' && props.service && (
               <div style={{ padding: tokens.spacingHorizontalM }}>
                 <RetrievalTry ws={props.service.workspace} binding={contextBinding} datasets={contextDatasets} />

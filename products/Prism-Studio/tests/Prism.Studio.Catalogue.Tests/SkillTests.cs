@@ -232,6 +232,67 @@ public sealed class SkillImportTests(PostgreSqlFixture postgres)
     }
 
     [Fact]
+    public async Task A_grant_of_editor_lets_a_builder_save_a_version_and_a_grant_of_owner_delete_the_skill_with_its_grants()
+    {
+        await using var rig = await CatalogueRig.CreateAsync(postgres);
+        var permissions = new Workspaces.Permissions.PermissionService(rig.Source, rig.Context,
+            new Workspaces.Members.MembershipReader(rig.Source, new Workspaces.Members.WorkspaceSettings(), TimeProvider.System));
+        var skills = new SkillService(rig.Source, rig.Context, rig.Audit, TimeProvider.System, permissions);
+        var bea = Guid.NewGuid();
+        var save = new SkillVersionBody { BasedOn = 1, Files = [new SkillFileBody { Path = "references/rates.md", Text = "Twelve per cent." }] };
+        Guid skill;
+        using (CatalogueRig.As(WorkspaceRole.Admin))
+        {
+            skill = (await skills.ImportAsync(SkillFolders.Folder(), Ct)).Value.Skill.Id;
+        }
+
+        using (WorkspaceContext.Begin(new Principal(CatalogueRig.Acme, $"user:{bea:D}", PrincipalKind.User), WorkspaceRole.Builder))
+        {
+            (await skills.SaveAsync("refund-rules", save, Ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden, "a builder holds no grant on it");
+            (await skills.SaveAsync("no-such-skill", save, Ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden, "nor is told whether a skill is there");
+        }
+
+        await GrantAsync(rig, skill, bea, "editor");
+        using (WorkspaceContext.Begin(new Principal(CatalogueRig.Acme, $"user:{bea:D}", PrincipalKind.User), WorkspaceRole.Builder))
+        {
+            (await skills.SaveAsync("refund-rules", save, Ct)).Value.Version.Number.Should().Be(2);
+            (await skills.DeleteVersionAsync("refund-rules", 1, Ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden, "an editor does not delete");
+            (await skills.DeleteAsync("refund-rules", Ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden);
+            (await skills.ImportAsync(SkillFolders.Folder(rates: "Nine per cent."), Ct)).Error!.Code.Should().Be(StudioErrors.AuthForbidden, "importing is an administrator's");
+        }
+
+        await GrantAsync(rig, skill, bea, "owner");
+        using (WorkspaceContext.Begin(new Principal(CatalogueRig.Acme, $"user:{bea:D}", PrincipalKind.User), WorkspaceRole.Builder))
+        {
+            (await skills.DeleteAsync("refund-rules", Ct)).IsSuccess.Should().BeTrue();
+        }
+
+        await using var connection = new NpgsqlConnection(rig.Owner);
+        await connection.OpenAsync(Ct);
+        await using var count = new NpgsqlCommand("SELECT set_config('prism.system_scope', 'on', false); SELECT count(*) FROM prism_studio.resource_grants WHERE resource_kind = 'skill'", connection);
+        await using var reader = await count.ExecuteReaderAsync(Ct);
+        await reader.NextResultAsync(Ct);
+        await reader.ReadAsync(Ct);
+        reader.GetInt64(0).Should().Be(0, "a deleted skill's grants go with it");
+    }
+
+    private static async Task GrantAsync(CatalogueRig rig, Guid skill, Guid user, string role)
+    {
+        await using var connection = new NpgsqlConnection(rig.Owner);
+        await connection.OpenAsync(Ct);
+        await using var grant = new NpgsqlCommand("""
+            SELECT set_config('prism.system_scope', 'on', false);
+            INSERT INTO prism_studio.resource_grants (id, workspace_id, resource_kind, resource_id, principal_kind, principal_id, role, granted_by, granted_at)
+            VALUES (gen_random_uuid(), 'acme', 'skill', @skill, 'user', @user, @role, 'user:admin', now())
+            ON CONFLICT (workspace_id, resource_kind, resource_id, principal_kind, principal_id) DO UPDATE SET role = EXCLUDED.role
+            """, connection);
+        grant.Parameters.AddWithValue("skill", skill.ToString("D"));
+        grant.Parameters.AddWithValue("user", user);
+        grant.Parameters.AddWithValue("role", role);
+        await grant.ExecuteNonQueryAsync(Ct);
+    }
+
+    [Fact]
     public async Task Only_an_administrator_imports_and_a_member_reads()
     {
         await using var rig = await CatalogueRig.CreateAsync(postgres);

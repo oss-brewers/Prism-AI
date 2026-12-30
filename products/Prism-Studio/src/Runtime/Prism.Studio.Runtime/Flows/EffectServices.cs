@@ -83,15 +83,19 @@ public sealed class GatewayNodeModels(IModelGateway gateway) : INodeModels
     }
 }
 
-/// <summary>Whether a workspace's policy allows a host for a flow's HTTP node at run time (T7.5). The host registers one over the workspace's
-/// policy; without one, every host the guarded client reaches is allowed, and the publication's validation (<c>CNV-608</c>) has checked it.</summary>
+/// <summary>Whether a workspace's policy allows a host at run time (T7.5; L08, section 4.4): asked by a flow's HTTP node
+/// (<see cref="GuardedNodeHttp"/>) and by the <c>http</c> tool source for an agent's tool and a flow's tool node. The runtime pack references no
+/// module, so the host that composes it with Studio's policy fills it: Studio's host does wherever it runs the runtime role, over the
+/// workspace's policy in force. Without one, every host the guarded client reaches is allowed, and only the publication's validation
+/// (<c>CNV-608</c>) has checked it.</summary>
 public interface IFlowHostPolicy
 {
     /// <summary>Whether the workspace allows the host.</summary>
     ValueTask<bool> AllowsAsync(WorkspaceId workspace, string host, CancellationToken ct);
 }
 
-/// <summary>Allows every host: the policy of a host that registered none.</summary>
+/// <summary>Allows every host: the policy of a host that registered none, which is one of another product that loads the runtime pack without
+/// Studio's policy to read. Studio's own host never keeps it where it runs flows.</summary>
 public sealed class AnyHostPolicy : IFlowHostPolicy
 {
     /// <inheritdoc />
@@ -253,7 +257,8 @@ public sealed class InMemoryRunEffectLedger : StudioLedger
 }
 
 /// <summary>The files of runs (a large value of the state, a generated document) in memory, by workspace and key (T7.5): they do not outlive the
-/// process, until a durable store of run files comes (STATUS, section 6).</summary>
+/// process. For tests, and for a runtime composed without Studio's database; with it (<c>UsePostgreSqlArtefacts</c>) the files are kept by
+/// <see cref="PostgreSqlRunBlobStore"/>.</summary>
 public sealed class InMemoryRunBlobStore : IRunBlobStore
 {
     private readonly ConcurrentDictionary<(WorkspaceId, string), (byte[] Content, string MediaType)> _blobs = new();

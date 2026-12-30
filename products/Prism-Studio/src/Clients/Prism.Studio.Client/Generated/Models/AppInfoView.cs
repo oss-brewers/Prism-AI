@@ -53,6 +53,14 @@ namespace Prism.Studio.Client.Generated.Models
 #endif
         /// <summary>The app.</summary>
         public Guid? Id { get; set; }
+        /// <summary>The input property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Prism.Studio.Client.Generated.Models.AppInputView? Input { get; set; }
+#nullable restore
+#else
+        public global::Prism.Studio.Client.Generated.Models.AppInputView Input { get; set; }
+#endif
         /// <summary>How it is reached: chat, api, schedule, webhook, channel or search.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -115,6 +123,7 @@ namespace Prism.Studio.Client.Generated.Models
                 { "etag", n => { Etag = n.GetStringValue(); } },
                 { "evaluationGates", n => { EvaluationGates = n.GetCollectionOfPrimitiveValues<Guid?>()?.AsList(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "input", n => { Input = n.GetObjectValue<global::Prism.Studio.Client.Generated.Models.AppInputView>(global::Prism.Studio.Client.Generated.Models.AppInputView.CreateFromDiscriminatorValue); } },
                 { "kind", n => { Kind = n.GetStringValue(); } },
                 { "latestVersion", n => { LatestVersion = n.GetIntValue(); } },
                 { "liveVersion", n => { LiveVersion = n.GetIntValue(); } },
@@ -137,6 +146,7 @@ namespace Prism.Studio.Client.Generated.Models
             writer.WriteStringValue("etag", Etag);
             writer.WriteCollectionOfPrimitiveValues<Guid?>("evaluationGates", EvaluationGates);
             writer.WriteGuidValue("id", Id);
+            writer.WriteObjectValue<global::Prism.Studio.Client.Generated.Models.AppInputView>("input", Input);
             writer.WriteStringValue("kind", Kind);
             writer.WriteIntValue("latestVersion", LatestVersion);
             writer.WriteIntValue("liveVersion", LiveVersion);

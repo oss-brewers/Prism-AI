@@ -671,6 +671,27 @@ public sealed class AppRunner(IAppStore apps, ISessionStore sessions, IRunLinkSt
         return Authorise(caller, app);
     }
 
+    /// <summary>Admits one request of an app by a caller (L08, section 6), as a run's start is admitted: the app's limit, then the caller's of
+    /// the app, across the instances. For a turn that starts no run, the answer to a waiting run's question, which the runner does not see.
+    /// Null when it is admitted, or without a limiter.</summary>
+    public static async ValueTask<Error?> AdmitAsync(Infrastructure.Limits.IRateLimiter? limiter, Guid app, Caller caller, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(caller);
+        if (limiter is null)
+        {
+            return null;
+        }
+
+        var whole = await limiter.TryAcquireAsync(Infrastructure.Limits.RateLimit.App, app.ToString("N"), ct);
+        if (!whole.Admitted)
+        {
+            return whole.ToError("of the app");
+        }
+
+        var one = await limiter.TryAcquireAsync(Infrastructure.Limits.RateLimit.AppCaller, CallerLimitKey(app, caller), ct);
+        return one.Admitted ? null : one.ToError("of the app by one caller");
+    }
+
     /// <summary>The key of one caller's limit of an app (L08, section 6: <c>app:&lt;id&gt;:&lt;visitor or user or key&gt;</c>): a visitor's own, so
     /// that the visitors of one embed token do not share it (T9.2); otherwise the caller's subject.</summary>
     public static string CallerLimitKey(Guid app, Caller caller)

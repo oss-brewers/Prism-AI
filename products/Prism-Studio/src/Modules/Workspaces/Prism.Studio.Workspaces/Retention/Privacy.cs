@@ -35,6 +35,9 @@ public sealed record PrivacyRequestView(Guid Id, string Subject, string Kind, st
 
     /// <summary>When it ended.</summary>
     public DateTimeOffset? CompletedAt { get; init; }
+
+    /// <summary>Who asked: the subject of the administrator, or <c>system:privacy</c> for the erasure a deleted account starts.</summary>
+    public string? RequestedBy { get; init; }
 }
 
 /// <summary>The requests in <c>privacy_requests</c>.</summary>
@@ -100,7 +103,7 @@ public sealed class PrivacyStore(StudioDataSource source)
     {
         await using var tx = await source.BeginForAsync(workspace, ct);
         await using var read = tx.Command("""
-            SELECT subject, kind, state, report, export, error, created_at, completed_at FROM prism_studio.privacy_requests WHERE workspace_id = @w AND id = @id
+            SELECT subject, kind, state, report, export, error, created_at, completed_at, requested_by FROM prism_studio.privacy_requests WHERE workspace_id = @w AND id = @id
             """);
         read.Parameters.AddWithValue("w", workspace.Value);
         read.Parameters.AddWithValue("id", id);
@@ -116,7 +119,44 @@ public sealed class PrivacyStore(StudioDataSource source)
             Export = reader.IsDBNull(4) ? null : JsonElement.Parse(reader.GetString(4)),
             Error = reader.IsDBNull(5) ? null : reader.GetString(5),
             CompletedAt = reader.IsDBNull(7) ? null : reader.GetFieldValue<DateTimeOffset>(7),
+            RequestedBy = reader.GetString(8),
         };
+    }
+
+    /// <summary>The workspace's requests, the newest first, after the request a cursor names; each without what an export holds, which the
+    /// request itself answers. One more than the limit is read, so that the caller knows whether a page follows.</summary>
+    /// <param name="workspace">The workspace.</param>
+    /// <param name="subject">Only this person's requests, when given.</param>
+    /// <param name="after">The last request of the page before, when there was one.</param>
+    /// <param name="limit">How many to read.</param>
+    /// <param name="ct">Cancellation.</param>
+    public async ValueTask<IReadOnlyList<PrivacyRequestView>> ListAsync(WorkspaceId workspace, string? subject, Guid? after, int limit, CancellationToken ct)
+    {
+        await using var tx = await source.BeginForAsync(workspace, ct);
+        await using var read = tx.Command("""
+            SELECT id, subject, kind, state, report, error, created_at, completed_at, requested_by FROM prism_studio.privacy_requests
+             WHERE workspace_id = @w AND (@subject IS NULL OR subject = @subject)
+               AND (@after IS NULL OR (created_at, id) < (SELECT created_at, id FROM prism_studio.privacy_requests WHERE workspace_id = @w AND id = @after))
+             ORDER BY created_at DESC, id DESC LIMIT @limit
+            """);
+        read.Parameters.AddWithValue("w", workspace.Value);
+        read.Parameters.Add(new Npgsql.NpgsqlParameter("subject", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)subject ?? DBNull.Value });
+        read.Parameters.Add(new Npgsql.NpgsqlParameter("after", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)after ?? DBNull.Value });
+        read.Parameters.AddWithValue("limit", limit);
+        var requests = new List<PrivacyRequestView>();
+        await using var reader = await read.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            requests.Add(new PrivacyRequestView(reader.GetGuid(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetFieldValue<DateTimeOffset>(6))
+            {
+                Report = JsonSerializer.Deserialize<List<PrivacyPart>>(reader.GetString(4), Web) ?? [],
+                Error = reader.IsDBNull(5) ? null : reader.GetString(5),
+                CompletedAt = reader.IsDBNull(7) ? null : reader.GetFieldValue<DateTimeOffset>(7),
+                RequestedBy = reader.GetString(8),
+            });
+        }
+
+        return requests;
     }
 
     /// <summary>Records where a request stands.</summary>
@@ -168,7 +208,7 @@ public sealed class PrivacyService(PrivacyStore store, IJobQueue jobs, IWorkspac
 
         var ws = workspace.RequireWorkspace();
         var principal = workspace.RequirePrincipal();
-        var request = new PrivacyRequestView(Guid.CreateVersion7(time.GetUtcNow()), subject, body.Kind, OperationStates.Queued, time.GetUtcNow());
+        var request = new PrivacyRequestView(Guid.CreateVersion7(time.GetUtcNow()), subject, body.Kind, OperationStates.Queued, time.GetUtcNow()) { RequestedBy = principal.Subject };
         await store.AddAsync(ws, request, principal.Subject, ct);
         await QueueAsync(ws, request, ct);
         var (kind, actor) = AuditActors.Of(principal);
@@ -189,7 +229,7 @@ public sealed class PrivacyService(PrivacyStore store, IJobQueue jobs, IWorkspac
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(subject);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        var request = new PrivacyRequestView(id, subject, "delete", OperationStates.Queued, time.GetUtcNow());
+        var request = new PrivacyRequestView(id, subject, "delete", OperationStates.Queued, time.GetUtcNow()) { RequestedBy = SystemActor };
         if (!await store.AddOnceAsync(ws, request, SystemActor, ct))
         {
             if (await store.FindAsync(ws, id, ct) is { State: OperationStates.Queued } queued && !await store.HasPendingJobAsync(ws, id, ct))
@@ -246,6 +286,40 @@ public sealed class PrivacyService(PrivacyStore store, IJobQueue jobs, IWorkspac
             : StudioErrors.Create(StudioErrors.NotFound, "There is no such request.");
     }
 
+    /// <summary>The workspace's requests, the newest first, a page at a time: each with its kind, its subject, its state, who asked and when, and
+    /// what each part did; what an export holds is read with the request itself. For whoever may ask one.</summary>
+    /// <param name="subject">Only this person's requests, when given.</param>
+    /// <param name="cursor">The cursor of the page before: its <c>nextCursor</c>.</param>
+    /// <param name="limit">The size of a page.</param>
+    /// <param name="ct">Cancellation.</param>
+    public async Task<Result<Kernel.Paging.Page<PrivacyRequestView>>> ListAsync(string? subject, string? cursor, int limit, CancellationToken ct)
+    {
+        if (!workspace.Holds(Permission.ManageMembers))
+        {
+            return StudioErrors.Create(StudioErrors.AuthForbidden, "Only an administrator or the owner reads people's requests.");
+        }
+
+        Guid? after = null;
+        if (!string.IsNullOrEmpty(cursor))
+        {
+            if (!Guid.TryParse(cursor, out var last))
+            {
+                return Invalid("cursor", "The cursor is not one a page of requests gave: start again from the first page.");
+            }
+
+            after = last;
+        }
+
+        if (subject is { Length: > 200 })
+        {
+            return Invalid("subject", "subject is the person: user:<id>, or a visitor's identifier.");
+        }
+
+        var rows = await store.ListAsync(workspace.RequireWorkspace(), string.IsNullOrEmpty(subject) ? null : subject, after, limit + 1, ct);
+        var page = rows.Take(limit).ToList();
+        return new Kernel.Paging.Page<PrivacyRequestView>(page, rows.Count > limit ? page[^1].Id.ToString("D") : null);
+    }
+
     private static Error Invalid(string field, string message) =>
         new("studio.validation", message, ErrorKind.Validation) { Fields = [new FieldError(field, "invalid", message)] };
 }
@@ -275,7 +349,7 @@ public sealed class PrivacyOperations(PrivacyStore store, IWorkspaceContext cont
 /// what the others did, and the job is taken up again, five times in all; each part's deletion finds nothing the second time, so an interrupted
 /// request resumes.</summary>
 public sealed partial class PrivacyWorker(IJobQueue jobs, PrivacyStore store, IEnumerable<IPrivacyParticipant> participants, TimeProvider time,
-    ILogger<PrivacyWorker> logger) : BackgroundService
+    ILogger<PrivacyWorker> logger, DeletedAccountCompletion? completion = null) : BackgroundService
 {
     /// <summary>The queue.</summary>
     public const string Queue = "privacy";
@@ -318,7 +392,11 @@ public sealed partial class PrivacyWorker(IJobQueue jobs, PrivacyStore store, IE
     {
         ArgumentNullException.ThrowIfNull(request);
         await store.SetAsync(workspace, request.Id, OperationStates.Running, request.Report, request.Export, null, null, ct);
-        var by = new Principal(workspace, PrivacyService.SystemActor, PrincipalKind.System).WithPermissions(["data.delete", "runs.read", "runs.read_content", "prism.workflow.erase"]);
+        // What the parts need in the components: Prism-Agents' deletion and the reading of a person's runs with their content, Prism AI
+        // Workflow's erasure, and in Prism-RAG the reading of every memory for an export and the forgetting of a person, which is a tenant
+        // administrator's.
+        var by = new Principal(workspace, PrivacyService.SystemActor, PrincipalKind.System)
+            .WithPermissions(["data.delete", "runs.read", "runs.read_content", "prism.workflow.erase", "rag.knowledge.read", "rag.admin.manage"]);
         var report = new List<PrivacyPart>();
         foreach (var participant in participants)
         {
@@ -339,6 +417,22 @@ public sealed partial class PrivacyWorker(IJobQueue jobs, PrivacyStore store, IE
             : null;
         await store.SetAsync(workspace, request.Id, failed.Count == 0 ? OperationStates.Succeeded : OperationStates.Failed, report, export,
             failed.Count == 0 ? null : "Not every part did its share: " + string.Join(", ", failed.Select(p => p.Part)), time.GetUtcNow(), ct);
+
+        // The erasure a deleted account started: when it is done in every workspace, the account's row gives up the person's address and name.
+        // A failure here leaves the request done and the job to be taken up again, where the parts find nothing left to delete.
+        if (failed.Count == 0 && completion is not null && request is { Kind: "delete", RequestedBy: PrivacyService.SystemActor })
+        {
+            try
+            {
+                await completion.CompleteAsync(request.Subject, ct);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                LogPartFailed(logger, "account", exception.GetType().Name);
+                return false;
+            }
+        }
+
         return failed.Count == 0;
     }
 
@@ -376,7 +470,8 @@ public sealed partial class PrivacyWorker(IJobQueue jobs, PrivacyStore store, IE
 /// of kind <c>delete</c>, in every workspace the person is a member of, directly or through a directory group, asked by <c>system:privacy</c> with
 /// the reason <c>identity.user_deleted</c> (T11.6). Each workspace's request takes its identifier from the event's and the workspace's, so that an
 /// event delivered again records no second request.</summary>
-public sealed class UserDeletedPrivacyHandler(StudioDataSource source, PrivacyService privacy) : Infrastructure.Messaging.IIntegrationEventHandler
+public sealed class UserDeletedPrivacyHandler(StudioDataSource source, PrivacyService privacy, DeletedAccountCompletion? completion = null)
+    : Infrastructure.Messaging.IIntegrationEventHandler
 {
     /// <summary>The type of the event, and the reason of the requests.</summary>
     public static string EventType => Identity.Contracts.UserDeleted.EventType;
@@ -394,9 +489,17 @@ public sealed class UserDeletedPrivacyHandler(StudioDataSource source, PrivacySe
             return;
         }
 
-        foreach (var workspace in await WorkspacesOfAsync(user, ct))
+        var workspaces = await WorkspacesOfAsync(user, ct);
+        foreach (var workspace in workspaces)
         {
             await privacy.DeleteForAsync(workspace, RequestId(message.Id, workspace), $"user:{user:D}", EventType, ct);
+        }
+
+        // A person in no workspace has nothing to erase there: the account's row is erased at once. Otherwise the worker erases it when the
+        // last workspace's request is done.
+        if (workspaces.Count == 0 && completion is not null)
+        {
+            await completion.CompleteAsync($"user:{user:D}", ct);
         }
     }
 
@@ -421,6 +524,40 @@ public sealed class UserDeletedPrivacyHandler(StudioDataSource source, PrivacySe
         }
 
         return found;
+    }
+}
+
+/// <summary>The end of a deleted account's erasure (T11.6; FR-ID-042): when every request that <c>system:privacy</c> asked for the person has
+/// succeeded, in whichever workspaces they were in, the Identity module erases the account's row (<see cref="Identity.Contracts.IDeletedAccounts"/>):
+/// the address is free to register again, and the identifier stays for the audit trail. A request still waiting, running or failed keeps the row
+/// as it is, so that an operator sees whose erasure is not done.</summary>
+public sealed class DeletedAccountCompletion(StudioDataSource source, SystemScope system, Identity.Contracts.IDeletedAccounts? accounts = null)
+{
+    /// <summary>Erases the account's row when no request of the system for the subject is still to be done; true when it erased it.</summary>
+    public async ValueTask<bool> CompleteAsync(string subject, CancellationToken ct)
+    {
+        // A host without accounts of its own (the host supplies identity) has no row to erase.
+        if (accounts is null || MembershipPrivacy.PersonOf(subject) is not { } user)
+        {
+            return false;
+        }
+
+        // The person's requests in every workspace, which only the system scope reads together.
+        using (system.Begin("privacy"))
+        {
+            await using var tx = await source.BeginAsync(ct);
+            await using var read = tx.Command("""
+                SELECT EXISTS (SELECT 1 FROM prism_studio.privacy_requests WHERE subject = @s AND kind = 'delete' AND requested_by = @by AND state <> 'succeeded')
+                """);
+            read.Parameters.AddWithValue("s", subject);
+            read.Parameters.AddWithValue("by", PrivacyService.SystemActor);
+            if ((bool)(await read.ExecuteScalarAsync(ct))!)
+            {
+                return false;
+            }
+        }
+
+        return await accounts.EraseAsync(user, ct);
     }
 }
 
@@ -499,17 +636,76 @@ public sealed class MembershipPrivacy(StudioDataSource source) : IPrivacyPartici
     }
 }
 
-/// <summary>Prism-Agents' part: its runs, sessions, memory and records of the subject, deleted by the component as an operation of its own.</summary>
-public sealed class AgentsPrivacy(IAgentPlane agents) : IPrivacyParticipant
+/// <summary>Prism-Agents' part: its runs, sessions, memory and records of the subject, deleted by the component as an operation of its own. An
+/// export holds what the agent plane reads of the person: the record Prism-Agents keeps of each run they started (its agent, its state, its tool
+/// calls with their arguments and results, the passages that reached the model, its tokens and cost), by the runs Studio links to them
+/// (<see cref="ISubjectRuns"/>). The plane reads no session and no memory of Prism-Agents by person, which the export says.</summary>
+public sealed class AgentsPrivacy(IAgentPlane agents, ISubjectRuns? runs = null) : IPrivacyParticipant
 {
+    /// <summary>The most runs an export reads from Prism-Agents, the newest first.</summary>
+    public const int MaxRuns = 500;
+
+    private const string NoSessions =
+        "Prism-Agents' own sessions and memory of the person are not included: the agent plane reads none of them by person. "
+        + "The transcripts Studio keeps of their conversations are in the part 'apps'.";
+
     /// <inheritdoc />
     public string Name => "prism-agents";
 
     /// <inheritdoc />
-    public ValueTask<PrivacyPart> ExportAsync(Principal by, string subject, CancellationToken ct) =>
+    public async ValueTask<PrivacyPart> ExportAsync(Principal by, string subject, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(by);
+        if (!agents.IsAvailable)
+        {
+            return new PrivacyPart(Name, 0);
+        }
 
-        // Prism-Agents exports a person's data with the tenant's export; a request names what it holds of them by run in Studio's own parts.
-        ValueTask.FromResult(new PrivacyPart(Name, 0));
+        var notIncluded = new List<string> { NoSessions };
+        var exported = new List<object>();
+        if (runs is null)
+        {
+            notIncluded.Add("The records of the person's runs are not included: this host links no runs to people.");
+        }
+        else
+        {
+            var started = await runs.ListAsync(by.Workspace, subject, MaxRuns + 1, ct);
+            if (started.Count > MaxRuns)
+            {
+                notIncluded.Add($"Only the {MaxRuns} newest runs the person started are included.");
+            }
+
+            foreach (var run in started.Take(MaxRuns).Where(r => r.Component == "agents"))
+            {
+                // A run Prism-Agents keeps no longer (its retention, or a deletion) has no record to export.
+                if (await agents.GetRunRecordAsync(by, new RunId(run.Run), ct) is not { } record)
+                {
+                    continue;
+                }
+
+                exported.Add(new
+                {
+                    run = run.Run,
+                    startedAt = record.StartedAt ?? run.StartedAt,
+                    finishedAt = record.FinishedAt,
+                    agent = record.Agent,
+                    agentVersion = record.AgentVersion,
+                    status = record.Status,
+                    error = record.Error,
+                    inputTokens = record.InputTokens,
+                    outputTokens = record.OutputTokens,
+                    cost = record.Cost,
+                    currency = record.Currency,
+                    toolCalls = record.ToolCalls.Select(call => new { step = call.Step, tool = call.Tool, state = call.State, arguments = call.Arguments, result = call.Result, at = call.StartedAt }),
+                    sources = record.Sources.Select(source => new { number = source.Number, document = source.Document, name = source.DocumentName, dataset = source.Dataset, pages = source.Pages }),
+                });
+            }
+        }
+
+        return new PrivacyPart(Name, exported.Count) { Exported = JsonSerializer.SerializeToElement(new { runs = exported, notIncluded }, Web) };
+    }
+
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
     /// <inheritdoc />
     public async ValueTask<PrivacyPart> DeleteAsync(Principal by, string subject, CancellationToken ct)
@@ -527,17 +723,88 @@ public sealed class AgentsPrivacy(IAgentPlane agents) : IPrivacyParticipant
 }
 
 /// <summary>Prism-RAG's part (T10.1; L06, section 7.1): the person is forgotten in each context binding of the workspace, their messages and memory
-/// items removed by Prism-RAG. Without the context plane, or without a binding, there is nothing to remove.</summary>
+/// items removed by Prism-RAG. An export holds what Prism-RAG remembers of the person in each binding: the items and the messages of every memory
+/// that name them as their end user, read through the plane's forwarding of Prism-RAG's own routes (the memories, then each memory's items and
+/// messages a page at a time, kept where the end user is the subject, since Prism-RAG has no list by person). The documents the person uploaded
+/// are not read, which the export says. Without the context plane, or without a binding, there is nothing to remove or export.</summary>
 public sealed class ContextPrivacy(IContextPlane context, IContextBindingSource bindings) : IPrivacyParticipant
 {
+    /// <summary>The most pages of a memory's items, and of its messages, an export reads; a page holds 200.</summary>
+    public const int MaxPages = 50;
+
+    private const int PageSize = 200;
+
+    private const string NoDocuments =
+        "The documents the person uploaded are not included: Prism-RAG lists a dataset's documents without saying them by who uploaded them, and has no export of a person's data.";
+
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
     /// <inheritdoc />
     public string Name => "prism-rag";
 
     /// <inheritdoc />
-    public ValueTask<PrivacyPart> ExportAsync(Principal by, string subject, CancellationToken ct) =>
+    public async ValueTask<PrivacyPart> ExportAsync(Principal by, string subject, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(by);
+        if (!context.IsAvailable)
+        {
+            return new PrivacyPart(Name, 0);
+        }
 
-        // Prism-RAG's memories of a person are read in the Context area; a request names what Studio's own parts hold.
-        ValueTask.FromResult(new PrivacyPart(Name, 0));
+        var count = 0;
+        var exported = new List<object>();
+        var notIncluded = new List<string> { NoDocuments };
+        var errors = new List<string>();
+        foreach (var binding in await bindings.ListAsync(by.Workspace, ct))
+        {
+            try
+            {
+                // A binding whose Prism-RAG has no memories for the workspace answers an empty list, or that it has no such tenant.
+                if (await ReadAsync(by, binding.Slug, "rag/v1/memories", null, ct) is not { ValueKind: JsonValueKind.Array } memories)
+                {
+                    continue;
+                }
+
+                var held = new List<object>();
+                foreach (var memory in memories.EnumerateArray())
+                {
+                    if (Text(memory, "id") is not { } id)
+                    {
+                        continue;
+                    }
+
+                    var (items, moreItems) = await OfSubjectAsync(by, binding.Slug, $"rag/v1/memories/{Uri.EscapeDataString(id)}/items", subject, ct);
+                    var (messages, moreMessages) = await OfSubjectAsync(by, binding.Slug, $"rag/v1/memories/{Uri.EscapeDataString(id)}/messages", subject, ct);
+                    if (moreItems || moreMessages)
+                    {
+                        notIncluded.Add($"The memory '{Text(memory, "name") ?? id}' of the binding '{binding.Slug}' holds more than {MaxPages * PageSize} "
+                            + $"{(moreItems ? "items" : "messages")}: only the first {MaxPages * PageSize} were read for the person's.");
+                    }
+
+                    if (items.Count + messages.Count > 0)
+                    {
+                        count += items.Count + messages.Count;
+                        held.Add(new { memory = id, name = Text(memory, "name"), items, messages });
+                    }
+                }
+
+                if (held.Count > 0)
+                {
+                    exported.Add(new { binding = binding.Slug, memories = held });
+                }
+            }
+            catch (PlaneException exception)
+            {
+                errors.Add($"{binding.Slug}: {exception.Error.Message}");
+            }
+        }
+
+        return new PrivacyPart(Name, count)
+        {
+            Exported = JsonSerializer.SerializeToElement(new { bindings = exported, notIncluded }, Web),
+            Error = errors.Count == 0 ? null : $"Prism-RAG's memories of the person were not read in {string.Join(", ", errors)}.",
+        };
+    }
 
     /// <inheritdoc />
     public async ValueTask<PrivacyPart> DeleteAsync(Principal by, string subject, CancellationToken ct)
@@ -565,4 +832,56 @@ public sealed class ContextPrivacy(IContextPlane context, IContextBindingSource 
 
         return new PrivacyPart(Name, (int)Math.Min(removed, int.MaxValue)) { Error = errors.Count == 0 ? null : $"Prism-RAG did not forget the person in {string.Join(", ", errors)}." };
     }
+
+    // The entries of a paged list of Prism-RAG whose end user is the subject, and whether the list went on past what was read.
+    private async Task<(List<JsonElement> Found, bool More)> OfSubjectAsync(Principal by, string binding, string path, string subject, CancellationToken ct)
+    {
+        var found = new List<JsonElement>();
+        string? cursor = null;
+        for (var page = 0; page < MaxPages; page++)
+        {
+            var query = $"limit={PageSize}" + (cursor is null ? string.Empty : $"&cursor={Uri.EscapeDataString(cursor)}");
+            if (await ReadAsync(by, binding, path, query, ct) is not { ValueKind: JsonValueKind.Object } answer
+                || !answer.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+            {
+                return (found, false);
+            }
+
+            found.AddRange(items.EnumerateArray().Where(item => Text(item, "endUser") == subject).Select(item => item.Clone()));
+            cursor = Text(answer, "nextCursor");
+            if (cursor is null)
+            {
+                return (found, false);
+            }
+        }
+
+        return (found, true);
+    }
+
+    // What Prism-RAG answers a read with, through the forwarding of its own routes; null when it has no such resource, and a failure of the plane
+    // for any other refusal, so that the part reports the binding.
+    private async Task<JsonElement?> ReadAsync(Principal by, string binding, string path, string? query, CancellationToken ct)
+    {
+        var response = await context.ForwardAsync(by, binding, new ForwardedRequest("GET", path)
+        {
+            Query = query,
+            Headers = [new KeyValuePair<string, string>("Accept", "application/json")],
+        }, ct);
+        await using var body = response.Body;
+        if (response.Status == 404)
+        {
+            return null;
+        }
+
+        if (response.Status is < 200 or >= 300 || body is null)
+        {
+            throw new PlaneException(StudioErrors.Create(StudioErrors.ContextUnavailable, $"Prism-RAG answered {response.Status} to a read of '{path}'."));
+        }
+
+        using var document = await JsonDocument.ParseAsync(body, cancellationToken: ct);
+        return document.RootElement.Clone();
+    }
+
+    private static string? Text(JsonElement element, string property) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }

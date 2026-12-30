@@ -2,7 +2,7 @@
 // as zero; a run with its header and controls (Cancel, Suspend, Resume, Rerun), its timeline replayed from its events, its trace as a tree
 // with each step's cost, its conversation for a chat run, and for a flow the canvas of the version it ran with the overlay, read-only.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowClockwiseRegular, ChevronDownRegular, ChevronRightRegular, HistoryRegular, PauseRegular, PlayRegular, StopRegular } from '@fluentui/react-icons';
+import { ArrowClockwiseRegular, BeakerRegular, ChevronDownRegular, ChevronRightRegular, HistoryRegular, PauseRegular, PlayRegular, StopRegular } from '@fluentui/react-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
@@ -11,6 +11,7 @@ import { key } from '@/api/keys';
 import type { DesignKind, Page as Paged, RunSummary, Trace, TraceStep } from '@/api/pending';
 import type { CanvasDocument } from '@/canvas/document';
 import { fromServer } from '@/canvas/catalogue';
+import { SaveAsCaseDialog } from './SaveAsCaseDialog';
 import { RunCanvas } from '@/canvas/RunCanvas';
 import { formatCurrency, formatDateTime, formatDuration, formatNumber, formatRelative } from '@/lib/format';
 import { applyRunEvent, idleRun, type RunState } from '@/lib/runState';
@@ -239,6 +240,7 @@ function RunPage() {
   });
   const events = useRunEvents(ws, id);
   const [cancelling, setCancelling] = useState(false);
+  const [saving, setSaving] = useState(false);
   const act = useMutation({
     mutationFn: async (action: 'suspend' | 'resume' | 'cancel') => {
       const path = { params: { path: { workspace: ws, run: id } } };
@@ -272,6 +274,7 @@ function RunPage() {
           {live && r.status !== 'waiting' && <Button icon={<PauseRegular />} disabled={act.isPending} onClick={() => act.mutate('suspend')}>{t('runs.suspend')}</Button>}
           {r.status === 'suspended' && <Button icon={<PlayRegular />} disabled={act.isPending} onClick={() => act.mutate('resume')}>{t('runs.resume')}</Button>}
           {(live || r.status === 'suspended') && <Button icon={<StopRegular />} onClick={() => setCancelling(true)}>{t('runs.cancel')}</Button>}
+          {r.design && r.design.kind !== 'context' && <Button icon={<BeakerRegular />} onClick={() => setSaving(true)}>{t('operate.eval.saveAsCase')}</Button>}
         </>
       ) : undefined}
       primary={canOperate && !live ? <Button icon={<ArrowClockwiseRegular />} disabled={rerun.isPending} onClick={() => rerun.mutate()}>{t('runs.rerun')}</Button> : undefined}>
@@ -301,6 +304,7 @@ function RunPage() {
         <Route path="conversation" element={r.sessionId && r.app ? <RouterLink to={`/w/${ws}/apps/${r.app.slug}/chat/${r.sessionId}`}>{t('runs.openConversation')}</RouterLink> : null} />
         <Route path="canvas" element={r.design && r.version !== undefined ? <RunCanvasTab ws={ws} design={r.design} version={r.version} trace={trace.data} /> : null} />
       </Routes>
+      {saving && <SaveAsCaseDialog run={{ id: r.id, design: r.design }} onClose={() => setSaving(false)} />}
       <ConfirmDialog open={cancelling} title={t('runs.cancelTitle', { id: r.id })} confirmLabel={t('runs.cancel')} danger onClose={() => setCancelling(false)} onConfirm={() => act.mutateAsync('cancel')}>
         <Text>{t('runs.cancelBody')}</Text>
       </ConfirmDialog>

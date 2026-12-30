@@ -1,1 +1,9 @@
 #nullable enable
+const Prism.Studio.Runtime.Flows.PostgreSqlRunBlobStore.MaximumBytes = 67108864 -> int
+const Prism.Studio.Runtime.Flows.PostgreSqlRunBlobStore.MaximumKeyLength = 1000 -> int
+const Prism.Studio.Runtime.Flows.PostgreSqlRunBlobStore.TooLargeCode = "run.file_too_large" -> string!
+Prism.Studio.Runtime.Flows.PostgreSqlRunBlobStore
+Prism.Studio.Runtime.Flows.PostgreSqlRunBlobStore.PostgreSqlRunBlobStore(Prism.Studio.Stores.PostgreSql.StudioDataSource! source, System.TimeProvider! time) -> void
+Prism.Studio.Runtime.Flows.PostgreSqlRunBlobStore.PutAsync(Prism.Studio.WorkspaceId workspace, string! key, System.ReadOnlyMemory<byte> content, string! mediaType, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+Prism.Studio.Runtime.Flows.PostgreSqlRunBlobStore.ReadAsync(Prism.Studio.WorkspaceId workspace, string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]?>
+static Prism.Studio.Runtime.Flows.PostgreSqlRunBlobStore.RunOf(string! key) -> string!

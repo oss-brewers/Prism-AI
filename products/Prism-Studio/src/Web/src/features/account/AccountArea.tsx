@@ -1,17 +1,19 @@
-// Account (design 12, section 6.14; L08, section 1.1): name, language, theme and density; second factors (an authenticator app, with its
-// recovery codes shown once) and passkeys; active sessions, each signed out on its own or all with "Sign out everywhere".
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DeleteRegular, PersonPasskeyRegular, PhoneKeyRegular, SignOutRegular } from '@fluentui/react-icons';
+// Account (design 12, section 6.14; L08, section 1.1): name, language, theme and density; the password, changed with the current one; second
+// factors (an authenticator app, with its recovery codes shown once, and made again on request) and passkeys; whether Studio emails the person
+// about what waits for them, by workspace (NotificationSettings); active sessions, each signed out on its own or all with "Sign out everywhere".
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { DeleteRegular, KeyMultipleRegular, PasswordRegular, PersonPasskeyRegular, PhoneKeyRegular, SignOutRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { api } from '@/api/client';
 import { key, outsideWorkspace } from '@/api/keys';
 import type { Me, Passkey, PasskeyOptions, UserSession } from '@/api/pending';
+import { isApiError } from '@/api/problems';
 import { fieldProblems } from '@/forms/serverErrors';
 import { formatDate, formatRelative } from '@/lib/format';
 import { usePreferences, type Density, type ThemeChoice } from '@/lib/preferences';
-import { useSignedIn } from '@/lib/session';
+import { secondFactorRequired, useSignedIn } from '@/lib/session';
 import { createAttestation, passkeysSupported, wasDismissed } from '@/lib/webauthn';
 import { DataTable, type DataColumn } from '@/ui/DataTable';
 import { ConfirmDialog, FormDialog, OneTimeSecretDialog } from '@/ui/Dialogs';
@@ -20,6 +22,7 @@ import { Page } from '@/ui/Page';
 import { Badge, Button, Field, Input, Link, makeStyles, Radio, RadioGroup, Select, Subtitle1, Text, tokens } from '@/ui/primitives';
 import { EmptyState, Loadable } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { NotificationSettings } from './NotificationSettings';
 
 const useStyles = makeStyles({
   sections: { display: 'grid', gap: tokens.spacingVerticalXXXL, maxWidth: '880px' },
@@ -36,6 +39,20 @@ const useStyles = makeStyles({
 });
 
 const meKey = key(outsideWorkspace, 'me');
+const mfaKey = key(outsideWorkspace, 'me', 'mfa');
+
+/** A second factor set up here marks this session: what a workspace refused for the lack of one is read anew, so that the workspace opens. */
+function admitAgain(client: QueryClient): void {
+  void client.resetQueries({ predicate: (q) => isApiError(q.state.error, secondFactorRequired) });
+}
+
+/** The fewest characters a password may have: the host's default, which it checks again. */
+const minimumPasswordLength = 12;
+
+/** Recovery codes as a file: one to a line. */
+function recoveryFile(codes: string | null): { fileName: string; text: string } {
+  return { fileName: 'prism-studio-recovery-codes.txt', text: `${(codes ?? '').split(/\s+/).filter(Boolean).join('\n')}\n` };
+}
 
 function Profile() {
   const { t } = useTranslation();
@@ -97,7 +114,7 @@ function Authenticator() {
   const styles = useStyles();
   const client = useQueryClient();
   const notify = useNotify();
-  const mfa = useQuery({ queryKey: key(outsideWorkspace, 'me', 'mfa'), queryFn: async ({ signal }) => (await api.GET('/api/v1/me/mfa', { signal })).data! });
+  const mfa = useQuery({ queryKey: mfaKey, queryFn: async ({ signal }) => (await api.GET('/api/v1/me/mfa', { signal })).data! });
   const [enrolment, setEnrolment] = useState<{ secret: string; uri: string } | null>(null);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -117,6 +134,7 @@ function Authenticator() {
       const shown = (result.recoveryCodes ?? []).join('  ');
       setTimeout(() => setCodes(shown), 0);
       await client.invalidateQueries({ queryKey: key(outsideWorkspace, 'me') });
+      admitAgain(client);
       return true;
     } catch (error) {
       const onField = fieldProblems(error).find((p) => p.field === 'code');
@@ -155,7 +173,7 @@ function Authenticator() {
           <Input value={code} onChange={(_, d) => { setCode(d.value); setCodeError(null); }} autoComplete="one-time-code" inputMode="numeric" />
         </Field>
       </FormDialog>
-      <OneTimeSecretDialog open={codes !== null} title={t('account.recoveryTitle')} value={codes ?? ''} onClose={() => setCodes(null)} />
+      <OneTimeSecretDialog open={codes !== null} title={t('account.recoveryTitle')} value={codes ?? ''} download={recoveryFile(codes)} onClose={() => setCodes(null)} />
       <ConfirmDialog open={removing} title={t('account.turnOffTitle')} confirmLabel={t('account.turnOff')} danger onClose={() => setRemoving(false)}
         onConfirm={async () => {
           await api.DELETE('/api/v1/me/mfa/totp');
@@ -188,6 +206,7 @@ function Passkeys() {
       const recovery = made?.recoveryCodes ?? [];
       if (recovery.length > 0) setTimeout(() => setCodes(recovery.join('  ')), 0);
       await client.invalidateQueries({ queryKey: key(outsideWorkspace, 'me') });
+      admitAgain(client);
       notify.success(t('account.passkeyAdded', { name: name.trim() }));
       return true;
     } catch (error) {
@@ -218,7 +237,7 @@ function Passkeys() {
           <Input value={name} onChange={(_, d) => setName(d.value)} />
         </Field>
       </FormDialog>
-      <OneTimeSecretDialog open={codes !== null} title={t('account.recoveryTitle')} value={codes ?? ''} onClose={() => setCodes(null)} />
+      <OneTimeSecretDialog open={codes !== null} title={t('account.recoveryTitle')} value={codes ?? ''} download={recoveryFile(codes)} onClose={() => setCodes(null)} />
       <ConfirmDialog open={removing !== null} title={t('account.removePasskeyTitle', { name: removing?.name ?? '' })} confirmLabel={t('account.removePasskey')} danger
         onClose={() => setRemoving(null)}
         onConfirm={async () => {
@@ -228,6 +247,91 @@ function Passkeys() {
         }}>
         <Text>{t('account.removePasskeyBody')}</Text>
       </ConfirmDialog>
+    </div>
+  );
+}
+
+function Password() {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const notify = useNotify();
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [errors, setErrors] = useState<{ currentPassword?: string | null; newPassword?: string | null }>({});
+  const start = () => { setCurrent(''); setNext(''); setErrors({}); setOpen(true); };
+  const change = async (): Promise<boolean> => {
+    if (next.length < minimumPasswordLength) {
+      setErrors({ newPassword: t('account.passwordShort', { n: minimumPasswordLength }) });
+      return false;
+    }
+    try {
+      await api.POST('/api/v1/me/password', { body: { currentPassword: current, newPassword: next } });
+      setCurrent('');
+      setNext('');
+      notify.success(t('account.passwordChanged'));
+      return true;
+    } catch (error) {
+      const placed = fieldProblems(error).filter((p) => p.field === 'currentPassword' || p.field === 'newPassword');
+      if (placed.length > 0) {
+        setErrors(Object.fromEntries(placed.map((p) => [p.field, p.message])));
+        return false;
+      }
+      throw error;
+    }
+  };
+  return (
+    <section className={styles.section} aria-labelledby="password-heading">
+      <Subtitle1 as="h2" id="password-heading">{t('account.password')}</Subtitle1>
+      <div className={styles.factor}>
+        <PasswordRegular fontSize={24} aria-hidden />
+        <span className={styles.grow}>
+          <Text weight="semibold">{t('account.password')}</Text>
+          <Text size={200} className={styles.muted}>{t('account.passwordHint')}</Text>
+        </span>
+        <Button onClick={start}>{t('account.changePassword')}</Button>
+      </div>
+      <FormDialog open={open} title={t('account.changePassword')} submitLabel={t('account.changePassword')}
+        submitDisabled={current === '' || next === ''} onSubmit={change} onClose={() => setOpen(false)}>
+        <Field label={t('account.currentPassword')} validationMessage={errors.currentPassword ?? null} required>
+          <Input type="password" autoComplete="current-password" value={current}
+            onChange={(_, d) => { setCurrent(d.value); setErrors((e) => ({ ...e, currentPassword: null })); }} />
+        </Field>
+        <Field label={t('account.newPassword')} hint={t('account.newPasswordHint', { n: minimumPasswordLength })} validationMessage={errors.newPassword ?? null} required>
+          <Input type="password" autoComplete="new-password" value={next}
+            onChange={(_, d) => { setNext(d.value); setErrors((e) => ({ ...e, newPassword: null })); }} />
+        </Field>
+      </FormDialog>
+    </section>
+  );
+}
+
+/** New recovery codes, shown once; the old ones stop working. Only with a second factor, which the codes stand in for. */
+function RecoveryCodes() {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const mfa = useQuery({ queryKey: mfaKey, queryFn: async ({ signal }) => (await api.GET('/api/v1/me/mfa', { signal })).data! });
+  const [confirming, setConfirming] = useState(false);
+  const [codes, setCodes] = useState<string | null>(null);
+  const enrolled = mfa.data?.enrolled === true;
+  return (
+    <div className={styles.factor}>
+      <KeyMultipleRegular fontSize={24} aria-hidden />
+      <span className={styles.grow}>
+        <Text weight="semibold">{t('account.recoveryCodes')}</Text>
+        <Text size={200} className={styles.muted}>{enrolled ? t('account.recoveryHint') : t('account.recoveryNeedsFactor')}</Text>
+      </span>
+      <Button disabled={!enrolled} onClick={() => setConfirming(true)}>{t('account.newCodes')}</Button>
+      <ConfirmDialog open={confirming} title={t('account.newCodesTitle')} confirmLabel={t('account.newCodes')} onClose={() => setConfirming(false)}
+        onConfirm={async () => {
+          const made = (await api.POST('/api/v1/me/mfa/recovery-codes')).data!;
+          // The codes' dialog opens once this one has closed: a dialog made while another is open stays hidden from screen readers.
+          const shown = made.codes.join('  ');
+          setTimeout(() => setCodes(shown), 0);
+        }}>
+        <Text>{t('account.newCodesBody')}</Text>
+      </ConfirmDialog>
+      <OneTimeSecretDialog open={codes !== null} title={t('account.recoveryTitle')} value={codes ?? ''} download={recoveryFile(codes)} onClose={() => setCodes(null)} />
     </div>
   );
 }
@@ -291,11 +395,14 @@ export default function AccountArea() {
     <Page title={t('area.account.title')}>
       <div className={styles.sections}>
         <Profile />
+        <Password />
         <section className={styles.section} aria-labelledby="factors-heading">
           <Subtitle1 as="h2" id="factors-heading">{t('account.secondFactors')}</Subtitle1>
           <Authenticator />
           <Passkeys />
+          <RecoveryCodes />
         </section>
+        <NotificationSettings />
         <Sessions />
       </div>
     </Page>

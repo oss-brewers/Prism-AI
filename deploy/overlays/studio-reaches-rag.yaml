@@ -1,0 +1,7 @@
+# Added by deploy.ps1 to Studio's standard profile when Prism-RAG runs as its own deployment on the same machine: the studio and runtime
+# instances reach it at host.docker.internal (PRISM_RAG_URL), which Docker Desktop provides and which this maps on Linux.
+services:
+  studio:
+    extra_hosts: ['host.docker.internal:host-gateway']
+  runtime:
+    extra_hosts: ['host.docker.internal:host-gateway']

@@ -166,6 +166,65 @@ public sealed class SecretRouteTests(PostgreSqlFixture postgres)
         }
     }
 
+    [Fact]
+    public async Task A_secret_that_a_webhook_an_outbound_webhook_or_a_channel_keeps_is_marked_and_is_its_owners_to_change()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var ct = TestContext.Current.CancellationToken;
+        await rig.SendAsync(HttpMethod.Put, "secrets/orders-api", ServerRig.Admin, new { value = Marker });
+        await Hooks.WebhookAsync(rig, "orders", new { security = "hmac" });
+        var orders = await rig.AppIdAsync("orders");
+        var (_, subscription) = await rig.SendAsync(HttpMethod.Post, "webhook-subscriptions", ServerRig.Admin,
+            new { url = "https://hooks.example/studio", events = new[] { "studio.run.failed" }, description = "ERP" });
+        var bot = (await Hooks.AppAsync(rig, "support-bot", Prism.Studio.Apps.AppKind.Channel)).Id;
+        var (made, channel) = await rig.SendAsync(HttpMethod.Post, "channels", ServerRig.Admin,
+            new { name = "Support on Telegram", platform = "telegram", app = bot, settings = new { botToken = "4242:" + "secret-token", apiBaseUrl = "https://telegram.example" } });
+        made.StatusCode.Should().Be(HttpStatusCode.Created, channel.ToString());
+
+        var (_, listed) = await rig.SendAsync(HttpMethod.Get, "secrets", ServerRig.Builder);
+        var secrets = listed.EnumerateArray().ToDictionary(x => x.GetProperty("name").GetString()!);
+
+        secrets.Should().HaveCount(4);
+        secrets["orders-api"].TryGetProperty("managedBy", out _).Should().BeFalse("a person wrote it");
+        var hook = secrets.Single(x => x.Key.StartsWith("webhook-", StringComparison.Ordinal));
+        var managed = hook.Value.GetProperty("managedBy");
+        (managed.GetProperty("kind").GetString(), managed.GetProperty("id").GetString(), managed.GetProperty("name").GetString(), managed.GetProperty("app").GetGuid())
+            .Should().Be(("webhook", orders.ToString("D"), "orders", orders));
+        var outbound = secrets.Single(x => x.Key.StartsWith("outbound-", StringComparison.Ordinal));
+        managed = outbound.Value.GetProperty("managedBy");
+        (managed.GetProperty("kind").GetString(), managed.GetProperty("id").GetString(), managed.GetProperty("name").GetString())
+            .Should().Be(("webhook_subscription", subscription.GetProperty("id").GetString(), "ERP"));
+        managed = secrets.Single(x => x.Key.StartsWith("channel-", StringComparison.Ordinal)).Value.GetProperty("managedBy");
+        (managed.GetProperty("kind").GetString(), managed.GetProperty("id").GetString(), managed.GetProperty("name").GetString(), managed.GetProperty("app").GetGuid())
+            .Should().Be(("channel", channel.GetProperty("id").GetString(), "Support on Telegram", bot));
+
+        // Its owner changes it: the secrets' routes neither delete nor overwrite it while the owner exists.
+        var (deleted, problem) = await rig.SendAsync(HttpMethod.Delete, $"secrets/{hook.Key}", ServerRig.Admin);
+        deleted.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        problem.GetProperty("code").GetString().Should().Be(StudioErrors.CatalogueInUse);
+        problem.GetProperty("detail").GetString().Should().Contain("the webhook of the app 'orders'");
+        (await rig.SendAsync(HttpMethod.Put, $"secrets/{hook.Key}", ServerRig.Admin, new { value = Marker })).Response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await rig.SendAsync(HttpMethod.Delete, $"secrets/{outbound.Key}", ServerRig.Admin)).Response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await rig.App.Services.GetRequiredService<ProtectedSecretStore>().ReadAsync(ServerRig.Acme, hook.Key, ct)).Should().NotBeNull().And.NotBe(Marker);
+
+        // The owner deletes its secret with itself.
+        (await rig.SendAsync(HttpMethod.Delete, "apps/orders/webhook", ServerRig.Admin)).Response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await rig.SendAsync(HttpMethod.Get, "secrets", ServerRig.Builder)).Body.EnumerateArray().Select(x => x.GetProperty("name").GetString())
+            .Should().NotContain(hook.Key);
+
+        // A secret whose owner is gone without it is a person's to delete: it is no longer marked.
+        await using (var connection = new NpgsqlConnection(rig.Owner))
+        {
+            await connection.OpenAsync(ct);
+            await using var gone = new NpgsqlCommand("DELETE FROM prism_studio.webhook_subscriptions", connection);
+            await gone.ExecuteNonQueryAsync(ct);
+        }
+
+        (await rig.SendAsync(HttpMethod.Get, "secrets", ServerRig.Builder)).Body.EnumerateArray().Single(x => x.GetProperty("name").GetString() == outbound.Key)
+            .TryGetProperty("managedBy", out _).Should().BeFalse();
+        (await rig.SendAsync(HttpMethod.Delete, $"secrets/{outbound.Key}", ServerRig.Admin)).Response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
     private static Principal Auditor() => new Principal(ServerRig.Acme, "user:ada", PrincipalKind.User).WithPermissions(["audit.read"]);
 }
 

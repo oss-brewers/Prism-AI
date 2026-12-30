@@ -1,0 +1,52 @@
+# The Prism AI suite's one PostgreSQL server (deploy.ps1): every product of the suite keeps its data here, each in a database of its own, with
+# pgvector available to all of them. Studio and Prism-RAG beside it share Studio's database `prism`, as Studio's context overlay has them do; a
+# standalone Prism-RAG has `prismrag`; Prism Gateway `prism_gateway`, Prism-Agents `prism_agents`, Prism AI Workflow `prism_workflow`.
+#
+# One database for every product is not possible: Studio carries Gateway, Agents and Workflow as libraries in schemas of the same names as the
+# standalone products' own (prism_gateway, prism_agents, prism_workflow). Roles are the server's, not a database's, so deploy.ps1 refuses every
+# database to PUBLIC and lets each product's logins connect to their own alone.
+#
+# deploy.ps1 makes each product's logins and database before the product starts (idempotent, on every `up`), from the product's own secrets.
+# The products reach the server as prism-postgres on the network prism-suite-database, which this project makes and theirs join. TLS is on with
+# the certificate of this folder's CA: Prism Gateway and Prism-Agents connect with SSL Mode=VerifyFull, as they do to their own server.
+name: prism-suite-database
+
+services:
+  postgres:
+    image: ${PRISM_POSTGRES_IMAGE:-pgvector/pgvector:pg17}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    entrypoint: ['/bin/sh', '/prism/start.sh']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./start.sh:/prism/start.sh:ro
+      - ./pg_hba.conf:/prism/pg_hba.conf:ro
+      - ./certs/server.crt:/prism/certs/server.crt:ro
+      - ./certs/server.key:/prism/certs/server.key:ro
+    healthcheck:
+      # Over TCP: during the image's first start a server listens on its socket alone, then restarts.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    shm_size: 256m
+    networks:
+      database:
+        aliases: [prism-postgres]
+
+volumes:
+  pgdata:
+
+networks:
+  # No port is published: only the products' containers, which join this network, reach the server.
+  database:
+    name: prism-suite-database
+    internal: true
+
+secrets:
+  postgres_password: { file: ./secrets/postgres_password }

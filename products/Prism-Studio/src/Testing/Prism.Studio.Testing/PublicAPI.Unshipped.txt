@@ -1,1 +1,3 @@
 #nullable enable
+Prism.Studio.Testing.FakeContextPlane.Forwarded.get -> System.Func<string!, Prism.Studio.Planes.ForwardedRequest!, Prism.Studio.Planes.ForwardedResponse?>?
+Prism.Studio.Testing.FakeContextPlane.Forwarded.set -> void

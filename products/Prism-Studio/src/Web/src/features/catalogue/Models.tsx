@@ -1,5 +1,7 @@
 // Models (design 12, section 6.9; STU-CAT-1 to STU-CAT-3): connections with Check and a credential that is written and never read back,
-// defaults by kind, routes whose fallbacks are reordered by drag, quotas with their use, and prices read-only. The settings' version guards
+// a new connection added to the draft with its API key (moved into the new row's own credential field, then saved with the rest),
+// defaults by kind, routes whose fallbacks are reordered by drag, quotas with their use and, for an administrator, the workspace's own cap
+// within the operator's (ModelQuotas.tsx, saved on its own), and prices read-only. The settings' version guards
 // a concurrent edit: a stale one is refused as "changed elsewhere". The playground sends one prompt to up to four models side by side, each
 // streaming with its tokens, cost and time; one failing leaves the others.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,10 +18,11 @@ import { isActive } from '@/lib/runState';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { useRunStream } from '@/lib/useRunStream';
 import { MarkdownView } from '@/ui/MarkdownView';
-import { Button, Caption1, Card, Field, Input, makeStyles, ProgressBar, Select, Subtitle2, Text, Textarea, tokens, Tooltip } from '@/ui/primitives';
+import { Button, Caption1, Card, Checkbox, Field, Input, makeStyles, ProgressBar, Select, Subtitle2, Text, Textarea, tokens, Tooltip } from '@/ui/primitives';
 import { SortableList } from '@/ui/SortableList';
 import { ErrorState, SkeletonBlock } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
+import { QuotaEditor } from './ModelQuotas';
 
 const useStyles = makeStyles({
   grid: { display: 'grid', gap: tokens.spacingHorizontalL, gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', alignItems: 'start' },
@@ -36,6 +39,107 @@ const useStyles = makeStyles({
 
 type Draft = Pick<ModelSettings, 'connections' | 'defaults' | 'routes'>;
 const kindsWithDefaults = ['chat', 'embedding'] as const;
+
+// The providers Prism Gateway knows; the keyed ones need an API key, the others take one only if their endpoint asks for it.
+const providers = ['openai', 'anthropic', 'ollama', 'openai-compatible'] as const;
+type Provider = (typeof providers)[number];
+const keyed: ReadonlySet<string> = new Set<string>(['openai', 'anthropic']);
+// The server's rule for a connection's name (ModelSettingsService.ConnectionName).
+const connectionName = /^[a-z][a-z0-9-]{0,47}$/;
+
+interface NewConnection { name: string; provider: Provider; endpoint: string; allowInsecureTransport: boolean }
+
+// The providers' own addresses (Prism Gateway's defaults). One typed in is dropped: the connection then uses the provider's address without
+// naming one, since a deployment without an endpoint guard refuses every address a workspace names, even the provider's own.
+const providerAddresses: Readonly<Record<string, readonly string[]>> = {
+  openai: ['https://api.openai.com', 'https://api.openai.com/v1'],
+  anthropic: ['https://api.anthropic.com', 'https://api.anthropic.com/v1'],
+};
+
+export function isProviderAddress(provider: string, address: string): boolean {
+  const bare = address.trim().replace(/\/+$/, '').toLowerCase();
+  return (providerAddresses[provider] ?? []).includes(bare);
+}
+
+function isWebAddress(text: string): boolean {
+  try {
+    const url = new URL(text);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+// A connection to add: checked here as the server checks it, then put in the draft. Its API key is typed in an uncontrolled field and handed
+// over once, into the new row's own credential field, so that it is never held in state and is still read only when saving (L10, section 12).
+function AddConnection({ taken, onAdd }: { taken: readonly string[]; onAdd: (connection: NewConnection, credential: string) => void }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  const [provider, setProvider] = useState<Provider>('openai');
+  const [name, setName] = useState<string | null>(null);
+  const [endpoint, setEndpoint] = useState('');
+  const [plain, setPlain] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [keyMissing, setKeyMissing] = useState(false);
+  const credentialField = useRef<HTMLInputElement | null>(null);
+  // The name follows the provider until it is typed.
+  const chosen = (name ?? provider).trim();
+  const address = endpoint.trim();
+  const isPlain = /^http:\/\//i.test(address);
+  const nameError = !connectionName.test(chosen) ? t('catalogue.models.nameRule')
+    : taken.includes(chosen) ? t('catalogue.models.nameTaken', { name: chosen }) : undefined;
+  const endpointError = address === '' ? (provider === 'openai-compatible' ? t('catalogue.models.endpointRequired') : undefined)
+    : !isWebAddress(address) ? t('catalogue.models.endpointRule')
+      : isPlain && !plain ? t('catalogue.models.endpointPlain') : undefined;
+  const close = () => {
+    if (credentialField.current) credentialField.current.value = '';
+    setOpen(false); setProvider('openai'); setName(null); setEndpoint(''); setPlain(false); setTried(false); setKeyMissing(false);
+  };
+  const add = () => {
+    const credential = provider === 'ollama' ? '' : (credentialField.current?.value ?? '');
+    const missing = keyed.has(provider) && credential === '';
+    setTried(true);
+    setKeyMissing(missing);
+    if (nameError || endpointError || missing) return;
+    onAdd({ name: chosen, provider, endpoint: isProviderAddress(provider, address) ? '' : address, allowInsecureTransport: isPlain && plain }, credential);
+    close();
+  };
+
+  if (!open) return <div><Button icon={<AddRegular />} onClick={() => setOpen(true)}>{t('catalogue.models.addConnection')}</Button></div>;
+  return (
+    // Not a form of its own (it sits in the settings' form): Enter in a field adds the connection instead of saving the settings.
+    <div className={styles.card} role="group" aria-label={t('catalogue.models.newConnection')}
+      onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') { e.preventDefault(); add(); } }}>
+      <Subtitle2 as="h3">{t('catalogue.models.newConnection')}</Subtitle2>
+      <Field label={t('catalogue.models.provider')}>
+        <Select value={provider} onChange={(_, d) => setProvider(d.value as Provider)}>
+          {providers.map((p) => <option key={p} value={p}>{t(`catalogue.models.providers.${p}`)}</option>)}
+        </Select>
+      </Field>
+      <Field label={t('catalogue.models.name')} hint={t('catalogue.models.nameHint')} validationMessage={tried ? nameError ?? null : null}>
+        <Input value={name ?? provider} onChange={(_, d) => setName(d.value)} />
+      </Field>
+      <Field label={t('catalogue.models.endpoint')} validationMessage={tried ? endpointError ?? null : null}
+        hint={provider === 'openai-compatible' ? t('catalogue.models.endpointHintRequired') : t('catalogue.models.endpointHintDefault')}>
+        <Input type="url" value={endpoint} placeholder={provider === 'ollama' ? 'http://host.docker.internal:11434/' : undefined} onChange={(_, d) => setEndpoint(d.value)} />
+      </Field>
+      {provider !== 'ollama' && (
+        <Field label={t('catalogue.models.apiKey')} required={keyed.has(provider)} validationMessage={tried && keyMissing ? t('catalogue.models.apiKeyRequired') : null}
+          hint={keyed.has(provider) ? t('catalogue.models.apiKeyHint') : t('catalogue.models.apiKeyOptional')}>
+          <input ref={credentialField} type="password" autoComplete="off" aria-label={t('catalogue.models.apiKey')} aria-required={keyed.has(provider)}
+            onChange={() => { if (keyMissing) setKeyMissing(false); }}
+            style={{ padding: '6px 8px', border: `1px solid ${tokens.colorNeutralStroke1}`, borderRadius: 4 }} />
+        </Field>
+      )}
+      {isPlain && <Checkbox checked={plain} onChange={(_, d) => setPlain(d.checked === true)} label={t('catalogue.models.allowPlain')} />}
+      <div className={styles.row}>
+        <Button appearance="primary" icon={<AddRegular />} onClick={add}>{t('catalogue.models.addTheConnection')}</Button>
+        <Button onClick={close}>{t('catalogue.models.cancel')}</Button>
+      </div>
+    </div>
+  );
+}
 
 export function ModelSettingsPage() {
   const { t } = useTranslation();
@@ -55,13 +159,18 @@ export function ModelSettingsPage() {
   const [adding, setAdding] = useState<Record<string, string>>({});
   // Credentials are typed into uncontrolled fields and read only when saving: they are never held in state (L10, section 12).
   const credentialFields = useRef<Record<string, HTMLInputElement | null>>({});
+  // The API key of a connection just added, handed to its row's credential field when that first renders, and dropped there.
+  const handedOver = useRef<Record<string, string>>({});
   const current: Draft | null = draft ?? (settings.data ? { connections: settings.data.connections, defaults: settings.data.defaults, routes: settings.data.routes } : null);
 
   const save = useMutation({
     mutationFn: async () => {
       const connections = current!.connections.map((c) => {
         const typed = credentialFields.current[c.name]?.value ?? '';
-        return { name: c.name, provider: c.provider, endpoint: c.endpoint, ...(typed ? { credential: typed } : {}) };
+        return {
+          name: c.name, provider: c.provider, endpoint: c.endpoint, ...(typed ? { credential: typed } : {}),
+          ...(c.allowInsecureTransport !== undefined ? { allowInsecureTransport: c.allowInsecureTransport } : {}),
+        };
       });
       return asModelSettings((await api.PUT('/api/v1/workspaces/{workspace}/models/settings', {
         params: { path: { workspace: ws } }, body: { version: settings.data!.version, connections, defaults: current!.defaults, routes: current!.routes },
@@ -84,6 +193,17 @@ export function ModelSettingsPage() {
   const change = (next: Partial<Draft>) => setDraft({ ...current, ...next });
   const modelOptions: readonly ModelEntry[] = models.data?.items ?? [];
   const nameOf = (id: string) => modelOptions.find((m) => m.id === id)?.name ?? id;
+  const saved = new Set(settings.data.connections.map((c) => c.name));
+  const addConnection = (c: NewConnection, credential: string) => {
+    if (credential) handedOver.current[c.name] = credential;
+    change({ connections: [...current.connections, { ...c, credentialSet: false }] });
+  };
+  // Only a connection not yet saved is removed here: a saved one may be what agents and apps call.
+  const removeConnection = (name: string) => {
+    delete credentialFields.current[name];
+    delete handedOver.current[name];
+    change({ connections: current.connections.filter((x) => x.name !== name) });
+  };
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
@@ -96,14 +216,20 @@ export function ModelSettingsPage() {
                 <div className={styles.card} role="group" aria-label={c.name}>
                 <div className={styles.row}>
                   <Text weight="semibold" className={styles.grow}>{c.name} · {c.provider}</Text>
-                  <Button size="small" icon={<PlugConnectedRegular />} onClick={() => void check(c.name)}>{t('catalogue.models.check')}</Button>
+                  {saved.has(c.name)
+                    ? <Button size="small" icon={<PlugConnectedRegular />} onClick={() => void check(c.name)}>{t('catalogue.models.check')}</Button>
+                    : <Button size="small" appearance="subtle" icon={<DismissRegular />} onClick={() => removeConnection(c.name)}>{t('catalogue.models.removeNew')}</Button>}
                 </div>
+                {!saved.has(c.name) && <Caption1 className={styles.muted}>{t('catalogue.models.notSaved')}</Caption1>}
                 {checks[c.name] && <Caption1 role="status" style={{ color: checks[c.name]!.ok ? tokens.colorPaletteGreenForeground1 : tokens.colorPaletteRedForeground1 }}>{checks[c.name]!.text}</Caption1>}
                 <Field label={t('catalogue.models.endpoint')}>
                   <Input value={c.endpoint} disabled={!canChange} onChange={(_, d) => change({ connections: current.connections.map((x, j) => (j === i ? { ...x, endpoint: d.value } : x)) })} />
                 </Field>
                 <Field label={c.credentialSet ? t('catalogue.models.replaceCredential') : t('catalogue.models.setCredential')} hint={c.credentialSet ? t('catalogue.models.credentialIsSet') : t('catalogue.models.credentialNotSet')}>
-                  <input ref={(el) => { credentialFields.current[c.name] = el; }} type="password" autoComplete="off" disabled={!canChange}
+                  <input ref={(el) => {
+                    credentialFields.current[c.name] = el;
+                    if (el && handedOver.current[c.name] !== undefined) { el.value = handedOver.current[c.name]!; delete handedOver.current[c.name]; }
+                  }} type="password" autoComplete="off" disabled={!canChange}
                     aria-label={c.credentialSet ? t('catalogue.models.replaceCredentialOf', { name: c.name }) : t('catalogue.models.setCredentialOf', { name: c.name })}
                     style={{ padding: '6px 8px', border: `1px solid ${tokens.colorNeutralStroke1}`, borderRadius: 4 }} onChange={() => { if (!draft) setDraft(current); }} />
                 </Field>
@@ -111,6 +237,8 @@ export function ModelSettingsPage() {
               </li>
             ))}
           </ul>
+          {current.connections.length === 0 && <Caption1 className={styles.muted}>{t('catalogue.models.noConnections')}</Caption1>}
+          {canChange && <AddConnection taken={current.connections.map((c) => c.name)} onAdd={addConnection} />}
         </Card>
         <Card className={styles.card}>
           <Subtitle2 as="h2">{t('catalogue.models.defaults')}</Subtitle2>
@@ -158,6 +286,7 @@ export function ModelSettingsPage() {
               <ProgressBar value={Math.min(1, q.used / q.limit)} max={1} color={q.used / q.limit > 0.9 ? 'error' : 'brand'} aria-label={q.name} />
             </div>
           ))}
+          {canChange && <QuotaEditor ws={ws} />}
           <Subtitle2 as="h2">{t('catalogue.models.prices')}</Subtitle2>
           <table className={styles.table} aria-label={t('catalogue.models.prices')}>
             <thead><tr><th>{t('catalogue.models.model')}</th><th>{t('catalogue.models.typicalCall')}</th></tr></thead>

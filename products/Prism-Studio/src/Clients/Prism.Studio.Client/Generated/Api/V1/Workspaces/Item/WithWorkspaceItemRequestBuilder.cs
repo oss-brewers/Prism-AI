@@ -41,6 +41,7 @@ using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ProvisioningRetry;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Retention;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Runs;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Sandboxes;
+using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Secrets;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Skills;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.SkillsImport;
@@ -256,6 +257,11 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Sandboxes.SandboxesRequestBuilder Sandboxes
         {
             get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Sandboxes.SandboxesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The search property</summary>
+        public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder Search
+        {
+            get => new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Search.SearchRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The secrets property</summary>
         public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.Secrets.SecretsRequestBuilder Secrets

@@ -274,6 +274,61 @@ public sealed class DraftRoutesTests(PostgreSqlFixture postgres)
         history.GetProperty("items")[0].GetProperty("updatedBy").GetProperty("name").GetString().Should().Be("Ada");
     }
 
+    [Fact]
+    public async Task A_save_of_the_history_is_read_with_its_document_and_restored_by_saving_it_as_the_draft()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var (builder, _) = await BuilderAsync(rig);
+        var design = await DesignAsync(builder);
+        var (_, draft) = await builder.SendAsync(HttpMethod.Get, $"{design}/draft");
+        var (_, first) = await builder.SendAsync(HttpMethod.Put, $"{design}/draft", new { baseHash = draft.GetProperty("documentHash").GetString(), document = Agent("The first.") });
+        var (_, second) = await builder.SendAsync(HttpMethod.Put, $"{design}/draft", new { baseHash = first.GetProperty("documentHash").GetString(), document = Agent("The second.") });
+        var (_, history) = await builder.SendAsync(HttpMethod.Get, $"{design}/draft/history");
+        var listed = history.GetProperty("items")[0];
+        var revision = listed.GetProperty("revision").GetInt64();
+        revision.Should().Be(first.GetProperty("revision").GetInt64(), "the save that crossed the minute is the one kept");
+
+        var (read, save) = await builder.SendAsync(HttpMethod.Get, $"{design}/draft/history/{revision}");
+
+        read.StatusCode.Should().Be(HttpStatusCode.OK, save.ToString());
+        save.GetProperty("revision").GetInt64().Should().Be(revision);
+        save.GetProperty("documentHash").GetString().Should().Be(first.GetProperty("documentHash").GetString());
+        save.GetProperty("documentHash").GetString().Should().Be(listed.GetProperty("documentHash").GetString());
+        save.GetProperty("updatedAt").GetDateTimeOffset().Should().Be(listed.GetProperty("updatedAt").GetDateTimeOffset());
+        save.GetProperty("updatedBy").GetProperty("name").GetString().Should().Be("Ada");
+        save.GetProperty("kind").GetString().Should().Be("agent");
+        save.GetProperty("document").GetProperty("nodes")[0].GetProperty("config").GetProperty("instructions").GetString().Should().Be("The first.");
+        (save.TryGetProperty("upgradedFrom", out var upgraded) && upgraded.ValueKind != JsonValueKind.Null).Should().BeFalse("a save of the current schema is answered as it was kept");
+
+        // Restored as a version is: its document saved as the draft, against the draft's hash.
+        var (restored, saved) = await builder.SendAsync(HttpMethod.Put, $"{design}/draft", new { baseHash = second.GetProperty("documentHash").GetString(), document = save.GetProperty("document") });
+        restored.StatusCode.Should().Be(HttpStatusCode.OK, saved.ToString());
+        saved.GetProperty("documentHash").GetString().Should().Be(first.GetProperty("documentHash").GetString());
+    }
+
+    [Fact]
+    public async Task A_save_the_history_does_not_keep_and_a_design_the_caller_may_not_read_are_not_found()
+    {
+        await using var rig = await ServerRig.CreateAsync(postgres);
+        var (builder, _) = await BuilderAsync(rig);
+        var design = await DesignAsync(builder);
+        var (_, draft) = await builder.SendAsync(HttpMethod.Get, $"{design}/draft");
+        var (_, first) = await builder.SendAsync(HttpMethod.Put, $"{design}/draft", new { baseHash = draft.GetProperty("documentHash").GetString(), document = Agent("The first.") });
+        var revision = first.GetProperty("revision").GetInt64();
+
+        var (missing, problem) = await builder.SendAsync(HttpMethod.Get, $"{design}/draft/history/{revision + 40}");
+        missing.StatusCode.Should().Be(HttpStatusCode.NotFound, problem.ToString());
+        problem.GetProperty("code").GetString().Should().Be("studio.not_found");
+        (await builder.SendAsync(HttpMethod.Get, $"{design}/draft/history/first")).Response.StatusCode.Should().Be(HttpStatusCode.NotFound, "a revision is a number");
+
+        // A private design is hidden from a member it is not shared with, its history with it.
+        var (viewer, viewerId) = await SignUpAsync(rig, "Vic");
+        await MemberAsync(rig, viewerId, "viewer");
+        (await viewer.SendAsync(HttpMethod.Get, $"{design}/draft/history")).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await viewer.SendAsync(HttpMethod.Get, $"{design}/draft/history/{revision}")).Response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await rig.Client.SendAsync(new HttpRequestMessage(HttpMethod.Get, $"{design}/draft/history/{revision}"), Ct)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     private static HttpRequestMessage Streaming(ServerRig rig, Browser browser, string path)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, path);

@@ -267,12 +267,17 @@ public static class StudioHostComposition
 
         // The components' own sections (Prism:Gateway:*, Prism:Agents:*) keep their own settings; the shared connection string fills
         // only what they leave empty.
-        // Prism Gateway, on the shared data source; the providers a deployment names in Prism:Gateway:Connections.
+        // Prism Gateway, on the shared data source; the providers a deployment names in Prism:Gateway:Connections. A workspace's connection may
+        // name an address of its own only on the public internet, over https on port 443 (PublicEndpointGuard: loopback, private, link-local and
+        // the other non-public ranges are refused, checked again on every address the name resolves to); without a guard the gateway refuses
+        // every address a workspace names, even a provider's own. A model on the operator's network is a deployment connection instead.
         services.AddPrismGateway(configuration)
             .AddPostgreSqlStores(configuration, o => o.ConnectionString ??= connection)
             .AddAnthropic()
             .AddOpenAI()
             .AddOllama();
+        // An instance, port 443 alone: registered by type, the container would choose the constructor of ports and give it none.
+        services.Replace(ServiceDescriptor.Singleton<Prism.Gateway.Hosting.IEndpointGuard>(new Prism.Gateway.Security.PublicEndpointGuard()));
         health.AddPrismGatewayStore();
 
         // The host's secret provider, which every component reads, with Studio's own in front: a workspace's secret that Studio wrote is read
@@ -306,6 +311,22 @@ public static class StudioHostComposition
         // store; its outbound calls follow Prism:Studio:Http:Outbound.
         if (settings.Has(HostRoles.Runtime))
         {
+            // The hosts a flow's HTTP node and an HTTP tool reach at run time are those the workspace's policy in force allows (L08, section
+            // 4.4), judged as publication judges them (CNV-608): registered before the runtime pack, whose own default allows every host. The
+            // workspace's policy is read from Studio's schema; a runtime that reads artefacts over HTTP does not reach it, and holds the
+            // deployment's policy alone, from its own Prism:Studio:Policy.
+            var (deployment, policyProblems) = PolicyValidation.Read(configuration);
+            if (policyProblems.Count > 0)
+            {
+                throw new StudioConfigurationException(policyProblems);
+            }
+
+            var readsStudio = settings.Artefacts.Reader != ArtefactReaderKind.Http;
+            services.AddSingleton<Prism.Studio.Runtime.Flows.IFlowHostPolicy>(sp => new WorkspaceFlowHostPolicy(
+                sp.GetService<PostgreSqlPolicyStore>() is { } store ? new WorkspaceHostPolicy(store, sp.GetRequiredService<TimeProvider>())
+                : readsStudio ? new WorkspaceHostPolicy(new PostgreSqlPolicyStore(sp.GetRequiredService<StudioDataSource>(), deployment, []), sp.GetRequiredService<TimeProvider>())
+                : new WorkspaceHostPolicy(deployment)));
+
             // The tool plugins (ToolPlugins) are its tool sources.
             services.AddPrismStudioRuntime(r =>
             {
@@ -399,8 +420,13 @@ public static class StudioHostComposition
     public static WebApplication MapPrismStudioHost(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
-        // Studio's routes are served by design and apps; scheduler and channels compose the modules for their work and serve none (T12.4).
         var hostSettings = app.Services.GetService<StudioHostSettings>();
+
+        // Behind a proxy that ends TLS (Prism:Studio:Http:ForwardedHeaders): the scheme, the host and the caller's address are the caller's before
+        // anything reads them. Nothing unless the deployment names its proxies; a header from any other address is ignored.
+        app.UsePrismStudioForwardedHeaders(hostSettings?.ForwardedHeaders);
+
+        // Studio's routes are served by design and apps; scheduler and channels compose the modules for their work and serve none (T12.4).
         var serves = app.Services.GetService<StudioTenancyOptions>() is not null
                      && (hostSettings is null || hostSettings.Has(HostRoles.Design) || hostSettings.Has(HostRoles.Apps));
         var webClient = app.Services.GetService<StudioHostSettings>()?.Has(HostRoles.Design) == true ? StudioWebClient.Locate(app.Configuration) : null;

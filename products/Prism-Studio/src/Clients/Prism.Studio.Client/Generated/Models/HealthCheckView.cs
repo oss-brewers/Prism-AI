@@ -17,7 +17,7 @@ namespace Prism.Studio.Client.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>When the thing it reports last happened.</summary>
         public DateTimeOffset? At { get; set; }
-        /// <summary>The check: `provisioning`, `audit-outbox`, `artefact-reader`, `scheduler`.</summary>
+        /// <summary>The check: `provisioning`, `audit-outbox`, `artefact-reader`, `scheduler`; on the operator&apos;s page,            `workspace-provisioning` in place of one workspace&apos;s `provisioning`.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Name { get; set; }

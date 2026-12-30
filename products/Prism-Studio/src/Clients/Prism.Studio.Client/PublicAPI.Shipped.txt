@@ -7331,8 +7331,8 @@ virtual Prism.Studio.Client.Generated.Models.WorkspaceView.Serialize(Microsoft.K
 ~Prism.Studio.Client.Generated.Models.DatasetActivationView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.DecisionBody.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.DecisionBody.AdditionalData.set -> void
-~Prism.Studio.Client.Generated.Models.DeploymentPolicy.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
-~Prism.Studio.Client.Generated.Models.DeploymentPolicy.AdditionalData.set -> void
+Prism.Studio.Client.Generated.Models.DeploymentPolicy.AdditionalData.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Prism.Studio.Client.Generated.Models.DeploymentPolicy.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.DesignBody.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.DesignBody.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.DesignVersionView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
@@ -7943,8 +7943,8 @@ virtual Prism.Studio.Client.Generated.Models.WorkspaceView.Serialize(Microsoft.K
 ~Prism.Studio.Client.Generated.Models.WorkflowExportView.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.WorkspaceOperationView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.WorkspaceOperationView.AdditionalData.set -> void
-~Prism.Studio.Client.Generated.Models.WorkspacePolicy.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
-~Prism.Studio.Client.Generated.Models.WorkspacePolicy.AdditionalData.set -> void
+Prism.Studio.Client.Generated.Models.WorkspacePolicy.AdditionalData.get -> System.Collections.Generic.IDictionary<string!, object!>!
+Prism.Studio.Client.Generated.Models.WorkspacePolicy.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.WorkspaceRename.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>
 ~Prism.Studio.Client.Generated.Models.WorkspaceRename.AdditionalData.set -> void
 ~Prism.Studio.Client.Generated.Models.WorkspaceView.AdditionalData.get -> System.Collections.Generic.IDictionary<string, object>

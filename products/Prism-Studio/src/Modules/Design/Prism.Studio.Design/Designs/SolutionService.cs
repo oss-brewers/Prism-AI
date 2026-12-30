@@ -70,27 +70,14 @@ public sealed class SolutionService(StudioDataSource source, IWorkspaceContext c
     /// <summary>Creates a solution, owned by the caller and private to them.</summary>
     public async Task<Result<SolutionView>> CreateSolutionAsync(SolutionBody? body, CancellationToken ct)
     {
-        if (!context.Holds(Permission.Create))
+        if (CheckSolution(body) is { } refused)
         {
-            return Forbidden("design.create");
+            return refused;
         }
 
-        if (body?.Name is not { Length: >= 1 and <= 100 } name)
-        {
-            return Field("name", "A solution has a name of 1 to 100 characters.");
-        }
-
-        if (body.Description is { Length: > 2000 })
-        {
-            return Field("description", "A description has at most 2,000 characters.");
-        }
-
+        // The check refuses a body without a name.
+        var name = body!.Name!;
         var slug = body.Slug ?? Slugs.From(name, Slugs.Solution);
-        if (!Slugs.IsValid(slug, Slugs.Solution))
-        {
-            return Field("slug", $"A solution's slug is lower case words joined by single hyphens, starting with a letter, at most {Slugs.Solution} characters.");
-        }
-
         var principal = context.RequirePrincipal();
         var by = People.IdOf(principal);
         var now = time.GetUtcNow();
@@ -183,13 +170,30 @@ public sealed class SolutionService(StudioDataSource source, IWorkspaceContext c
         var principal = context.RequirePrincipal();
         await using (var tx = await source.BeginForAsync(principal.Workspace, ct))
         {
-            await using var delete = tx.Command("""
-                UPDATE prism_studio.designs SET deleted_at = @now WHERE solution_id = @id AND deleted_at IS NULL;
-                UPDATE prism_studio.solutions SET deleted_at = @now WHERE id = @id;
-                """);
-            delete.Parameters.AddWithValue("id", found.Value.Row.Id);
-            delete.Parameters.AddWithValue("now", time.GetUtcNow());
-            await delete.ExecuteNonQueryAsync(ct);
+            // The designs deleted with it, whose grants go with the solution's (L08, section 3.2: no grant names what is not there).
+            var designs = new List<string>();
+            await using (var delete = tx.Command("""
+                UPDATE prism_studio.designs SET deleted_at = @now WHERE solution_id = @id AND deleted_at IS NULL RETURNING id;
+                """))
+            {
+                delete.Parameters.AddWithValue("id", found.Value.Row.Id);
+                delete.Parameters.AddWithValue("now", time.GetUtcNow());
+                await using var reader = await delete.ExecuteReaderAsync(ct);
+                while (await reader.ReadAsync(ct))
+                {
+                    designs.Add(reader.GetGuid(0).ToString("D"));
+                }
+            }
+
+            await using (var delete = tx.Command("UPDATE prism_studio.solutions SET deleted_at = @now WHERE id = @id"))
+            {
+                delete.Parameters.AddWithValue("id", found.Value.Row.Id);
+                delete.Parameters.AddWithValue("now", time.GetUtcNow());
+                await delete.ExecuteNonQueryAsync(ct);
+            }
+
+            await ResourceGrantRows.RemoveAsync(tx, principal.Workspace, DesignResources.Design, designs, ct);
+            await ResourceGrantRows.RemoveAsync(tx, principal.Workspace, DesignResources.Solution, [found.Value.Row.Id.ToString("D")], ct);
             await tx.CommitAsync(ct);
         }
 
@@ -299,6 +303,30 @@ public sealed class SolutionService(StudioDataSource source, IWorkspaceContext c
         return View(row, await NamesAsync([by], ct));
     }
 
+    /// <summary>Why the caller may not create a solution, without creating it: who they are, its name, its description and its slug, as
+    /// <see cref="CreateSolutionAsync"/> refuses them. Null when it would be created, unless its slug is taken.</summary>
+    internal Error? CheckSolution(SolutionBody? body)
+    {
+        if (!context.Holds(Permission.Create))
+        {
+            return Forbidden("design.create");
+        }
+
+        if (body?.Name is not { Length: >= 1 and <= 100 } name)
+        {
+            return Field("name", "A solution has a name of 1 to 100 characters.");
+        }
+
+        if (body.Description is { Length: > 2000 })
+        {
+            return Field("description", "A description has at most 2,000 characters.");
+        }
+
+        return Slugs.IsValid(body.Slug ?? Slugs.From(name, Slugs.Solution), Slugs.Solution)
+            ? null
+            : Field("slug", $"A solution's slug is lower case words joined by single hyphens, starting with a letter, at most {Slugs.Solution} characters.");
+    }
+
     /// <summary>Deletes a design.</summary>
     public async Task<Result<bool>> DeleteDesignAsync(string solution, string design, CancellationToken ct)
     {
@@ -311,10 +339,14 @@ public sealed class SolutionService(StudioDataSource source, IWorkspaceContext c
         var principal = context.RequirePrincipal();
         await using (var tx = await source.BeginForAsync(principal.Workspace, ct))
         {
-            await using var delete = tx.Command("UPDATE prism_studio.designs SET deleted_at = @now WHERE id = @id");
-            delete.Parameters.AddWithValue("id", found.Value.Id);
-            delete.Parameters.AddWithValue("now", time.GetUtcNow());
-            await delete.ExecuteNonQueryAsync(ct);
+            await using (var delete = tx.Command("UPDATE prism_studio.designs SET deleted_at = @now WHERE id = @id"))
+            {
+                delete.Parameters.AddWithValue("id", found.Value.Id);
+                delete.Parameters.AddWithValue("now", time.GetUtcNow());
+                await delete.ExecuteNonQueryAsync(ct);
+            }
+
+            await ResourceGrantRows.RemoveAsync(tx, principal.Workspace, DesignResources.Design, [found.Value.Id.ToString("D")], ct);
             await tx.CommitAsync(ct);
         }
 

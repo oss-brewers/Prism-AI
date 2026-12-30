@@ -14,6 +14,7 @@ import { safeReturn } from '@/lib/returnTo';
 import { getAssertion, passkeysSupported, wasDismissed } from '@/lib/webauthn';
 import { Button, Card, Divider, Field, Input, Link, makeStyles, Text, Title3, tokens } from '@/ui/primitives';
 import { SkeletonBlock, useDelayed } from '@/ui/States';
+import { PageLink, ResendLink } from './AuthFrame';
 
 const useStyles = makeStyles({
   root: { display: 'grid', placeItems: 'center', minHeight: '100dvh', padding: tokens.spacingHorizontalL, backgroundColor: tokens.colorNeutralBackground2 },
@@ -34,7 +35,7 @@ function isSecondFactor(result: SignInResult): result is Extract<SignInResult, {
 /** A refusal in words, counting down when Studio asks to wait. */
 function useRefusal() {
   const { t } = useTranslation();
-  const [refusal, setRefusal] = useState<{ text: string; waitUntil: number } | null>(null);
+  const [refusal, setRefusal] = useState<{ code: string; text: string; waitUntil: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const waiting = refusal !== null && refusal.waitUntil > now;
   useEffect(() => {
@@ -45,6 +46,7 @@ function useRefusal() {
   const seconds = refusal === null ? 0 : Math.max(0, Math.ceil((refusal.waitUntil - now) / 1000));
   return {
     message: refusal === null ? null : seconds > 0 ? t('signIn.wait', { n: seconds }) : refusal.text,
+    code: refusal?.code,
     waiting,
     clear: () => setRefusal(null),
     show: (error: unknown) => {
@@ -52,7 +54,7 @@ function useRefusal() {
       const text = p.code === 'studio.auth.sign_in_failed' ? t('signIn.failed') : p.text === null ? (p.detail ?? t('problem.internal')) : t(p.text, p.values);
       const started = Date.now();
       setNow(started);
-      setRefusal({ text, waitUntil: started + (p.retryAfterSeconds ?? 0) * 1000 });
+      setRefusal({ code: p.code, text, waitUntil: started + (p.retryAfterSeconds ?? 0) * 1000 });
     },
   };
 }
@@ -64,7 +66,7 @@ export default function SignInPage() {
   const client = useQueryClient();
   const [params] = useSearchParams();
   const target = safeReturn(params.get('return'));
-  const [step, setStep] = useState<Step>({ kind: 'credentials' });
+  const [step, setStep] = useState<Step>(() => (params.get('step') === 'forgot' ? { kind: 'forgot' } : { kind: 'credentials' }));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -162,6 +164,7 @@ export default function SignInPage() {
                         } />
                     </Field>
                     {error}
+                    {refusal.code === 'studio.auth.email_unconfirmed' && <ResendLink key={email} email={email.trim()} />}
                     <Button type="submit" appearance="primary" disabled={busy || refusal.waiting || email === '' || password === ''}>{t('signIn.submit')}</Button>
                     <div className={styles.row}>
                       <Link as="button" type="button" onClick={() => { refusal.clear(); setStep({ kind: 'forgot' }); }}>{t('signIn.forgot')}</Link>
@@ -179,6 +182,12 @@ export default function SignInPage() {
                   </Button>
                 ))}
                 {!options.data.password && error}
+                {options.data.registration === 'open' && (
+                  <Text>{t('signIn.noAccount')} <PageLink to={target === '/' ? '/sign-up' : `/sign-up?return=${encodeURIComponent(target)}`}>{t('signIn.createAccount')}</PageLink></Text>
+                )}
+                {options.data.bootstrap !== false && (
+                  <Text size={200}>{t('signIn.firstTime')} <PageLink to="/setup">{t('signIn.setUp')}</PageLink></Text>
+                )}
               </>
             )}
             {options.isError && <Text role="alert" className={styles.error}>{t('problem.unreachable')}</Text>}

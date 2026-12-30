@@ -1,6 +1,8 @@
 // The command palette (design 12, section 5.6; L10, section 8): Ctrl K finds any object or action by name. Recent items first, then actions
 // and objects by how well they match; each action with its shortcut. It offers only what the person may do: the caller passes the actions
-// whose conditions hold. A combobox over a list box, driven by the arrows, Enter and Escape.
+// whose conditions hold. A combobox over a list box, driven by the arrows, Enter and Escape. Objects come from what the client already
+// holds, at once, and from the caller's search when the query rests: its results join the objects after those already shown, so that
+// nothing the person is about to choose moves, and when it fails what the client holds is all there is.
 import { Caption1, Dialog, DialogSurface, Input, makeStyles, mergeClasses, Text, tokens } from '@fluentui/react-components';
 import { SearchRegular } from '@fluentui/react-icons';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -24,11 +26,17 @@ export interface CommandPaletteProps {
   onClose: () => void;
   actions: readonly PaletteEntry[];
   recent: readonly PaletteEntry[];
-  /** Objects found for the query: solutions, designs, apps, runs, catalogue items, settings. */
+  /** Objects found for the query among what the client already holds: shown at once, ranked here. */
   findObjects: (query: string) => readonly PaletteEntry[];
+  /** The server's search: asked when the query has rested for a moment, its signal aborted when the query changes. What it finds is listed
+   *  in its own order after the objects above; a rejection leaves those as they are. `pending` is said while nothing else is listed yet. */
+  search?: { find: (query: string, signal: AbortSignal) => Promise<readonly PaletteEntry[]>; pending: string } | undefined;
 }
 
 const maxPerGroup = 30;
+
+/** How long the query rests before the search is asked. */
+export const searchDelayMs = 200;
 
 const useStyles = makeStyles({
   surface: { padding: 0, maxWidth: '640px', width: 'calc(100vw - 32px)', alignSelf: 'flex-start', marginBlockStart: '10vh' },
@@ -57,13 +65,15 @@ function scored(entries: readonly PaletteEntry[], query: string, minimum = 0): {
     .sort((a, b) => b.score - a.score);
 }
 
-export function CommandPalette({ open, onClose, actions, recent, findObjects }: CommandPaletteProps) {
+export function CommandPalette({ open, onClose, actions, recent, findObjects, search }: CommandPaletteProps) {
   const { t } = useTranslation();
   // Kept in focus and never left hidden from assistive technology, as every dialog of Studio (ui/Dialogs.tsx).
   const surface = useDialogFocus(open);
   const styles = useStyles();
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
+  // The active option by its key, not its place: it stays the person's choice when the search's results join the list.
+  const [active, setActive] = useState<string | null>(null);
+  const [remote, setRemote] = useState<{ query: string; entries: readonly PaletteEntry[] } | null>(null);
   const listId = useId();
   const field = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
@@ -71,6 +81,24 @@ export function CommandPalette({ open, onClose, actions, recent, findObjects }: 
     const timer = setTimeout(() => field.current?.focus(), 0);
     return () => clearTimeout(timer);
   }, [open]);
+
+  const text = query.trim();
+  const find = search?.find;
+  useEffect(() => {
+    if (find === undefined || text === '') return undefined;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      find(text, controller.signal).then(
+        (entries) => { if (!controller.signal.aborted) setRemote({ query: text, entries }); },
+        // The search failed, or the server has none: what the client holds is all there is for this query.
+        () => { if (!controller.signal.aborted) setRemote({ query: text, entries: [] }); },
+      );
+    }, searchDelayMs);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [find, text]);
+  // The answer for the query as it stands; an earlier query's answer is not shown under a later one.
+  const answer = find !== undefined && remote?.query === text ? remote.entries : null;
+  const searching = find !== undefined && text !== '' && answer === null;
 
   const groups = useMemo(() => {
     const result: { label: string; entries: PaletteEntry[] }[] = [];
@@ -80,22 +108,26 @@ export function CommandPalette({ open, onClose, actions, recent, findObjects }: 
     } else {
       const objects = scored(findObjects(query), query, objectMinimumScore).slice(0, maxPerGroup);
       const matched = scored(actions, query).slice(0, maxPerGroup);
-      const objectGroup = { label: t('palette.objects'), entries: objects.map((x) => x.e) };
+      // The search's results after the objects already shown, in the server's order, each once.
+      const held = new Set(objects.map((x) => x.e.id));
+      const more = (answer ?? []).filter((e) => !held.has(e.id) && held.add(e.id));
+      const objectGroup = { label: t('palette.objects'), entries: [...objects.map((x) => x.e), ...more].slice(0, maxPerGroup) };
       const actionGroup = { label: t('palette.actions'), entries: matched.map((x) => x.e) };
       // The group with the better match comes first; on a tie, objects, which are what the person is looking for by name.
       const objectsFirst = (objects[0]?.score ?? -1) >= (matched[0]?.score ?? -1);
       for (const group of objectsFirst ? [objectGroup, actionGroup] : [actionGroup, objectGroup]) if (group.entries.length > 0) result.push(group);
     }
     return result;
-  }, [query, actions, recent, findObjects, t]);
+  }, [query, actions, recent, findObjects, answer, t]);
 
-  const flat = groups.flatMap((g) => g.entries);
-  const current = Math.min(active, Math.max(0, flat.length - 1));
+  const flat = groups.flatMap((g) => g.entries.map((entry) => ({ key: `${g.label}-${entry.id}`, entry })));
+  const current = Math.max(0, flat.findIndex((f) => f.key === active));
   const optionId = (i: number) => `${listId}-o${i}`;
+  const move = (by: number) => setActive(flat[(current + by + flat.length) % Math.max(1, flat.length)]?.key ?? null);
 
   const close = () => {
     setQuery('');
-    setActive(0);
+    setActive(null);
     onClose();
   };
   const run = (entry: PaletteEntry | undefined) => {
@@ -121,15 +153,15 @@ export function CommandPalette({ open, onClose, actions, recent, findObjects }: 
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={flat.length > 0 ? optionId(current) : undefined}
-          onChange={(_, d) => { setQuery(d.value); setActive(0); }}
+          onChange={(_, d) => { setQuery(d.value); setActive(null); }}
           onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') { e.preventDefault(); setActive((current + 1) % Math.max(1, flat.length)); }
-            if (e.key === 'ArrowUp') { e.preventDefault(); setActive((current - 1 + flat.length) % Math.max(1, flat.length)); }
-            if (e.key === 'Enter') { e.preventDefault(); run(flat[current]); }
+            if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+            if (e.key === 'Enter') { e.preventDefault(); run(flat[current]?.entry); }
           }}
         />
-        <ul id={listId} role="listbox" aria-label={t('palette.results')} className={styles.list}>
-          {flat.length === 0 && <li role="presentation" className={styles.empty}>{t('palette.nothing', { query })}</li>}
+        <ul id={listId} role="listbox" aria-label={t('palette.results')} aria-busy={searching} className={styles.list}>
+          {flat.length === 0 && <li role="presentation" className={styles.empty}>{searching ? search?.pending : t('palette.nothing', { query })}</li>}
           {groups.map((g) => (
             <li key={g.label} role="presentation">
               <Caption1 className={styles.heading} aria-hidden>{g.label}</Caption1>
@@ -137,10 +169,11 @@ export function CommandPalette({ open, onClose, actions, recent, findObjects }: 
                 {g.entries.map((entry) => {
                   index += 1;
                   const i = index;
+                  const key = `${g.label}-${entry.id}`;
                   return (
-                    <li key={`${g.label}-${entry.id}`} id={optionId(i)} role="option" aria-selected={i === current}
+                    <li key={key} id={optionId(i)} role="option" aria-selected={i === current}
                       className={mergeClasses(styles.option, i === current && styles.active)}
-                      onPointerMove={() => { if (i !== current) setActive(i); }}
+                      onPointerMove={() => { if (i !== current) setActive(key); }}
                       onClick={() => run(entry)}>
                       {entry.icon}
                       <span className={styles.grow}>

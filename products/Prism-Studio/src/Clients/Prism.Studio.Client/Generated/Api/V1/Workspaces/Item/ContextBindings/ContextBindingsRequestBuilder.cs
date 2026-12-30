@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item;
 using Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.WithBindingCheck;
 using Prism.Studio.Client.Generated.Models;
 using System.Collections.Generic;
@@ -18,6 +19,18 @@ namespace Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ContextBindingsRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>Gets an item from the Prism.Studio.Client.Generated.api.v1.workspaces.item.contextBindings.item collection</summary>
+        /// <param name="position">Unique identifier of the item</param>
+        /// <returns>A <see cref="global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder"/></returns>
+        public global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder this[string position]
+        {
+            get
+            {
+                var urlTplParams = new Dictionary<string, object>(PathParameters);
+                urlTplParams.Add("binding", position);
+                return new global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.Item.WithBindingItemRequestBuilder(urlTplParams, RequestAdapter);
+            }
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::Prism.Studio.Client.Generated.Api.V1.Workspaces.Item.ContextBindings.ContextBindingsRequestBuilder"/> and sets the default values.
         /// </summary>

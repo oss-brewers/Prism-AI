@@ -252,6 +252,23 @@ public static partial class OpenApiImport
             description.Length > 0 ? description : $"{found.Method} {found.Path}"), null);
     }
 
+    /// <summary>The server an operation's tool was registered with, read back from the tool's address: what stands before the operation's path, as
+    /// <see cref="Tool"/> writes it. Null when the address is not that operation's.</summary>
+    public static string? ServerOf(JsonObject document, string operationId, string registeredUrl)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(registeredUrl);
+        const string Probe = "http://server.invalid";
+        if (Tool(document, operationId, Probe).Tool is not { } tool || !tool.Settings.TryGetProperty("url", out var url) || url.GetString() is not { } made
+            || !made.StartsWith(Probe, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var path = made[Probe.Length..];
+        return registeredUrl.Length > path.Length && registeredUrl.EndsWith(path, StringComparison.Ordinal) ? registeredUrl[..^path.Length] : null;
+    }
+
     /// <summary>The risk an operation's method suggests.</summary>
     public static string RiskOf(string method) => method.ToLowerInvariant() switch
     {

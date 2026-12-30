@@ -9,6 +9,11 @@ public interface IWorkspaceSettingsPackaging
     /// <summary>The settings of the workspace of the request: <c>{ "policy": …, "retention": … }</c>.</summary>
     ValueTask<Result<JsonElement>> ExportAsync(CancellationToken ct);
 
-    /// <summary>Writes settings into the workspace of the request.</summary>
+    /// <summary>Writes settings into the workspace of the request. A refusal after a part of them was written names that part in its details
+    /// (<c>applied</c>: <c>policy</c>).</summary>
     ValueTask<Result<bool>> ImportAsync(JsonElement settings, CancellationToken ct);
+
+    /// <summary>Why <see cref="ImportAsync"/> would refuse the settings, without writing anything: who asks, the policy's own rules, the target
+    /// deployment's ceiling and its bounds of retention. Null when it would write them.</summary>
+    ValueTask<Error?> CheckAsync(JsonElement settings, CancellationToken ct) => ValueTask.FromResult<Error?>(null);
 }

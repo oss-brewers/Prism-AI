@@ -201,7 +201,8 @@ function Invoke-Web([string[]] $Scripts) {
 function Build-Images {
     $revision = (git rev-parse HEAD 2>$null) ?? ''
     $epoch = (git log -1 --format=%ct 2>$null) ?? '0'
-    $version = [string](([xml](Get-Content (Join-Path $PSScriptRoot 'Directory.Build.props') -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1)
+    # By XPath: most property groups have no Version, and enumerating the property over them throws under a caller's strict mode (deploy.ps1).
+    $version = [string](([xml](Get-Content (Join-Path $PSScriptRoot 'Directory.Build.props') -Raw)).SelectSingleNode('/Project/PropertyGroup/Version')?.InnerText)
     Invoke-Web 'build'
     $stage = Join-Path $PSScriptRoot 'artifacts/images'
     $notices = Join-Path ([System.IO.Path]::GetTempPath()) "prism-studio-notices-$PID.txt"

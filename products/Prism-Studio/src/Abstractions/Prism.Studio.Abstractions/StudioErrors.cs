@@ -11,6 +11,7 @@ public static class StudioErrors
     public const string AuthComponentRefused = "studio.auth.component_refused";
     public const string WorkspaceNotActive = "studio.workspace.not_active";
     public const string WorkspaceLastOwner = "studio.workspace.last_owner";
+    public const string WorkspaceSecondFactorRequired = "studio.workspace.second_factor_required";
     public const string InvitationInvalid = "studio.invitation.invalid";
     public const string NotFound = "studio.not_found";
     public const string DesignDraftChanged = "studio.design.draft_changed";
@@ -56,6 +57,7 @@ public static class StudioErrors
         [AuthComponentRefused] = (ErrorKind.Forbidden, false),
         [WorkspaceNotActive] = (ErrorKind.Conflict, false),
         [WorkspaceLastOwner] = (ErrorKind.Conflict, false),
+        [WorkspaceSecondFactorRequired] = (ErrorKind.Forbidden, false),
         [InvitationInvalid] = (ErrorKind.Unprocessable, false),
         [NotFound] = (ErrorKind.NotFound, false),
         [DesignDraftChanged] = (ErrorKind.Conflict, false),

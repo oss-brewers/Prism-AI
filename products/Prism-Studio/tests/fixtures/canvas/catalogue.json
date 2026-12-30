@@ -1704,7 +1704,8 @@
         "enabled": true,
         "uiHints": {
           "lane": "retrieval",
-          "icon": "search"
+          "icon": "search",
+          "strategy": "true"
         }
       },
       {

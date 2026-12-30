@@ -32,6 +32,7 @@ public static class WorkspacesServiceCollectionExtensions
         services.AddPrismStudioPolicy(policy);
         services.TryAddSingleton<WorkspaceLifecycle>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.ISystemHealthContributor, Lifecycle.ProvisioningHealth>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Health.IDeploymentHealthContributor, Lifecycle.DeploymentProvisioningHealth>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Operations.IOperationSource, Lifecycle.WorkspaceOperationSource>());
         services.AddEndpointModule<LifecycleEndpoints>();
 
@@ -42,6 +43,7 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddSingleton<Members.MembershipReader>();
         services.Replace(ServiceDescriptor.Singleton<Identity.Contracts.IUserWorkspaces>(sp => sp.GetRequiredService<Members.MembershipReader>()));
         services.Replace(ServiceDescriptor.Singleton<Identity.Contracts.IRegistrationInvitations>(sp => sp.GetRequiredService<Members.MembershipReader>()));
+        services.Replace(ServiceDescriptor.Singleton<Identity.Contracts.IAccountWorkspaces, Members.AccountWorkspaces>());
         services.TryAddScoped<Members.MemberService>();
         services.TryAddScoped<Members.AdminWorkspaces>();
         services.AddEndpointModule<Members.WorkspaceEndpoints>();
@@ -58,6 +60,13 @@ public static class WorkspacesServiceCollectionExtensions
         services.AddPrismStudioServiceTokens(tokens);
         services.TryAddSingleton<CredentialStore>();
         services.TryAddSingleton<CredentialService>();
+
+        // The search of a workspace (L10, section 8): the modules' sources, ranked and paged by one route.
+        services.TryAddScoped<Search.WorkspaceSearchService>();
+        services.AddEndpointModule<Search.WorkspaceSearchEndpoints>();
+
+        // A key reaches the routes open to keys, within its scope (L08, section 1.2): the gate of every workspace's route.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkspaceRouteGate, KeyRouteGate>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWorkspaceErasure, SecretErasure>());
         services.AddEndpointModule<CredentialEndpoints>();
         if (tenancy.Mode == TenancyMode.Single)
@@ -85,6 +94,7 @@ public static class WorkspacesServiceCollectionExtensions
         services.TryAddSingleton<Retention.RetentionService>();
         services.TryAddSingleton<IWorkspaceSettingsPackaging, WorkspaceSettingsPackaging>();
         services.TryAddSingleton<Retention.PrivacyStore>();
+        services.TryAddSingleton<Retention.DeletedAccountCompletion>();
         services.TryAddSingleton<Retention.PrivacyService>();
         services.AddEndpointModule<Retention.RetentionEndpoints>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Infrastructure.Operations.IOperationSource, Retention.PrivacyOperations>());

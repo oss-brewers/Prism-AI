@@ -161,6 +161,24 @@ public sealed class ChatRig : IAsyncDisposable
     public ValueTask DisposeAsync() => Data.DisposeAsync();
 }
 
+/// <summary>A rate limiter that admits every request but those of the limit it is told to refuse, and keeps what was taken.</summary>
+public sealed class ScriptedLimiter : Infrastructure.Limits.IRateLimiter
+{
+    /// <summary>The name of the limit to refuse; none when null.</summary>
+    public string? Refuse { get; set; }
+
+    public List<(string Limit, string Key)> Taken { get; } = [];
+
+    public ValueTask<Infrastructure.Limits.RateDecision> TryAcquireAsync(Infrastructure.Limits.RateLimit limit, string key, CancellationToken ct)
+    {
+        Taken.Add((limit.Name, key));
+        var now = DateTimeOffset.UtcNow;
+        return ValueTask.FromResult(limit.Name == Refuse
+            ? Infrastructure.Limits.RateDecision.Refuse(now.AddSeconds(30), now)
+            : Infrastructure.Limits.RateDecision.Admit(now.AddSeconds(30)));
+    }
+}
+
 /// <summary>A chat client that answers with a text and counts its calls.</summary>
 public sealed class ScriptedChat(Func<string> answer) : IChatClient
 {
@@ -230,6 +248,30 @@ public sealed class ChatTurnTests(PostgreSqlFixture postgres)
         transcript.Select(m => (m.Role, m.Text)).Should().Equal(("user", "Where is my order?"), ("notice", "Which order?"), ("user", "A-1009"), ("assistant", "Found it."));
         transcript.Should().OnlyContain(m => m.Run == asked.Run);
         (await rig.Sessions.GetAsync(Make.Acme, asked.Session, Ct))!.BusyRun.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_message_that_answers_a_waiting_question_is_admitted_under_the_limits_of_a_turn()
+    {
+        await using var rig = await ChatRig.CreateAsync(postgres);
+        var app = await rig.ChatAppAsync("triage", "support--triage");
+        var asked = await rig.TurnAsync(app, "Where is my order?");
+        var limiter = new ScriptedLimiter();
+        var chat = new ChatService(rig.Apps, rig.Sessions, rig.Conversations, rig.Attachments, rig.Runner, rig.Components, rig.Agents, TimeProvider.System, rig.Permissions, limiter);
+
+        limiter.Refuse = Infrastructure.Limits.RateLimit.AppCaller.Name;
+        var refused = await chat.TurnAsync(ChatRig.Member(), "triage", asked.Session, new ChatTurnRequest("A-1009"), Ct);
+
+        refused.Error!.Code.Should().Be(StudioErrors.RateLimited, "the answer starts no run, and is still one caller's request of the app");
+        refused.Error.Details.Should().ContainKey("retryAfter");
+        (await rig.Agents.GetRunAsync(AppRunner.AppPrincipal(app), asked.Run, Ct))!.Status.Should().Be("WaitingForInput", "a refused answer is not given to the run");
+
+        limiter.Refuse = null;
+        var answered = await chat.TurnAsync(ChatRig.Member(), "triage", asked.Session, new ChatTurnRequest("A-1009"), Ct);
+
+        answered.Value!.Answered.Should().NotBeNull();
+        limiter.Taken.Should().Contain((Infrastructure.Limits.RateLimit.App.Name, app.Id.ToString("N")))
+            .And.Contain((Infrastructure.Limits.RateLimit.AppCaller.Name, AppRunner.CallerLimitKey(app.Id, ChatRig.Member())), "the limits and their keys are a turn's");
     }
 
     [Fact]

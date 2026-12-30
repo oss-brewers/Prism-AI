@@ -144,6 +144,9 @@ public sealed class StudioHostSettings
     /// <summary>The options of published artefacts.</summary>
     public StudioArtefactOptions Artefacts { get; private init; } = new();
 
+    /// <summary>The proxies whose forwarded headers the host believes; none unless the deployment names one.</summary>
+    public ForwardedHeaderSettings ForwardedHeaders { get; private init; } = new();
+
     /// <summary>The setting that makes a runtime host serve the components' APIs to planes bound over HTTP (T12.3).</summary>
     public const string ServeComponentApisKey = "Prism:Studio:Runtime:ServeComponentApis";
 
@@ -204,6 +207,7 @@ public sealed class StudioHostSettings
             Run = ReadPlane(configuration, "Run", errors),
             ContextEnabled = contextEnabled,
             Artefacts = ReadArtefacts(configuration, errors),
+            ForwardedHeaders = ForwardedHeaderSettings.Read(configuration, errors),
             ServesComponentApis = ReadBool(configuration, ServeComponentApisKey, false, errors),
             ConnectionString = configuration[ConnectionStringKey] is { Length: > 0 } cs ? cs : null,
             Tenancy = ReadTenancy(configuration, errors),
