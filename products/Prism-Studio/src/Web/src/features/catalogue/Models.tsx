@@ -1,4 +1,5 @@
 // Models (design 12, section 6.9; STU-CAT-1 to STU-CAT-3): connections with Check and a credential that is written and never read back,
+// a new connection added to the draft (its credential typed in its own row, then saved with the rest),
 // defaults by kind, routes whose fallbacks are reordered by drag, quotas with their use, and prices read-only. The settings' version guards
 // a concurrent edit: a stale one is refused as "changed elsewhere". The playground sends one prompt to up to four models side by side, each
 // streaming with its tokens, cost and time; one failing leaves the others.
@@ -16,7 +17,7 @@ import { isActive } from '@/lib/runState';
 import { atLeast, useRequiredWorkspace } from '@/lib/session';
 import { useRunStream } from '@/lib/useRunStream';
 import { MarkdownView } from '@/ui/MarkdownView';
-import { Button, Caption1, Card, Field, Input, makeStyles, ProgressBar, Select, Subtitle2, Text, Textarea, tokens, Tooltip } from '@/ui/primitives';
+import { Button, Caption1, Card, Checkbox, Field, Input, makeStyles, ProgressBar, Select, Subtitle2, Text, Textarea, tokens, Tooltip } from '@/ui/primitives';
 import { SortableList } from '@/ui/SortableList';
 import { ErrorState, SkeletonBlock } from '@/ui/States';
 import { useNotify } from '@/ui/Toaster';
@@ -37,6 +38,79 @@ const useStyles = makeStyles({
 type Draft = Pick<ModelSettings, 'connections' | 'defaults' | 'routes'>;
 const kindsWithDefaults = ['chat', 'embedding'] as const;
 
+// The providers Prism Gateway knows; the keyless ones are reached at an address the connection names, with a credential only if it asks one.
+const providers = ['openai', 'anthropic', 'ollama', 'openai-compatible'] as const;
+type Provider = (typeof providers)[number];
+const keyless: ReadonlySet<string> = new Set<string>(['ollama', 'openai-compatible']);
+// The server's rule for a connection's name (ModelSettingsService.ConnectionName).
+const connectionName = /^[a-z][a-z0-9-]{0,47}$/;
+
+interface NewConnection { name: string; provider: Provider; endpoint: string; allowInsecureTransport: boolean }
+
+function isWebAddress(text: string): boolean {
+  try {
+    const url = new URL(text);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+// A connection to add: checked here as the server checks it, then put in the draft. It takes no credential: the new connection's row has the
+// credential field every connection has, focused when the provider needs one, so a credential is still typed in one place and read when saving.
+function AddConnection({ taken, onAdd }: { taken: readonly string[]; onAdd: (connection: NewConnection) => void }) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  const [provider, setProvider] = useState<Provider>('openai');
+  const [name, setName] = useState<string | null>(null);
+  const [endpoint, setEndpoint] = useState('');
+  const [plain, setPlain] = useState(false);
+  const [tried, setTried] = useState(false);
+  // The name follows the provider until it is typed.
+  const chosen = (name ?? provider).trim();
+  const address = endpoint.trim();
+  const isPlain = /^http:\/\//i.test(address);
+  const nameError = !connectionName.test(chosen) ? t('catalogue.models.nameRule')
+    : taken.includes(chosen) ? t('catalogue.models.nameTaken', { name: chosen }) : undefined;
+  const endpointError = address === '' ? (provider === 'openai-compatible' ? t('catalogue.models.endpointRequired') : undefined)
+    : !isWebAddress(address) ? t('catalogue.models.endpointRule')
+      : isPlain && !plain ? t('catalogue.models.endpointPlain') : undefined;
+  const close = () => { setOpen(false); setProvider('openai'); setName(null); setEndpoint(''); setPlain(false); setTried(false); };
+  const add = () => {
+    setTried(true);
+    if (nameError || endpointError) return;
+    onAdd({ name: chosen, provider, endpoint: address, allowInsecureTransport: isPlain && plain });
+    close();
+  };
+
+  if (!open) return <div><Button icon={<AddRegular />} onClick={() => setOpen(true)}>{t('catalogue.models.addConnection')}</Button></div>;
+  return (
+    // Not a form of its own (it sits in the settings' form): Enter in a field adds the connection instead of saving the settings.
+    <div className={styles.card} role="group" aria-label={t('catalogue.models.newConnection')}
+      onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') { e.preventDefault(); add(); } }}>
+      <Subtitle2 as="h3">{t('catalogue.models.newConnection')}</Subtitle2>
+      <Field label={t('catalogue.models.provider')}>
+        <Select value={provider} onChange={(_, d) => setProvider(d.value as Provider)}>
+          {providers.map((p) => <option key={p} value={p}>{t(`catalogue.models.providers.${p}`)}</option>)}
+        </Select>
+      </Field>
+      <Field label={t('catalogue.models.name')} hint={t('catalogue.models.nameHint')} validationMessage={tried ? nameError ?? null : null}>
+        <Input value={name ?? provider} onChange={(_, d) => setName(d.value)} />
+      </Field>
+      <Field label={t('catalogue.models.endpoint')} validationMessage={tried ? endpointError ?? null : null}
+        hint={provider === 'openai-compatible' ? t('catalogue.models.endpointHintRequired') : t('catalogue.models.endpointHintDefault')}>
+        <Input type="url" value={endpoint} placeholder={provider === 'ollama' ? 'http://host.docker.internal:11434/' : undefined} onChange={(_, d) => setEndpoint(d.value)} />
+      </Field>
+      {isPlain && <Checkbox checked={plain} onChange={(_, d) => setPlain(d.checked === true)} label={t('catalogue.models.allowPlain')} />}
+      <div className={styles.row}>
+        <Button appearance="primary" icon={<AddRegular />} onClick={add}>{t('catalogue.models.addTheConnection')}</Button>
+        <Button onClick={close}>{t('catalogue.models.cancel')}</Button>
+      </div>
+    </div>
+  );
+}
+
 export function ModelSettingsPage() {
   const { t } = useTranslation();
   const styles = useStyles();
@@ -55,13 +129,18 @@ export function ModelSettingsPage() {
   const [adding, setAdding] = useState<Record<string, string>>({});
   // Credentials are typed into uncontrolled fields and read only when saving: they are never held in state (L10, section 12).
   const credentialFields = useRef<Record<string, HTMLInputElement | null>>({});
+  // The connection just added whose credential field takes the focus when its row first renders.
+  const focusCredential = useRef<string | null>(null);
   const current: Draft | null = draft ?? (settings.data ? { connections: settings.data.connections, defaults: settings.data.defaults, routes: settings.data.routes } : null);
 
   const save = useMutation({
     mutationFn: async () => {
       const connections = current!.connections.map((c) => {
         const typed = credentialFields.current[c.name]?.value ?? '';
-        return { name: c.name, provider: c.provider, endpoint: c.endpoint, ...(typed ? { credential: typed } : {}) };
+        return {
+          name: c.name, provider: c.provider, endpoint: c.endpoint, ...(typed ? { credential: typed } : {}),
+          ...(c.allowInsecureTransport !== undefined ? { allowInsecureTransport: c.allowInsecureTransport } : {}),
+        };
       });
       return asModelSettings((await api.PUT('/api/v1/workspaces/{workspace}/models/settings', {
         params: { path: { workspace: ws } }, body: { version: settings.data!.version, connections, defaults: current!.defaults, routes: current!.routes },
@@ -84,6 +163,16 @@ export function ModelSettingsPage() {
   const change = (next: Partial<Draft>) => setDraft({ ...current, ...next });
   const modelOptions: readonly ModelEntry[] = models.data?.items ?? [];
   const nameOf = (id: string) => modelOptions.find((m) => m.id === id)?.name ?? id;
+  const saved = new Set(settings.data.connections.map((c) => c.name));
+  const addConnection = (c: NewConnection) => {
+    if (!keyless.has(c.provider)) focusCredential.current = c.name;
+    change({ connections: [...current.connections, { ...c, credentialSet: false }] });
+  };
+  // Only a connection not yet saved is removed here: a saved one may be what agents and apps call.
+  const removeConnection = (name: string) => {
+    delete credentialFields.current[name];
+    change({ connections: current.connections.filter((x) => x.name !== name) });
+  };
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
@@ -96,14 +185,20 @@ export function ModelSettingsPage() {
                 <div className={styles.card} role="group" aria-label={c.name}>
                 <div className={styles.row}>
                   <Text weight="semibold" className={styles.grow}>{c.name} · {c.provider}</Text>
-                  <Button size="small" icon={<PlugConnectedRegular />} onClick={() => void check(c.name)}>{t('catalogue.models.check')}</Button>
+                  {saved.has(c.name)
+                    ? <Button size="small" icon={<PlugConnectedRegular />} onClick={() => void check(c.name)}>{t('catalogue.models.check')}</Button>
+                    : <Button size="small" appearance="subtle" icon={<DismissRegular />} onClick={() => removeConnection(c.name)}>{t('catalogue.models.removeNew')}</Button>}
                 </div>
+                {!saved.has(c.name) && <Caption1 className={styles.muted}>{t('catalogue.models.notSaved')}</Caption1>}
                 {checks[c.name] && <Caption1 role="status" style={{ color: checks[c.name]!.ok ? tokens.colorPaletteGreenForeground1 : tokens.colorPaletteRedForeground1 }}>{checks[c.name]!.text}</Caption1>}
                 <Field label={t('catalogue.models.endpoint')}>
                   <Input value={c.endpoint} disabled={!canChange} onChange={(_, d) => change({ connections: current.connections.map((x, j) => (j === i ? { ...x, endpoint: d.value } : x)) })} />
                 </Field>
                 <Field label={c.credentialSet ? t('catalogue.models.replaceCredential') : t('catalogue.models.setCredential')} hint={c.credentialSet ? t('catalogue.models.credentialIsSet') : t('catalogue.models.credentialNotSet')}>
-                  <input ref={(el) => { credentialFields.current[c.name] = el; }} type="password" autoComplete="off" disabled={!canChange}
+                  <input ref={(el) => {
+                    credentialFields.current[c.name] = el;
+                    if (el && focusCredential.current === c.name) { focusCredential.current = null; el.focus(); }
+                  }} type="password" autoComplete="off" disabled={!canChange}
                     aria-label={c.credentialSet ? t('catalogue.models.replaceCredentialOf', { name: c.name }) : t('catalogue.models.setCredentialOf', { name: c.name })}
                     style={{ padding: '6px 8px', border: `1px solid ${tokens.colorNeutralStroke1}`, borderRadius: 4 }} onChange={() => { if (!draft) setDraft(current); }} />
                 </Field>
@@ -111,6 +206,8 @@ export function ModelSettingsPage() {
               </li>
             ))}
           </ul>
+          {current.connections.length === 0 && <Caption1 className={styles.muted}>{t('catalogue.models.noConnections')}</Caption1>}
+          {canChange && <AddConnection taken={current.connections.map((c) => c.name)} onAdd={addConnection} />}
         </Card>
         <Card className={styles.card}>
           <Subtitle2 as="h2">{t('catalogue.models.defaults')}</Subtitle2>

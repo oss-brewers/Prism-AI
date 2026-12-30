@@ -1260,7 +1260,31 @@
       "typicalCall": "A typical call",
       "save": "Save",
       "discard": "Discard changes",
-      "saved": "Model settings saved"
+      "saved": "Model settings saved",
+      "noConnections": "No connections yet. Add one to choose its models.",
+      "addConnection": "Add a connection",
+      "newConnection": "New connection",
+      "provider": "Provider",
+      "providers": {
+        "openai": "OpenAI",
+        "anthropic": "Anthropic",
+        "ollama": "Ollama",
+        "openai-compatible": "OpenAI-compatible endpoint"
+      },
+      "name": "Name",
+      "nameHint": "Models of this connection are named <name>/<model>.",
+      "nameRule": "Use lower-case letters, digits and hyphens, starting with a letter, at most 48 characters.",
+      "nameTaken": "There is already a connection named {{name}}.",
+      "endpointHintDefault": "Leave it empty to use the provider's own address.",
+      "endpointHintRequired": "The endpoint's address, such as https://models.example.com/v1.",
+      "endpointRequired": "An OpenAI-compatible connection needs its endpoint's address.",
+      "endpointRule": "Enter an absolute http:// or https:// address.",
+      "endpointPlain": "This address is plain HTTP. Allow plain HTTP, or use https://.",
+      "allowPlain": "Allow plain HTTP: the credential and prompts travel unencrypted",
+      "addTheConnection": "Add the connection",
+      "cancel": "Cancel",
+      "removeNew": "Remove",
+      "notSaved": "Not saved yet. Set its credential if it needs one, then Save."
     },
     "playground": {
       "prompt": "Prompt",
