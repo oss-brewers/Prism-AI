@@ -1,4 +1,13 @@
 # Added by deploy.ps1 with shared-database-studio.yaml to Studio's standard profile: its runtime instances reach the suite's PostgreSQL too.
 services:
+  # shared-database-studio.yaml names the migration anew (studio-migrate), so what waited for `migrate` waits for it here.
   runtime:
-    networks: [backend, database]
+    depends_on: !override
+      studio-migrate: { condition: service_completed_successfully }
+    networks: !override [studio-backend, database]
+  balancer:
+    networks: !override [studio-backend]
+  # That overlay replaces the hosts' dependencies: the runtime is put back.
+  studio:
+    depends_on:
+      runtime: { condition: service_healthy }

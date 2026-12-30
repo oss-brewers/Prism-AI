@@ -9,11 +9,17 @@
 # deploy.ps1 makes each product's logins and database before the product starts (idempotent, on every `up`), from the product's own secrets.
 # The products reach the server as prism-postgres on the network prism-suite-database, which this project makes and theirs join. TLS is on with
 # the certificate of this folder's CA: Prism Gateway and Prism-Agents connect with SSL Mode=VerifyFull, as they do to their own server.
-name: prism-suite-database
+#
+# One group: every product of the suite runs in the Compose project prism-suite (deploy.ps1 names it on every call), so that the suite's
+# containers stand together in one group, each under its own name (prism-postgresql, prism-studio, prism-gateway and so on).
+# The service is named postgresql, not postgres: the products' own servers, which the overlays leave out, are services named postgres in the
+# same project, and Compose would take this container for theirs.
+name: prism-suite
 
 services:
-  postgres:
+  postgresql:
     image: ${PRISM_POSTGRES_IMAGE:-pgvector/pgvector:pg17}
+    container_name: prism-postgresql
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -40,7 +46,11 @@ services:
         aliases: [prism-postgres]
 
 volumes:
+  # deploy.ps1 makes it when it is missing and removes it on `down -Volumes`: it keeps the name it had when the server was a project of its
+  # own (prism-suite-database), so that a deployment made before the suite became one project keeps its databases.
   pgdata:
+    name: prism-suite-database_pgdata
+    external: true
 
 networks:
   # No port is published: only the products' containers, which join this network, reach the server.

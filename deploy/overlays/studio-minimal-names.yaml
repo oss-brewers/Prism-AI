@@ -1,0 +1,5 @@
+# Added by deploy.ps1 to Studio's minimal profile: its one host carries the product's name in the suite's group. The standard profile runs
+# several instances of each host, which cannot share a name, so Compose numbers them there.
+services:
+  studio:
+    container_name: prism-studio

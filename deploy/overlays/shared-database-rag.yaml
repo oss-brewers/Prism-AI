@@ -3,20 +3,32 @@
 services:
   postgres:
     profiles: [own-database]
+    networks: !override [rag-backend]
   migrator:
+    container_name: prism-rag-migrate
     depends_on: !reset {}
     environment:
       Prism__Rag__Database__Host: prism-postgres
-    networks: [backend, database]
+    networks: !override [rag-backend, database]
   prismrag:
+    container_name: prism-rag
     depends_on: !override
       migrator: { condition: service_completed_successfully }
       volumes-init: { condition: service_completed_successfully }
     environment:
       Prism__Rag__Database__Host: prism-postgres
-    networks: [backend, database]
+    networks: !override [rag-backend, database]
 
+  volumes-init:
+    container_name: prism-rag-volumes-init
+# In the suite's one project (prism-suite) the network is named for this product, and its files and models keep the volumes they had when
+# Prism-RAG ran as a project of its own (prism-suite-rag).
+volumes:
+  blobs: { name: prism-suite-rag_blobs }
+  models: { name: prism-suite-rag_models }
 networks:
+  backend: !reset null
+  rag-backend: { name: prism-suite-rag-backend }
   database:
     name: prism-suite-database
     external: true

@@ -8,11 +8,17 @@
 #
 # The host is a shell: it serves the workflow definitions registered in its composition (products/Prism-Workflow/README.md). Studio and
 # Prism-Agents carry Prism AI Workflow as a library and need none of this.
-name: prism-workflow
+#
+# One group: every product of the suite runs in the Compose project prism-suite (deploy.ps1 names it on every call), so that the suite's
+# containers stand together in one group, each under its own name (prism-postgresql, prism-studio, prism-gateway and so on).
+# A name of the project is one service's alone, and Compose knows a network by its key, so the migration is workflow-migrate and the
+# network's key is workflow-frontend.
+name: prism-suite
 
 services:
-  migrate:
+  workflow-migrate:
     image: ${PRISM_WORKFLOW_MIGRATOR_IMAGE:?set PRISM_WORKFLOW_MIGRATOR_IMAGE}
+    container_name: prism-workflow-migrate
     environment:
       Prism__PostgreSql__ConnectionString: Host=prism-postgres;Port=5432;Database=prism_workflow;Username=prism_workflow;Passfile=/run/secrets/pgpass
     secrets: [pgpass]
@@ -23,9 +29,10 @@ services:
 
   workflow:
     image: ${PRISM_WORKFLOW_IMAGE:?set PRISM_WORKFLOW_IMAGE}
+    container_name: prism-workflow
     restart: unless-stopped
     depends_on:
-      migrate: { condition: service_completed_successfully }
+      workflow-migrate: { condition: service_completed_successfully }
     environment:
       ASPNETCORE_HTTP_PORTS: '8080'
       Prism__PostgreSql__ConnectionString: Host=prism-postgres;Port=5432;Database=prism_workflow;Username=prism_workflow;Passfile=/run/secrets/pgpass
@@ -38,14 +45,15 @@ services:
     security_opt: ['no-new-privileges:true']
     ports:
       - '${PRISM_WORKFLOW_BIND:-127.0.0.1}:${PRISM_WORKFLOW_PORT:-8084}:8080'
-    networks: [database, frontend]
+    networks: [database, workflow-frontend]
 
 networks:
   # The suite's PostgreSQL (../database/compose.yaml makes it).
   database:
     name: prism-suite-database
     external: true
-  frontend:
+  workflow-frontend:
+    name: prism-suite-workflow-frontend
 
 secrets:
   pgpass: { file: ./secrets/pgpass }

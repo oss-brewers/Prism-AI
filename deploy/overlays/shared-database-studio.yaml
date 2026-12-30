@@ -1,16 +1,30 @@
 # Added by deploy.ps1 to Studio's minimal or standard profile: Studio uses the suite's PostgreSQL (deploy/database) instead of its own. Its own
 # server `db` is left out (the profile own-database, which nothing turns on); the migrator and the hosts join the network prism-suite-database and
 # reach the server as prism-postgres (PRISM_STUDIO_DB_HOST), in the database `prism` that deploy.ps1 made for them with pgvector in it.
+#
+# The suite is one Compose project (prism-suite), in which a name is one service's alone. So the product's migration, a service named migrate in
+# every product, is taken out here and put back under a name of its own, made from the product's own definition (extends); and its containers
+# carry its name. Compose also knows a network by its key in the file, not by its name, so the product's networks get keys of their own (the
+# product's own keys are taken out, and every service's list is restated with the new ones, the optional services' too).
 services:
   db:
     profiles: [own-database]
-  migrate:
+    networks: !override [studio-backend]
+  migrate: !reset null
+  studio-migrate:
+    extends: { file: '${PRISM_STUDIO_COMPOSE:?set by deploy/deploy.ps1}', service: migrate }
+    container_name: prism-studio-migrate
     depends_on: !reset {}
-    networks: [backend, database]
+    networks: !override [studio-backend, database]
   studio:
-    networks: [backend, database]
+    # The standard profile's hosts also wait for its runtime (shared-database-studio-runtime.yaml adds it).
+    depends_on: !override
+      studio-migrate: { condition: service_completed_successfully }
+    networks: !override [studio-backend, database]
 
 networks:
+  backend: !reset null
+  studio-backend: { name: prism-suite-studio-backend }
   database:
     name: prism-suite-database
     external: true

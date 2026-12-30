@@ -2,20 +2,34 @@
 # instead of its own, which is left out. Its logins are the ones of its own deployment (agents_owner, agents_app, agents_management, with the
 # passwords of its .env), in the database prism_agents that deploy.ps1 made for them. It still connects with TLS and checks the server's name,
 # now against the suite's CA (PRISM_SUITE_DATABASE_CA, deploy/database/certs/ca.crt).
+#
+# The suite is one Compose project (prism-suite), in which a name is one service's alone. So the product's migration, a service named migrate in
+# every product, is taken out here and put back under a name of its own, made from the product's own definition (extends); and its containers
+# carry its name. Compose also knows a network by its key in the file, not by its name, so the product's networks get keys of their own (the
+# product's own keys are taken out, and every service's list is restated with the new ones, the optional services' too).
 services:
   postgres:
     profiles: [own-database]
-  migrate:
+    networks: !override [agents-backend]
+  executor:
+    networks: !override [agents-sandbox]
+  otel-collector:
+    networks: !override [agents-backend]
+  migrate: !reset null
+  agents-migrate:
+    extends: { file: '${PRISM_AGENTS_COMPOSE:?set by deploy/deploy.ps1}', service: migrate }
+    container_name: prism-agents-migrate
     depends_on: !reset {}
     environment:
       PRISM_AGENTS_CONNECTION: >-
         Host=prism-postgres;Database=prism_agents;Username=agents_owner;Password=${PRISM_OWNER_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
     volumes:
       - { type: bind, source: '${PRISM_SUITE_DATABASE_CA:?set by deploy/deploy.ps1}', target: /prism/certs/ca.crt, read_only: true }
-    networks: [backend, database]
+    networks: !override [agents-backend, database]
   agents:
+    container_name: prism-agents
     depends_on: !override
-      migrate: { condition: service_completed_successfully }
+      agents-migrate: { condition: service_completed_successfully }
     environment:
       Prism__Agents__Stores__PostgreSql__ConnectionString: >-
         Host=prism-postgres;Database=prism_agents;Username=agents_app;Password=${PRISM_APP_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
@@ -23,9 +37,15 @@ services:
         Host=prism-postgres;Database=prism_agents;Username=agents_management;Password=${PRISM_MANAGEMENT_PASSWORD};SSL Mode=VerifyFull;Root Certificate=/prism/certs/ca.crt
     volumes:
       - { type: bind, source: '${PRISM_SUITE_DATABASE_CA:?set by deploy/deploy.ps1}', target: /prism/certs/ca.crt, read_only: true }
-    networks: [backend, frontend, sandbox, database]
+    networks: !override [agents-backend, agents-frontend, agents-sandbox, database]
 
 networks:
+  backend: !reset null
+  frontend: !reset null
+  sandbox: !reset null
+  agents-backend: { name: prism-suite-agents-backend, internal: true }
+  agents-frontend: { name: prism-suite-agents-frontend }
+  agents-sandbox: { name: prism-suite-agents-sandbox, internal: true }
   database:
     name: prism-suite-database
     external: true

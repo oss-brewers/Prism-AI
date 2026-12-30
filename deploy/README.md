@@ -21,10 +21,10 @@ below.
 | Product | How it runs | Address (deploy/suite.env) |
 |---|---|---|
 | Prism AI Studio | `products/Prism-Studio/deploy`, the minimal profile (or `-StudioProfile standard`) | `http://localhost:8080` |
-| Prism-RAG | Beside a minimal Studio, through Studio's context overlay and on Studio's database. On its own, `products/Prism-RAG/Prism-RAG/deploy/compose/minimal` as the project `prism-suite-rag` | Through Studio, or `http://localhost:8081` |
-| Prism Gateway | `products/Prism-Gateway/deploy/deploy.ps1` | `http://127.0.0.1:8082` |
-| Prism-Agents | `products/Prism-Agents/deploy/deploy.ps1` | `http://127.0.0.1:8083` |
-| Prism AI Workflow | `deploy/workflow/compose.yaml`: PostgreSQL, the schema's migration, the service host | `http://localhost:8084` |
+| Prism-RAG | Beside a minimal Studio, through Studio's context overlay and on Studio's database. On its own, `products/Prism-RAG/Prism-RAG/deploy/compose/minimal` | Through Studio, or `http://localhost:8081` |
+| Prism Gateway | The Compose files of `products/Prism-Gateway/deploy`, with the settings its `deploy.ps1 init` wrote | `http://127.0.0.1:8082` |
+| Prism-Agents | The Compose files of `products/Prism-Agents/deploy`, with the settings its `deploy.ps1 init` wrote | `http://127.0.0.1:8083` |
+| Prism AI Workflow | `deploy/workflow/compose.yaml`: the schema's migration, then the service host | `http://localhost:8084` |
 
 Studio's image carries Prism Gateway, Prism AI Workflow and Prism-Agents as libraries, so Studio needs none of the other stacks. The
 standalone Gateway, Agents and Workflow are the products' own hosts, for use apart from Studio. Every product keeps its data on the suite's
@@ -33,6 +33,43 @@ one PostgreSQL server (below).
 Studio is reached over plain HTTP at `http://localhost:8080`, so the script sets `PRISM_STUDIO_ALLOW_PLAIN_HTTP=true`
 (`Prism:Studio:Security:AllowPlainHttp`). Without it, Studio refuses sign-in outside development with `studio.auth.https_required`. Do not
 reach this deployment over a network without TLS in front of it.
+
+## One group of containers
+
+Every product runs in one Compose project, `prism-suite`, so that the suite's containers stand together in one group (in Docker Desktop, one
+entry that opens to all of them). The script names the project on every call of `docker compose`, whatever a product's own file calls it.
+
+| Container | What it is |
+|---|---|
+| `prism-postgresql` | The suite's PostgreSQL server |
+| `prism-studio` | Prism AI Studio (the minimal profile; the standard profile runs several instances, which Compose numbers) |
+| `prism-rag` | Prism-RAG, beside Studio or on its own |
+| `prism-gateway` | Prism Gateway |
+| `prism-agents` | Prism-Agents |
+| `prism-workflow` | Prism AI Workflow's service host |
+| `prism-studio-migrate`, `prism-rag-migrate`, `prism-gateway-migrate`, `prism-agents-migrate`, `prism-workflow-migrate` | Each product's schema migration: it runs before its product on every `up` and exits |
+
+Within one project a name belongs to one thing, and the products were written as projects of their own, so the files in `deploy/overlays/`
+keep them apart:
+
+- **Migrations.** Every product calls its migration `migrate`. The overlays take that service out and put it back under the product's name
+  (`gateway-migrate` and so on), made from the product's own definition.
+- **Networks.** Compose knows a network by its key in the file, and several products have a `backend` and a `frontend`. The overlays give each
+  product's networks keys and names of their own (`prism-suite-gateway-backend` and so on), with the isolation the product's file gave them.
+- **The server.** Its service is `postgresql`, since the products' own servers, which are left out, are services named `postgres`.
+
+Two things follow for how the script works:
+
+- It never passes `--remove-orphans`. To one product's files every other product's container is an orphan, and that flag would remove them.
+  For the same reason it does not start or stop Prism Gateway and Prism-Agents through their own `deploy.ps1`, which pass it: it calls
+  `docker compose` with their files itself. Their `init` and `token` still go through their own scripts.
+- `status` shows the whole group as one table. `down -Products <some>` removes those products' containers and networks and leaves the rest.
+
+**Coming from a deployment made before this.** The server and each product were projects of their own (`prism-suite-database`,
+`prism-studio`, `prism-gateway`, `prism-agents`, `prism-workflow`). The next `up` or `down` stops and removes what is left of them, the
+products first and the server last, and keeps every volume: the server's data stays in the volume `prism-suite-database_pgdata`, which keeps
+that name. Only containers this folder's files started are removed; a product deployed with its own script is left alone. `up` refuses to
+start the server while any other container has that volume, since two servers on one data directory destroy it.
 
 ## One PostgreSQL server
 
@@ -59,20 +96,20 @@ standalone products' own. Roles belong to the server, so each database refuses `
   against that CA. Studio, Prism-RAG and Workflow keep their own connection settings: they use TLS when the server offers it, but they do
   not check the certificate.
 - **How each product uses it.** The files in `deploy/overlays/shared-database-*.yaml` do it: they leave out the product's own server
-  (the profile `own-database`, which nothing turns on). Gateway and Agents take theirs through `PRISM_COMPOSE_OVERRIDES`, which their
-  scripts read. Workflow's compose file uses the server directly.
+  (the profile `own-database`, which nothing turns on). The script adds Gateway's and Agents' after their own files. Workflow's compose file
+  uses the server directly.
 - **Switching from the products' own servers.** `up` removes each product's old PostgreSQL container and keeps its volume, unused. Data
   is not copied: the suite starts with empty databases, and Studio prints a new one-time code for the first operator.
 
 `down` stops the server only with the whole suite. `down -Volumes -Force` for some products drops their databases and keeps the others'.
-For the server's own log, run `docker compose -f deploy/database/compose.yaml logs postgres`.
+`down -Volumes -Force` for the whole suite also removes the server's volume. For the server's own log, run `docker logs prism-postgresql`.
 
 `-Products` picks some of them, for example `-Products studio,rag` or `-Products gateway`. `up` starts Gateway, Agents and Workflow first,
 then a standalone Prism-RAG, then Studio. `down` goes in the reverse order.
 
 ## Studio with Prism-RAG
 
-- **Minimal (the default).** Prism-RAG runs inside Studio's own project, through `compose.context.yaml`. A workspace binds a context layer
+- **Minimal (the default).** Prism-RAG runs from Studio's own files, through `compose.context.yaml`. A workspace binds a context layer
   to `http://prism-rag:8080`.
 - **Standard** (`-StudioProfile standard`). Prism-RAG runs as its own deployment. The script sets these, and adds the two files in
   `deploy/overlays/`, which map `host.docker.internal` on Linux too:

@@ -2,11 +2,13 @@
 # migrator and host reach Studio's database `prism` on the suite's PostgreSQL, which has pgvector, instead of Studio's own server.
 services:
   prism-rag-migrate:
+    container_name: prism-rag-migrate
     depends_on: !reset {}
     environment:
       Prism__Rag__Database__Host: prism-postgres
-    networks: [backend, database]
+    networks: !override [studio-backend, database]
   prism-rag:
+    container_name: prism-rag
     environment:
       Prism__Rag__Database__Host: prism-postgres
-    networks: [backend, database]
+    networks: !override [studio-backend, database]

@@ -11,9 +11,13 @@
       Prism AI Studio    products/Prism-Studio/deploy (minimal or standard profile)        http://localhost:8080
       Prism-RAG          beside Studio through Studio's context overlay (minimal), or       inside Studio (minimal), or
                          products/Prism-RAG/Prism-RAG/deploy/compose/minimal on its own     http://localhost:8081
-      Prism Gateway      products/Prism-Gateway/deploy/deploy.ps1                           http://127.0.0.1:8082
-      Prism-Agents       products/Prism-Agents/deploy/deploy.ps1                            http://127.0.0.1:8083
-      Prism AI Workflow  deploy/workflow/compose.yaml (the service host and PostgreSQL)     http://localhost:8084
+      Prism Gateway      the Compose files of products/Prism-Gateway/deploy                 http://127.0.0.1:8082
+      Prism-Agents       the Compose files of products/Prism-Agents/deploy                  http://127.0.0.1:8083
+      Prism AI Workflow  deploy/workflow/compose.yaml (the migration and the service host)  http://localhost:8084
+
+    Every product runs in one Compose project, prism-suite, so the suite's containers stand in one group under their own names
+    (prism-postgresql, prism-studio, prism-rag, prism-gateway, prism-agents, prism-workflow). The overlays in deploy/overlays give each product's
+    migration and networks names of their own within it (deploy/README.md, "One group of containers").
 
     Studio carries Prism Gateway, Prism AI Workflow and Prism-Agents inside its own image as libraries; the standalone Gateway, Agents and Workflow
     stacks are the products' own hosts, for use apart from Studio. Every product keeps its data on the suite's one PostgreSQL server (deploy/database,
@@ -95,6 +99,7 @@ $DatabaseCompose = Join-Path $DatabaseRoot 'compose.yaml'
 $DatabaseCa = Join-Path $DatabaseRoot 'certs/ca.crt'
 $SharedDatabase = @{
     studio        = Join-Path $PSScriptRoot 'overlays/shared-database-studio.yaml'
+    studioMinimal = Join-Path $PSScriptRoot 'overlays/studio-minimal-names.yaml'
     studioRuntime = Join-Path $PSScriptRoot 'overlays/shared-database-studio-runtime.yaml'
     studioContext = Join-Path $PSScriptRoot 'overlays/shared-database-studio-context.yaml'
     rag           = Join-Path $PSScriptRoot 'overlays/shared-database-rag.yaml'
@@ -104,8 +109,14 @@ $SharedDatabase = @{
 # Each product's database on the suite's server. Prism-RAG beside a minimal Studio shares Studio's.
 $DatabaseName = @{ studio = 'prism'; rag = 'prismrag'; gateway = 'prism_gateway'; agents = 'prism_agents'; workflow = 'prism_workflow' }
 $Order = @('studio', 'rag', 'gateway', 'agents', 'workflow')
-# Prism-RAG's own deployment runs as a project of the suite's, apart from the prismrag project a developer of Prism-RAG uses on this machine.
-$RagProject = 'prism-suite-rag'
+# The whole suite is one Compose project, so that its containers stand in one group: every call of docker compose names it, whatever a
+# product's own file calls its project. The overlays give each product's migration and networks names of their own within it. This is also
+# apart from the prismrag project a developer of Prism-RAG uses on this machine.
+$SuiteProject = 'prism-suite'
+# The server's data: the name the volume had when the server was a project of its own, so that an earlier deployment keeps its databases.
+$DatabaseVolume = 'prism-suite-database_pgdata'
+# The projects the suite's deployment was before it became one: `up` and `down` remove what is left of them (their volumes are kept).
+$RetiredProjects = @('prism-suite-database', 'prism-studio', 'prism-studio-standard', 'prism-suite-rag', 'prism-gateway', 'prism-agents', 'prism-workflow')
 
 # ------------------------------------------------------------------------------------------------------------------------------ helpers
 
@@ -147,9 +158,13 @@ function Use-Environment([System.Collections.IDictionary] $Variables, [scriptblo
     finally { foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) } }
 }
 
-function Invoke-Compose([string[]] $Files, [string[]] $Arguments, [string] $Project) {
-    $fileArguments = @($Files | ForEach-Object { '-f', $_ }) + $(if ($Project) { @('--project-name', $Project) } else { @() })
-    Invoke-Native "docker compose $($Arguments -join ' ')" { docker compose @fileArguments @Arguments }
+# docker compose in the suite's one project. A call names one product's files, so the other products' containers are strangers to it:
+# COMPOSE_IGNORE_ORPHANS keeps Compose from warning about them, and no call passes --remove-orphans, which would remove them.
+function Invoke-Compose([string[]] $Files, [string[]] $Arguments, [string[]] $Options = @()) {
+    $fileArguments = @('--project-name', $SuiteProject) + $Options + @($Files | ForEach-Object { '-f', $_ })
+    Use-Environment ([ordered]@{ COMPOSE_IGNORE_ORPHANS = 'true' }) {
+        Invoke-Native "docker compose $($Arguments -join ' ')" { docker compose @fileArguments @Arguments }
+    }
 }
 
 function New-RandomBase64([int] $Bytes) { [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes($Bytes)) }
@@ -189,7 +204,10 @@ $RagMode = if ('rag' -notin $Selected) { 'none' } elseif ('studio' -in $Selected
 # A minimal Studio that was started with Prism-RAG inside its project keeps it when Studio is named without it: otherwise bringing Studio up
 # again by itself would recreate it with the context layer switched off, while Prism-RAG keeps running beside it unused.
 if ($RagMode -eq 'none' -and 'studio' -in $Selected -and $StudioProfile -eq 'minimal' -and $Verb -in 'up', 'status') {
-    $ragInStudio = @(docker ps --all --quiet --filter 'label=com.docker.compose.service=prism-rag' --filter 'label=com.docker.compose.project=prism-studio' 2>$null).Count -gt 0
+    # In the suite's project, or in Studio's own from before the suite became one project (this `up` then moves it).
+    $ragInStudio = @($SuiteProject, 'prism-studio' | ForEach-Object {
+            docker ps --all --quiet --filter 'label=com.docker.compose.service=prism-rag' --filter "label=com.docker.compose.project=$_" 2>$null
+        }).Count -gt 0
     if ($ragInStudio) {
         Write-Host "Prism-RAG runs inside Studio's project: keeping it (name -Products studio,rag to say so; down -Products studio,rag removes it)." -ForegroundColor DarkGray
         $RagMode = 'overlay'
@@ -225,7 +243,7 @@ $Image = if ($Images -eq 'local') {
 function Get-StudioFiles {
     $folder = Join-Path $Roots.studio "deploy/$StudioProfile"
     $files = @((Join-Path $folder 'compose.yaml'), $SharedDatabase.studio)
-    if ($StudioProfile -eq 'standard') { $files += $SharedDatabase.studioRuntime }
+    if ($StudioProfile -eq 'standard') { $files += $SharedDatabase.studioRuntime } else { $files += $SharedDatabase.studioMinimal }
     if ($RagMode -eq 'overlay') { $files += (Join-Path $folder 'compose.context.yaml'), $SharedDatabase.studioContext }
     if ($RagMode -eq 'standalone' -and $StudioProfile -eq 'standard' -and 'studio' -in $Selected) { $files += $StudioRagOverlay }
     return $files
@@ -241,6 +259,8 @@ function Get-StudioEnvironment {
         PRISM_STUDIO_ALLOW_PLAIN_HTTP = 'true'
         # The suite's PostgreSQL (shared-database-studio.yaml), reached inside the Docker network without TLS as Studio's own server was.
         PRISM_STUDIO_DB_HOST      = 'prism-postgres'
+        # The file whose migration the overlay puts back under the name studio-migrate (shared-database-studio.yaml).
+        PRISM_STUDIO_COMPOSE      = (Join-Path $Roots.studio "deploy/$StudioProfile/compose.yaml").Replace('\', '/')
         PRISM_RAG_IMAGE_PREFIX    = $Image.RagPrefix
         PRISM_RAG_VERSION         = $Version
     }
@@ -278,10 +298,23 @@ function Get-WorkflowEnvironment {
 
 function Get-ProductScript([string] $Product) { Join-Path $Roots[$Product] 'deploy/deploy.ps1' }
 
-# Runs Gateway's or Prism-Agents' own script with the suite's overlay (PRISM_COMPOSE_OVERRIDES), which points it at the suite's PostgreSQL.
-function Invoke-ProductScript([string] $Product, [string] $ProductVerb, [hashtable] $Parameters = @{}) {
-    $variables = [ordered]@{ PRISM_COMPOSE_OVERRIDES = $SharedDatabase[$Product]; PRISM_SUITE_DATABASE_CA = $DatabaseCa.Replace('\', '/') }
-    Use-Environment $variables { & (Get-ProductScript $Product) $ProductVerb @Parameters }
+# docker compose for Prism Gateway or Prism-Agents, called as the product's own script calls it (its folder, its .env, its compose.yaml, the
+# auth file its settings choose and its profiles) with the suite's overlay after them. The product's own script is not used to start or stop
+# it: that script passes --remove-orphans, which in the suite's one project would remove every other product's containers. `init` and `token`
+# still go through the product's script.
+function Invoke-ProductCompose([string] $Product, [string[]] $Arguments) {
+    $root = Join-Path $Roots[$Product] 'deploy'
+    $envFile = Join-Path $root '.env'
+    $settings = Read-EnvFile $envFile
+    $auth = if ("$($settings['PRISM_JWT_AUTHORITY'])" -ne '') { 'auth-oidc.yaml' } else { 'auth-local.yaml' }
+    $profiles = @("$($settings['PRISM_PROFILES'])" -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { '--profile', $_ })
+    $compose = Join-Path $root 'compose.yaml'
+    $variables = [ordered]@{ PRISM_SUITE_DATABASE_CA = $DatabaseCa.Replace('\', '/') }
+    # The file whose migration the overlay puts back under the product's name (shared-database-gateway.yaml, shared-database-agents.yaml).
+    $variables["PRISM_$($Product.ToUpperInvariant())_COMPOSE"] = $compose.Replace('\', '/')
+    Use-Environment $variables {
+        Invoke-Compose @($compose, (Join-Path $root $auth), $SharedDatabase[$Product]) $Arguments (@('--project-directory', $root, '--env-file', $envFile) + $profiles)
+    }
 }
 
 # ------------------------------------------------------------------------------------------------------------ the suite's PostgreSQL
@@ -338,17 +371,58 @@ function Start-Database {
         if (-not (Test-Path $path)) { throw "$path is missing. Run ./deploy/deploy.ps1 init first." }
     }
     Write-Host '--- database' -ForegroundColor Cyan
+    # Two servers on one data directory destroy it. The suite's own server is the service postgresql of its project; any other running
+    # container that has the volume (a server left from an earlier deployment, or one started by hand) stops this here.
+    $own = @(docker ps --quiet --filter "label=com.docker.compose.project=$SuiteProject" --filter 'label=com.docker.compose.service=postgresql')
+    $strangers = @(docker ps --quiet --filter "volume=$DatabaseVolume" | Where-Object { $_ -notin $own })
+    if ($strangers.Count -gt 0) {
+        $names = @($strangers | ForEach-Object { "$(docker inspect $_ --format '{{ .Name }}')".TrimStart('/') })
+        throw "The volume $DatabaseVolume is in use by $($names -join ', '): a second PostgreSQL on the same data would corrupt it. Stop that container (docker stop), then run this again."
+    }
+    # The data's volume is the deployment's, not Compose's (external in database/compose.yaml), so that it keeps its name and its databases.
+    if (@(docker volume ls --quiet --filter "name=^$DatabaseVolume`$").Count -eq 0) {
+        Invoke-Native 'docker volume create' { docker volume create $DatabaseVolume | Out-Null }
+    }
     Invoke-Compose @($DatabaseCompose) @('up', '-d', '--wait', '--wait-timeout', "$Timeout")
 }
 
 function Test-DatabaseRunning {
-    @(docker ps --quiet --filter 'label=com.docker.compose.project=prism-suite-database' --filter 'label=com.docker.compose.service=postgres').Count -gt 0
+    @(docker ps --quiet --filter "label=com.docker.compose.project=$SuiteProject" --filter 'label=com.docker.compose.service=postgresql').Count -gt 0
+}
+
+# Before the suite was one project its server and each product were projects of their own. Their containers hold the ports and the network the
+# suite's project needs, so what is left of them is removed: only containers this folder's files started (a product deployed with its own
+# script under the same project name is left alone), then the networks nothing uses any more. Volumes are kept.
+function Remove-RetiredProjects {
+    $mine = $PSScriptRoot.Replace('\', '/').TrimEnd('/').ToLowerInvariant() + '/'
+    $ids = @(); $projects = @()
+    foreach ($project in $RetiredProjects) {
+        foreach ($id in @(docker ps --all --quiet --filter "label=com.docker.compose.project=$project")) {
+            $files = "$(docker inspect $id --format '{{ index .Config.Labels "com.docker.compose.project.config_files" }}')".Replace('\', '/').ToLowerInvariant()
+            if ($files.Contains($mine)) { $ids += $id; if ($project -notin $projects) { $projects += $project } }
+        }
+    }
+    if ($ids.Count -eq 0) { return }
+    Write-Host "The suite now runs as one project, $SuiteProject. Removing the containers of the projects it was ($($projects -join ', ')); volumes are kept." -ForegroundColor Yellow
+    # Stopped, not killed, and the products before the server they use: PostgreSQL then shuts down cleanly, with nothing connected to it.
+    $servers = @($ids | Where-Object { "$(docker inspect $_ --format '{{ index .Config.Labels "com.docker.compose.project" }}')" -eq 'prism-suite-database' })
+    $others = @($ids | Where-Object { $_ -notin $servers })
+    if ($others.Count -gt 0) { Invoke-Native 'docker stop' { docker stop --timeout 30 @others | Out-Null } }
+    if ($servers.Count -gt 0) { Invoke-Native 'docker stop' { docker stop --timeout 120 @servers | Out-Null } }
+    Invoke-Native 'docker rm' { docker rm @ids | Out-Null }
+    foreach ($project in $projects) {
+        foreach ($network in @(docker network ls --quiet --filter "label=com.docker.compose.project=$project")) {
+            # A network something still uses stays, with the container that uses it.
+            docker network rm $network 2>$null | Out-Null
+        }
+    }
+    $global:LASTEXITCODE = 0
 }
 
 # psql inside the server's container, as its superuser over the socket; the statements (with the passwords) on standard input, never the command line.
 function Invoke-DatabaseSql([string] $What, [string[]] $Statements) {
     $sql = (@('SET client_min_messages = warning;') + $Statements) -join "`n"
-    Invoke-Native $What { $sql | docker compose -f $DatabaseCompose exec -T postgres psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres }
+    Invoke-Native $What { $sql | docker compose --project-name $SuiteProject -f $DatabaseCompose exec -T postgresql psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres }
 }
 
 # The database passwords of Gateway's or Prism-Agents' own .env.
@@ -442,7 +516,7 @@ function Write-WorkflowPgpass {
 function Remove-RetiredDatabase([string] $Product) {
     $retired = switch ($Product) {
         'studio' { if ($StudioProfile -eq 'minimal') { @('prism-studio', 'db') } else { @('prism-studio-standard', 'db') } }
-        'rag' { @($RagProject, 'postgres') }
+        'rag' { @('prism-suite-rag', 'postgres') }
         'gateway' { @('prism-gateway', 'postgres') }
         'agents' { @('prism-agents', 'postgres') }
         'workflow' { @('prism-workflow', 'postgres') }
@@ -609,6 +683,8 @@ switch ($Verb) {
     'up' {
         if (-not (Test-Path $SuiteEnvFile)) { throw 'deploy/suite.env is missing. Run ./deploy/deploy.ps1 init first.' }
         Assert-LocalImages
+        # What is left of the projects the suite was before it became one would hold its ports and its network.
+        Remove-RetiredProjects
         # The suite's PostgreSQL first, then each product's logins and database on it, before any product's migration.
         Start-Database
         foreach ($product in @('gateway', 'agents', 'workflow', 'rag', 'studio')) {
@@ -624,7 +700,13 @@ switch ($Verb) {
             switch ($product) {
                 { $_ -in 'gateway', 'agents' } {
                     Set-ProductEnv $product
-                    Invoke-ProductScript $product 'up' @{ Timeout = $Timeout }
+                    try { Invoke-ProductCompose $product @('up', '-d', '--wait', '--wait-timeout', "$Timeout") }
+                    catch {
+                        # The migration runs first, as a dependency of the host: when it fails, its log says why.
+                        try { Invoke-ProductCompose $product @('logs', '--tail', '60', "$product-migrate") } catch { }
+                        throw
+                    }
+                    Wait-Ready $(if ($product -eq 'gateway') { 'Prism Gateway' } else { 'Prism-Agents' }) "$(Get-Url $product)/health/ready"
                 }
                 'workflow' {
                     Write-WorkflowPgpass
@@ -632,7 +714,7 @@ switch ($Verb) {
                     Wait-Ready 'Prism AI Workflow' "$(Get-Url 'workflow')/health/ready"
                 }
                 'rag' {
-                    Use-Environment (Get-RagEnvironment) { Invoke-Compose (Get-RagFiles) @('up', '-d', '--wait', '--wait-timeout', "$Timeout") $RagProject }
+                    Use-Environment (Get-RagEnvironment) { Invoke-Compose (Get-RagFiles) @('up', '-d', '--wait', '--wait-timeout', "$Timeout") }
                     Wait-Ready 'Prism-RAG' "http://localhost:$($Port.rag)/health/ready"
                 }
                 'studio' {
@@ -650,18 +732,20 @@ switch ($Verb) {
 
     'down' {
         if ($Volumes -and -not $Force) { throw 'down -Volumes deletes the databases, files and models. Add -Force to confirm.' }
-        $composeDown = @('down', '--remove-orphans') + $(if ($Volumes) { @('--volumes') } else { @() })
+        Remove-RetiredProjects
+        # Never --remove-orphans: in the suite's one project every other product's containers are orphans to one product's files.
+        $composeDown = @('down') + $(if ($Volumes) { @('--volumes') } else { @() })
         foreach ($product in @('studio', 'rag', 'workflow', 'agents', 'gateway')) {
             if ($product -notin $Selected) { continue }
             if ($product -eq 'rag' -and $RagMode -ne 'standalone') { continue }
             Write-Host "--- $product" -ForegroundColor Cyan
             switch ($product) {
                 'studio' { Use-Environment (Get-StudioEnvironment) { Invoke-Compose (Get-StudioFiles) $composeDown } }
-                'rag' { Use-Environment (Get-RagEnvironment) { Invoke-Compose (Get-RagFiles) $composeDown $RagProject } }
+                'rag' { Use-Environment (Get-RagEnvironment) { Invoke-Compose (Get-RagFiles) $composeDown } }
                 'workflow' { Use-Environment (Get-WorkflowEnvironment) { Invoke-Compose @($WorkflowCompose) $composeDown } }
                 { $_ -in 'gateway', 'agents' } {
                     if (-not (Test-Path (Join-Path $Roots[$product] 'deploy/.env'))) { Write-Host 'Not initialised; nothing to stop.'; continue }
-                    if ($Volumes) { Invoke-ProductScript $product 'down' @{ Volumes = $true; Force = $true } } else { Invoke-ProductScript $product 'down' }
+                    Invoke-ProductCompose $product $composeDown
                 }
             }
         }
@@ -669,6 +753,11 @@ switch ($Verb) {
         if ($Selected.Count -eq $Order.Count) {
             Write-Host '--- database' -ForegroundColor Cyan
             Invoke-Compose @($DatabaseCompose) $composeDown
+            # The data's volume is not Compose's to remove (Start-Database).
+            if ($Volumes -and @(docker volume ls --quiet --filter "name=^$DatabaseVolume`$").Count -gt 0) {
+                Invoke-Native 'docker volume rm' { docker volume rm $DatabaseVolume | Out-Null }
+                Write-Host "Removed the volume $DatabaseVolume."
+            }
         } elseif ($Volumes) {
             $databases = @($Selected | Where-Object { -not ($_ -eq 'rag' -and $RagMode -ne 'standalone') } | ForEach-Object { $DatabaseName[$_] })
             if (-not (Test-DatabaseRunning)) { Write-Warning "The suite's PostgreSQL is not running: the databases $($databases -join ', ') are kept." }
@@ -680,24 +769,16 @@ switch ($Verb) {
     }
 
     'status' {
-        Write-Host '--- database' -ForegroundColor Cyan
-        Invoke-Compose @($DatabaseCompose) @('ps', '--all')
+        # One project, so one table: every container of the suite, whichever product's files started it.
+        Write-Host "--- $SuiteProject" -ForegroundColor Cyan
+        Use-Environment ([ordered]@{ COMPOSE_IGNORE_ORPHANS = 'true' }) {
+            Invoke-Native 'docker compose ps' { docker compose --project-name $SuiteProject ps --all }
+        }
         foreach ($product in $Selected) {
-            if ($product -eq 'rag' -and $RagMode -eq 'overlay') { Write-Host '--- rag: inside Studio''s project (see studio)' -ForegroundColor Cyan; continue }
-            Write-Host "--- $product" -ForegroundColor Cyan
-            switch ($product) {
-                'studio' { Use-Environment (Get-StudioEnvironment) { Invoke-Compose (Get-StudioFiles) @('ps', '--all') } }
-                'rag' { Use-Environment (Get-RagEnvironment) { Invoke-Compose (Get-RagFiles) @('ps', '--all') $RagProject } }
-                'workflow' { Use-Environment (Get-WorkflowEnvironment) { Invoke-Compose @($WorkflowCompose) @('ps', '--all') } }
-                { $_ -in 'gateway', 'agents' } {
-                    if (-not (Test-Path (Join-Path $Roots[$product] 'deploy/.env'))) { Write-Host 'Not initialised.'; continue }
-                    Invoke-ProductScript $product 'status'
-                }
-            }
-            if ($product -in 'studio', 'rag', 'workflow') {
-                $url = if ($product -eq 'rag') { "http://localhost:$($Port.rag)/health/ready" } else { "$(Get-Url $product)/health/ready" }
-                Write-Host ("Readiness: {0}" -f $(if (Test-Ready $url) { 'ready' } else { "no answer from $url" }))
-            }
+            if ($product -eq 'rag' -and $RagMode -eq 'overlay') { continue }
+            if ($product -in 'gateway', 'agents' -and -not (Test-Path (Join-Path $Roots[$product] 'deploy/.env'))) { Write-Host ("{0,-9} not initialised" -f $product); continue }
+            $url = if ($product -eq 'rag') { "http://localhost:$($Port.rag)/health/ready" } else { "$(Get-Url $product)/health/ready" }
+            Write-Host ("{0,-9} {1}" -f $product, $(if (Test-Ready $url) { 'ready' } else { "no answer from $url" }))
         }
     }
 
@@ -708,9 +789,9 @@ switch ($Verb) {
         switch ($product) {
             'studio' { Use-Environment (Get-StudioEnvironment) { Invoke-Compose (Get-StudioFiles) $arguments } }
             'rag' {
-                # Prism-RAG runs either as services of a minimal Studio's project or as its own project, by how it was started.
-                $inStudio = @(docker ps --quiet --filter 'label=com.docker.compose.service=prism-rag' --filter 'label=com.docker.compose.project=prism-studio').Count -gt 0
-                if (-not $inStudio) { Use-Environment (Get-RagEnvironment) { Invoke-Compose (Get-RagFiles) $arguments $RagProject } }
+                # Prism-RAG runs either as the service prism-rag of a minimal Studio's files or from its own (the service prismrag), by how it was started.
+                $inStudio = @(docker ps --quiet --filter 'label=com.docker.compose.service=prism-rag' --filter "label=com.docker.compose.project=$SuiteProject").Count -gt 0
+                if (-not $inStudio) { Use-Environment (Get-RagEnvironment) { Invoke-Compose (Get-RagFiles) $arguments } }
                 else {
                     $RagMode = 'overlay'
                     $Selected = @('studio', 'rag')
@@ -719,12 +800,7 @@ switch ($Verb) {
                 }
             }
             'workflow' { Use-Environment (Get-WorkflowEnvironment) { Invoke-Compose @($WorkflowCompose) $arguments } }
-            { $_ -in 'gateway', 'agents' } {
-                $forward = @{}
-                if ($Service) { $forward['Service'] = $Service }
-                if ($Follow) { $forward['Follow'] = $true }
-                Invoke-ProductScript $product 'logs' $forward
-            }
+            { $_ -in 'gateway', 'agents' } { Invoke-ProductCompose $product $arguments }
         }
     }
 
