@@ -23,26 +23,27 @@ describe('SkillPage', () => {
   it('opens from the list with its versions, a version\'s files, a file and the difference', async () => {
     const { user, router } = renderApp('/w/default/catalogue/skills');
     await user.click(await screen.findByRole('link', { name: 'House tone' }));
-    const overview = await screen.findByRole('region', { name: 'House tone' });
-    // Each region can show before its content has loaded when the whole suite runs at once, so the content is waited for.
-    await waitFor(() => expect(overview).toHaveTextContent('Writes to customers in the house tone.'));
-    const versions = await screen.findByRole('list', { name: 'Versions' });
-    await waitFor(() => expect(within(versions).getAllByRole('listitem')).toHaveLength(2));
-    const files = await screen.findByRole('region', { name: 'Files of version 2' });
-    await waitFor(() => expect(files).toHaveTextContent('Proprietary'));
-    await user.click(await within(files).findByRole('button', { name: 'SKILL.md' }));
-    const file = await screen.findByRole('region', { name: 'File SKILL.md' });
-    expect(await within(file).findByText(/Write warmly and briefly/)).toBeInTheDocument();
-    // The address follows the file a moment later under load: wait for it.
+    // The page renders again as each read arrives and when the address takes the chosen file, which replaces the regions' elements. So every
+    // check looks its region up afresh and waits, and holds no element across a step: one kept from before a render is no longer in the
+    // document (seen on the build server, where "found, then not in the document" failed this test).
+    const region = (name: string) => screen.getByRole('region', { name });
+    await waitFor(() => expect(region('House tone')).toHaveTextContent('Writes to customers in the house tone.'));
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Versions' })).getAllByRole('listitem')).toHaveLength(2));
+    await waitFor(() => expect(region('Files of version 2')).toHaveTextContent('Proprietary'));
+    await user.click(await within(region('Files of version 2')).findByRole('button', { name: 'SKILL.md' }));
     await waitFor(() => expect(router.state.location.search).toContain('file=SKILL.md'));
-    const difference = await screen.findByRole('region', { name: 'Difference' });
-    const changes = await within(difference).findByRole('list', { name: 'What changed from version 1 to 2' });
-    await waitFor(() => expect(changes).toHaveTextContent('added examples/apology.md'));
-    expect(changes).toHaveTextContent('changed SKILL.md');
-    await user.click(await within(versions).findByRole('button', { name: 'Version 1' }));
-    const first = await screen.findByRole('region', { name: 'Files of version 1' });
-    await waitFor(() => expect(within(first).queryByRole('button', { name: 'apology.md' })).not.toBeInTheDocument());
-    expect(await within(first).findByRole('button', { name: 'refund.md' })).toBeInTheDocument();
+    await waitFor(() => expect(within(region('File SKILL.md')).getByText(/Write warmly and briefly/)).toBeInTheDocument());
+    await waitFor(() => {
+      const changes = within(region('Difference')).getByRole('list', { name: 'What changed from version 1 to 2' });
+      expect(changes).toHaveTextContent('added examples/apology.md');
+      expect(changes).toHaveTextContent('changed SKILL.md');
+    });
+    await user.click(await within(screen.getByRole('list', { name: 'Versions' })).findByRole('button', { name: 'Version 1' }));
+    await waitFor(() => {
+      const first = region('Files of version 1');
+      expect(within(first).queryByRole('button', { name: 'apology.md' })).not.toBeInTheDocument();
+      expect(within(first).getByRole('button', { name: 'refund.md' })).toBeInTheDocument();
+    });
   });
 
   it('saves an edited file as a new version', async () => {

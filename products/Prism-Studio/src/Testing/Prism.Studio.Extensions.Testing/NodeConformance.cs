@@ -67,6 +67,7 @@ public abstract class NodeTypeConformanceTests<TFixture>(TFixture fixture)
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    /// <summary>The descriptor conforms to the catalogues rules.</summary>
     [Fact]
     public void The_descriptor__conforms_to_the_catalogues_rules()
     {
@@ -77,6 +78,7 @@ public abstract class NodeTypeConformanceTests<TFixture>(TFixture fixture)
         Assert.Contains(CanvasKind.Flow, descriptor.Kinds);
     }
 
+    /// <summary>A flow that holds the node with its valid configuration validates without an error.</summary>
     [Fact]
     public void A_flow_that_holds_the_node_with_its_valid_configuration__validates_without_an_error()
     {
@@ -90,6 +92,7 @@ public abstract class NodeTypeConformanceTests<TFixture>(TFixture fixture)
         Assert.True(errors.Count == 0, "The node's valid configuration has errors: " + string.Join("; ", errors));
     }
 
+    /// <summary>Run in a flow it writes only the outputs its descriptor declares, and takes a port it has.</summary>
     [Fact]
     public async Task Run_in_a_flow__it_writes_only_the_outputs_its_descriptor_declares__and_takes_a_port_it_has()
     {
@@ -110,6 +113,7 @@ public abstract class NodeTypeConformanceTests<TFixture>(TFixture fixture)
         }
     }
 
+    /// <summary>Cancelled its run ends within 2 seconds.</summary>
     [Fact]
     public async Task Cancelled__its_run_ends_within_2_seconds()
     {
@@ -131,6 +135,7 @@ public abstract class NodeTypeConformanceTests<TFixture>(TFixture fixture)
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), $"The run ended {clock.Elapsed.TotalSeconds:0.0} seconds after it was cancelled.");
     }
 
+    /// <summary>An effect goes through the ledger with the runs idempotency key, and a node without one makes no call outside its run.</summary>
     [Fact]
     public async Task An_effect__goes_through_the_ledger_with_the_runs_idempotency_key__and_a_node_without_one_makes_no_call_outside_its_run()
     {
@@ -151,6 +156,7 @@ public abstract class NodeTypeConformanceTests<TFixture>(TFixture fixture)
         Assert.All(effects.Calls, call => Assert.Contains(call, effects.Begun));
     }
 
+    /// <summary>No event carries a secret, or more of a value than the summary rule allows.</summary>
     [Fact]
     public async Task No_event__carries_a_secret__or_more_of_a_value_than_the_summary_rule_allows()
     {

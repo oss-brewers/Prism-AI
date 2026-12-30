@@ -60,6 +60,7 @@ public abstract partial class ToolSourceConformanceTests<TFixture>(TFixture fixt
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    /// <summary>The kind is a name a plan can hold, and the settings schema is an objects.</summary>
     [Fact]
     public void The_kind__is_a_name_a_plan_can_hold__and_the_settings_schema_is_an_objects()
     {
@@ -69,6 +70,7 @@ public abstract partial class ToolSourceConformanceTests<TFixture>(TFixture fixt
             "The settings' schema describes an object.");
     }
 
+    /// <summary>A tool it makes has the plans name and description.</summary>
     [Fact]
     public async Task A_tool_it_makes__has_the_plans_name_and_description()
     {
@@ -81,6 +83,7 @@ public abstract partial class ToolSourceConformanceTests<TFixture>(TFixture fixt
         Assert.Equal(JsonValueKind.Object, function.JsonSchema.ValueKind);
     }
 
+    /// <summary>A test never returns a secret, or more than 2000 characters of a body.</summary>
     [Fact]
     public async Task A_test__never_returns_a_secret__or_more_than_2000_characters_of_a_body()
     {
@@ -91,6 +94,7 @@ public abstract partial class ToolSourceConformanceTests<TFixture>(TFixture fixt
         Assert.True(result.Message.Length <= 2_000 + 200, $"A test's message is {result.Message.Length} characters long.");
     }
 
+    /// <summary>A valid registration has no fault.</summary>
     [Fact]
     public void A_valid_registration__has_no_fault()
     {
@@ -99,6 +103,7 @@ public abstract partial class ToolSourceConformanceTests<TFixture>(TFixture fixt
         Assert.True(faults.Count == 0, "The valid settings have faults: " + string.Join("; ", faults));
     }
 
+    /// <summary>Each ready made tool is one it can make.</summary>
     [Fact]
     public async Task Each_ready_made_tool__is_one_it_can_make()
     {

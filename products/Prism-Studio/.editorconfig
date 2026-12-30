@@ -1,4 +1,4 @@
-root = false
+root = true
 
 [*.cs]
 indent_style = space

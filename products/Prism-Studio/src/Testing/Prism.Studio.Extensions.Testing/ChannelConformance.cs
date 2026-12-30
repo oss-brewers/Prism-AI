@@ -99,6 +99,7 @@ public abstract partial class ChatChannelConformanceTests<TFixture>(TFixture fix
 
     private static string Unique(string prefix) => $"{prefix}{Guid.NewGuid():N}"[..12];
 
+    /// <summary>The descriptor is well formed, and names its secret settings in its schema.</summary>
     [Fact]
     public void The_descriptor__is_well_formed__and_names_its_secret_settings_in_its_schema()
     {
@@ -111,6 +112,7 @@ public abstract partial class ChatChannelConformanceTests<TFixture>(TFixture fix
         Assert.NotEmpty(ChannelFixture.SecretFields(descriptor.ConfigSchema));
     }
 
+    /// <summary>A signed message is delivered once with its conversation, and a forged one is refused with 401.</summary>
     [Fact]
     public async Task A_signed_message__is_delivered_once_with_its_conversation__and_a_forged_one_is_refused_with_401()
     {
@@ -133,6 +135,7 @@ public abstract partial class ChatChannelConformanceTests<TFixture>(TFixture fix
         Assert.Single(inbox.Messages);
     }
 
+    /// <summary>A group message that does not address the app is marked so.</summary>
     [Fact]
     public async Task A_group_message_that_does_not_address_the_app__is_marked_so()
     {
@@ -148,6 +151,7 @@ public abstract partial class ChatChannelConformanceTests<TFixture>(TFixture fix
         Assert.All(inbox.Messages, m => Assert.False(m.IsAddressedToAssistant));
     }
 
+    /// <summary>A long lived platform delivers a pushed message, and closes when disposed.</summary>
     [Fact]
     public async Task A_long_lived_platform__delivers_a_pushed_message__and_closes_when_disposed()
     {
@@ -171,6 +175,7 @@ public abstract partial class ChatChannelConformanceTests<TFixture>(TFixture fix
         }
     }
 
+    /// <summary>A message sent reaches its conversation, and is named for an edit.</summary>
     [Fact]
     public async Task A_message_sent__reaches_its_conversation__and_is_named_for_an_edit()
     {
@@ -183,6 +188,7 @@ public abstract partial class ChatChannelConformanceTests<TFixture>(TFixture fix
         Assert.False(string.IsNullOrEmpty(sent.MessageId));
     }
 
+    /// <summary>An edit replaces the text where the platform can.</summary>
     [Fact]
     public async Task An_edit__replaces_the_text_where_the_platform_can()
     {
@@ -199,6 +205,7 @@ public abstract partial class ChatChannelConformanceTests<TFixture>(TFixture fix
         Assert.Contains(Fixture.Edits, e => e.Message == sent.MessageId && e.Text.Contains("final", StringComparison.Ordinal));
     }
 
+    /// <summary>A limited send is a throttled failure with its wait.</summary>
     [Fact]
     public async Task A_limited_send__is_a_throttled_failure_with_its_wait()
     {
@@ -211,6 +218,7 @@ public abstract partial class ChatChannelConformanceTests<TFixture>(TFixture fix
         Assert.True(failure.IsRetryable);
     }
 
+    /// <summary>Settings without their secrets are invalid, naming each.</summary>
     [Fact]
     public async Task Settings_without_their_secrets__are_invalid__naming_each()
     {

@@ -47,6 +47,7 @@ public abstract partial class SolutionTemplateConformanceTests<TFixture>(TFixtur
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    /// <summary>Each template has an identifier a name and a description, and requires only what a deployment can have.</summary>
     [Fact]
     public void Each_template__has_an_identifier_a_name_and_a_description__and_requires_only_what_a_deployment_can_have()
     {
@@ -61,6 +62,7 @@ public abstract partial class SolutionTemplateConformanceTests<TFixture>(TFixtur
         }
     }
 
+    /// <summary>Each package is a solution package whose designs read as their kinds.</summary>
     [Fact]
     public void Each_package__is_a_solution_package_whose_designs_read_as_their_kinds()
     {
@@ -86,6 +88,7 @@ public abstract partial class SolutionTemplateConformanceTests<TFixture>(TFixtur
         }
     }
 
+    /// <summary>No package holds a secrets value.</summary>
     [Fact]
     public void No_package__holds_a_secrets_value()
     {
@@ -100,6 +103,7 @@ public abstract partial class SolutionTemplateConformanceTests<TFixture>(TFixtur
         }
     }
 
+    /// <summary>Each template imports into an empty workspace and validates without an error.</summary>
     [Fact]
     public async Task Each_template__imports_into_an_empty_workspace_and_validates_without_an_error()
     {

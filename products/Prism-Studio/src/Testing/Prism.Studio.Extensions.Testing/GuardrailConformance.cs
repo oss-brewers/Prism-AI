@@ -49,6 +49,7 @@ public abstract partial class GuardrailConformanceTests<TFixture>(TFixture fixtu
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    /// <summary>The identifier is one a plan can name, with a display name and an objects settings schema.</summary>
     [Fact]
     public void The_identifier__is_one_a_plan_can_name__with_a_display_name_and_an_objects_settings_schema()
     {
@@ -57,6 +58,7 @@ public abstract partial class GuardrailConformanceTests<TFixture>(TFixture fixtu
         Assert.Equal(JsonValueKind.Object, Fixture.Factory.SettingsSchema.ValueKind);
     }
 
+    /// <summary>It names the stages it guards each one a plan knows.</summary>
     [Fact]
     public void It_names_the_stages_it_guards__each_one_a_plan_knows()
     {
@@ -65,6 +67,7 @@ public abstract partial class GuardrailConformanceTests<TFixture>(TFixture fixtu
         Assert.Equal(Fixture.Factory.Stages.Count, Fixture.Factory.Stages.Distinct(StringComparer.Ordinal).Count());
     }
 
+    /// <summary>For each stage it makes the guardrail of that stage, answering to the activations identifier.</summary>
     [Fact]
     public void For_each_stage__it_makes_the_guardrail_of_that_stage__answering_to_the_activations_identifier()
     {
@@ -81,6 +84,7 @@ public abstract partial class GuardrailConformanceTests<TFixture>(TFixture fixtu
         }
     }
 
+    /// <summary>It lets an ordinary text through at each of its stages.</summary>
     [Fact]
     public async Task It_lets_an_ordinary_text_through_at_each_of_its_stages()
     {
