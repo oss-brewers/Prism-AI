@@ -145,17 +145,36 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
         }
     }
 
+    /// <summary>
+    /// Gives a document the access list of its item. Ingestion changes the document's state while it indexes it, so a change
+    /// of access that lost the race with it reads the document again and sets the list on what is there now: a sync that
+    /// met a document still being indexed ended failed with nothing counted, and its job ran again seconds later.
+    /// </summary>
     public async Task<Result<DocumentAccessUpdate>> SetAccessAsync(DatasetId datasetId, DocumentId document, IReadOnlyCollection<string> principals, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(principals);
-        if (await Datasets.FindAsync(context, datasetId, cancellationToken).ConfigureAwait(false) is not { } dataset)
-        {
-            return Datasets.NotFound;
-        }
-
         try
         {
-            return await access.SetAsync(dataset, document, principals, cancellationToken).ConfigureAwait(false);
+            for (var attempt = 1; ; attempt++)
+            {
+                Release();
+                if (await Datasets.FindAsync(context, datasetId, cancellationToken).ConfigureAwait(false) is not { } dataset)
+                {
+                    return Datasets.NotFound;
+                }
+
+                try
+                {
+                    return await access.SetAsync(dataset, document, principals, cancellationToken).ConfigureAwait(false);
+                }
+                catch (DbUpdateConcurrencyException conflict)
+                {
+                    if (attempt == MaximumAttempts)
+                    {
+                        return PrismRag.Infrastructure.Persistence.PersistenceErrors.From(conflict);
+                    }
+                }
+            }
         }
         finally
         {
@@ -167,6 +186,6 @@ internal sealed class DocumentSink(KnowledgeDbContext context, IBlobStore blobs,
     // tracked entities grow, and nothing a failed call left unsaved is saved by the next one.
     private void Release() => context.ChangeTracker.Clear();
 
-    // How many times a removal that lost a race with ingestion reads the rows again.
+    // How many times a removal or a change of access that lost a race with ingestion reads the rows again.
     private const int MaximumAttempts = 5;
 }

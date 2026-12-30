@@ -106,6 +106,31 @@ public sealed class DocumentBatchRaceTests(KnowledgeHost fixture) : IClassFixtur
         (await Uploads.InWorkspaceAsync(fixture, context => context.Documents.AnyAsync(found => found.Id == document, Cancellation))).Should().BeFalse();
     }
 
+    /// <summary>
+    /// A sync that changed an item's access at the source while its document was still being indexed failed on the
+    /// document's version: the run ended failed with nothing counted, and the job ran it again seconds later.
+    /// </summary>
+    [Fact]
+    public async Task A_connector_s_change_of_access_that_loses_a_race_with_a_change_of_the_document__reads_it_again_and_sets_the_access()
+    {
+        var (dataset, document) = await DocumentAsync("Restricted");
+        var clock = new RacingClock(() => Touch(document), races: 1);
+
+        SharedKernel.Result<DocumentAccessUpdate> result;
+        await using (var scope = fixture.Host.App.Services.CreateAsyncScope())
+        using (WorkspaceScope.Begin(TenantId.Parse(fixture.Team)))
+        {
+            var services = scope.ServiceProvider;
+            var access = ActivatorUtilities.CreateInstance<DocumentAccessWriter>(services, (TimeProvider)clock);
+            result = await ActivatorUtilities.CreateInstance<DocumentSink>(services, access).SetAccessAsync(dataset, document, ["user:reader@example.com"], Cancellation);
+        }
+
+        result.IsSuccess.Should().BeTrue(result.IsSuccess ? string.Empty : result.Error.Message);
+        result.Value.Changed.Should().BeTrue();
+        clock.Reads.Should().Be(2, "the first save lost the race and the change of access ran again");
+        (await Uploads.InWorkspaceAsync(fixture, context => context.Documents.SingleAsync(found => found.Id == document, Cancellation))).AccessPrincipals.Should().NotBeNullOrEmpty();
+    }
+
     [Fact]
     public async Task A_batch_that_loses_every_race__answers_that_the_documents_changed__rather_than_failing()
     {
